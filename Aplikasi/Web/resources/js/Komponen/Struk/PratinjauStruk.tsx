@@ -132,7 +132,14 @@ export default function PratinjauStruk({ pengaturan, profil, lebar }: PropsPrati
                     className="mx-auto mb-2 max-h-16 w-auto object-contain grayscale"
                 />
             ) : null}
-            <pre className="font-mono text-keterangan text-teks-utama" style={{ width: `${KOLOM_KERTAS[lebar]}ch` }}>
+            {/* Kolom struk diluruskan dengan spasi, jadi wajib monospace sungguhan. Token font-mono = Lato (D-265). */}
+            <pre
+                className="text-keterangan text-teks-utama"
+                style={{
+                    width: `${KOLOM_KERTAS[lebar]}ch`,
+                    fontFamily: "ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace",
+                }}
+            >
                 {baris.map((b, i) => (
                     <div key={i} className={b.rata === 'tengah' ? 'text-center' : undefined}>
                         {b.tebal ? <strong>{b.teks}</strong> : b.teks}
