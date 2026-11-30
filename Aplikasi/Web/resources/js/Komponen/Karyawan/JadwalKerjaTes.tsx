@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HalamanJadwalKerja from '@/Halaman/Kelola/Karyawan/Jadwal';
 import { KalimatKekurangan } from '@/Komponen/Karyawan/Jadwal/PanelPerhatianJadwal';
 import { CekBarisKebutuhan } from '@/Komponen/Karyawan/Jadwal/DialogKebutuhanStaf';
+import { OpsiBulanIsiMassal } from '@/Komponen/Karyawan/Jadwal/DialogIsiMassal';
 import { AturHalamanUji, RenderUji, TambahPropsHalamanUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
 import {
     AdaGalatJam,
@@ -299,6 +300,34 @@ describe('Jadwal kerja (F-18, D-251)', () => {
                 UuidShift: Pagi.Uuid,
                 UuidKaryawan: ['01J9KRY0000000000000000001'],
                 Tanggal: Hari.slice(0, 6),
+            },
+            expect.anything(),
+        );
+    });
+
+    it('D-343: isi massal sebulan mengirim bulan dan hari pekan, pilihan bulan melewati pergantian tahun', () => {
+        expect(OpsiBulanIsiMassal('2026-11-30').map((o) => o.Label)).toEqual([
+            'November 2026',
+            'Desember 2026',
+            'Januari 2027',
+        ]);
+        expect(OpsiBulanIsiMassal('2026-11-30').map((o) => o.Nilai)).toEqual(['2026-11', '2026-12', '2027-01']);
+
+        RenderUji(<HalamanJadwalKerja {...PropsUji()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Isi massal' }));
+        fireEvent.click(screen.getByRole('combobox', { name: /Untuk/ }));
+        fireEvent.click(screen.getByRole('option', { name: 'Sebulan penuh' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Pilih semua karyawan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Senin sampai Sabtu' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Isi jadwal' }));
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/jadwal/isi-massal',
+            {
+                UuidOutlet: Outlet.Uuid,
+                Bulan: '2026-09',
+                UuidShift: Pagi.Uuid,
+                UuidKaryawan: ['01J9KRY0000000000000000001'],
+                HariPekan: [1, 2, 3, 4, 5, 6],
             },
             expect.anything(),
         );

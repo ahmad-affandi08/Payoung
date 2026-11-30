@@ -6,6 +6,7 @@ namespace App\Http\Kontroler\Kelola\Karyawan;
 
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Aksi\IsiMassalJadwal;
+use App\Domain\Karyawan\Aksi\IsiMassalJadwalSebulan;
 use App\Domain\Karyawan\Aksi\SalinJadwalMingguLalu;
 use App\Domain\Karyawan\Aksi\SimpanJadwalMingguan;
 use App\Domain\Karyawan\Aksi\SimpanKebutuhanStaf;
@@ -85,21 +86,36 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
         return back()->with('Kilat', $jumlah === 0 ? 'Tidak ada perubahan jadwal.' : "Jadwal {$outlet->Nama} disimpan ({$jumlah} hari berubah).");
     }
 
-    /** D-251: satu shift bernama diterapkan ke banyak karyawan dan hari sekaligus (hanya hari yang masih kosong). */
-    public function IsiMassal(Request $permintaan, IsiMassalJadwal $isi): RedirectResponse
+    /**
+     * D-251: satu shift bernama diterapkan ke banyak karyawan dan hari sekaligus (hanya hari yang masih kosong).
+     * D-343: dengan `Bulan` + `HariPekan`, isian berlaku untuk seluruh bulan mulai hari ini (bukan hanya satu minggu).
+     */
+    public function IsiMassal(Request $permintaan, IsiMassalJadwal $isi, IsiMassalJadwalSebulan $isiSebulan): RedirectResponse
     {
         $valid = $permintaan->validate([
             'UuidOutlet' => ['required', 'string', 'ulid'],
-            'Senin' => ['required', 'date_format:Y-m-d'],
+            'Senin' => ['required_without:Bulan', 'date_format:Y-m-d'],
+            'Bulan' => ['nullable', 'date_format:Y-m'],
             'UuidShift' => ['required', 'string', 'ulid'],
             'UuidKaryawan' => ['required', 'array', 'min:1', 'max:200'],
             'UuidKaryawan.*' => ['required', 'string', 'ulid'],
-            'Tanggal' => ['required', 'array', 'min:1', 'max:7'],
+            'Tanggal' => ['required_without:Bulan', 'array', 'min:1', 'max:7'],
             'Tanggal.*' => ['required', 'date_format:Y-m-d'],
-        ], attributes: ['UuidShift' => 'shift', 'UuidKaryawan' => 'karyawan', 'Tanggal' => 'hari']);
+            'HariPekan' => ['required_with:Bulan', 'array', 'min:1', 'max:7'],
+            'HariPekan.*' => ['required', 'integer', 'between:1,7'],
+        ], attributes: ['UuidShift' => 'shift', 'UuidKaryawan' => 'karyawan', 'Tanggal' => 'hari', 'HariPekan' => 'hari', 'Bulan' => 'bulan']);
         $outlet = $this->CariOutlet((string) $valid['UuidOutlet']);
-        $senin = self::AmbilSenin($valid['Senin'], $outlet->Id);
-        $hasil = $isi->Jalankan($outlet->Id, $senin, (string) $valid['UuidShift'], array_values($valid['UuidKaryawan']), array_values($valid['Tanggal']), $this->Pelaku()->Id);
+        $hasil = isset($valid['Bulan'])
+            ? $isiSebulan->Jalankan(
+                $outlet->Id,
+                (string) $valid['Bulan'],
+                array_values(array_map('intval', $valid['HariPekan'])),
+                (string) $valid['UuidShift'],
+                array_values($valid['UuidKaryawan']),
+                app(TanggalBisnisOutlet::class)->HitungKalender($outlet->Id),
+                $this->Pelaku()->Id,
+            )
+            : $isi->Jalankan($outlet->Id, self::AmbilSenin($valid['Senin'], $outlet->Id), (string) $valid['UuidShift'], array_values($valid['UuidKaryawan']), array_values($valid['Tanggal']), $this->Pelaku()->Id);
 
         return back()->with('Kilat', $hasil['Terisi'] === 0
             ? 'Tidak ada hari kosong yang bisa diisi.'

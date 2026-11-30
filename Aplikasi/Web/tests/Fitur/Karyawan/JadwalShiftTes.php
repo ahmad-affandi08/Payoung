@@ -152,6 +152,27 @@ describe('isi massal', function (): void {
             ->and(JadwalKerja::query()->where('IdShiftKerja', $pagi->Id)->count())->toBe(3);
     });
 
+    it('D-343: sebulan mengisi hari pekan terpilih lintas minggu mulai hari ini, melewati yang sudah berjadwal', function (): void {
+        [$k, $rina] = SiapkanJadwalShift($this);
+        $pagi = BuatShiftUji();
+        JadwalKerja::query()->create(['IdKaryawan' => $rina->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => '2026-09-23', 'JamMulai' => '13:00', 'JamSelesai' => '21:00']);
+        $isian = ['UuidOutlet' => $k['Outlet']->Uuid, 'Bulan' => '2026-09', 'UuidShift' => $pagi->Uuid, 'UuidKaryawan' => [$rina->Uuid], 'HariPekan' => [1, 2, 3, 4, 5, 6]];
+
+        // Hari ini Senin 21/09: Senin–Sabtu tersisa 21–26 dan 28–30 (9 hari, dua minggu), 23/09 sudah berjadwal.
+        $this->post('/kelola/karyawan/jadwal/isi-massal', $isian)
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('Kilat', fn (string $p): bool => str_contains($p, '8 jadwal terisi') && str_contains($p, '1 hari dilewati'));
+        expect(JadwalKerja::query()->where('IdShiftKerja', $pagi->Id)->pluck('Tanggal')->map(fn ($t): string => $t->toDateString())->sort()->values()->all())
+            ->toBe(['2026-09-21', '2026-09-22', '2026-09-24', '2026-09-25', '2026-09-26', '2026-09-28', '2026-09-29', '2026-09-30']);
+
+        // Bulan depan, hanya Minggu: 4, 11, 18, 25 Oktober.
+        $this->post('/kelola/karyawan/jadwal/isi-massal', [...$isian, 'Bulan' => '2026-10', 'HariPekan' => [7]])->assertSessionHasNoErrors();
+        expect(JadwalKerja::query()->whereBetween('Tanggal', ['2026-10-01', '2026-10-31'])->count())->toBe(4);
+
+        $this->post('/kelola/karyawan/jadwal/isi-massal', [...$isian, 'HariPekan' => []])->assertSessionHasErrors('HariPekan');
+        $this->post('/kelola/karyawan/jadwal/isi-massal', [...$isian, 'Bulan' => '2026-13'])->assertSessionHasErrors('Bulan');
+    });
+
     it('shift nonaktif atau tidak dikenal ditolak', function (): void {
         [$k, $rina] = SiapkanJadwalShift($this);
         $this->post('/kelola/karyawan/jadwal/isi-massal', [
