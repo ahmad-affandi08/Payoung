@@ -1793,8 +1793,9 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
                     {/* D-38: verifikasi dua langkah paket Bisnis ditunda selama trial, cukup pengingat. */}
                     {!props.AksesDukungan && props.PengingatDuaFaktor ? (
                         <Pemberitahuan jenis="info" judul="Aktifkan verifikasi dua langkah">
-                            Paket Bisnis mewajibkan verifikasi dua langkah untuk Pemilik, Admin, dan Akuntan. Selama
-                            masa coba semua menu tetap terbuka.{' '}
+                            {props.Edisi === 'Lisensi'
+                                ? 'Akun Pemilik, Admin, dan Akuntan menyimpan data penjualan dan keuangan. Sebaiknya lindungi dengan kode dari ponsel saat masuk.'
+                                : 'Paket Bisnis mewajibkan verifikasi dua langkah untuk Pemilik, Admin, dan Akuntan. Selama masa coba semua menu tetap terbuka.'}{' '}
                             <Link href="/kelola/keamanan" className="font-semibold text-brand underline">
                                 Aktifkan sekarang
                             </Link>

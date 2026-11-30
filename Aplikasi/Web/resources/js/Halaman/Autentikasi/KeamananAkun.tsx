@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
@@ -12,6 +12,7 @@ import { useRahasiaSekali } from '@/Komponen/Umpan/DialogRahasia';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 
 type PropsKeamananAkun = {
@@ -47,6 +48,7 @@ export default function HalamanKeamananAkun({
     Google,
 }: PropsKeamananAkun) {
     const adaGoogle = Google.Tersedia || Google.Tertaut;
+    const edisiLisensi = usePage<PropsBersamaAplikasi>().props.Edisi === 'Lisensi';
     const kodePemulihan = useRahasiaSekali(KodePemulihanBaru);
 
     return (
@@ -107,8 +109,17 @@ export default function HalamanKeamananAkun({
                                 </p>
                             ) : null}
                             {DuaFaktor.Wajib && !DuaFaktor.Aktif ? (
-                                <Pemberitahuan jenis="peringatan" judul="Wajib untuk peran Anda di paket ini">
-                                    Aktifkan verifikasi dua langkah sebelum membuka menu lain di back-office.
+                                <Pemberitahuan
+                                    jenis={edisiLisensi ? 'info' : 'peringatan'}
+                                    judul={
+                                        edisiLisensi
+                                            ? 'Disarankan untuk peran Anda'
+                                            : 'Wajib untuk peran Anda di paket ini'
+                                    }
+                                >
+                                    {edisiLisensi
+                                        ? 'Aktifkan supaya akun Anda lebih aman. Menu lain tetap bisa dibuka tanpa ini.'
+                                        : 'Aktifkan verifikasi dua langkah sebelum membuka menu lain di back-office.'}
                                 </Pemberitahuan>
                             ) : null}
                             {Aktivasi ? <FormulirAktivasi aktivasi={Aktivasi} /> : null}
