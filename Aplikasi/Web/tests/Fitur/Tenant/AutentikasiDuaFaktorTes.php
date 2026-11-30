@@ -6,6 +6,7 @@ use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Organisasi\Aksi\VerifikasiDuaFaktorPengguna;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Organisasi\Layanan\PenentuWajibDuaFaktor;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Organisasi\Model\TenantPengguna;
 use App\Domain\Tenant\Aksi\DaftarkanTenant;
@@ -207,6 +208,18 @@ describe('2FA wajib paket Bisnis ke atas (§20.2, fitur keamanan.2fa-wajib)', fu
         // Selama paket mewajibkan, 2FA tidak bisa dinonaktifkan.
         $this->delete('/kelola/keamanan/dua-faktor', ['KataSandi' => BantuanAutentikasi::KATA_SANDI])->assertSessionHasErrors('Umum');
         expect($pengguna->refresh()->CekDuaFaktorAktif())->toBeTrue();
+    });
+
+    it('D-342: edisi Lisensi menunda kewajiban 2FA walau paketnya Bisnis dan trial sudah berakhir', function (): void {
+        ['Tenant' => $tenant] = DaftarkanTenantDuaFaktorUji('BISNIS');
+        AkhiriTrialDuaFaktorUji($tenant->Id);
+        $penentu = app(PenentuWajibDuaFaktor::class);
+
+        expect($penentu->CekDitunda($tenant->Id))->toBeFalse();
+
+        config(['lisensi.Edisi' => 'Lisensi']);
+
+        expect($penentu->CekDitunda($tenant->Id))->toBeTrue();
     });
 
     it('D-38: selama trial paket Bisnis, Owner tanpa 2FA tetap membuka menu dan hanya melihat banner pengingat', function (): void {

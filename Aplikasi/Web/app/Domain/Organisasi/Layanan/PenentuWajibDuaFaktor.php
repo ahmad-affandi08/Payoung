@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Organisasi\Layanan;
 
+use App\Domain\Lisensi\Enum\EdisiAplikasi;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Kueri\PemegangPeranTenant;
 use App\Domain\Tenant\Enum\StatusLangganan;
@@ -16,6 +17,9 @@ use App\Domain\Tenant\Layanan\PemeriksaFiturTenant;
  *
  * D-38: selama langganan masih **Trial**, kewajiban ditunda ([CekDitunda]) — back-office tetap terbuka dan hanya
  * menampilkan banner pengingat. Begitu trial berakhir (berbayar/Gratis), pengalihan ke Keamanan akun berlaku lagi.
+ *
+ * D-342: di edisi Lisensi (Payoung Mandiri) kewajiban selalu ditunda: semua fitur katalog aktif tanpa langganan, jadi
+ * `keamanan.2fa-wajib` ikut menyala. 2FA tetap dianjurkan lewat banner dan bisa diaktifkan Owner kapan saja.
  */
 final class PenentuWajibDuaFaktor
 {
@@ -28,10 +32,10 @@ final class PenentuWajibDuaFaktor
         private readonly StatusLanggananTenant $statusLangganan,
     ) {}
 
-    /** D-38: kewajiban 2FA ditunda selama masa trial tenant. */
+    /** D-38: kewajiban 2FA ditunda selama masa trial tenant. D-342: dan selalu di edisi Lisensi. */
     public function CekDitunda(int $idTenant): bool
     {
-        return $this->statusLangganan->Ambil($idTenant) === StatusLangganan::Trial;
+        return EdisiAplikasi::CekLisensi() || $this->statusLangganan->Ambil($idTenant) === StatusLangganan::Trial;
     }
 
     public function CekWajib(int $idPengguna, int $idTenant): bool
