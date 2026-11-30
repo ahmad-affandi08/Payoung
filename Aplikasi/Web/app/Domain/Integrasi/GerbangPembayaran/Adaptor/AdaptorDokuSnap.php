@@ -58,7 +58,11 @@ final class AdaptorDokuSnap extends AdaptorDasar
         return 'Doku';
     }
 
-    /** Bidang yang wajib terisi sebelum gerbang bisa dipakai, dengan nama yang dikenal pengguna di formulir. */
+    /**
+     * Bidang yang wajib terisi sebelum gerbang bisa dipakai, dengan nama yang dikenal pengguna di formulir.
+     *
+     * @return list<string>
+     */
     public function AmbilKekurangan(): array
     {
         if ($this->CekAkunPayoung()) {
@@ -236,7 +240,11 @@ final class AdaptorDokuSnap extends AdaptorDasar
         return ['Status' => $status, 'Jumlah' => $jumlah === '' ? null : $jumlah];
     }
 
-    /** Kode status di luar yang kita kenal dicatat supaya pembayaran yang "tidak sampai" bisa diusut dari log. */
+    /**
+     * Kode status di luar yang kita kenal dicatat supaya pembayaran yang "tidak sampai" bisa diusut dari log.
+     *
+     * @param  array<string, mixed>  $data
+     */
     private function CatatStatusTakDikenal(string $nomorPesanan, array $data): void
     {
         $kode = is_scalar($data['latestTransactionStatus'] ?? null) ? (string) $data['latestTransactionStatus'] : '';

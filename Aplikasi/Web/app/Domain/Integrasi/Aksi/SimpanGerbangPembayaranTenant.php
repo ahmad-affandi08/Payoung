@@ -8,7 +8,6 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Integrasi\Data\DataGerbangPembayaranTenant;
-use App\Domain\Integrasi\Enum\PenyediaGerbang;
 use App\Domain\Integrasi\Enum\StatusUjiGerbang;
 use App\Domain\Integrasi\Layanan\KatalogPenyediaGerbang;
 use App\Domain\Integrasi\Model\GerbangPembayaranTenant;
@@ -85,7 +84,7 @@ final class SimpanGerbangPembayaranTenant
         // kredensial, kunci publik di pengaturan untuk didaftarkan tenant di dasbor DOKU) dan dipertahankan sesudahnya.
         $pengaturanBaru = $data->pengaturan;
 
-        if ($data->penyedia === PenyediaGerbang::Doku) {
+        if ($data->penyedia->ButuhPasanganKunci()) {
             $adaKunci = isset($kredensialLama[self::KUNCI_PRIBADI], $gerbang?->Pengaturan[self::KUNCI_PUBLIK]) && ! $gantiPenyedia;
 
             if ($adaKunci) {

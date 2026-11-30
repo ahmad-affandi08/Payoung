@@ -68,7 +68,7 @@ function MeteranPemakaian({
                 <Progress
                     value={persen}
                     aria-label={`${judul} terpakai ${String(persen)} persen`}
-                    className={penuh ? 'bg-aksen-lembut [&_[data-slot=progress-indicator]]:bg-aksen' : ''}
+                    className={penuh ? 'bg-peringatan-lembut [&_[data-slot=progress-indicator]]:bg-peringatan' : ''}
                 />
             ) : null}
         </div>

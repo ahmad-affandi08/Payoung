@@ -394,7 +394,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final badan = latin1.decode(aksi.singleWhere((p) => p.method == 'POST').bodyBytes);
-      expect(badan, allOf(contains('name="Outlet"'), contains('O2')));
+      // Tanpa foto, pengeluaran dikirim sebagai JSON (multipart hanya bila ada foto).
+      expect(jsonDecode(badan), containsPair('Outlet', 'O2'));
     });
 
     testWidgets('galat server: pesan tampil dan formulir tetap terisi supaya bisa dicoba lagi', (tester) async {

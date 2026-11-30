@@ -100,7 +100,7 @@ export default function KepalaPaket({ langganan, saatPilihPaket }: PropsKepalaPa
                                 aria-valuenow={persen}
                                 className="h-2 overflow-hidden rounded-full bg-brand-gelap-gulir"
                             >
-                                <div className="h-full rounded-full bg-aksen" style={{ width: `${String(persen)}%` }} />
+                                <div className="h-full rounded-full bg-brand-teks" style={{ width: `${String(persen)}%` }} />
                             </div>
                             <div className="flex justify-between gap-3 text-keterangan">
                                 <span>{FormatTanggal(langganan.PeriodeMulai)}</span>
@@ -112,7 +112,7 @@ export default function KepalaPaket({ langganan, saatPilihPaket }: PropsKepalaPa
                     ) : null}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row lg:min-w-52 lg:flex-col">
-                    <Tombol varian="aksen" onClick={saatPilihPaket}>
+                    <Tombol varian="cerah" onClick={saatPilihPaket}>
                         {berbayar ? 'Perpanjang sekarang' : 'Pilih paket'}
                     </Tombol>
                     {langganan.Status === 'Aktif' ? (

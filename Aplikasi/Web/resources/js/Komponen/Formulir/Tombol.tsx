@@ -4,7 +4,7 @@ import { Button } from '@/Komponen/Ui/button';
 import { Spinner } from '@/Komponen/Ui/spinner';
 
 type PropsTombol = {
-    varian?: 'utama' | 'sekunder' | 'bahaya' | 'aksen' | 'terang';
+    varian?: 'utama' | 'sekunder' | 'bahaya' | 'cerah' | 'terang';
     /** `besar`: satu aksi utama selebar layar di halaman HP (misal absensi web), tinggi 56px. */
     ukuran?: 'normal' | 'besar';
     /** `pil`: sudut bulat penuh untuk aksi utama di halaman publik toko (D-238). Bawaan mengikuti kontrol back-office. */
@@ -18,19 +18,19 @@ const varianUi = {
     utama: 'default',
     sekunder: 'outline',
     bahaya: 'destructive',
-    aksen: 'default',
+    cerah: 'default',
     terang: 'outline',
 } as const;
 
 /**
- * Dua varian untuk blok gelap (kepala langganan, D-332): `aksen` = aksi utama berwarna apricot, `terang` = aksi kedua
+ * Dua varian untuk blok gelap (kepala langganan, D-332): `cerah` = aksi utama putih (Aksen Apricot khusus situs pemasaran, D-25), `terang` = aksi kedua
  * bergaris terang. Hanya dipakai di atas latar `bg-brand-gelap`.
  */
 const kelasVarian = {
     utama: '',
     sekunder: '',
     bahaya: '',
-    aksen: 'border-aksen bg-aksen text-teks-utama hover:bg-aksen/90 hover:text-teks-utama',
+    cerah: 'border-brand-teks bg-brand-teks text-brand-gelap hover:bg-brand-teks/90 hover:text-brand-gelap',
     terang: 'border-brand-gelap-garis bg-transparent text-brand-teks hover:bg-brand-gelap-sorot hover:text-brand-teks',
 } as const;
 

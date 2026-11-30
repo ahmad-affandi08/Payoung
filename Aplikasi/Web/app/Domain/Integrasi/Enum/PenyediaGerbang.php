@@ -66,6 +66,14 @@ enum PenyediaGerbang: string
         };
     }
 
+    /** D-314: penyedia yang butuh pasangan kunci RSA per tenant, dibuat server saat gerbang disimpan. */
+    public function ButuhPasanganKunci(): bool
+    {
+        return match ($this) {
+            self::Doku => true,
+        };
+    }
+
     /**
      * @return list<array{Kunci: string, Label: string, Wajib: bool}>
      */
