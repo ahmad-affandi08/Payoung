@@ -28,5 +28,5 @@ return [
 
     'TanggalRilis' => is_string($tanggalRilis) ? $tanggalRilis : null,
 
-    'KunciPublik' => '',
+    'KunciPublik' => 'DUFgnQVjVF9nhmbHMEvC91L4XKbOIBTg+O6143+pTCQ=',
 ];
