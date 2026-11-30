@@ -100,7 +100,10 @@ export default function KepalaPaket({ langganan, saatPilihPaket }: PropsKepalaPa
                                 aria-valuenow={persen}
                                 className="h-2 overflow-hidden rounded-full bg-brand-gelap-gulir"
                             >
-                                <div className="h-full rounded-full bg-brand-teks" style={{ width: `${String(persen)}%` }} />
+                                <div
+                                    className="h-full rounded-full bg-brand-teks"
+                                    style={{ width: `${String(persen)}%` }}
+                                />
                             </div>
                             <div className="flex justify-between gap-3 text-keterangan">
                                 <span>{FormatTanggal(langganan.PeriodeMulai)}</span>
