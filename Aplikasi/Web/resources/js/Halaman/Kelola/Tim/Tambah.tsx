@@ -59,7 +59,7 @@ const JENIS_AKSES: { nilai: Akses; judul: string; keterangan: string }[] = [
         nilai: 'Kasir',
         judul: 'Kasir (cukup PIN)',
         keterangan:
-            'Tanpa email. Masuk aplikasi kasir dengan PIN 6 angka. Tidak bisa absen dari HP (absen butuh email).',
+            'Tanpa email. Masuk aplikasi kasir dengan PIN 6 angka. Absen dari HP lewat tautan absen pribadi (dibuat setelah ia ditambahkan).',
     },
     {
         nilai: 'Dashboard',
@@ -70,7 +70,8 @@ const JENIS_AKSES: { nilai: Akses; judul: string; keterangan: string }[] = [
     {
         nilai: 'Tanpa',
         judul: 'Tanpa akun masuk',
-        keterangan: 'Hanya dijadwalkan dan digaji. Tidak memakai kursi akun dan tidak bisa absen.',
+        keterangan:
+            'Hanya dijadwalkan dan digaji. Tidak memakai kursi akun. Absen dari HP lewat tautan absen pribadi (dibuat setelah ia ditambahkan).',
     },
 ];
 
