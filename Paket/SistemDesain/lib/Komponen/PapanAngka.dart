@@ -29,10 +29,15 @@ class PapanAngka extends StatelessWidget {
         child: SizedBox(
           height: tinggiTombol,
           child: OutlinedButton(
+            // Tanpa bantalan samping bawaan dan teks mengecil bila perlu, supaya "000" tidak terpecah di papan sempit.
+            style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
             onPressed: () => saatTekan(label),
             child: ikon != null
                 ? Icon(ikon, semanticLabel: semantik)
-                : Text(label, style: Theme.of(context).textTheme.titleMedium),
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+                  ),
           ),
         ),
       ),

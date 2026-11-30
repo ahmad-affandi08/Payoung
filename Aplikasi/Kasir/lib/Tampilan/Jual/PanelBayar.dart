@@ -47,6 +47,48 @@ String AmbilLabelJenisMetode(String jenis) => switch (jenis) {
   _ => jenis,
 };
 
+/// D-345: ikon ubin metode bayar di layar Bayar.
+IconData AmbilIkonMetode(String jenis) => switch (jenis) {
+  JenisMetodeBayar.tunai => Icons.payments_outlined,
+  JenisMetodeBayar.qrisStatis || JenisMetodeBayar.qrisDinamis => Icons.qr_code_2,
+  JenisMetodeBayar.edc => Icons.credit_card_outlined,
+  JenisMetodeBayar.transfer => Icons.account_balance_outlined,
+  JenisMetodeBayar.ewallet || JenisMetodeBayar.deposit => Icons.account_balance_wallet_outlined,
+  JenisMetodeBayar.tempo => Icons.schedule,
+  JenisMetodeBayar.giftCard => Icons.card_giftcard,
+  JenisMetodeBayar.marketplace => Icons.delivery_dining_outlined,
+  _ => Icons.payment_outlined,
+};
+
+/// D-345: keterangan satu baris di bawah nama metode pada ubin.
+String AmbilKeteranganMetode(String jenis) => switch (jenis) {
+  JenisMetodeBayar.tunai => 'Hitung kembalian',
+  JenisMetodeBayar.qrisStatis => 'Scan QRIS toko',
+  JenisMetodeBayar.qrisDinamis => 'Otomatis lunas',
+  JenisMetodeBayar.edc => 'Debit atau kredit',
+  JenisMetodeBayar.transfer => 'Cek notifikasi bank',
+  JenisMetodeBayar.ewallet => 'Dompet digital',
+  JenisMetodeBayar.tempo => 'Bayar nanti',
+  JenisMetodeBayar.deposit => 'Saldo pelanggan',
+  JenisMetodeBayar.giftCard => 'Pakai kode kartu',
+  JenisMetodeBayar.marketplace => 'Dibayar platform',
+  _ => '',
+};
+
+/// D-345: kelompok ubin metode: 0 Tunai, 1 Nontunai, 2 Lainnya.
+int AmbilKelompokMetode(String jenis) => switch (jenis) {
+  JenisMetodeBayar.tunai => 0,
+  JenisMetodeBayar.qrisStatis ||
+  JenisMetodeBayar.qrisDinamis ||
+  JenisMetodeBayar.edc ||
+  JenisMetodeBayar.transfer ||
+  JenisMetodeBayar.ewallet ||
+  JenisMetodeBayar.marketplace => 1,
+  _ => 2,
+};
+
+const List<String> _namaKelompokMetode = ['TUNAI', 'NONTUNAI', 'LAINNYA'];
+
 /// Pecahan cepat untuk tagihan tunai: uang pas lalu pembulatan ke atas ke Rp 5.000, 10.000, 20.000, 50.000, 100.000
 /// (unik, maksimal [batas] tombol selain uang pas).
 List<Uang> HitungPecahanCepat(Uang tagihan, {int batas = 4}) {
@@ -91,8 +133,12 @@ class PanelBayar extends ConsumerStatefulWidget {
     this.saatPesananGrosir,
   });
 
-  /// Lebar area kerja minimal untuk dua kolom (ringkasan & metode | rincian metode & papan angka).
+  /// Lebar area kerja minimal untuk dua kolom (ringkasan | metode, rincian & papan angka).
   static const double lebarDuaKolom = 960;
+
+  /// D-345: tiga kolom (pesanan | cara bayar | rincian) mulai lebar ini.
+  static const double lebarTigaKolom = 1040;
+  static const double lebarMaksTigaKolom = 1240;
   static const double lebarMaksDuaKolom = 1120;
   static const double lebarMaksSatuKolom = 720;
 
@@ -774,16 +820,34 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
     final nominal = _AmbilNominal();
     final kembalian = nominal?.Kurangi(tagihan);
     final teks = Theme.of(context).textTheme;
-    Widget Tombol(String label, Uang nilai) => SizedBox(
-      height: TokenJarak.targetSentuh,
-      child: OutlinedButton(
-        onPressed: () => setState(() {
-          MasukanUang.Isi(_nominal, Uang.Dari(nilai.KeDesimal().ceil().toString()));
-          _galat = null;
-        }),
-        child: Text(label),
-      ),
+    final warna = TokenWarna.AmbilDari(context);
+    // Nominal besar rata kanan yang mengecil bila kolom sempit, supaya tidak pernah meluap.
+    Widget NilaiMuat(Uang nilai, TextStyle? gaya) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: TeksUang(nilai, gaya: gaya),
     );
+    Widget Tombol(String label, Uang nilai) {
+      final isi = Uang.Dari(nilai.KeDesimal().ceil().toString());
+      final dipilih = nominal != null && nominal.Bandingkan(isi) == 0;
+      return SizedBox(
+        height: TokenJarak.targetSentuh,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8),
+            backgroundColor: dipilih ? warna.brand : null,
+            foregroundColor: dipilih ? warna.permukaan : null,
+            side: BorderSide(color: dipilih ? warna.brand : warna.garisInput, width: 1.5),
+          ),
+          onPressed: () => setState(() {
+            MasukanUang.Isi(_nominal, isi);
+            _galat = null;
+          }),
+          child: Text(label),
+        ),
+      );
+    }
+
     final papanAngka = PapanAngka(
       saatTekan: (tombol) => setState(() {
         final digit = PapanAngka.Terapkan(_nominal.text.replaceAll('.', ''), tombol);
@@ -791,95 +855,125 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
         _galat = null;
       }),
     );
+    // D-345: kembalian paling besar di layar, karena itu angka yang dicek kasir saat serah terima uang.
     final kembalianBaris = kembalian != null && !kembalian.BernilaiNegatif()
-        ? Row(
-            children: [
-              Expanded(child: Text('Kembalian', style: teks.titleMedium)),
-              TeksUang(kembalian, gaya: teks.titleMedium),
-            ],
+        ? Container(
+            key: const ValueKey('KembalianBayar'),
+            padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16, vertical: TokenJarak.jarak8),
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(warna.sukses.withValues(alpha: 0.12), warna.permukaan),
+              border: Border.all(color: warna.sukses, width: 1.5),
+              borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+            ),
+            child: Row(
+              children: [
+                Text('Kembalian', style: teks.titleMedium),
+                const SizedBox(width: TokenJarak.jarak8),
+                Expanded(
+                  child: NilaiMuat(
+                    kembalian,
+                    teks.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: warna.sukses),
+                  ),
+                ),
+              ],
+            ),
           )
         : null;
-    final ringkasan = <Widget>[
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              _bagi?.porsi != null && !_tamuTerakhir ? 'Porsi tamu $_tamuKe' : 'Tagihan tunai',
-              style: teks.bodyMedium,
-            ),
-          ),
-          TeksUang(tagihan, gaya: teks.titleMedium),
-        ],
-      ),
-      const SizedBox(height: TokenJarak.jarak8),
-      Wrap(
-        spacing: TokenJarak.jarak8,
-        runSpacing: TokenJarak.jarak8,
-        children: [
-          // Audit kemudahan pakai: "Uang pas" langsung menyelesaikan pembayaran (Bayar → Uang pas = 2 ketukan),
-          // kecuali sedang membagi tagihan per orang (porsi tamu diisi dulu).
-          if (_bagi?.porsi == null || _tamuTerakhir)
-            SizedBox(
-              height: TokenJarak.targetSentuh,
-              child: FilledButton(
-                onPressed: _sibuk
-                    ? null
-                    : () {
-                        // Uang diterima = tagihan dibulatkan ke rupiah utuh, lalu langsung diterapkan.
-                        MasukanUang.Isi(_nominal, Uang.Dari(tagihan.KeDesimal().ceil().toString()));
-                        _galat = null;
-                        unawaited(_Terapkan(k));
-                      },
-                child: const Text('Uang pas'),
+    // Uang pas langsung menyelesaikan pembayaran (Bayar → Uang pas = 2 ketukan), kecuali sedang membagi tagihan per
+    // orang (porsi tamu diisi dulu).
+    final uangPas = _bagi?.porsi == null || _tamuTerakhir
+        ? SizedBox(
+            height: TokenJarak.targetSentuh,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Color.alphaBlend(warna.aksen.withValues(alpha: 0.22), warna.permukaan),
+                foregroundColor: warna.teksUtama,
+                side: BorderSide(color: warna.aksen, width: 1.5),
               ),
-            )
-          else
-            Tombol('Uang pas', tagihan),
-          for (final p in HitungPecahanCepat(tagihan)) Tombol(p.FormatRupiah(), p),
-        ],
-      ),
-      const SizedBox(height: TokenJarak.jarak12),
-      TextField(
-        controller: _nominal,
-        keyboardType: TextInputType.number,
-        inputFormatters: [MasukanUang.pemformat],
-        textAlign: TextAlign.right,
-        style: teks.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-        onChanged: (_) => setState(() => _galat = null),
-        onSubmitted: (_) => _Terapkan(k),
-        decoration: const InputDecoration(labelText: 'Uang diterima', prefixText: 'Rp ', border: OutlineInputBorder()),
-      ),
-    ];
+              onPressed: _sibuk
+                  ? null
+                  : () {
+                      // Uang diterima = tagihan dibulatkan ke rupiah utuh, lalu langsung diterapkan.
+                      MasukanUang.Isi(_nominal, Uang.Dari(tagihan.KeDesimal().ceil().toString()));
+                      _galat = null;
+                      unawaited(_Terapkan(k));
+                    },
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check, size: 20),
+                  SizedBox(width: TokenJarak.jarak8),
+                  Text('Uang pas'),
+                ],
+              ),
+            ),
+          )
+        : Tombol('Uang pas', tagihan);
+    final tagihanBaris = Row(
+      children: [
+        Text(_bagi?.porsi != null && !_tamuTerakhir ? 'Porsi tamu $_tamuKe' : 'Tagihan tunai', style: teks.bodyMedium),
+        const SizedBox(width: TokenJarak.jarak8),
+        Expanded(child: NilaiMuat(tagihan, teks.headlineMedium?.copyWith(fontWeight: FontWeight.w700))),
+      ],
+    );
+    final kiri = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, b) {
+            final lebar = (b.maxWidth - TokenJarak.jarak8) / 2;
+            return Wrap(
+              spacing: TokenJarak.jarak8,
+              runSpacing: TokenJarak.jarak8,
+              children: [
+                SizedBox(width: b.maxWidth, child: uangPas),
+                for (final p in HitungPecahanCepat(tagihan)) SizedBox(width: lebar, child: Tombol(p.FormatRupiah(), p)),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: TokenJarak.jarak12),
+        TextField(
+          controller: _nominal,
+          keyboardType: TextInputType.number,
+          inputFormatters: [MasukanUang.pemformat],
+          textAlign: TextAlign.right,
+          style: teks.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          onChanged: (_) => setState(() => _galat = null),
+          onSubmitted: (_) => _Terapkan(k),
+          decoration: const InputDecoration(
+            labelText: 'Uang diterima',
+            prefixText: 'Rp ',
+            border: OutlineInputBorder(),
+          ),
+        ),
+      ],
+    );
     return LayoutBuilder(
       builder: (context, batas) {
-        // Panel lebar (D-40): papan angka berdiri di samping ringkasan supaya alur tunai muat tanpa gulir,
-        // bukan menumpuk di bawahnya sementara sisi kanan panel menganggur.
-        if (batas.maxWidth >= 560) {
-          final lebarPapan = (batas.maxWidth * 0.5).clamp(300.0, 400.0).toDouble();
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...ringkasan,
-                    if (kembalianBaris != null) ...[const SizedBox(height: TokenJarak.jarak8), kembalianBaris],
-                  ],
-                ),
-              ),
-              const SizedBox(width: TokenJarak.jarak16),
-              SizedBox(width: lebarPapan, child: papanAngka),
-            ],
-          );
-        }
+        // Panel lebar (D-40, D-345): papan angka berdiri di samping uang cepat supaya alur tunai muat tanpa gulir.
+        final berdampingan = batas.maxWidth >= 440;
+        final lebarPapan = (batas.maxWidth * 0.46).clamp(210.0, 380.0).toDouble();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ...ringkasan,
-            const SizedBox(height: TokenJarak.jarak8),
-            papanAngka,
-            if (kembalianBaris != null) ...[const SizedBox(height: TokenJarak.jarak8), kembalianBaris],
+            tagihanBaris,
+            const SizedBox(height: TokenJarak.jarak12),
+            if (berdampingan)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: kiri),
+                  const SizedBox(width: TokenJarak.jarak16),
+                  SizedBox(width: lebarPapan, child: papanAngka),
+                ],
+              )
+            else ...[
+              kiri,
+              const SizedBox(height: TokenJarak.jarak8),
+              papanAngka,
+            ],
+            if (kembalianBaris != null) ...[const SizedBox(height: TokenJarak.jarak12), kembalianBaris],
           ],
         );
       },
@@ -1411,12 +1505,31 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(item.nama, style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                if (rincian.isNotEmpty) Text(rincian, style: teks.bodySmall?.copyWith(color: warna.teksSekunder)),
+                // D-345: nilai di baris kedua supaya nama item memakai seluruh lebar kolom pesanan yang sempit.
+                LayoutBuilder(
+                  builder: (context, b) => Row(
+                    children: [
+                      Expanded(
+                        child: rincian.isEmpty
+                            ? const SizedBox.shrink()
+                            : Text(rincian, style: teks.bodySmall?.copyWith(color: warna.teksSekunder)),
+                      ),
+                      const SizedBox(width: TokenJarak.jarak8),
+                      // Nilai tidak pernah meluap: paling lebar 70% baris dan mengecil bila perlu (font lebar, kolom sempit).
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: b.maxWidth * 0.7),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: TeksUang(nilai, gaya: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: TokenJarak.jarak8),
-          TeksUang(nilai, gaya: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -1675,39 +1788,115 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       ],
     ];
 
-    // Metode pembayaran: chip yang sama dengan sebelumnya supaya jalur bayar (termasuk QRIS, EDC, transfer, tempo,
-    // deposit, gift card, dan kanal ojol) tidak berubah; hanya tempatnya pindah ke panel kanan.
+    // D-345: metode dipilih dari ubin ber-ikon dan berkelompok (Tunai | Nontunai | Lainnya), bukan chip kecil sebaris.
+    // Widget tetap ChoiceChip dan jalur bayar (QRIS, EDC, transfer, tempo, deposit, gift card, ojol) tidak berubah.
+    final metodeBoleh = <BarisMetodePembayaran>[
+      if (!gerbangApotek)
+        for (final m in LayananPenjualan.SaringMetodeKanal(k.metodePembayaran, kanal))
+          if (!(tunaiDipakai && _bagi == null && m.Jenis == JenisMetodeBayar.tunai) &&
+              !(m.Jenis == JenisMetodeBayar.tempo && (keranjang.pelanggan == null || tempoDipakai)) &&
+              !(m.Jenis == JenisMetodeBayar.deposit &&
+                  (keranjang.pelanggan == null || depositDipakai || !k.deposit.berlaku)) &&
+              !(m.Jenis == JenisMetodeBayar.giftCard && giftCardDipakai))
+            m,
+    ];
+    final pesanMetode = gerbangApotek
+        ? Text(
+            'Lengkapi syarat obat di atas sebelum menerima pembayaran.',
+            key: const ValueKey('GerbangApotek'),
+            style: teks.bodyMedium?.copyWith(color: warna.peringatan),
+          )
+        : k.metodePembayaran.isEmpty
+        ? Text(
+            'Metode pembayaran belum tersedia di perangkat ini. Sambungkan ke internet agar data terbaru terunduh.',
+            style: TextStyle(color: warna.bahaya),
+          )
+        : null;
+
+    // Lebar ubin diatur pemanggil (rel satu kolom atau kisi dua per baris).
+    Widget UbinMetode(BarisMetodePembayaran m) {
+      final dipilih = metode?.Uuid == m.Uuid;
+      final warnaIsi = dipilih ? warna.permukaan : warna.teksUtama;
+      return ChoiceChip(
+        tooltip: AmbilLabelJenisMetode(m.Jenis),
+        selected: dipilih,
+        showCheckmark: false,
+        onSelected: _sibuk ? null : (_) => _PilihMetode(k, m),
+        avatar: Icon(AmbilIkonMetode(m.Jenis), size: 22, color: warnaIsi),
+        backgroundColor: warna.permukaan,
+        selectedColor: warna.brand,
+        side: BorderSide(color: dipilih ? warna.brand : warna.garisInput, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TokenJarak.radiusPanel)),
+        padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8, vertical: TokenJarak.jarak8),
+        labelPadding: const EdgeInsets.only(left: TokenJarak.jarak4),
+        label: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    m.Nama,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: teks.titleSmall?.copyWith(color: warnaIsi, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    AmbilKeteranganMetode(m.Jenis),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: teks.bodySmall?.copyWith(color: dipilih ? warna.permukaan : warna.teksSekunder),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Kolom "Cara bayar" (layar lebar): satu ubin per baris, dikelompokkan.
+    Widget BangunRel(double lebar) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?pesanMetode,
+        for (var g = 0; g < _namaKelompokMetode.length; g++)
+          if (metodeBoleh.any((m) => AmbilKelompokMetode(m.Jenis) == g)) ...[
+            Padding(
+              padding: EdgeInsets.only(top: g == 0 ? 0 : TokenJarak.jarak12, bottom: TokenJarak.jarak8),
+              child: Text(
+                _namaKelompokMetode[g],
+                style: teks.labelSmall?.copyWith(
+                  color: warna.teksSekunder,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ),
+            for (final m in metodeBoleh.where((m) => AmbilKelompokMetode(m.Jenis) == g))
+              Padding(
+                padding: const EdgeInsets.only(bottom: TokenJarak.jarak8),
+                child: SizedBox(width: lebar, child: UbinMetode(m)),
+              ),
+          ],
+      ],
+    );
+
+    // Layar yang lebih sempit: ubin dua per baris di atas rincian metode.
     final metodePembayaran = <Widget>[
       const SizedBox(height: TokenJarak.jarak16),
-      if (gerbangApotek)
-        Text(
-          'Lengkapi syarat obat di atas sebelum menerima pembayaran.',
-          key: const ValueKey('GerbangApotek'),
-          style: teks.bodyMedium?.copyWith(color: warna.peringatan),
-        )
-      else if (k.metodePembayaran.isEmpty)
-        Text(
-          'Metode pembayaran belum tersedia di perangkat ini. Sambungkan ke internet agar data terbaru terunduh.',
-          style: TextStyle(color: warna.bahaya),
-        )
-      else
-        Wrap(
-          spacing: TokenJarak.jarak8,
-          runSpacing: TokenJarak.jarak8,
-          children: [
-            for (final m in LayananPenjualan.SaringMetodeKanal(k.metodePembayaran, kanal))
-              if (!(tunaiDipakai && _bagi == null && m.Jenis == JenisMetodeBayar.tunai) &&
-                  !(m.Jenis == JenisMetodeBayar.tempo && (keranjang.pelanggan == null || tempoDipakai)) &&
-                  !(m.Jenis == JenisMetodeBayar.deposit &&
-                      (keranjang.pelanggan == null || depositDipakai || !k.deposit.berlaku)) &&
-                  !(m.Jenis == JenisMetodeBayar.giftCard && giftCardDipakai))
-                ChoiceChip(
-                  label: Text(m.Nama),
-                  tooltip: AmbilLabelJenisMetode(m.Jenis),
-                  selected: metode?.Uuid == m.Uuid,
-                  onSelected: _sibuk ? null : (_) => _PilihMetode(k, m),
-                ),
-          ],
+      ?pesanMetode,
+      if (pesanMetode == null)
+        LayoutBuilder(
+          builder: (context, b) {
+            final lebar = b.maxWidth >= 300 ? (b.maxWidth - TokenJarak.jarak8) / 2 : b.maxWidth;
+            return Wrap(
+              spacing: TokenJarak.jarak8,
+              runSpacing: TokenJarak.jarak8,
+              children: [for (final m in metodeBoleh) SizedBox(width: lebar, child: UbinMetode(m))],
+            );
+          },
         ),
     ];
 
@@ -1832,13 +2021,14 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       ],
     ];
 
-    final isiPembayaran = <Widget>[
+    List<Widget> IsiPembayaran({required bool denganMetode}) => [
       ...bagianApotek,
       ...bagiEntri,
-      ...metodePembayaran,
-      if (rincian.isNotEmpty)
-        ...rincian
-      else if (!gerbangApotek)
+      if (denganMetode) ...metodePembayaran,
+      if (rincian.isNotEmpty) ...[
+        if (denganMetode) const SizedBox(height: TokenJarak.jarak16),
+        ...rincian,
+      ] else if (!gerbangApotek)
         Padding(
           padding: const EdgeInsets.only(top: TokenJarak.jarak16),
           child: Text(
@@ -1851,9 +2041,21 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
 
     return LayoutBuilder(
       builder: (context, batas) {
+        final tigaKolom = batas.maxWidth >= PanelBayar.lebarTigaKolom;
         final duaKolom = batas.maxWidth >= PanelBayar.lebarDuaKolom;
-        final lebarIsi = duaKolom ? PanelBayar.lebarMaksDuaKolom : PanelBayar.lebarMaksSatuKolom;
-        final lebarPesanan = batas.maxWidth >= 1200 ? 400.0 : 340.0;
+        final lebarIsi = tigaKolom
+            ? PanelBayar.lebarMaksTigaKolom
+            : duaKolom
+            ? PanelBayar.lebarMaksDuaKolom
+            : PanelBayar.lebarMaksSatuKolom;
+        final lebarPesanan = tigaKolom
+            ? (batas.maxWidth >= 1240
+                  ? 300.0
+                  : batas.maxWidth >= 1120
+                  ? 260.0
+                  : 240.0)
+            : (batas.maxWidth >= 1200 ? 400.0 : 340.0);
+        final lebarRel = batas.maxWidth >= 1120 ? 264.0 : 232.0;
         final lebarTombolUtama = batas.maxWidth >= 1120 ? 380.0 : 300.0;
 
         Widget Batasi(Widget anak) => Align(
@@ -1942,6 +2144,88 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
           ),
         );
 
+        // D-345: kolom tengah "Cara bayar" hanya di layar lebar (tiga kolom).
+        final panelRel = Container(
+          key: const ValueKey('PanelCaraBayar'),
+          decoration: BoxDecoration(
+            color: warna.permukaan,
+            border: Border.all(color: warna.garis, width: TokenJarak.tebalGaris),
+            borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  TokenJarak.jarak16,
+                  TokenJarak.jarak12,
+                  TokenJarak.jarak16,
+                  TokenJarak.jarak8,
+                ),
+                child: Text(
+                  'CARA BAYAR',
+                  style: teks.labelSmall?.copyWith(
+                    color: warna.teksSekunder,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              Divider(height: TokenJarak.tebalGaris, thickness: TokenJarak.tebalGaris, color: warna.garis),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, dalam) => SingleChildScrollView(
+                    key: const ValueKey('GulirCaraBayar'),
+                    padding: const EdgeInsets.all(TokenJarak.jarak16),
+                    child: BangunRel(dalam.maxWidth - TokenJarak.jarak32),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(TokenJarak.jarak16, 0, TokenJarak.jarak16, TokenJarak.jarak12),
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_done_outlined, size: TokenJarak.ikonKecil, color: warna.teksSekunder),
+                    const SizedBox(width: TokenJarak.jarak8),
+                    Flexible(
+                      child: Text(
+                        'Keranjang tersimpan di perangkat',
+                        style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+
+        // Tiga kolom: tombol bayar ikut di dasar kolom rincian, bukan bilah penuh di bawah layar.
+        final aksiKolom = DecoratedBox(
+          key: const ValueKey('BilahAksiBayar'),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(TokenJarak.jarak16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...peringatanAksi,
+                Row(
+                  children: [
+                    if (tombolBagi != null) ...[tombolBagi, const SizedBox(width: TokenJarak.jarak12)],
+                    Expanded(child: tombolUtama),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
         final panelPembayaran = Container(
           key: const ValueKey('PanelPembayaranBayar'),
           decoration: BoxDecoration(
@@ -1961,7 +2245,7 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
                   TokenJarak.jarak8,
                 ),
                 child: Text(
-                  'METODE PEMBAYARAN',
+                  tigaKolom ? (metode?.Nama.toUpperCase() ?? 'PEMBAYARAN') : 'METODE PEMBAYARAN',
                   style: teks.labelSmall?.copyWith(
                     color: warna.teksSekunder,
                     fontWeight: FontWeight.w700,
@@ -1974,17 +2258,20 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
                 Expanded(
                   child: SingleChildScrollView(
                     key: const ValueKey('GulirPembayaranBayar'),
-                    padding: const EdgeInsets.fromLTRB(
-                      TokenJarak.jarak24,
-                      TokenJarak.jarak4,
-                      TokenJarak.jarak24,
-                      TokenJarak.jarak24,
+                    padding: EdgeInsets.fromLTRB(
+                      tigaKolom ? TokenJarak.jarak16 : TokenJarak.jarak24,
+                      tigaKolom ? TokenJarak.jarak12 : TokenJarak.jarak4,
+                      tigaKolom ? TokenJarak.jarak16 : TokenJarak.jarak24,
+                      TokenJarak.jarak16,
                     ),
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 760),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isiPembayaran),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: IsiPembayaran(denganMetode: !tigaKolom),
+                        ),
                       ),
                     ),
                   ),
@@ -1997,13 +2284,41 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
                     TokenJarak.jarak24,
                     TokenJarak.jarak24,
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isiPembayaran),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: IsiPembayaran(denganMetode: true),
+                  ),
                 ),
+              if (tigaKolom) aksiKolom,
             ],
           ),
         );
 
-        final isi = duaKolom
+        final isi = tigaKolom
+            ? Padding(
+                padding: const EdgeInsets.all(TokenJarak.jarak24),
+                child: LayoutBuilder(
+                  builder: (context, dalam) => Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: lebarIsi),
+                      child: SizedBox(
+                        height: dalam.maxHeight,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(width: lebarPesanan, child: panelPesanan),
+                            const SizedBox(width: TokenJarak.jarak16),
+                            SizedBox(width: lebarRel, child: panelRel),
+                            const SizedBox(width: TokenJarak.jarak16),
+                            Expanded(child: panelPembayaran),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : duaKolom
             ? Padding(
                 padding: const EdgeInsets.fromLTRB(
                   TokenJarak.jarak24,
@@ -2054,61 +2369,62 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: isi),
-            DecoratedBox(
-              key: const ValueKey('BilahAksiBayar'),
-              decoration: BoxDecoration(
-                color: warna.permukaan,
-                border: Border(
-                  top: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+            if (!tigaKolom)
+              DecoratedBox(
+                key: const ValueKey('BilahAksiBayar'),
+                decoration: BoxDecoration(
+                  color: warna.permukaan,
+                  border: Border(
+                    top: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak24, vertical: TokenJarak.jarak12),
-                  child: Batasi(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...peringatanAksi,
-                        if (duaKolom)
-                          Row(
-                            children: [
-                              if (tombolBagi != null) ...[tombolBagi, const SizedBox(width: TokenJarak.jarak16)],
-                              if (batas.maxWidth >= 960)
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.cloud_done_outlined,
-                                        size: TokenJarak.ikonKecil,
-                                        color: warna.teksSekunder,
-                                      ),
-                                      const SizedBox(width: TokenJarak.jarak8),
-                                      Flexible(
-                                        child: Text(
-                                          'Keranjang tersimpan di perangkat',
-                                          style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak24, vertical: TokenJarak.jarak12),
+                    child: Batasi(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ...peringatanAksi,
+                          if (duaKolom)
+                            Row(
+                              children: [
+                                if (tombolBagi != null) ...[tombolBagi, const SizedBox(width: TokenJarak.jarak16)],
+                                if (batas.maxWidth >= 960)
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.cloud_done_outlined,
+                                          size: TokenJarak.ikonKecil,
+                                          color: warna.teksSekunder,
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              else
-                                const Spacer(),
-                              SizedBox(width: lebarTombolUtama, child: tombolUtama),
-                            ],
-                          )
-                        else ...[
-                          tombolUtama,
-                          if (tombolBagi != null) ...[const SizedBox(height: TokenJarak.jarak8), tombolBagi],
+                                        const SizedBox(width: TokenJarak.jarak8),
+                                        Flexible(
+                                          child: Text(
+                                            'Keranjang tersimpan di perangkat',
+                                            style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  const Spacer(),
+                                SizedBox(width: lebarTombolUtama, child: tombolUtama),
+                              ],
+                            )
+                          else ...[
+                            tombolUtama,
+                            if (tombolBagi != null) ...[const SizedBox(height: TokenJarak.jarak8), tombolBagi],
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         );
       },

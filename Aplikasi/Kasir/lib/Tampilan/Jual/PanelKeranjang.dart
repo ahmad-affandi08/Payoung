@@ -685,11 +685,21 @@ abstract final class RingkasanTotal {
         .Kurangi(hitungan.HitungDiskonPromoPesanan());
     Widget Baris(String label, Uang nilai, {TextStyle? gaya}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: gaya ?? teks.bodyMedium)),
-          TeksUang(nilai, gaya: gaya ?? teks.bodyMedium),
-        ],
+      // D-345: nilai paling lebar 65% baris dan mengecil bila perlu, supaya kolom Pesanan yang sempit tidak meluap.
+      child: LayoutBuilder(
+        builder: (context, b) => Row(
+          children: [
+            Expanded(child: Text(label, style: gaya ?? teks.bodyMedium)),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: b.maxWidth * 0.65),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: TeksUang(nilai, gaya: gaya ?? teks.bodyMedium),
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
