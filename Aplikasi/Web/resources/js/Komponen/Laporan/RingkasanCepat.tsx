@@ -283,11 +283,11 @@ function WidgetKosong(kode: KodeWidget, data: DasborPemilik): boolean {
 
             return (
                 a === null ||
-                a.NamaKasirTertinggi === '' &&
-                a.VoidCepatTunai === 0 &&
-                a.JumlahBerdiskon === 0 &&
-                a.BukaLaciManual === 0 &&
-                a.ShiftSelisihKurang === 0
+                (a.NamaKasirTertinggi === '' &&
+                    a.VoidCepatTunai === 0 &&
+                    a.JumlahBerdiskon === 0 &&
+                    a.BukaLaciManual === 0 &&
+                    a.ShiftSelisihKurang === 0)
             );
         }
     }
