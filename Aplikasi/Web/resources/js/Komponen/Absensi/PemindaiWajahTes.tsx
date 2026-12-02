@@ -221,4 +221,58 @@ describe('PemindaiWajah', () => {
         expect(SaatBatal).toHaveBeenCalledTimes(1);
         expect(trek.stop).toHaveBeenCalled();
     });
+
+    it('D-347 absen: skor anti-tipu rendah tidak memblokir. Wajah cocok tetap hijau, ada catatan cahaya, skor ikut dikirim', async () => {
+        const SaatSelesai = vi.fn();
+        SiapkanKamera();
+        vi.mocked(PindaiWajah).mockImplementation((_human, _video, denganSidik, longgar) => {
+            expect(longgar).toBe(true);
+
+            return Promise.resolve(
+                denganSidik
+                    ? {
+                          Penilaian: { Lolos: true, KeaslianRendah: true },
+                          Sidik: [1, 2, 3],
+                          Skor: { Asli: 0.31, Hidup: 0.42 },
+                      }
+                    : { Penilaian: { Lolos: true, KeaslianRendah: true }, Sidik: null },
+            );
+        });
+        render(
+            <PemindaiWajah
+                {...dasar}
+                mode="absen"
+                cekKecocokan={() => Promise.resolve(true)}
+                saatSelesai={SaatSelesai}
+                saatBatal={vi.fn()}
+                saatGalat={vi.fn()}
+            />,
+        );
+
+        await waitFor(() => expect(Lingkaran().dataset['keadaan']).toBe('cocok'), { timeout: 4000 });
+        expect(TombolFoto().disabled).toBe(false);
+        expect(screen.getByText(/Cahaya kurang terang/)).toBeTruthy();
+
+        fireEvent.click(TombolFoto());
+
+        expect(SaatSelesai).toHaveBeenCalledWith([
+            { Sidik: [1, 2, 3], Swafoto: 'FOTO-BASE64', Skor: { Asli: 0.31, Hidup: 0.42 } },
+        ]);
+    });
+
+    it('D-347 daftar wajah tetap ketat: pemindaian tidak memakai mode longgar', async () => {
+        SiapkanKamera();
+        const mode: boolean[] = [];
+        vi.mocked(PindaiWajah).mockImplementation((_human, _video, denganSidik, longgar) => {
+            mode.push(longgar === true);
+
+            return Promise.resolve(denganSidik ? bingkaiBaik : { Penilaian: { Lolos: true }, Sidik: null });
+        });
+        render(
+            <PemindaiWajah {...dasar} mode="daftar" saatSelesai={vi.fn()} saatBatal={vi.fn()} saatGalat={vi.fn()} />,
+        );
+
+        await waitFor(() => expect(mode.length).toBeGreaterThan(0), { timeout: 4000 });
+        expect(mode.every((m) => !m)).toBe(true);
+    });
 });

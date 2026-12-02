@@ -1,6 +1,12 @@
 import type { Human, Config } from '@vladmandic/human';
 
-import { KeSidikWajah, NilaiWajah, type KotakWajah, type PenilaianWajah } from '@/Fitur/Absensi/SidikWajah';
+import {
+    KeSidikWajah,
+    NilaiWajah,
+    type KotakWajah,
+    type PenilaianWajah,
+    type SkorKeaslian,
+} from '@/Fitur/Absensi/SidikWajah';
 
 /**
  * Pembungkus model wajah di browser (pustaka Human, MIT) untuk absensi web (F-18 bagian 4, D-37, D-186). Dimuat hanya
@@ -47,6 +53,8 @@ export type HasilPindai = {
     Penilaian: PenilaianWajah;
     /** Sidik wajah (bilangan bulat) bila model deskriptor dijalankan dan wajah lolos. */
     Sidik: number[] | null;
+    /** Skor keaslian bingkai ini, dikirim ke server untuk catatan dan kalibrasi (D-347). */
+    Skor?: SkorKeaslian;
 };
 
 let mesin: Promise<Human> | null = null;
@@ -116,7 +124,12 @@ export function MuatMesinWajah(alamatModel: string): Promise<Human> {
  * Satu kali deteksi dari video kamera. [denganSidik] menjalankan model deskriptor (model terberat); bingkai tanpa
  * itu hanya menilai keberadaan, posisi, dan keaslian wajah sehingga umpan balik di layar tetap cepat.
  */
-export async function PindaiWajah(human: Human, video: HTMLVideoElement, denganSidik: boolean): Promise<HasilPindai> {
+export async function PindaiWajah(
+    human: Human,
+    video: HTMLVideoElement,
+    denganSidik: boolean,
+    longgarKeaslian = false,
+): Promise<HasilPindai> {
     const hasil = await human.detect(video, { face: { description: { enabled: denganSidik } } });
     const wajah = hasil.face.map((f) => ({
         ...(f.real === undefined ? {} : { real: f.real }),
@@ -127,12 +140,14 @@ export async function PindaiWajah(human: Human, video: HTMLVideoElement, denganS
     const penilaian = NilaiWajah(wajah, {
         ukuranVideo: { lebar: video.videoWidth, tinggi: video.videoHeight },
         butuhSidik: denganSidik,
+        longgarKeaslian,
     });
     const deskriptor = hasil.face[0]?.embedding;
 
     return {
         Penilaian: penilaian,
         Sidik: denganSidik && penilaian.Lolos && deskriptor ? KeSidikWajah(deskriptor) : null,
+        Skor: { Asli: hasil.face[0]?.real ?? null, Hidup: hasil.face[0]?.live ?? null },
     };
 }
 

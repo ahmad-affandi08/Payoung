@@ -38,7 +38,15 @@ export type AlasanWajahGagal =
     | 'BukanWajahAsli'
     | 'SidikKosong';
 
-export type PenilaianWajah = { Lolos: true } | { Lolos: false; Alasan: AlasanWajahGagal };
+/**
+ * `KeaslianRendah` hanya muncul pada mode longgar (absen, D-347): skor model anti-tipu di bawah ambang tidak lagi
+ * memblokir pencocokan wajah, tetapi dikirim ke server yang menandai absen "perlu dicek" (atau menolaknya bila tenant
+ * memilih ketat).
+ */
+export type PenilaianWajah = { Lolos: true; KeaslianRendah?: true } | { Lolos: false; Alasan: AlasanWajahGagal };
+
+/** Skor keaslian dari model anti-tipu (`real`) dan kehidupan (`live`) pada satu bingkai; null = model tidak memberi skor. */
+export type SkorKeaslian = { Asli: number | null; Hidup: number | null };
 
 /** Kotak wajah `[x, y, lebar, tinggi]` dalam piksel video, seperti hasil deteksi Human. */
 export type KotakWajah = readonly [number, number, number, number];
@@ -87,12 +95,17 @@ export type OpsiNilaiWajah = {
     ukuranVideo?: { lebar: number; tinggi: number };
     /** Wajib ada sidik wajah (model deskriptor sedang dijalankan). Bawaan true. */
     butuhSidik?: boolean;
+    /**
+     * Skor keaslian di bawah ambang tidak menggagalkan penilaian, hanya ditandai `KeaslianRendah`. Dipakai mode absen:
+     * pencocokan wajah ke server tetap penentu. Pendaftaran wajah tetap ketat (bawaan false).
+     */
+    longgarKeaslian?: boolean;
 };
 
 /**
  * Menilai satu hasil deteksi: tepat satu wajah, posisinya pas di lingkaran, skor wajah asli & hidup cukup, dan (bila
  * diminta) model menghasilkan sidik wajah. Tidak ada syarat kedip: kecocokan wajah ditentukan server, dan keaslian
- * dijaga skor model anti-tipu & kehidupan (D-186).
+ * dijaga skor model anti-tipu & kehidupan (D-186). Pada mode longgar (D-347) skor rendah hanya menjadi tanda.
  */
 export function NilaiWajah(
     wajah: readonly { real?: number; live?: number; embedding?: number[]; box?: KotakWajah }[],
@@ -116,7 +129,9 @@ export function NilaiWajah(
         }
     }
 
-    if ((satu?.real ?? 0) < AMBANG_WAJAH_ASLI || (satu?.live ?? 0) < AMBANG_WAJAH_HIDUP) {
+    const keaslianRendah = (satu?.real ?? 0) < AMBANG_WAJAH_ASLI || (satu?.live ?? 0) < AMBANG_WAJAH_HIDUP;
+
+    if (keaslianRendah && opsi.longgarKeaslian !== true) {
         return { Lolos: false, Alasan: 'BukanWajahAsli' };
     }
 
@@ -124,7 +139,7 @@ export function NilaiWajah(
         return { Lolos: false, Alasan: 'SidikKosong' };
     }
 
-    return { Lolos: true };
+    return keaslianRendah ? { Lolos: true, KeaslianRendah: true } : { Lolos: true };
 }
 
 /** Keadaan lingkaran kamera yang dilihat karyawan. */
@@ -229,7 +244,7 @@ export function AmbilTampilanKeadaan(keadaan: KeadaanPemindai, mode: 'daftar' | 
             return { teks: 'Memeriksa wajah…', nada: 'peringatan' };
         case 'tidak-asli':
             return {
-                teks: 'Wajah belum terbaca jelas. Lepas masker atau kacamata gelap, hadapkan wajah lurus.',
+                teks: 'Wajah belum terbaca jelas. Cari tempat yang lebih terang, hadapkan wajah lurus, dan lepas masker atau kacamata gelap.',
                 nada: 'bahaya',
             };
         case 'tidak-cocok':

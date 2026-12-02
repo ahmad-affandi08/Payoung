@@ -77,6 +77,9 @@ export default function PanelAbsen({
                 Uuid: keluar ? AbsensiTerbuka.Uuid : (uuidMasuk.current ??= BuatUlid()),
                 ...posisi,
                 SidikWajah: foto.Sidik,
+                // Skor keaslian untuk catatan dan kalibrasi (D-347); server yang memutuskan ambangnya.
+                // Skor yang tidak diberikan model dikirim 0: dulu itu juga dianggap tidak lolos di HP.
+                ...(foto.Skor === undefined ? {} : { SkorAsli: foto.Skor.Asli ?? 0, SkorHidup: foto.Skor.Hidup ?? 0 }),
                 // Foto hanya bila aturan menyimpannya; wajah tetap dicocokkan lewat sidik.
                 ...(SimpanFoto ? { Swafoto: foto.Swafoto } : {}),
             });
@@ -85,9 +88,7 @@ export default function PanelAbsen({
             AturBerhasilPulang(keluar);
             AturBerhasil(
                 `${keluar ? 'Absen pulang tercatat. Terima kasih!' : 'Absen masuk tercatat. Selamat bekerja!'}${
-                    jawaban?.PerluDicek
-                        ? ' Lokasi Anda terdeteksi jauh dari outlet, jadi pengelola akan memeriksanya.'
-                        : ''
+                    jawaban?.PerluDicek ? ' Absen Anda ditandai untuk diperiksa pengelola.' : ''
                 }`,
             );
             router.reload({ only: ['AbsensiTerbuka', 'Riwayat'] });

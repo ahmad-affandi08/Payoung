@@ -59,6 +59,9 @@ final class PembacaKirimanAbsensi
             'SidikWajah.*' => ['integer'],
             // Hanya dikirim halaman bila aturan menyimpan foto bukti; server yang memastikan wajib-tidaknya.
             'Swafoto' => ['nullable', 'string', 'max:450000'],
+            // D-347: skor keaslian wajah dari HP; server yang menilai ambangnya.
+            'SkorAsli' => ['nullable', 'numeric', 'between:0,1'],
+            'SkorHidup' => ['nullable', 'numeric', 'between:0,1'],
         ]);
         $lintang = BigDecimal::of((string) $valid['Lintang']);
         $bujur = BigDecimal::of((string) $valid['Bujur']);
@@ -74,7 +77,15 @@ final class PembacaKirimanAbsensi
             akurasiMeter: (int) $valid['AkurasiMeter'],
             sidikWajah: array_values((array) $valid['SidikWajah']),
             swafoto: is_string($valid['Swafoto'] ?? null) ? $valid['Swafoto'] : null,
+            skorAsli: $this->BacaSkor($valid['SkorAsli'] ?? null),
+            skorHidup: $this->BacaSkor($valid['SkorHidup'] ?? null),
         );
+    }
+
+    /** Skor keaslian 0–1 sebagai desimal teks 4 angka; kosong = tidak dikirim. */
+    private function BacaSkor(mixed $nilai): ?string
+    {
+        return is_numeric($nilai) ? (string) BigDecimal::of((string) $nilai)->toScale(4, RoundingMode::HalfUp) : null;
     }
 
     /** @return array{Jenis: string, Alasan: string} */

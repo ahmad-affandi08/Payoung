@@ -31,6 +31,7 @@ function BuatIsian(a: AturanKehadiran): Isian {
         PeringatanPengelolaSetelahMenit: String(a.PeringatanPengelolaSetelahMenit),
         SimpanFotoBukti: a.SimpanFotoBukti,
         TolakDiLuarRadius: a.TolakDiLuarRadius,
+        TerimaKeaslianRendah: a.TerimaKeaslianRendah,
         TutupOtomatisAktif: a.TutupOtomatisAktif,
         TutupOtomatisSetelahMenit: String(a.TutupOtomatisSetelahMenit),
     };
@@ -97,6 +98,19 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
                             <p className="text-keterangan text-teks-sekunder">
                                 Mati (bawaan): absen jauh dari outlet tetap tercatat dan ditandai perlu dicek. Nyala:
                                 absen di luar radius ditolak.
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <KotakCentang
+                                label="Terima absen bila keaslian wajah kurang yakin"
+                                nilai={formulir.data.TerimaKeaslianRendah}
+                                saatBerubah={(nilai) => formulir.setData('TerimaKeaslianRendah', nilai)}
+                                disabled={!Izin.Kelola}
+                            />
+                            <p className="text-keterangan text-teks-sekunder">
+                                Nyala (bawaan): wajah yang cocok tetap bisa absen walau kamera kurang terang, dan
+                                ditandai perlu dicek. Mati: absen itu ditolak dan karyawan diminta mencari tempat yang
+                                lebih terang.
                             </p>
                         </div>
                     </div>

@@ -578,6 +578,83 @@ it('aturan kehadiran: sakelar simpan foto bukti dan tolak-di-luar-radius tersimp
     expect($aturan->refresh()->SimpanFotoBukti)->toBeFalse()->and($aturan->TolakDiLuarRadius)->toBeTrue()->and($aturan->ToleransiTerlambatMenit)->toBe(15);
 });
 
+it('D-347 keaslian wajah kurang yakin: wajah cocok tetap tercatat, ditandai perlu dicek dengan skor di catatan dan audit', function (): void {
+    [$k, , $alamat] = SiapkanAbsensiWeb($this);
+    $masuk = KirimanAbsenWebUji(['SkorAsli' => 0.31, 'SkorHidup' => 0.42]);
+
+    $this->postJson("{$alamat}/masuk", $masuk)->assertOk()->assertJsonPath('PerluDicek', true);
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $a = Absensi::query()->sole();
+    expect($a->PerluDicek)->toBeTrue()
+        ->and($a->CatatanPeriksa)->toContain('Keaslian wajah kurang yakin (asli 0,31, hidup 0,42)')
+        ->and($a->KemiripanWajahMasuk)->toBe('1.0000');
+    $audit = LogAudit::query()->where('Peristiwa', 'absensi.web.keaslian-rendah')->sole();
+    expect($audit->NilaiBaru['Ditolak'])->toBeFalse()->and($audit->NilaiBaru)->not->toHaveKey('SidikWajah');
+
+    // Keluar dengan skor baik: tanda dari masuk dipertahankan.
+    $this->travel(8)->hours();
+    $this->postJson("{$alamat}/keluar", KirimanAbsenWebUji(['Uuid' => $masuk['Uuid'], 'Bujur' => '110.8310000', 'SkorAsli' => 0.9, 'SkorHidup' => 0.8]))->assertOk();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect($a->refresh()->PerluDicek)->toBeTrue()->and($a->KeluarPada)->not->toBeNull();
+});
+
+it('D-347 skor keaslian baik atau tidak dikirim (HP lama) tidak diberi tanda. Hanya salah satu skor rendah sudah cukup untuk ditandai', function (): void {
+    [$k, , $alamat] = SiapkanAbsensiWeb($this);
+
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorAsli' => 0.9, 'SkorHidup' => 0.8]))->assertOk()->assertJsonPath('PerluDicek', false);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(Absensi::query()->sole()->CatatanPeriksa)->toBeNull();
+    expect(LogAudit::query()->where('Peristiwa', 'absensi.web.keaslian-rendah')->count())->toBe(0);
+
+    Absensi::query()->delete();
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorAsli' => 0.95, 'SkorHidup' => 0.2]))->assertOk()->assertJsonPath('PerluDicek', true);
+});
+
+it('D-347 aturan ketat (terima keaslian rendah dimatikan): absen berskor rendah ditolak tanpa baris dan tanpa swafoto, skor baik tetap lolos', function (): void {
+    [$k, , $alamat] = SiapkanAbsensiWeb($this);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    AturanKehadiran::query()->create(['TerimaKeaslianRendah' => false]);
+    $fotoAwal = count(Storage::disk('local')->allFiles());
+
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorAsli' => 0.2, 'SkorHidup' => 0.2]))
+        ->assertStatus(422)->assertJsonPath('Galat.Kode', 'WajahKurangJelas');
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(Absensi::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toHaveCount($fotoAwal)
+        ->and(LogAudit::query()->where('Peristiwa', 'absensi.web.keaslian-rendah')->sole()->NilaiBaru['Ditolak'])->toBeTrue();
+
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorAsli' => 0.8, 'SkorHidup' => 0.7]))->assertOk()->assertJsonPath('PerluDicek', false);
+});
+
+it('D-347 skor keaslian di luar 0 sampai 1 ditolak 422 dan wajah tidak cocok tetap ditolak walau skor rendah', function (): void {
+    [$k, , $alamat] = SiapkanAbsensiWeb($this);
+
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorAsli' => 1.5]))->assertStatus(422)->assertJsonValidationErrors('SkorAsli');
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SkorHidup' => -0.1]))->assertStatus(422)->assertJsonValidationErrors('SkorHidup');
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji(['SidikWajah' => SidikWajahUji(5), 'SkorAsli' => 0.2, 'SkorHidup' => 0.2]))
+        ->assertStatus(422)->assertJsonPath('Galat.Kode', 'WajahTidakCocok');
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(Absensi::query()->count())->toBe(0);
+});
+
+it('D-347 aturan kehadiran: saklar terima keaslian rendah bawaan nyala, tersimpan, dan tidak berubah bila tidak dikirim', function (): void {
+    [$k] = SiapkanAbsensiWeb($this);
+    BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id);
+    $dasar = ['WajibJadwal' => false, 'MasukPalingAwalMenit' => 60, 'ToleransiTerlambatMenit' => 10, 'ToleransiPulangCepatMenit' => 10, 'LemburSetelahMenit' => 30, 'PengingatShiftAktif' => false, 'PengingatShiftMenitSebelum' => 60, 'PeringatanPengelolaAktif' => false, 'PeringatanPengelolaSetelahMenit' => 30];
+
+    $this->get('/kelola/karyawan/aturan-kehadiran')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h->where('Aturan.TerimaKeaslianRendah', true));
+    $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'TerimaKeaslianRendah' => false])->assertSessionHasNoErrors();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(AturanKehadiran::query()->sole()->TerimaKeaslianRendah)->toBeFalse();
+
+    $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'ToleransiTerlambatMenit' => 15])->assertSessionHasNoErrors();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(AturanKehadiran::query()->sole()->TerimaKeaslianRendah)->toBeFalse();
+});
+
 describe('D-44 jadwal kerja ↔ absensi web', function (): void {
     it('tanpa aturan WajibJadwal (bawaan) absen tanpa jadwal tetap diterima, dengan aturan ditolak tanpa baris dan tercatat di audit', function (): void {
         [$k, $karyawan, $alamat] = SiapkanAbsensiWeb($this);

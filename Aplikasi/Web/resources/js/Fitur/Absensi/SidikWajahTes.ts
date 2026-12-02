@@ -42,6 +42,34 @@ describe('Penilaian wajah', () => {
         expect(NilaiWajah([asli])).toEqual({ Lolos: true });
     });
 
+    it('D-347 mode longgar: skor keaslian rendah hanya jadi tanda, bukan penghalang. Pendaftaran tetap ketat', () => {
+        const rendah = { ...asli, real: 0.2, live: 0.3 };
+
+        expect(NilaiWajah([rendah], { longgarKeaslian: true })).toEqual({ Lolos: true, KeaslianRendah: true });
+        expect(NilaiWajah([{ real: 0.9, embedding: [0.1] }], { longgarKeaslian: true })).toEqual({
+            Lolos: true,
+            KeaslianRendah: true,
+        });
+        // Skor baik tidak diberi tanda.
+        expect(NilaiWajah([asli], { longgarKeaslian: true })).toEqual({ Lolos: true });
+        // Pendaftaran wajah (tanpa mode longgar) tetap menolak.
+        expect(NilaiWajah([rendah])).toEqual({ Lolos: false, Alasan: 'BukanWajahAsli' });
+        // Syarat lain tetap berlaku pada mode longgar: tanpa sidik, ganda, tanpa wajah.
+        expect(NilaiWajah([{ ...rendah, embedding: [] }], { longgarKeaslian: true })).toEqual({
+            Lolos: false,
+            Alasan: 'SidikKosong',
+        });
+        expect(NilaiWajah([rendah, rendah], { longgarKeaslian: true })).toEqual({
+            Lolos: false,
+            Alasan: 'BanyakWajah',
+        });
+        expect(NilaiWajah([], { longgarKeaslian: true })).toEqual({ Lolos: false, Alasan: 'TidakAdaWajah' });
+    });
+
+    it('petunjuk wajah belum terbaca menyebut tempat yang lebih terang', () => {
+        expect(AmbilTampilanKeadaan('tidak-asli', 'daftar').teks).toContain('tempat yang lebih terang');
+    });
+
     it('bingkai tanpa model deskriptor tidak butuh sidik', () => {
         const tanpaSidik = { real: 0.9, live: 0.8 };
 

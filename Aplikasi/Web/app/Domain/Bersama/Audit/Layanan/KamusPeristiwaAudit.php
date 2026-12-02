@@ -25,6 +25,7 @@ final class KamusPeristiwaAudit
         'absensi.tambah-manual' => 'Absensi dicatat manual',
         'absensi.web.di-luar-radius' => 'Absen dari HP ditolak: di luar radius outlet',
         'absensi.web.ditolak-jadwal' => 'Absen dari HP ditolak: di luar jadwal kerja',
+        'absensi.web.keaslian-rendah' => 'Absen dari HP: skor keaslian wajah rendah',
         'absensi.web.qr-salah' => 'Absen dari HP ditolak: kode QR salah',
         'absensi.web.wajah-tidak-cocok' => 'Absen dari HP ditolak: wajah tidak cocok',
 

@@ -15,6 +15,9 @@ return [
     // (±1 dari 80 orang asing lolos); 0,70 ≈ 1 dari 3.000. Naikkan bila rekan yang mirip masih lolos, turunkan hanya
     // bila karyawan sendiri sering ditolak (lihat panel Kalibrasi di rekap absensi dan `Panduan/KalibrasiWajah.md`).
     'AmbangKemiripanWajah' => env('AMBANG_KEMIRIPAN_WAJAH', '0.70'),
+    // D-347: skor model anti-tipu (asli) atau kehidupan (hidup) HP di bawah ambang ini berarti keaslian wajah kurang yakin.
+    // Wajah tetap dicocokkan server; tenant memilih menolak (ketat) atau menandai perlu dicek (bawaan).
+    'AmbangKeaslianWajah' => '0.50',
     // Foto pendaftaran wajah per karyawan (diambil berturut-turut di halaman Absen).
     'JumlahFotoDaftarWajah' => 3,
     // Akurasi GPS (meter) di atas radius outlet dianggap tidak bisa membuktikan karyawan ada di outlet.

@@ -26,6 +26,7 @@ function Props(ubah: Partial<PropsAturanKehadiran> = {}): PropsAturanKehadiran {
             PeringatanPengelolaSetelahMenit: 15,
             SimpanFotoBukti: true,
             TolakDiLuarRadius: false,
+            TerimaKeaslianRendah: true,
             TutupOtomatisAktif: true,
             TutupOtomatisSetelahMenit: 300,
         },

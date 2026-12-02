@@ -22,6 +22,7 @@ use App\Domain\Karyawan\Model\WajahKaryawan;
 use App\Domain\Organisasi\Kueri\LokasiAbsensiOutlet;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -39,6 +40,9 @@ use Throwable;
  *    pada tanggal bisnis hari ini atau kemarin (shift malam). Di luar radius, sinyal GPS lemah, atau titik lokasi outlet
  *    belum diatur **tidak menolak** (GPS di dalam ruko sering meleset): absen tetap tercatat dan ditandai `PerluDicek`
  *    dengan catatan untuk pengelola. Hanya bila aturan `TolakDiLuarRadius` menyala, lokasi yang janggal ditolak.
+ * 5. Keaslian wajah (D-347): HP mengirim skor model anti-tipu dan kehidupan. Skor di bawah `AmbangKeaslianWajah` **tidak**
+ *    memblokir bila wajah cocok: absen tercatat dan ditandai `PerluDicek` (aturan `TerimaKeaslianRendah`, bawaan nyala).
+ *    Tenant yang mematikannya menolak absen itu dengan `WajahKurangJelas`.
  *
  * Idempoten per Uuid: masuk dengan Uuid yang sudah tercatat atau keluar untuk absensi yang sudah ditutup mengembalikan
  * absensi itu tanpa mengubah apa pun.
@@ -84,6 +88,7 @@ final class CatatAbsensiWeb
             throw new PelanggaranAturanBisnis($langgar['Kode'], $langgar['Pesan'], 'Jadwal');
         }
 
+        $catatan = [...$catatan, ...$this->NilaiKeaslian($karyawan, $data, $aturan['TerimaKeaslianRendah'])];
         $kemiripan = $this->CocokkanWajah($karyawan, $data);
         $path = $this->SimpanFoto($karyawan, $data, $aturan['SimpanFotoBukti']);
 
@@ -142,6 +147,7 @@ final class CatatAbsensiWeb
         $this->PastikanBolehAbsen($karyawan);
         $aturan = $this->aturan->Ambil();
         ['Jarak' => $jarak, 'Catatan' => $catatan] = $this->NilaiLokasi($karyawan, $data, [$absensi->IdOutlet], $aturan['TolakDiLuarRadius'], true, $absensi->IdOutlet);
+        $catatan = [...$catatan, ...$this->NilaiKeaslian($karyawan, $data, $aturan['TerimaKeaslianRendah'])];
         $kemiripan = $this->CocokkanWajah($karyawan, $data);
         $path = $this->SimpanFoto($karyawan, $data, $aturan['SimpanFotoBukti']);
 
@@ -297,6 +303,35 @@ final class CatatAbsensiWeb
         }
 
         return ['Outlet' => ['Id' => $terpilih['Id'], 'Nama' => $terpilih['Nama']], 'Jarak' => $jarakTerpilih, 'Catatan' => $catatan];
+    }
+
+    /**
+     * D-347: skor keaslian wajah dari HP. Di bawah ambang pada salah satu skor = kurang yakin. Skor tidak dikirim (HP lama)
+     * dianggap tidak diketahui, bukan rendah. Mengembalikan catatan "perlu dicek" atau menolak bila tenant memilih ketat.
+     *
+     * @return list<string>
+     */
+    private function NilaiKeaslian(Karyawan $karyawan, DataAbsensiWeb $data, bool $terima): array
+    {
+        $ambang = BigDecimal::of((string) config('karyawan.AmbangKeaslianWajah'));
+        $di = fn (?string $skor): bool => $skor !== null && BigDecimal::of($skor)->isLessThan($ambang);
+
+        if (! $di($data->skorAsli) && ! $di($data->skorHidup)) {
+            return [];
+        }
+
+        $teks = fn (?string $skor): string => $skor === null ? '-' : str_replace('.', ',', (string) BigDecimal::of($skor)->toScale(2, RoundingMode::HalfUp));
+        $this->audit->Catat('absensi.web.keaslian-rendah', $karyawan, null, [
+            'SkorAsli' => $data->skorAsli,
+            'SkorHidup' => $data->skorHidup,
+            'Ditolak' => ! $terima,
+        ], $karyawan->IdTenant);
+
+        if (! $terima) {
+            throw new PelanggaranAturanBisnis('WajahKurangJelas', 'Wajah belum terbaca jelas. Cari tempat yang lebih terang, hadapkan wajah lurus, lepas masker atau kacamata gelap, lalu coba lagi.', 'Wajah');
+        }
+
+        return ['Keaslian wajah kurang yakin (asli '.$teks($data->skorAsli).', hidup '.$teks($data->skorHidup).')'];
     }
 
     /** Foto bukti hanya disimpan bila aturan menyala; bila menyala, foto wajib ada. */

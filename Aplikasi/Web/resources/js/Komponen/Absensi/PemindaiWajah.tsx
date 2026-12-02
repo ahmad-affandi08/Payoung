@@ -14,10 +14,11 @@ import {
     type AlasanWajahGagal,
     type KeadaanPemindai,
     type PenilaianWajah,
+    type SkorKeaslian,
 } from '@/Fitur/Absensi/SidikWajah';
 import { useMesinWajah } from '@/Fitur/Absensi/useMesinWajah';
 
-export type HasilFoto = { Sidik: number[]; Swafoto: string };
+export type HasilFoto = { Sidik: number[]; Swafoto: string; Skor?: SkorKeaslian };
 
 type PropsPemindai = {
     alamatModel: string;
@@ -58,7 +59,7 @@ const kelasNada = {
     },
 } as const;
 
-type Kecocokan = { Hasil: 'cocok' | 'tidak-cocok'; Sidik: number[]; Waktu: number };
+type Kecocokan = { Hasil: 'cocok' | 'tidak-cocok'; Sidik: number[]; Skor?: SkorKeaslian | undefined; Waktu: number };
 
 const Tunggu = (ms: number) => new Promise<void>((selesai) => setTimeout(selesai, ms));
 
@@ -82,7 +83,7 @@ export default function PemindaiWajah({
     const selesai = useRef(false);
     const penstabil = useRef(new PenstabilKeadaan());
     const keadaanRef = useRef<KeadaanPemindai>('menyiapkan');
-    const sidikSegar = useRef<{ Sidik: number[]; Waktu: number } | null>(null);
+    const sidikSegar = useRef<{ Sidik: number[]; Skor?: SkorKeaslian | undefined; Waktu: number } | null>(null);
     const kecocokan = useRef<Kecocokan | null>(null);
     const hasil = useRef<HasilFoto[]>([]);
     const sedangJeda = useRef(false);
@@ -92,6 +93,7 @@ export default function PemindaiWajah({
     const [jeda, AturJeda] = useState(false);
     const [kameraSiap, AturKameraSiap] = useState(false);
     const [galatCek, AturGalatCek] = useState(false);
+    const [keaslianRendah, AturKeaslianRendah] = useState(false);
     const mesin = useMesinWajah(alamatModel, true);
 
     const Hentikan = useCallback(() => {
@@ -111,7 +113,7 @@ export default function PemindaiWajah({
         const sebelumnya = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
-        const JalankanCek = (sidik: number[]) => {
+        const JalankanCek = (sidik: number[], skor: SkorKeaslian | undefined) => {
             if (mode !== 'absen' || cekKecocokan === undefined || cekBerjalan) {
                 return;
             }
@@ -122,7 +124,12 @@ export default function PemindaiWajah({
                 .then((cocok) => {
                     gagalBerturut = 0;
                     AturGalatCek(false);
-                    kecocokan.current = { Hasil: cocok ? 'cocok' : 'tidak-cocok', Sidik: sidik, Waktu: Date.now() };
+                    kecocokan.current = {
+                        Hasil: cocok ? 'cocok' : 'tidak-cocok',
+                        Sidik: sidik,
+                        Skor: skor,
+                        Waktu: Date.now(),
+                    };
                 })
                 .catch(() => {
                     gagalBerturut += 1;
@@ -191,7 +198,9 @@ export default function PemindaiWajah({
                 }
 
                 const mulai = Date.now();
-                const pindai = await PindaiWajah(human, video.current, denganSidik);
+                // Absen: skor anti-tipu rendah hanya jadi tanda (D-347), pencocokan wajah di server tetap penentu.
+                // Pendaftaran wajah tetap ketat supaya sidik acuan bersih.
+                const pindai = await PindaiWajah(human, video.current, denganSidik, mode === 'absen');
 
                 if (selesai.current || sedangJeda.current) {
                     continue;
@@ -210,11 +219,13 @@ export default function PemindaiWajah({
                     kecocokan.current = null;
                 }
 
+                AturKeaslianRendah(penilaian.Lolos && penilaian.KeaslianRendah === true);
+
                 if (penilaian.Lolos && pindai.Sidik !== null) {
-                    sidikSegar.current = { Sidik: pindai.Sidik, Waktu: Date.now() };
+                    sidikSegar.current = { Sidik: pindai.Sidik, Skor: pindai.Skor, Waktu: Date.now() };
 
                     if (Date.now() - cekTerakhir >= JEDA_CEK_MS) {
-                        JalankanCek(pindai.Sidik);
+                        JalankanCek(pindai.Sidik, pindai.Skor);
                     }
                 }
 
@@ -266,7 +277,11 @@ export default function PemindaiWajah({
             return;
         }
 
-        hasil.current.push({ Sidik: sumber.Sidik, Swafoto: AmbilSwafoto(kamera) });
+        hasil.current.push({
+            Sidik: sumber.Sidik,
+            Swafoto: AmbilSwafoto(kamera),
+            ...(sumber.Skor === undefined ? {} : { Skor: sumber.Skor }),
+        });
         AturTerkumpul(hasil.current.length);
 
         if (hasil.current.length >= jumlah) {
@@ -378,6 +393,13 @@ export default function PemindaiWajah({
                         {teksPetunjuk}
                     </p>
                 )}
+
+                {mode === 'absen' && keaslianRendah && keadaan === 'cocok' ? (
+                    <p className="text-center text-keterangan text-teks-sekunder" role="note">
+                        Cahaya kurang terang. Absen tetap tercatat dan akan diperiksa pengelola. Di tempat yang lebih
+                        terang biasanya langsung lolos.
+                    </p>
+                ) : null}
 
                 {galatCek ? (
                     <p className="text-center text-keterangan text-bahaya" role="alert">

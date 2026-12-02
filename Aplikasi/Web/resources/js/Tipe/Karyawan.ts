@@ -412,6 +412,8 @@ export type AturanKehadiran = {
     SimpanFotoBukti: boolean;
     /** D-180: tolak absen di luar radius outlet (bawaan: absen tetap tercatat dan ditandai perlu dicek). */
     TolakDiLuarRadius: boolean;
+    /** D-347: wajah cocok tetapi skor keaslian rendah diterima dan ditandai perlu dicek (mati = ditolak). */
+    TerimaKeaslianRendah: boolean;
     /** D-250: absensi yang lupa keluar ditutup otomatis sesuai jam selesai jadwal. */
     TutupOtomatisAktif: boolean;
     /** D-250: menunggu sekian menit setelah jam selesai sebelum ditutup (ruang lembur). */

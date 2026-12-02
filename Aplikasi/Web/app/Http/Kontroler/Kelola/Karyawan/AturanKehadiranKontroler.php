@@ -47,6 +47,8 @@ final class AturanKehadiranKontroler extends DasarKelolaKontroler
             // D-180: tidak dikirim = nilai tersimpan tidak berubah.
             'SimpanFotoBukti' => ['sometimes', 'boolean'],
             'TolakDiLuarRadius' => ['sometimes', 'boolean'],
+            // D-347: tidak dikirim = nilai tersimpan tidak berubah.
+            'TerimaKeaslianRendah' => ['sometimes', 'boolean'],
             // D-250: tidak dikirim = nilai tersimpan tidak berubah.
             'TutupOtomatisAktif' => ['sometimes', 'boolean'],
             'TutupOtomatisSetelahMenit' => ['sometimes', 'integer'],
@@ -66,6 +68,7 @@ final class AturanKehadiranKontroler extends DasarKelolaKontroler
             'PeringatanPengelolaSetelahMenit' => (int) $data['PeringatanPengelolaSetelahMenit'],
             'SimpanFotoBukti' => (bool) ($data['SimpanFotoBukti'] ?? $saatIni['SimpanFotoBukti']),
             'TolakDiLuarRadius' => (bool) ($data['TolakDiLuarRadius'] ?? $saatIni['TolakDiLuarRadius']),
+            'TerimaKeaslianRendah' => (bool) ($data['TerimaKeaslianRendah'] ?? $saatIni['TerimaKeaslianRendah']),
             'TutupOtomatisAktif' => (bool) ($data['TutupOtomatisAktif'] ?? $saatIni['TutupOtomatisAktif']),
             'TutupOtomatisSetelahMenit' => (int) ($data['TutupOtomatisSetelahMenit'] ?? $saatIni['TutupOtomatisSetelahMenit']),
         ], $this->Pelaku()->Id);
