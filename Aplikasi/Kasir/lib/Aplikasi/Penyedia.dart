@@ -1480,12 +1480,50 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
   }
 
   Future<void> _Muat() async {
-    final aktif = await ref.read(penyediaLayananPerangkat).CekSudahAktif();
-    state = KeadaanSesi(aktif ? TahapSesi.PilihKasir : TahapSesi.BelumAktif);
-    if (aktif) {
-      unawaited(SegarkanData());
+    final perangkat = ref.read(penyediaLayananPerangkat);
+    final bool aktif;
+    try {
+      aktif = await perangkat.CekSudahAktif();
+    } on Object catch (galat) {
+      // D-346: penyimpanan aman belum bisa dibaca (Keystore sibuk). Isinya tidak dihapus, jadi buka ulang aplikasi
+      // biasanya cukup; kasir tidak perlu langsung memindai QR lagi.
+      unawaited(
+        ref.read(penyediaLogLokal)?.Catat(TingkatLog.galat, 'Aktivasi', 'Penyimpanan aman gagal dibaca: $galat') ??
+            Future<void>.value(),
+      );
+      state = const KeadaanSesi(TahapSesi.BelumAktif, pesan: teksPenyimpananGagal);
+      return;
     }
+    if (aktif) {
+      state = const KeadaanSesi(TahapSesi.PilihKasir);
+      unawaited(SegarkanData());
+      return;
+    }
+    final hilang = await perangkat.CekAktivasiHilang();
+    if (hilang) {
+      unawaited(
+        ref
+                .read(penyediaLogLokal)
+                ?.Catat(
+                  TingkatLog.peringatan,
+                  'Aktivasi',
+                  'Token perangkat tidak ada di penyimpanan aman padahal perangkat pernah aktif dan tidak dicabut.',
+                ) ??
+            Future<void>.value(),
+      );
+    }
+    state = KeadaanSesi(TahapSesi.BelumAktif, pesan: hilang ? teksAktivasiHilang : null);
   }
+
+  /// D-346: pesan di layar aktivasi bila token hilang dari HP (bukan dicabut dari back-office).
+  static const String teksAktivasiHilang =
+      'Aktivasi perangkat ini hilang dari penyimpanan HP, bukan dicabut dari back-office. Pindai kode QR baru dari '
+      'menu Perangkat. Bila sering terjadi, matikan penghemat baterai untuk aplikasi ini dan jangan bersihkan data aplikasi.';
+
+  /// D-346: penyimpanan aman tidak terbaca sesaat; isinya masih utuh.
+  static const String teksPenyimpananGagal =
+      'Penyimpanan aman HP belum bisa dibaca. Tutup aplikasi lalu buka lagi. Aktivasi Anda masih tersimpan. Pindai QR '
+      'hanya bila cara itu tidak berhasil.';
 
   /// [alamatServer] (D-35): server toko sendiri dari QR/ketikan; disimpan sebelum aktivasi agar klien API memakainya.
   Future<void> Aktifkan(String kode, {Uri? alamatServer}) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Rahasia perangkat (token perangkat, kunci PIN offline) di secure storage: Android Keystore, iOS Keychain, Windows
@@ -26,12 +27,32 @@ abstract class PenyimpanRahasia {
 }
 
 class PenyimpanRahasiaAman implements PenyimpanRahasia {
-  PenyimpanRahasiaAman([FlutterSecureStorage? penyimpan]) : _penyimpan = penyimpan ?? const FlutterSecureStorage();
+  /// D-346: `resetOnError: false`. Bawaan pustaka menghapus SEMUA rahasia (token perangkat, kunci PIN, kunci basis
+  /// data) begitu satu pembacaan Keystore gagal, padahal gagal sesaat itu biasa di HP Android murah (baru menyala,
+  /// Keystore sibuk). Kini pembacaan yang gagal hanya melempar galat dan diulang, isinya tidak dibuang.
+  PenyimpanRahasiaAman([FlutterSecureStorage? penyimpan, this.jedaUlang = const Duration(milliseconds: 300)])
+    : _penyimpan = penyimpan ?? const FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
 
   final FlutterSecureStorage _penyimpan;
 
+  /// Jeda dasar antar percobaan baca (dikali nomor percobaan).
+  final Duration jedaUlang;
+
+  static const int percobaanBaca = 3;
+
   @override
-  Future<String?> Baca(String kunci) => _penyimpan.read(key: kunci);
+  Future<String?> Baca(String kunci) async {
+    for (var percobaan = 1; ; percobaan++) {
+      try {
+        return await _penyimpan.read(key: kunci);
+      } on PlatformException {
+        if (percobaan >= percobaanBaca) {
+          rethrow;
+        }
+        await Future<void>.delayed(jedaUlang * percobaan);
+      }
+    }
+  }
 
   @override
   Future<void> Tulis(String kunci, String nilai) => _penyimpan.write(key: kunci, value: nilai);

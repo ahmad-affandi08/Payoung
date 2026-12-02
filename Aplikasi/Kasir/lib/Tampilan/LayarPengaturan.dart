@@ -302,16 +302,18 @@ class _LayarPengaturanState extends ConsumerState<LayarPengaturan> {
           Bagian(
             'Kunci otomatis',
             Icons.lock_clock,
-            'Layar terkunci bila perangkat tidak disentuh selama waktu ini. Shift tetap terbuka.',
+            'Layar terkunci bila perangkat tidak disentuh selama waktu ini. Shift tetap terbuka. Pilih "Tidak pernah" bila '
+                'kasir sering diminta PIN di tengah kerja. Kunci manual dan ganti kasir tetap memakai PIN.',
             SizedBox(
               width: 240,
               child: DropdownButtonFormField<int>(
+                isExpanded: true,
                 key: ValueKey(pengaturan.menitKunciOtomatis),
                 initialValue: pengaturan.menitKunciOtomatis,
                 decoration: const InputDecoration(labelText: 'Kunci setelah diam'),
                 items: [
                   for (final menit in {...PengaturanPerangkat.pilihanMenitKunci, pengaturan.menitKunciOtomatis})
-                    DropdownMenuItem(value: menit, child: Text('$menit menit')),
+                    DropdownMenuItem(value: menit, child: Text(PengaturanPerangkat.AmbilLabelKunci(menit))),
                 ],
                 onChanged: (menit) => menit == null ? null : _Simpan(pengaturan.copyWith(menitKunciOtomatis: menit)),
               ),

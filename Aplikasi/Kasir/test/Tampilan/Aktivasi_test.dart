@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir/Data/PenyimpanRahasia.dart';
+import 'package:kasir/Data/RepositoriKasir.dart';
 
 import '../Pendukung/LingkunganUji.dart';
 import '../Pendukung/MuatFont.dart';
@@ -171,4 +172,38 @@ void main() {
       await Lepas(tester, u);
     });
   }
+
+  testWidgets(
+    'D-346: perangkat pernah aktif tetapi tokennya hilang dari HP: layar aktivasi menjelaskan, bukan dicabut',
+    (tester) async {
+      final u = LingkunganUji.Buat();
+      await tester.runAsync(
+        () => u.repositori.SimpanPengaturan(KunciPengaturan.uuidOutlet, '01K5OUTLET0000000000000001'),
+      );
+      await PasangAplikasi(tester, u, pemindaiQr: PemindaiQrTiruan(tersedia: false));
+      await Tunggu(tester);
+
+      expect(find.text('Aktifkan perangkat kasir'), findsOneWidget);
+      expect(find.textContaining('hilang dari penyimpanan HP, bukan dicabut'), findsOneWidget);
+
+      await Lepas(tester, u);
+    },
+  );
+
+  testWidgets('D-346: setelah dicabut dari back-office, buka ulang aplikasi tidak menuduh penyimpanan HP', (
+    tester,
+  ) async {
+    final u = LingkunganUji.Buat();
+    await tester.runAsync(() async {
+      await u.repositori.SimpanPengaturan(KunciPengaturan.uuidOutlet, '01K5OUTLET0000000000000001');
+      await u.repositori.SimpanPengaturan(KunciPengaturan.aktivasiDicabut, '1');
+    });
+    await PasangAplikasi(tester, u, pemindaiQr: PemindaiQrTiruan(tersedia: false));
+    await Tunggu(tester);
+
+    expect(find.text('Aktifkan perangkat kasir'), findsOneWidget);
+    expect(find.textContaining('hilang dari penyimpanan HP'), findsNothing);
+
+    await Lepas(tester, u);
+  });
 }

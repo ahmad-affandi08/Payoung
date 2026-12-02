@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as jalur;
 import 'package:path_provider/path_provider.dart';
@@ -26,11 +27,31 @@ Future<void> JalankanAplikasi(Lingkungan lingkungan) async {
   DaftarkanLisensiFont();
   final folder = await getApplicationSupportDirectory();
   final rahasia = PenyimpanRahasiaAman();
-  final kunci = await EnkripsiBasisData.AmbilAtauBuatKunci(rahasia);
-  // D-35: server toko sendiri (edisi Lisensi) yang tersimpan saat aktivasi sebelumnya.
-  final alamatServer = IsiAktivasi.NormalkanAlamat(await rahasia.Baca(PenyimpanRahasia.kunciAlamatServer) ?? '');
-  final basisData = BasisDataKasir(EnkripsiBasisData.Buka(File(jalur.join(folder.path, 'Kasir.sqlite')), kunci));
   final log = LogLokal(folder: folder);
+  final berkasBasisData = File(jalur.join(folder.path, 'Kasir.sqlite'));
+  final String kunci;
+  final Uri? alamatServer;
+  try {
+    final siap = await EnkripsiBasisData.SiapkanKunci(rahasia, berkasBasisData);
+    kunci = siap.kunci;
+    if (siap.disisihkan) {
+      unawaited(
+        log.Catat(
+          TingkatLog.galat,
+          'Persiapan',
+          'Kunci basis data hilang dari penyimpanan aman. Basis data lama disisihkan dan diganti yang baru.',
+        ),
+      );
+    }
+    // D-35: server toko sendiri (edisi Lisensi) yang tersimpan saat aktivasi sebelumnya.
+    alamatServer = IsiAktivasi.NormalkanAlamat(await rahasia.Baca(PenyimpanRahasia.kunciAlamatServer) ?? '');
+  } on PlatformException catch (galat) {
+    // D-346: penyimpanan aman tidak terbaca (sudah dicoba ulang). Isinya tidak dibuang, jadi jangan membuat kunci baru.
+    unawaited(log.Catat(TingkatLog.galat, 'Persiapan', 'Penyimpanan aman gagal dibaca saat aplikasi dibuka: $galat'));
+    runApp(LayarPenyimpananGagal(saatUlang: () => JalankanAplikasi(lingkungan)));
+    return;
+  }
+  final basisData = BasisDataKasir(EnkripsiBasisData.Buka(berkasBasisData, kunci));
   PasangPencatatGalat(log);
 
   runApp(
@@ -44,6 +65,38 @@ Future<void> JalankanAplikasi(Lingkungan lingkungan) async {
         penyediaPlatform.overrideWithValue(AmbilPlatform()),
       ],
       child: AplikasiKasir(lingkungan: lingkungan),
+    ),
+  );
+}
+
+/// D-346: layar darurat bila secure storage tidak terbaca saat aplikasi dibuka. Tidak membuat kunci baru supaya basis
+/// data dan token yang masih utuh tidak tertimpa.
+class LayarPenyimpananGagal extends StatelessWidget {
+  const LayarPenyimpananGagal({super.key, required this.saatUlang});
+
+  final Future<void> Function() saatUlang;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Penyimpanan aman HP belum bisa dibaca.\nData dan aktivasi Anda masih tersimpan. Coba lagi, atau tutup '
+                'aplikasi lalu buka lagi.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => unawaited(saatUlang()), child: const Text('Coba lagi')),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

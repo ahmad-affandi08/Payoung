@@ -55,8 +55,20 @@ class PengaturanPerangkat {
 
   static const int menitKunciBawaan = 15;
 
+  /// D-346: layar tidak dikunci karena diam (PIN tetap dipakai saat ganti kasir atau kunci manual). Disimpan sebagai -1
+  /// karena 0 sudah berarti "nilai rusak, pakai bawaan".
+  static const int menitTidakPernah = -1;
+
   /// Pilihan waktu kunci otomatis (menit diam).
-  static const List<int> pilihanMenitKunci = [1, 2, 5, 10, 15, 30];
+  static const List<int> pilihanMenitKunci = [1, 2, 5, 10, 15, 30, 60, 120, menitTidakPernah];
+
+  /// Teks pilihan kunci otomatis untuk kasir.
+  static String AmbilLabelKunci(int menit) => switch (menit) {
+    menitTidakPernah => 'Tidak pernah',
+    60 => '1 jam',
+    120 => '2 jam',
+    _ => '$menit menit',
+  };
 
   final UkuranTampilan ukuran;
   final PosisiKeranjang posisiKeranjang;
@@ -69,7 +81,8 @@ class PengaturanPerangkat {
   /// Kamera yang dibuka pemindai kamera di layar Jual; berubah juga saat kasir menekan Ganti kamera.
   final ArahKamera kameraPindai;
 
-  Duration AmbilBatasDiam() => Duration(minutes: menitKunciOtomatis);
+  /// Batas diam sebelum layar terkunci; null = tidak pernah dikunci karena diam ([menitTidakPernah]).
+  Duration? AmbilBatasDiam() => menitKunciOtomatis == menitTidakPernah ? null : Duration(minutes: menitKunciOtomatis);
 
   PengaturanPerangkat copyWith({
     UkuranTampilan? ukuran,
@@ -98,7 +111,7 @@ class PengaturanPerangkat {
     return PengaturanPerangkat(
       ukuran: UkuranTampilan.values.where((u) => u.name == ukuran).firstOrNull ?? UkuranTampilan.Normal,
       posisiKeranjang: PosisiKeranjang.values.where((p) => p.name == posisi).firstOrNull ?? PosisiKeranjang.Kanan,
-      menitKunciOtomatis: menit != null && menit > 0 ? menit : menitKunciBawaan,
+      menitKunciOtomatis: menit != null && (menit > 0 || menit == menitTidakPernah) ? menit : menitKunciBawaan,
       tampilanKatalog: TampilanKatalog.values.where((t) => t.name == tampilan).firstOrNull ?? TampilanKatalog.Otomatis,
       umpanBalikPindai: umpanBalik != '0',
       kameraPindai: ArahKamera.values.where((a) => a.name == kamera).firstOrNull ?? ArahKamera.Belakang,

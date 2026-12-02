@@ -32,6 +32,12 @@ class LayananPerangkat {
 
   Future<bool> CekSudahAktif() async => (await rahasia.Baca(PenyimpanRahasia.kunciToken)) != null;
 
+  /// D-346: perangkat ini pernah diaktifkan (identitas outlet masih ada di basis data lokal) tetapi tokennya tidak ada
+  /// lagi, dan bukan karena dicabut dari back-office. Artinya penyimpanan aman HP kehilangan token.
+  Future<bool> CekAktivasiHilang() async =>
+      await repositori.AmbilPengaturan(KunciPengaturan.uuidOutlet) != null &&
+      await repositori.AmbilPengaturan(KunciPengaturan.aktivasiDicabut) != '1';
+
   /// Batas tunggu pemeriksaan perangkat saat kasir masuk. Sengaja pendek: kasir menunggu di depan pelanggan, dan
   /// jaringan yang lambat tidak boleh menahannya lebih lama dari ini.
   static const Duration batasPeriksaMasuk = Duration(seconds: 6);
@@ -80,6 +86,7 @@ class LayananPerangkat {
     }
 
     await rahasia.Tulis(PenyimpanRahasia.kunciToken, hasil.tokenPerangkat);
+    await repositori.HapusPengaturan(KunciPengaturan.aktivasiDicabut);
     if (hasil.kunciPinOffline != null) {
       await rahasia.Tulis(PenyimpanRahasia.kunciPin, hasil.kunciPinOffline!);
     }
@@ -162,6 +169,7 @@ class LayananPerangkat {
   /// Hapus rahasia & data PIN lokal (perangkat dicabut). Transaksi & outbox yang belum terkirim tidak dihapus: setelah
   /// aktivasi ulang, outbox dikirim atas nama perangkat asalnya (audit P0 F-01).
   Future<void> CabutLokal() async {
+    await repositori.SimpanPengaturan(KunciPengaturan.aktivasiDicabut, '1');
     await rahasia.HapusSemua();
     await repositori.HapusDataSensitif();
   }

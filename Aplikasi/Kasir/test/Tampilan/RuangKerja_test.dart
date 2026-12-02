@@ -326,6 +326,15 @@ void main() {
     await Lepas(tester, u);
   });
 
+  testWidgets('D-346: kunci otomatis "Tidak pernah": layar tetap terbuka walau lama diam', (tester) async {
+    final u = await MasukRuangKerja(tester, pengaturan: {KunciPengaturan.menitKunciOtomatis: '-1'});
+    await tester.pump(const Duration(hours: 3));
+    await Tunggu(tester);
+    expect(find.byType(LayarKunci), findsNothing);
+    expect(find.byType(RuangKerja), findsOneWidget);
+    await Lepas(tester, u);
+  });
+
   testWidgets('tidak mengunci selama keranjang berisi (transaksi/QRIS berjalan). Kunci setelah keranjang kosong', (
     tester,
   ) async {
@@ -496,6 +505,22 @@ void main() {
     final rusak = await PengaturanPerangkat.Muat(u.repositori);
     expect(rusak.ukuran, UkuranTampilan.Normal);
     expect(rusak.menitKunciOtomatis, 15);
+    await u.Tutup();
+  });
+
+  test('D-346: pilihan kunci otomatis lebih panjang dan "Tidak pernah" tersimpan serta terbaca kembali', () async {
+    final u = LingkunganUji.Buat();
+    expect(PengaturanPerangkat.pilihanMenitKunci, containsAll([60, 120, PengaturanPerangkat.menitTidakPernah]));
+
+    for (final menit in [60, 120, PengaturanPerangkat.menitTidakPernah]) {
+      await PengaturanPerangkat(menitKunciOtomatis: menit).Simpan(u.repositori);
+      expect((await PengaturanPerangkat.Muat(u.repositori)).menitKunciOtomatis, menit);
+    }
+    expect(const PengaturanPerangkat(menitKunciOtomatis: -1).AmbilBatasDiam(), isNull);
+    expect(const PengaturanPerangkat(menitKunciOtomatis: 60).AmbilBatasDiam(), const Duration(hours: 1));
+    expect(PengaturanPerangkat.AmbilLabelKunci(-1), 'Tidak pernah');
+    expect(PengaturanPerangkat.AmbilLabelKunci(60), '1 jam');
+    expect(PengaturanPerangkat.AmbilLabelKunci(15), '15 menit');
     await u.Tutup();
   });
 }

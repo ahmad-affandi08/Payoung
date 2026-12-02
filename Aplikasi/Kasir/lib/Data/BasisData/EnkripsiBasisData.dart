@@ -33,6 +33,34 @@ class EnkripsiBasisData {
     return baru;
   }
 
+  /// D-346: kunci tersimpan, atau kunci baru. Bila kunci HILANG padahal berkas basis data terenkripsi sudah ada, berkas
+  /// itu tidak akan pernah terbaca lagi dengan kunci baru dan aplikasi macet di setiap layar. Berkas (beserta `-wal` dan
+  /// `-shm`) disisihkan ke `*.tanpa-kunci-{waktu}` supaya aplikasi bisa jalan dengan basis data baru, bukan dihapus.
+  static Future<({String kunci, bool disisihkan})> SiapkanKunci(
+    PenyimpanRahasia rahasia,
+    File berkas, {
+    DateTime? sekarang,
+  }) async {
+    final ada = await rahasia.Baca(PenyimpanRahasia.kunciBasisData);
+    if (ada != null && ada.isNotEmpty) {
+      return (kunci: ada, disisihkan: false);
+    }
+    var disisihkan = false;
+    if (berkas.existsSync() && berkas.lengthSync() > 0 && !CekPolos(berkas)) {
+      final cap = (sekarang ?? DateTime.now()).millisecondsSinceEpoch;
+      for (final akhiran in const ['', '-wal', '-shm']) {
+        final lama = File('${berkas.path}$akhiran');
+        if (lama.existsSync()) {
+          lama.renameSync('${berkas.path}.tanpa-kunci-$cap$akhiran');
+        }
+      }
+      disisihkan = true;
+    }
+    final baru = BuatKunci();
+    await rahasia.Tulis(PenyimpanRahasia.kunciBasisData, baru);
+    return (kunci: baru, disisihkan: disisihkan);
+  }
+
   /// Berkas ada dan masih polos (header SQLite terbaca apa adanya).
   static bool CekPolos(File berkas) {
     if (!berkas.existsSync() || berkas.lengthSync() < headerPolos.length) {

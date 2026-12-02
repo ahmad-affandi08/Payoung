@@ -88,4 +88,51 @@ void main() {
     expect(await rahasia.Baca(PenyimpanRahasia.kunciToken), isNull);
     expect(await rahasia.Baca(PenyimpanRahasia.kunciBasisData), kunci);
   });
+
+  group('D-346: kunci basis data hilang dari secure storage', () {
+    test('kunci masih ada: dipakai apa adanya, berkas tidak disentuh', () async {
+      final rahasia = PenyimpanRahasiaMemori();
+      final kunci = EnkripsiBasisData.BuatKunci();
+      await rahasia.Tulis(PenyimpanRahasia.kunciBasisData, kunci);
+      final db = BasisDataKasir(EnkripsiBasisData.Buka(berkas, kunci));
+      await RepositoriKasir(db).SimpanPengaturan('NamaOutlet', 'Kopi Senja');
+      await db.close();
+
+      final hasil = await EnkripsiBasisData.SiapkanKunci(rahasia, berkas);
+      expect(hasil.kunci, kunci);
+      expect(hasil.disisihkan, isFalse);
+      expect(await BacaPengaturan(kunci), 'Kopi Senja');
+    });
+
+    test('kunci hilang, berkas terenkripsi: berkas disisihkan (tidak dihapus) dan kunci baru dibuat', () async {
+      final kunciLama = EnkripsiBasisData.BuatKunci();
+      final db = BasisDataKasir(EnkripsiBasisData.Buka(berkas, kunciLama));
+      await RepositoriKasir(db).SimpanPengaturan('NamaOutlet', 'Kopi Senja');
+      await db.close();
+      final rahasia = PenyimpanRahasiaMemori();
+
+      final hasil = await EnkripsiBasisData.SiapkanKunci(rahasia, berkas, sekarang: DateTime.utc(2026, 12, 2));
+
+      expect(hasil.disisihkan, isTrue);
+      expect(hasil.kunci, isNot(kunciLama));
+      expect(await rahasia.Baca(PenyimpanRahasia.kunciBasisData), hasil.kunci);
+      expect(berkas.existsSync(), isFalse);
+      final disisihkan = File('${berkas.path}.tanpa-kunci-${DateTime.utc(2026, 12, 2).millisecondsSinceEpoch}');
+      expect(disisihkan.existsSync(), isTrue, reason: 'Berkas lama disimpan, bukan dihapus.');
+      // Aplikasi bisa jalan lagi dengan basis data baru dan kunci baru.
+      expect(await BacaPengaturan(hasil.kunci), isNull);
+    });
+
+    test('kunci hilang, berkas masih polos atau belum ada: tidak ada yang disisihkan', () async {
+      final tanpaBerkas = await EnkripsiBasisData.SiapkanKunci(PenyimpanRahasiaMemori(), berkas);
+      expect(tanpaBerkas.disisihkan, isFalse);
+
+      final polos = BasisDataKasir(NativeDatabase(berkas));
+      await RepositoriKasir(polos).SimpanPengaturan('NamaOutlet', 'Toko Lama');
+      await polos.close();
+      final hasil = await EnkripsiBasisData.SiapkanKunci(PenyimpanRahasiaMemori(), berkas);
+      expect(hasil.disisihkan, isFalse);
+      expect(berkas.existsSync(), isTrue, reason: 'Berkas polos akan dienkripsi di tempat oleh Buka().');
+    });
+  });
 }

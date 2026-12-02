@@ -35,6 +35,10 @@ abstract final class KunciPengaturan {
   // F-07b/F-07c: identitas outlet untuk nomor penjualan, aturan diskon & pembulatan, profil pajak, katalog.
   static const String uuidOutlet = 'UuidOutlet';
 
+  /// D-346: '1' bila token perangkat dihapus karena dicabut dari back-office (bukan hilang sendiri dari HP). Dihapus
+  /// saat aktivasi berhasil.
+  static const String aktivasiDicabut = 'AktivasiDicabut';
+
   /// F-16c: JSON `DataPromoPos` (promo aktif + mode resolusi) dari `GET /api/pos/v1/promo`.
   static const String promo = 'Promo';
 

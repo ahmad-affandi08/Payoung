@@ -293,6 +293,9 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
       return;
     }
     final batas = ref.read(penyediaPengaturanPerangkat).AmbilBatasDiam();
+    if (batas == null) {
+      return;
+    }
     _pewaktuDiam = Timer(batas, () {
       if (!mounted) {
         return;
