@@ -17,7 +17,7 @@ import { KirimJson } from '@/Pustaka/PermintaanJson';
 import { BuatUlid } from '@/Pustaka/Ulid';
 import type { PropsAbsenSaya } from '@/Tipe/Karyawan';
 
-type PropsPanelAbsen = Pick<PropsAbsenSaya, 'AbsensiTerbuka' | 'AlamatModelWajah' | 'SimpanFoto'> & {
+type PropsPanelAbsen = Pick<PropsAbsenSaya, 'AbsensiTerbuka' | 'PulangSusulan' | 'AlamatModelWajah' | 'SimpanFoto'> & {
     /** Tautan pribadi (D-198) memakai alamatnya sendiri; bawaannya halaman berlogin. */
     alamatDasar?: string;
     daring: boolean;
@@ -32,6 +32,7 @@ type PropsPanelAbsen = Pick<PropsAbsenSaya, 'AbsensiTerbuka' | 'AlamatModelWajah
  */
 export default function PanelAbsen({
     AbsensiTerbuka,
+    PulangSusulan = null,
     AlamatModelWajah,
     SimpanFoto,
     alamatDasar = ALAMAT_ABSEN,
@@ -49,7 +50,10 @@ export default function PanelAbsen({
     // Satu Uuid per absen masuk, dipakai ulang saat mencoba lagi (koneksi putus setelah server mencatat tidak
     // menghasilkan galat "sudah absen"), dan baru diganti setelah berhasil.
     const uuidMasuk = useRef<string | null>(null);
-    const keluar = AbsensiTerbuka !== null;
+    // D-349: absen yang baru ditutup otomatis dan masih dalam jendela susulan: karyawan yang masih bekerja bisa absen pulang.
+    const susulan = AbsensiTerbuka === null ? PulangSusulan : null;
+    const uuidKeluar = AbsensiTerbuka?.Uuid ?? susulan?.Uuid ?? null;
+    const keluar = uuidKeluar !== null;
 
     const Mulai = () => {
         AturGalat(null);
@@ -74,7 +78,7 @@ export default function PanelAbsen({
             const posisi = await lokasi.current;
             AturLangkah('Mengirim absen…');
             const jawaban = await KirimJson<{ PerluDicek?: boolean }>(`${alamatDasar}/${keluar ? 'keluar' : 'masuk'}`, {
-                Uuid: keluar ? AbsensiTerbuka.Uuid : (uuidMasuk.current ??= BuatUlid()),
+                Uuid: uuidKeluar ?? (uuidMasuk.current ??= BuatUlid()),
                 ...posisi,
                 SidikWajah: foto.Sidik,
                 // Skor keaslian untuk catatan dan kalibrasi (D-347); server yang memutuskan ambangnya.
@@ -91,7 +95,7 @@ export default function PanelAbsen({
                     jawaban?.PerluDicek ? ' Absen Anda ditandai untuk diperiksa pengelola.' : ''
                 }`,
             );
-            router.reload({ only: ['AbsensiTerbuka', 'Riwayat'] });
+            router.reload({ only: ['AbsensiTerbuka', 'PulangSusulan', 'Riwayat'] });
         } catch (kesalahan) {
             AturGalat(kesalahan instanceof Error ? kesalahan.message : 'Absen gagal. Coba lagi.');
         } finally {
@@ -119,6 +123,16 @@ export default function PanelAbsen({
                         <p className="text-isi text-brand-gelap-teks">
                             Masuk pukul {FormatJam(AbsensiTerbuka.MasukPada)}
                             {AbsensiTerbuka.NamaOutlet ? ` di ${AbsensiTerbuka.NamaOutlet}` : ''}
+                        </p>
+                    </>
+                ) : susulan ? (
+                    <>
+                        <span className="inline-flex items-center rounded-full bg-peringatan-lembut px-3 py-1 text-keterangan font-semibold text-peringatan">
+                            Absen ditutup otomatis
+                        </span>
+                        <p className="text-isi text-brand-gelap-teks">
+                            Absen Anda ditutup otomatis pukul {FormatJam(susulan.KeluarPada)}. Masih bekerja? Absen
+                            pulang sekarang, bisa sampai pukul {FormatJam(susulan.SampaiPada)}.
                         </p>
                     </>
                 ) : (

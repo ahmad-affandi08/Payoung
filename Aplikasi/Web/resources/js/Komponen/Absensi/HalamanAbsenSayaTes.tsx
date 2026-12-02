@@ -110,6 +110,37 @@ describe('Halaman Absen berlogin', () => {
         expect(screen.getByText('Belum absen pulang')).not.toBeNull();
     });
 
+    it('D-349 absen ditutup otomatis dan masih dalam jendela: ada tawaran absen pulang susulan, bukan Absen masuk', () => {
+        const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
+        RenderUji(
+            <HalamanAbsensi
+                {...dasar}
+                Wajah={disetujui}
+                PulangSusulan={{
+                    Uuid: '01K5ABSEN0000000000000000A',
+                    MasukPada: '2026-10-05T01:00:00Z',
+                    KeluarPada: '2026-10-05T08:00:00Z',
+                    SampaiPada: '2026-10-05T13:00:00Z',
+                    NamaOutlet: 'Outlet Solo',
+                }}
+            />,
+        );
+
+        expect(screen.getByText('Absen ditutup otomatis')).not.toBeNull();
+        expect(screen.getByText(/ditutup otomatis pukul 15\.00/)).not.toBeNull();
+        expect(screen.getByText(/bisa sampai pukul 20\.00/)).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Absen pulang' })).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Absen masuk' })).toBeNull();
+    });
+
+    it('D-349 tanpa jendela susulan: tampilan biasa (Absen masuk)', () => {
+        const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} PulangSusulan={null} />);
+
+        expect(screen.queryByText('Absen ditutup otomatis')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Absen masuk' })).not.toBeNull();
+    });
+
     it('tanpa koneksi: banner offline dan tombol absen nonaktif', () => {
         vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
         RenderUji(<HalamanAbsensi {...dasar} Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }} />);

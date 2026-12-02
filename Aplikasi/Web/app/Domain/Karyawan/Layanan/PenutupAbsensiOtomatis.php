@@ -41,6 +41,19 @@ final class PenutupAbsensiOtomatis
      */
     public const JAM_SHIFT_MAKSIMAL = 16;
 
+    /**
+     * D-349: absensi yang ditutup otomatis masih boleh diselesaikan karyawan yang ternyata masih bekerja (absen pulang
+     * susulan), selama [config karyawan.JendelaPulangSusulanJam] jam sejak sistem menutupnya. Jam keluar yang dicatat
+     * susulan adalah jam absennya, bukan jam selesai jadwal.
+     */
+    public static function CekBolehPulangSusulan(Absensi $absensi, CarbonImmutable $sekarang): bool
+    {
+        return $absensi->KeluarOtomatis
+            && $absensi->KeluarPada !== null
+            && $absensi->DitutupOtomatisPada !== null
+            && $absensi->DitutupOtomatisPada->copy()->addHours((int) config('karyawan.JendelaPulangSusulanJam'))->greaterThan($sekarang);
+    }
+
     public function __construct(
         private readonly AturanKehadiranTenant $aturan,
         private readonly ZonaWaktuOutlet $zona,
@@ -132,7 +145,7 @@ final class PenutupAbsensiOtomatis
                 continue;
             }
 
-            if ($this->Tutup($absensi->Id, $batas, $detik)) {
+            if ($this->Tutup($absensi->Id, $batas, $detik, $sekarang)) {
                 $jumlah++;
             }
         }
@@ -146,9 +159,9 @@ final class PenutupAbsensiOtomatis
         return CarbonImmutable::instance($absensi->MasukPada)->utc()->addSeconds($selisih[$absensi->IdOutlet] ?? 25200);
     }
 
-    private function Tutup(int $idAbsensi, CarbonImmutable $batasUtc, int $selisihDetik): bool
+    private function Tutup(int $idAbsensi, CarbonImmutable $batasUtc, int $selisihDetik, CarbonImmutable $sekarang): bool
     {
-        return DB::transaction(function () use ($idAbsensi, $batasUtc, $selisihDetik): bool {
+        return DB::transaction(function () use ($idAbsensi, $batasUtc, $selisihDetik, $sekarang): bool {
             $absensi = Absensi::query()->whereKey($idAbsensi)->lockForUpdate()->first();
 
             if ($absensi === null || $absensi->KeluarPada !== null) {
@@ -165,6 +178,7 @@ final class PenutupAbsensiOtomatis
             $absensi->forceFill([
                 'KeluarPada' => $keluar,
                 'KeluarOtomatis' => true,
+                'DitutupOtomatisPada' => $sekarang->utc(),
                 'PerluDicek' => true,
                 'CatatanPeriksa' => mb_substr($absensi->CatatanPeriksa === null ? $catatan : "{$absensi->CatatanPeriksa}; {$catatan}", 0, 200),
             ])->save();

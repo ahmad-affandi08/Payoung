@@ -96,6 +96,7 @@ export default function TampilanAbsen(props: PropsAbsenSaya) {
                 {disetujui ? (
                     <PanelAbsen
                         AbsensiTerbuka={props.AbsensiTerbuka}
+                        PulangSusulan={props.PulangSusulan ?? null}
                         AlamatModelWajah={props.AlamatModelWajah}
                         SimpanFoto={props.SimpanFoto}
                         alamatDasar={AlamatDasar}

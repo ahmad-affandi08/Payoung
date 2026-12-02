@@ -438,6 +438,15 @@ export type RiwayatAbsenSaya = {
 };
 
 /** Props halaman Absen (berlogin `/kelola/absen` maupun tautan pribadi `/{slug}/absen/{token}`, D-198). */
+/** D-349: [KeluarPada] jam keluar otomatis yang tercatat, [SampaiPada] batas akhir absen pulang susulan. */
+export type PulangSusulanAbsen = {
+    Uuid: string;
+    MasukPada: string;
+    KeluarPada: string;
+    SampaiPada: string;
+    NamaOutlet: string | null;
+};
+
 export type PropsAbsenSaya = {
     NamaToko: string;
     NamaKaryawan: string;
@@ -450,6 +459,8 @@ export type PropsAbsenSaya = {
     BisaDashboard: boolean;
     Wajah: { Status: 'Menunggu' | 'Disetujui' | 'Ditolak'; Label: string; AlasanTolak: string | null } | null;
     AbsensiTerbuka: { Uuid: string; MasukPada: string; NamaOutlet: string | null } | null;
+    /** D-349: absen yang baru ditutup otomatis dan masih boleh diselesaikan karyawan yang ternyata masih bekerja. */
+    PulangSusulan?: PulangSusulanAbsen | null;
     Riwayat: RiwayatAbsenSaya[];
     JumlahFotoDaftar: number;
     /** Aturan "simpan foto bukti": foto hanya dikirim bila menyala (wajah tetap dicocokkan lewat sidik). */

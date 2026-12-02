@@ -20,6 +20,9 @@ return [
     'AmbangKeaslianWajah' => '0.50',
     // Foto pendaftaran wajah per karyawan (diambil berturut-turut di halaman Absen).
     'JumlahFotoDaftarWajah' => 3,
+    // D-349: karyawan yang masih bekerja saat absennya ditutup otomatis boleh absen pulang susulan selama sekian jam setelah
+    // penutupan (wajah dan lokasi tetap diperiksa, catatannya ditandai perlu dicek).
+    'JendelaPulangSusulanJam' => 4,
     // Akurasi GPS (meter) di atas radius outlet dianggap tidak bisa membuktikan karyawan ada di outlet.
     'BatasAkurasiMinimalMeter' => 50,
 ];

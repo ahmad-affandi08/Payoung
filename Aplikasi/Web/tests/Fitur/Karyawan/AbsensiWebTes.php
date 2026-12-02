@@ -9,6 +9,7 @@ use App\Domain\Karyawan\Aksi\TinjauWajahKaryawan;
 use App\Domain\Karyawan\Aksi\UbahStatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusWajahKaryawan;
+use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\AturanKehadiran;
 use App\Domain\Karyawan\Model\JadwalKerja;
@@ -653,6 +654,75 @@ it('D-347 aturan kehadiran: saklar terima keaslian rendah bawaan nyala, tersimpa
     $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'ToleransiTerlambatMenit' => 15])->assertSessionHasNoErrors();
     BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
     expect(AturanKehadiran::query()->sole()->TerimaKeaslianRendah)->toBeFalse();
+});
+
+describe('D-349 absen pulang susulan setelah ditutup otomatis', function (): void {
+    /** Masuk 08.00, lalu sistem menutupnya karena lupa keluar (tanpa jadwal: batas 23.59 + 5 jam tunggu = 04.59). */
+    function MasukLaluDitutupOtomatis(TestCase $tes): array
+    {
+        [$k, $karyawan, $alamat] = SiapkanAbsensiWeb($tes);
+        $masuk = KirimanAbsenWebUji();
+        $tes->postJson("{$alamat}/masuk", $masuk)->assertOk();
+        $tes->travelTo(CarbonImmutable::parse('2026-10-06 05:00:00', 'Asia/Jakarta'));
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(app(PenutupAbsensiOtomatis::class)->TutupYangLewat(CarbonImmutable::now()))->toBe(1);
+
+        return [$k, $alamat, $masuk];
+    }
+
+    it('selama jendela, karyawan yang masih bekerja absen pulang: jam keluar = jam absen, tanda otomatis dicabut, ditandai perlu dicek', function (): void {
+        [$k, $alamat, $masuk] = MasukLaluDitutupOtomatis($this);
+        $a = Absensi::query()->sole();
+        expect($a->KeluarOtomatis)->toBeTrue()->and($a->DitutupOtomatisPada)->not->toBeNull()
+            ->and($a->KeluarPada?->toIso8601ZuluString())->toBe(CarbonImmutable::parse('2026-10-05 23:59:00', 'Asia/Jakarta')->utc()->toIso8601ZuluString());
+
+        $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+            ->where('AbsensiTerbuka', null)
+            ->where('PulangSusulan.Uuid', $masuk['Uuid'])
+            ->has('PulangSusulan.SampaiPada'));
+
+        $this->postJson("{$alamat}/keluar", KirimanAbsenWebUji(['Uuid' => $masuk['Uuid'], 'Bujur' => '110.8310000']))->assertOk()->assertJsonPath('PerluDicek', true);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $a->refresh();
+        expect($a->KeluarOtomatis)->toBeFalse()
+            ->and($a->DitutupOtomatisPada)->toBeNull()
+            ->and($a->PerluDicek)->toBeTrue()
+            ->and($a->KeluarPada?->toIso8601ZuluString())->toBe(CarbonImmutable::parse('2026-10-06 05:00:00', 'Asia/Jakarta')->utc()->toIso8601ZuluString())
+            ->and($a->CatatanPeriksa)->toContain('Pulang susulan')
+            ->and($a->PathSwafotoKeluar)->not->toBeNull()
+            ->and(LogAudit::query()->where('Peristiwa', 'absensi.web.pulang-susulan')->count())->toBe(1);
+
+        // Kirim ulang tidak mengubah apa pun, dan tawaran susulan hilang.
+        $keluar = $a->KeluarPada;
+        $this->postJson("{$alamat}/keluar", KirimanAbsenWebUji(['Uuid' => $masuk['Uuid']]))->assertOk();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect($a->refresh()->KeluarPada?->equalTo($keluar))->toBeTrue();
+        $this->get($alamat)->assertInertia(fn (AssertableInertia $h) => $h->where('PulangSusulan', null));
+    });
+
+    it('jendela habis: absen tetap tertutup otomatis, tawaran susulan hilang, kiriman keluar tidak mengubah apa pun', function (): void {
+        [$k, $alamat, $masuk] = MasukLaluDitutupOtomatis($this);
+        $this->travel(4)->hours();
+        $this->travel(1)->minutes();
+
+        $this->get($alamat)->assertInertia(fn (AssertableInertia $h) => $h->where('PulangSusulan', null));
+        $this->postJson("{$alamat}/keluar", KirimanAbsenWebUji(['Uuid' => $masuk['Uuid']]))->assertOk();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $a = Absensi::query()->sole();
+        expect($a->KeluarOtomatis)->toBeTrue()->and($a->PathSwafotoKeluar)->toBeNull();
+    });
+
+    it('susulan tetap wajib wajah yang cocok: wajah lain ditolak dan catatan tidak berubah', function (): void {
+        [$k, $alamat, $masuk] = MasukLaluDitutupOtomatis($this);
+
+        $this->postJson("{$alamat}/keluar", KirimanAbsenWebUji(['Uuid' => $masuk['Uuid'], 'SidikWajah' => SidikWajahUji(5)]))
+            ->assertStatus(422)->assertJsonPath('Galat.Kode', 'WajahTidakCocok');
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(Absensi::query()->sole()->KeluarOtomatis)->toBeTrue();
+    });
 });
 
 describe('D-44 jadwal kerja ↔ absensi web', function (): void {

@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $MasukPada
  * @property Carbon|null $KeluarPada
  * @property bool $KeluarOtomatis D-250: keluar diisi sistem sesuai jam selesai jadwal karena karyawan lupa absen keluar
+ * @property Carbon|null $DitutupOtomatisPada D-349: kapan sistem menutup absensi yang lupa keluar (dasar jendela absen pulang susulan)
  * @property string|null $PathSwafotoMasuk
  * @property string|null $PathSwafotoKeluar
  * @property string $Sumber
@@ -89,6 +90,7 @@ final class Absensi extends ModelDasar
             'KeluarOtomatis' => 'boolean',
             'MasukPada' => 'datetime',
             'KeluarPada' => 'datetime',
+            'DitutupOtomatisPada' => 'datetime',
             'DikoreksiPada' => 'datetime',
             'LintangMasuk' => 'decimal:7',
             'BujurMasuk' => 'decimal:7',

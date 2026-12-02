@@ -44,6 +44,10 @@ use Throwable;
  *    memblokir bila wajah cocok: absen tercatat dan ditandai `PerluDicek` (aturan `TerimaKeaslianRendah`, bawaan nyala).
  *    Tenant yang mematikannya menolak absen itu dengan `WajahKurangJelas`.
  *
+ * 6. Pulang susulan (D-349): absensi yang ditutup otomatis (lupa absen keluar) masih bisa diselesaikan karyawan yang ternyata
+ *    masih bekerja, selama `JendelaPulangSusulanJam` jam sejak ditutup. Syaratnya sama dengan absen pulang biasa (wajah,
+ *    lokasi). Jam keluar menjadi jam absen susulan itu, tanda keluar otomatis dicabut, dan absensinya ditandai `PerluDicek`.
+ *
  * Idempoten per Uuid: masuk dengan Uuid yang sudah tercatat atau keluar untuk absensi yang sudah ditutup mengembalikan
  * absensi itu tanpa mengubah apa pun.
  */
@@ -140,7 +144,9 @@ final class CatatAbsensiWeb
             throw new PelanggaranAturanBisnis('BelumAbsenMasuk', 'Absensi masuk tidak ditemukan. Muat ulang halaman.', 'Absensi');
         }
 
-        if ($absensi->KeluarPada !== null) {
+        $susulan = $absensi->KeluarPada !== null && PenutupAbsensiOtomatis::CekBolehPulangSusulan($absensi, CarbonImmutable::now());
+
+        if ($absensi->KeluarPada !== null && ! $susulan) {
             return $absensi;
         }
 
@@ -152,13 +158,21 @@ final class CatatAbsensiWeb
         $path = $this->SimpanFoto($karyawan, $data, $aturan['SimpanFotoBukti']);
 
         try {
-            return DB::transaction(function () use ($absensi, $data, $jarak, $kemiripan, $path, $catatan): Absensi {
+            return DB::transaction(function () use ($absensi, $data, $jarak, $kemiripan, $path, $catatan, $susulan): Absensi {
                 $terkini = Absensi::query()->lockForUpdate()->findOrFail($absensi->Id);
+                // Susulan diperiksa ulang di dalam kunci: dua kiriman bersamaan hanya satu yang menutup.
+                $masihSusulan = $susulan && PenutupAbsensiOtomatis::CekBolehPulangSusulan($terkini, CarbonImmutable::now());
 
-                if ($terkini->KeluarPada !== null) {
+                if ($terkini->KeluarPada !== null && ! $masihSusulan) {
                     $this->swafoto->Hapus($path);
 
                     return $terkini;
+                }
+
+                if ($masihSusulan) {
+                    $catatan[] = 'Pulang susulan: absen sempat ditutup otomatis';
+                    $terkini->forceFill(['KeluarOtomatis' => false, 'DitutupOtomatisPada' => null, 'PerluDicek' => true]);
+                    $this->audit->Catat('absensi.web.pulang-susulan', $terkini, ['KeluarPada' => $terkini->KeluarPada?->toIso8601ZuluString()], ['KeluarPada' => now()->utc()->toIso8601ZuluString()], $terkini->IdTenant);
                 }
 
                 $terkini->forceFill([
