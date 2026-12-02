@@ -5,11 +5,28 @@ teks di bawah siap ditempel. Bagian bertanda **[isi pemilik]** adalah data yang 
 
 | | Payoung POS | Payoung Owner |
 |---|---|---|
-| ID paket | `id.payoung.kasir` | `id.payoung.owner` |
+| ID paket | `id.payoung.kasir` | `id.payoung.pemilik` |
 | Versi saat ini (`pubspec.yaml`) | `1.0.2+15` | `1.0.2+13` |
 | Kategori | Bisnis | Bisnis |
 | Tag | Kasir, POS, Bisnis kecil | Bisnis, Analitik |
 | Harga | Gratis (langganan dibayar di dashboard web, bukan lewat Play) | Gratis |
+
+## Aplikasi Owner di akun developer baru (v7.189, D-348)
+
+Aplikasi Owner pernah dibuat di Play Console dengan ID `id.payoung.owner`, lalu dihapus. Aplikasi yang sudah pernah
+punya instalasi **mengunci package name-nya** (tidak bisa dipakai lagi oleh aplikasi mana pun, termasuk di akun
+yang sama), jadi Owner sekarang memakai **`id.payoung.pemilik`**. Yang perlu dilakukan di akun developer tujuan:
+
+1. Buat aplikasi baru dengan package name `id.payoung.pemilik`, lalu unggah AAB yang ditandatangani kunci unggah
+   (`PAYOUNG_KEYSTORE_*`, lihat `Panduan/RilisAplikasi.md`). Kunci unggah lama boleh dipakai lagi.
+2. **Firebase (push OWN-03):** sudah dikerjakan. Aplikasi Android `id.payoung.pemilik` terdaftar di proyek
+   `payoung-id` dan `Aplikasi/Pemilik/android/app/google-services.json` memuat kliennya (klien `id.payoung.owner`
+   yang lama ikut ada di berkas itu dan tidak dipakai). Bila berkas ini hilang atau package-nya tidak cocok,
+   Gradle gagal atau notifikasi push nonaktif, aplikasi tetap berjalan.
+3. **Masuk dengan Google:** buat Client ID Android baru (package `id.payoung.pemilik` + SHA-1 kunci unggah dan
+   **SHA-1 Play App Signing** dari Play Console › Integritas aplikasi), lalu tambahkan ke **Client ID tambahan**
+   (`Panduan/LoginGoogle.md`). SHA-1 Play App Signing akun baru berbeda dengan akun lama.
+4. Tautan unduh Owner (bila ada) di konsol › Situs pemasaran mengikuti ID baru.
 
 ## 1. Aset grafis
 
