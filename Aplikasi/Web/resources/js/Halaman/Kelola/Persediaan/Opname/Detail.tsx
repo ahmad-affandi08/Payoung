@@ -176,18 +176,22 @@ export default function HalamanDetailStokOpname({
     const galat = props.errors;
     const [dialog, AturDialog] = useState<JenisDialog>(null);
     const [memproses, AturMemproses] = useState(false);
-    const [hitung, AturHitung] = useState<Record<number, string>>(() =>
-        Object.fromEntries(Baris.map((b) => [b.Urutan, Rapikan(b.JumlahFisik)])),
-    );
+    // Hanya isian yang diketik/dipindai di layar ini. Baris lain selalu membaca data server, jadi baris tambahan yang
+    // tergabung dan hitungan penghitung lain tampil setelah simpan, bukan kosong lalu terkirim null (D-350).
+    const [hitung, AturHitung] = useState<Record<number, string>>({});
+    const [pesanSimpan, AturPesanSimpan] = useState<string | null>(null);
     const [baru, AturBaru] = useState<BarisBaru[]>([]);
     const [saring, AturSaring] = useState('');
     const [pindai, AturPindai] = useState('');
     const [pesanPindai, AturPesanPindai] = useState<string | null>(null);
     const kolom = useMemo(() => KolomLembar(Opname.SistemTersembunyi), [Opname.SistemTersembunyi]);
-    const berubah = Baris.filter((b) => (hitung[b.Urutan] ?? '') !== Rapikan(b.JumlahFisik));
-    const galatLokal = Baris.some(
-        (b) => PeriksaJumlahFisik(hitung[b.Urutan] ?? '', b.BolehDesimal, b.Pelacakan === 'Seri') !== null,
-    );
+    const Nilai = (b: BarisStokOpname): string => hitung[b.Urutan] ?? Rapikan(b.JumlahFisik);
+    const berubah = Baris.filter((b) => Nilai(b) !== Rapikan(b.JumlahFisik));
+    const jumlahGalat = Baris.filter(
+        (b) => PeriksaJumlahFisik(Nilai(b), b.BolehDesimal, b.Pelacakan === 'Seri') !== null,
+    ).length;
+    const belumDisimpan = berubah.length + baru.length;
+    const dihitungDiLayar = Baris.filter((b) => Nilai(b) !== '').length;
     const kata = saring.trim().toLowerCase();
     const tampil =
         kata === ''
@@ -260,7 +264,7 @@ export default function HalamanDetailStokOpname({
         const ada = Baris.find((b) => b.UuidProduk === produk.Uuid && b.Pelacakan === 'Tidak');
 
         if (ada !== undefined) {
-            AturHitung((lama) => ({ ...lama, [ada.Urutan]: TambahSatu(lama[ada.Urutan] ?? '') }));
+            AturHitung((lama) => ({ ...lama, [ada.Urutan]: TambahSatu(lama[ada.Urutan] ?? Rapikan(ada.JumlahFisik)) }));
             AturPesanPindai(`${produk.Nama}: +1`);
 
             return;
@@ -292,18 +296,23 @@ export default function HalamanDetailStokOpname({
         await ProsesKode(pindai);
     };
 
-    const Simpan = (peristiwa: FormEvent) => {
-        peristiwa.preventDefault();
+    /** Kirim hitungan yang belum tersimpan. `lanjut` dijalankan setelah server menyimpannya (Selesai hitung). */
+    const SimpanHitung = (lanjut?: () => void) => {
+        if (jumlahGalat > 0) {
+            AturDialog(null);
+            AturPesanSimpan(
+                `${String(jumlahGalat)} baris berjumlah tidak valid. Perbaiki baris bertanda merah lalu simpan lagi.`,
+            );
 
-        if (galatLokal) {
             return;
         }
 
+        AturPesanSimpan(null);
         const isi: MasukanHitungOpname[] = [
             ...berubah.map((b) => ({
                 Urutan: b.Urutan,
                 UuidProduk: null,
-                JumlahFisik: (hitung[b.Urutan] ?? '') === '' ? null : (hitung[b.Urutan] ?? null),
+                JumlahFisik: Nilai(b) === '' ? null : Nilai(b),
                 NomorBatch: null,
                 TanggalKedaluwarsa: null,
                 NomorSeri: null,
@@ -322,6 +331,8 @@ export default function HalamanDetailStokOpname({
         ];
 
         if (isi.length === 0) {
+            lanjut?.();
+
             return;
         }
 
@@ -332,9 +343,19 @@ export default function HalamanDetailStokOpname({
                 preserveScroll: true,
                 onStart: () => AturMemproses(true),
                 onFinish: () => AturMemproses(false),
-                onSuccess: () => AturBaru([]),
+                onError: () => AturDialog(null),
+                onSuccess: () => {
+                    AturHitung({});
+                    AturBaru([]);
+                    lanjut?.();
+                },
             },
         );
+    };
+
+    const Simpan = (peristiwa: FormEvent) => {
+        peristiwa.preventDefault();
+        SimpanHitung();
     };
 
     return (
@@ -498,16 +519,13 @@ export default function HalamanDetailStokOpname({
                                     <BidangJumlah
                                         label={`Fisik ${b.NamaProduk}${b.NomorBatch ? ` batch ${b.NomorBatch}` : ''}${b.NomorSeri ? ` ${b.NomorSeri}` : ''}`}
                                         labelTersembunyi
-                                        nilai={hitung[b.Urutan] ?? ''}
+                                        nilai={Nilai(b)}
                                         saatBerubah={(nilai) => AturHitung((lama) => ({ ...lama, [b.Urutan]: nilai }))}
                                         desimal={b.BolehDesimal ? 4 : 0}
                                         akhiran={b.SimbolSatuan}
                                         galat={
-                                            PeriksaJumlahFisik(
-                                                hitung[b.Urutan] ?? '',
-                                                b.BolehDesimal,
-                                                b.Pelacakan === 'Seri',
-                                            ) ?? undefined
+                                            PeriksaJumlahFisik(Nilai(b), b.BolehDesimal, b.Pelacakan === 'Seri') ??
+                                            undefined
                                         }
                                     />
                                 </li>
@@ -635,7 +653,8 @@ export default function HalamanDetailStokOpname({
                         ) : null}
                     </Panel>
 
-                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 bg-latar py-2 tepi-bawah-aman sm:static sm:bg-transparent sm:py-0">
+                    {/* Menempel di semua lebar: dengan ratusan baris, tombol simpan tidak boleh tertinggal di dasar halaman. */}
+                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 bg-latar py-2 tepi-bawah-aman">
                         <Tombol
                             type="submit"
                             memproses={memproses}
@@ -643,10 +662,11 @@ export default function HalamanDetailStokOpname({
                         >
                             Simpan hasil hitung
                         </Tombol>
-                        <span className="text-keterangan text-teks-sekunder">
-                            {berubah.length + baru.length === 0
-                                ? 'Belum ada perubahan.'
-                                : `${String(berubah.length + baru.length)} baris belum disimpan.`}
+                        <span className="text-keterangan text-teks-sekunder" aria-live="polite">
+                            {pesanSimpan ??
+                                (belumDisimpan === 0
+                                    ? 'Belum ada perubahan.'
+                                    : `${String(belumDisimpan)} baris belum disimpan.`)}
                         </span>
                     </div>
                 </form>
@@ -681,21 +701,20 @@ export default function HalamanDetailStokOpname({
                 <DialogKonfirmasi
                     galatUmum={galat.Umum}
                     judul="Selesai menghitung?"
-                    labelAksi="Ajukan untuk ditinjau"
+                    labelAksi={belumDisimpan > 0 ? 'Simpan dan ajukan' : 'Ajukan untuk ditinjau'}
                     varian="utama"
                     memproses={memproses}
-                    saatKonfirmasi={() => Kirim('ajukan')}
+                    saatKonfirmasi={() => SimpanHitung(() => Kirim('ajukan'))}
                     saatBatal={() => AturDialog(null)}
                 >
                     <p>
-                        {Opname.JumlahDihitung.toLocaleString('id-ID')} dari{' '}
-                        {Opname.JumlahBaris.toLocaleString('id-ID')} baris sudah dihitung. Baris yang belum dihitung
-                        tidak disesuaikan.
+                        {dihitungDiLayar.toLocaleString('id-ID')} dari {Baris.length.toLocaleString('id-ID')} baris
+                        sudah dihitung. Baris yang belum dihitung tidak disesuaikan.
                     </p>
-                    <p>
-                        Simpan dulu hasil hitung yang belum tersimpan. Setelah diajukan, lembar hitung terkunci sampai
-                        dikembalikan.
-                    </p>
+                    {belumDisimpan > 0 ? (
+                        <p>{belumDisimpan.toLocaleString('id-ID')} baris belum disimpan dan akan disimpan dulu.</p>
+                    ) : null}
+                    <p>Setelah diajukan, lembar hitung terkunci sampai dikembalikan.</p>
                 </DialogKonfirmasi>
             ) : null}
             {dialog === 'Setujui' ? (

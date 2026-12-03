@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanDaftarStokOpname from '@/Halaman/Kelola/Persediaan/Opname/Daftar';
@@ -451,6 +452,75 @@ describe('Kelola/Persediaan/Opname (F-05b, BR-05.3)', () => {
             },
             expect.anything(),
         );
+    });
+
+    it('Selesai hitung dengan hitungan belum disimpan: disimpan dulu, baru diajukan (D-350)', () => {
+        RenderUji(<HalamanDetailStokOpname {...PropsOpname()} />);
+
+        UbahNilai(screen.getByLabelText('Fisik Minyak Goreng Sawit 2 L'), '7');
+        fireEvent.click(screen.getByRole('button', { name: 'Selesai hitung' }));
+        const dialog = screen.getByRole('alertdialog');
+
+        // Penghitung dialog membaca isian di layar, bukan angka server yang belum tahu hitungan ini.
+        expect(dialog.textContent).toContain('1 dari 1 baris sudah dihitung');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan dan ajukan' }));
+
+        expect(tiruanRouter.put).toHaveBeenCalledWith(
+            `/kelola/persediaan/opname/${Uuid}/hitung`,
+            { Hitung: [expect.objectContaining({ Urutan: 1, JumlahFisik: '7' })] },
+            expect.anything(),
+        );
+        expect(tiruanRouter.post).not.toHaveBeenCalled();
+        const opsi = tiruanRouter.put.mock.calls[0]?.[2] as { onSuccess: () => void };
+        opsi.onSuccess();
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            `/kelola/persediaan/opname/${Uuid}/ajukan`,
+            {},
+            expect.anything(),
+        );
+    });
+
+    it('setelah simpan, isian mengikuti data server (baris tambahan & hitungan penghitung lain tidak terhapus) (D-350)', () => {
+        const klien = new QueryClient();
+        const { rerender: RenderUlang } = render(
+            <QueryClientProvider client={klien}>
+                <HalamanDetailStokOpname {...PropsOpname()} />
+            </QueryClientProvider>,
+        );
+
+        UbahNilai(screen.getByLabelText('Fisik Minyak Goreng Sawit 2 L'), '7');
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan hasil hitung' }));
+        (tiruanRouter.put.mock.calls[0]?.[2] as { onSuccess: () => void }).onSuccess();
+        RenderUlang(
+            <QueryClientProvider client={klien}>
+                <HalamanDetailStokOpname
+                    {...PropsOpname({
+                        Opname: { ...PropsOpname().Opname, JumlahBaris: 2, JumlahDihitung: 2 },
+                        Baris: [
+                            BarisOpname({ JumlahFisik: '7.0000' }),
+                            BarisOpname({ Urutan: 2, NamaProduk: 'Gula Pasir 1 kg', JumlahFisik: '12.0000' }),
+                        ],
+                    })}
+                />
+            </QueryClientProvider>,
+        );
+
+        expect((screen.getByLabelText('Fisik Gula Pasir 1 kg') as HTMLInputElement).value).toBe('12');
+        expect(screen.getByText('Belum ada perubahan.')).toBeTruthy();
+    });
+
+    it('simpan dengan jumlah tidak valid memberi tahu, bukan diam (D-350)', () => {
+        RenderUji(
+            <HalamanDetailStokOpname
+                {...PropsOpname({ Baris: [BarisOpname({ Pelacakan: 'Seri', NomorSeri: 'IMEI-1' })] })}
+            />,
+        );
+
+        UbahNilai(screen.getByLabelText('Fisik Minyak Goreng Sawit 2 L IMEI-1'), '2');
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan hasil hitung' }));
+
+        expect(tiruanRouter.put).not.toHaveBeenCalled();
+        expect(screen.getByText(/1 baris berjumlah tidak valid/)).toBeTruthy();
     });
 
     it('pindai barcode menambah 1 ke baris produk yang sama', async () => {
