@@ -27,4 +27,5 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin): voi
     Route::get('/keamanan/pin', [PinKontroler::class, 'Tampilkan'])->name('kelola.keamanan.pin');
     Route::put('/keamanan/pin', [PinKontroler::class, 'AturSendiri'])->middleware('throttle:10,1')->name('kelola.keamanan.pin.atur');
     Route::put('/pengguna/{pengguna}/pin', [PinKontroler::class, 'AturUlangAnggota'])->middleware($izin(IzinTenant::PenggunaPinAtur))->name('kelola.pengguna.pin.atur-ulang');
+    Route::put('/pengguna/{pengguna}/kata-sandi', [PinKontroler::class, 'AturUlangKataSandiAnggota'])->middleware([$izin(IzinTenant::PenggunaUbah), 'throttle:10,1'])->name('kelola.pengguna.kata-sandi.atur-ulang');
 });

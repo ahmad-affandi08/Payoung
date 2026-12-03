@@ -6,6 +6,7 @@ import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 import FormulirKaryawan from '@/Komponen/Karyawan/FormulirKaryawan';
 import PanelAbsenHp from '@/Komponen/Karyawan/PanelAbsenHp';
 import FormAksesPengguna from '@/Komponen/Kelola/FormAksesPengguna';
+import FormKataSandiAnggota from '@/Komponen/Kelola/FormKataSandiAnggota';
 import FormPin from '@/Komponen/Kelola/FormPin';
 import AksiMassalPengguna from '@/Komponen/Organisasi/AksiMassalPengguna';
 import TabelData, { type KonteksAksiMassal } from '@/Komponen/TabelData/TabelData';
@@ -24,7 +25,7 @@ import { CekBatasPenuh, FormatBatas } from '@/Tipe/Organisasi';
 import type { BarisTim, PropsDaftarTim, UndanganTim } from '@/Tipe/Tim';
 
 type Pilihan =
-    | { jenis: 'akses' | 'pin' | 'karyawan' | 'absenHp'; orang: BarisTim }
+    | { jenis: 'akses' | 'pin' | 'kataSandi' | 'karyawan' | 'absenHp'; orang: BarisTim }
     // `nonaktifkan` ikut dibawa: orang berstatus Sebagian bisa dinonaktifkan penuh atau diaktifkan penuh.
     | { jenis: 'ubahStatus'; orang: BarisTim; nonaktifkan: boolean }
     | null;
@@ -208,6 +209,13 @@ export default function HalamanDaftarTim({
             if (Izin.AturPin) {
                 aksi.push({ label: 'Atur ulang PIN', saatPilih: () => AturPilihan({ jenis: 'pin', orang }) });
             }
+            // Kasir tanpa email hanya memakai PIN, jadi tidak punya kata sandi untuk diatur ulang.
+            if (Izin.AturKataSandi && orang.Email !== null) {
+                aksi.push({
+                    label: 'Atur ulang kata sandi',
+                    saatPilih: () => AturPilihan({ jenis: 'kataSandi', orang }),
+                });
+            }
             if (karyawan === null && Izin.KelolaKaryawan) {
                 aksi.push({
                     label: 'Catat sebagai karyawan',
@@ -320,6 +328,19 @@ export default function HalamanDaftarTim({
                         key={pilihan.orang.Kunci}
                         alamat={`/kelola/pengguna/${pilihan.orang.UuidPengguna}/pin`}
                         labelTombol="Simpan PIN baru"
+                        saatSelesai={() => AturPilihan(null)}
+                    />
+                </DialogFormulir>
+            ) : null}
+            {pilihan?.jenis === 'kataSandi' && pilihan.orang.UuidPengguna !== null ? (
+                <DialogFormulir
+                    judul={`Atur ulang kata sandi ${pilihan.orang.Nama}`}
+                    keterangan="Kata sandi lama tidak bisa dilihat. Isi kata sandi sementara dan beritahukan langsung ke yang bersangkutan. Ia wajib menggantinya saat masuk."
+                    saatTutup={() => AturPilihan(null)}
+                >
+                    <FormKataSandiAnggota
+                        key={pilihan.orang.Kunci}
+                        alamat={`/kelola/pengguna/${pilihan.orang.UuidPengguna}/kata-sandi`}
                         saatSelesai={() => AturPilihan(null)}
                     />
                 </DialogFormulir>

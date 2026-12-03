@@ -65,6 +65,7 @@ final class TimKontroler extends DasarKelolaKontroler
                 'UbahAkses' => $boleh(IzinTenant::PenggunaUbah),
                 'Nonaktifkan' => $boleh(IzinTenant::PenggunaNonaktifkan),
                 'AturPin' => $boleh(IzinTenant::PenggunaPinAtur),
+                'AturKataSandi' => $boleh(IzinTenant::PenggunaUbah),
                 'KelolaKaryawan' => $kelolaKaryawan,
             ],
         ]);

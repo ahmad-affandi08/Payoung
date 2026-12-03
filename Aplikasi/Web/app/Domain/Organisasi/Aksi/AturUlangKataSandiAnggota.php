@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Organisasi\Aksi;
+
+use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Organisasi\Enum\StatusKeanggotaan;
+use App\Domain\Organisasi\Kueri\AksesPengguna;
+use App\Domain\Organisasi\Model\OutletPengguna;
+use App\Domain\Organisasi\Model\Pengguna;
+use App\Domain\Organisasi\Model\TenantPengguna;
+use App\Domain\Organisasi\Model\TokenAksesPengguna;
+use App\Domain\Organisasi\Surel\KataSandiDiubah;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * D-351: pengelola usaha (izin `pengguna.ubah`: Pemilik dan Admin) mengatur ulang kata sandi anggota lain yang lupa
+ * kata sandinya, tanpa menunggu email atur ulang. Pelaku menetapkan kata sandi sementara dan memberitahukannya langsung,
+ * seperti kata sandi awal "Tambah staf": anggota wajib menggantinya saat masuk (`WajibGantiKataSandi`). Kata sandi lama
+ * tidak pernah terlihat. Sesi dan token Aplikasi Owner anggota itu berakhir.
+ * - Kata sandi sendiri diganti lewat Keamanan akun (bukan di sini).
+ * - Hanya Pemilik yang bisa mengatur ulang kata sandi Pemilik lain.
+ * - Pelaku yang aksesnya terbatas outlet hanya untuk anggota yang semua outletnya ada di outlet pelaku.
+ * - Akun tanpa email (kasir yang hanya memakai PIN) tidak punya kata sandi untuk diatur ulang.
+ */
+final class AturUlangKataSandiAnggota
+{
+    public function __construct(
+        private readonly KonteksTenant $konteks,
+        private readonly AksesPengguna $akses,
+        private readonly PencatatAudit $audit,
+    ) {}
+
+    public function Jalankan(int $idPelaku, TenantPengguna $anggota, string $kataSandi): void
+    {
+        $idTenant = $this->konteks->Wajib();
+
+        if ($anggota->IdPengguna === $idPelaku) {
+            throw new PelanggaranAturanBisnis('UbahDiriSendiri', 'Ganti kata sandi Anda sendiri di menu Keamanan akun.', 'KataSandi');
+        }
+
+        if ($anggota->Status !== StatusKeanggotaan::Aktif) {
+            throw new PelanggaranAturanBisnis('AnggotaNonaktif', 'Aktifkan kembali anggota ini sebelum mengatur kata sandinya.', 'KataSandi');
+        }
+
+        $pelaku = $this->akses->Ambil($idTenant, $idPelaku);
+
+        if ($anggota->Pemilik && ($pelaku === null || ! $pelaku['Pemilik'])) {
+            throw new PelanggaranAturanBisnis('HanyaPemilik', 'Hanya Pemilik yang bisa mengatur ulang kata sandi Pemilik lain.', 'KataSandi');
+        }
+
+        $outletPelaku = $this->akses->AmbilIdOutlet($idTenant, $idPelaku);
+
+        if ($outletPelaku !== null) {
+            $outletAnggota = array_map('intval', OutletPengguna::query()->where('IdPengguna', $anggota->IdPengguna)->pluck('IdOutlet')->all());
+
+            if ($anggota->Pemilik || $anggota->SemuaOutlet || $outletAnggota === [] || array_diff($outletAnggota, $outletPelaku) !== []) {
+                throw new PelanggaranAturanBisnis('DiLuarOutletAnda', 'Anda hanya bisa mengatur kata sandi anggota yang bertugas di outlet yang Anda kelola.', 'KataSandi');
+            }
+        }
+
+        $diubah = DB::transaction(function () use ($anggota, $kataSandi): Pengguna {
+            $pengguna = Pengguna::query()->lockForUpdate()->findOrFail($anggota->IdPengguna);
+
+            if ($pengguna->Email === null) {
+                throw new PelanggaranAturanBisnis('TanpaEmail', 'Anggota ini masuk lewat PIN dan tidak punya kata sandi. Atur ulang PIN-nya saja.', 'KataSandi');
+            }
+
+            $pengguna->forceFill([
+                'KataSandi' => $kataSandi,
+                'WajibGantiKataSandi' => true,
+                'KataSandiOtomatis' => false,
+                'TokenIngat' => Str::random(60),
+            ])->save();
+            // Sama seperti atur ulang lewat tautan (OWN-01): token Aplikasi Owner anggota itu dicabut.
+            TokenAksesPengguna::query()->where('IdPengguna', $pengguna->Id)->whereNull('DicabutPada')->update(['DicabutPada' => now()]);
+            $this->audit->Catat('pengguna.kata-sandi.atur-ulang', $anggota, nilaiBaru: ['IdPengguna' => $pengguna->Id]);
+
+            return $pengguna;
+        });
+
+        try {
+            Mail::to($diubah->Email)->queue(new KataSandiDiubah($diubah->Nama));
+        } catch (Throwable $galat) {
+            // Kata sandi sudah terganti, pemberitahuan hanya tambahan.
+            Log::error('Email pemberitahuan kata sandi diubah gagal dikirim.', ['Pesan' => $galat->getMessage()]);
+        }
+    }
+}

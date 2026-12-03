@@ -416,6 +416,7 @@ final class KamusPeristiwaAudit
         'pengguna.ganti-kata-sandi' => 'Kata sandi pengguna diganti',
         'pengguna.pin.atur' => 'PIN kasir pengguna diatur',
         'pengguna.pin.atur-ulang' => 'PIN kasir pengguna diatur ulang',
+        'pengguna.kata-sandi.atur-ulang' => 'Kata sandi pengguna diatur ulang oleh admin',
         'pengguna.tambah' => 'Pengguna ditambahkan',
         'pengguna.terima-undangan' => 'Undangan pengguna diterima',
         'pengguna.ubah-akses' => 'Akses pengguna diubah',

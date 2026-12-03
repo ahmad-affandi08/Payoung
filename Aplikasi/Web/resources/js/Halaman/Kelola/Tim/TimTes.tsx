@@ -97,6 +97,7 @@ const izinPenuh = {
     UbahAkses: true,
     Nonaktifkan: true,
     AturPin: true,
+    AturKataSandi: true,
     KelolaKaryawan: true,
 };
 
@@ -178,6 +179,32 @@ describe('Tim (D-101): satu daftar untuk akun & karyawan', () => {
         expect(within(menuAkuntan).queryByRole('menuitem', { name: 'Ubah data & gaji' })).toBeNull();
     });
 
+    it('D-351: atur ulang kata sandi hanya untuk akun ber-email dan izin pengguna.ubah, dikirim ke rute kata sandi', () => {
+        Render(<HalamanDaftarTim {...PropsDaftar()} />);
+
+        const menuSiti = BukaAksi('Siti Barista');
+        expect(within(menuSiti).queryByRole('menuitem', { name: 'Atur ulang kata sandi' })).toBeNull();
+        cleanup();
+
+        Render(<HalamanDaftarTim {...PropsDaftar()} />);
+        BukaAksi('Akuntan Luar');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Atur ulang kata sandi' }));
+        fireEvent.change(screen.getByLabelText(/Kata sandi sementara/, { selector: 'input' }), {
+            target: { value: 'Sementara2026' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi sementara' }));
+        expect(kirimanForm.at(-1)).toMatchObject({
+            metode: 'put',
+            url: '/kelola/pengguna/01K5PENGGUNA000000000000A1/kata-sandi',
+            data: { KataSandi: 'Sementara2026' },
+        });
+        cleanup();
+
+        Render(<HalamanDaftarTim {...PropsDaftar({ Izin: { ...izinPenuh, AturKataSandi: false } })} />);
+        const menuAkuntan = BukaAksi('Akuntan Luar');
+        expect(within(menuAkuntan).queryByRole('menuitem', { name: 'Atur ulang kata sandi' })).toBeNull();
+    });
+
     it('nonaktifkan satu orang mengirim akun dan karyawannya sekaligus setelah dikonfirmasi', () => {
         Render(<HalamanDaftarTim {...PropsDaftar()} />);
 
@@ -195,7 +222,9 @@ describe('Tim (D-101): satu daftar untuk akun & karyawan', () => {
     it('tanpa izin nonaktifkan pengguna, hanya bagian karyawan yang dikirim, tanpa izin apa pun tidak ada aksi status', () => {
         Render(
             <HalamanDaftarTim
-                {...PropsDaftar({ Izin: { ...izinPenuh, Nonaktifkan: false, UbahAkses: false, AturPin: false } })}
+                {...PropsDaftar({
+                    Izin: { ...izinPenuh, Nonaktifkan: false, UbahAkses: false, AturPin: false, AturKataSandi: false },
+                })}
             />,
         );
         BukaAksi('Siti Barista');

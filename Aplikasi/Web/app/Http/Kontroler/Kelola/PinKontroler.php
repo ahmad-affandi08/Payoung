@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola;
 
 use App\Domain\Organisasi\Aksi\AturPinSendiri;
+use App\Domain\Organisasi\Aksi\AturUlangKataSandiAnggota;
 use App\Domain\Organisasi\Aksi\AturUlangPinAnggota;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\DaftarPinAnggota;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Organisasi\Model\TenantPengguna;
+use App\Http\Permintaan\Kelola\AturKataSandiAnggotaPermintaan;
 use App\Http\Permintaan\Kelola\AturPinPermintaan;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -48,5 +50,15 @@ final class PinKontroler extends DasarKelolaKontroler
         $aturUlang->Jalankan($this->Pelaku()->Id, $anggota, $permintaan->string('Pin')->toString());
 
         return back()->with('Kilat', "PIN kasir {$baris->Nama} diatur ulang. Beritahukan PIN baru langsung kepadanya.");
+    }
+
+    /** D-351: kata sandi sementara untuk anggota yang lupa kata sandinya (izin `pengguna.ubah`), wajib diganti saat masuk. */
+    public function AturUlangKataSandiAnggota(string $pengguna, AturKataSandiAnggotaPermintaan $permintaan, AturUlangKataSandiAnggota $aturUlang): RedirectResponse
+    {
+        $baris = Pengguna::query()->where('Uuid', $pengguna)->firstOrFail();
+        $anggota = TenantPengguna::query()->where('IdTenant', $this->IdTenant())->where('IdPengguna', $baris->Id)->firstOrFail();
+        $aturUlang->Jalankan($this->Pelaku()->Id, $anggota, $permintaan->string('KataSandi')->toString());
+
+        return back()->with('Kilat', "Kata sandi {$baris->Nama} diatur ulang. Beritahukan kata sandi sementara langsung kepadanya, ia wajib menggantinya saat masuk.");
     }
 }

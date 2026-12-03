@@ -133,6 +133,7 @@ describe('Kelola/Tim: aksi baris & konfirmasi nonaktifkan (F-02 BR-02.1, D-101)'
         UbahAkses: true,
         Nonaktifkan: true,
         AturPin: true,
+        AturKataSandi: true,
         KelolaKaryawan: false,
     };
     const BuatAkun = (ubah: Record<string, unknown>) => ({
@@ -295,6 +296,7 @@ describe('Kelola/Tim: aksi baris & konfirmasi nonaktifkan (F-02 BR-02.1, D-101)'
                     UbahAkses: false,
                     Nonaktifkan: false,
                     AturPin: false,
+                    AturKataSandi: false,
                     KelolaKaryawan: false,
                 }}
             />,

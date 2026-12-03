@@ -43,6 +43,7 @@ export type IzinTim = {
     UbahAkses: boolean;
     Nonaktifkan: boolean;
     AturPin: boolean;
+    AturKataSandi: boolean;
     KelolaKaryawan: boolean;
 };
 
