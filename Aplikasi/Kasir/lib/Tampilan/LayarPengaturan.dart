@@ -14,6 +14,7 @@ import 'BagianBantuan.dart';
 import 'BagianLogPerangkat.dart';
 import 'Komponen/FormatWaktu.dart';
 import 'LembarMutasiKas.dart';
+import 'Pengaturan/BagianDeteksiQris.dart';
 import 'Pengaturan/BagianPerangkat.dart';
 import 'Pengaturan/DaftarKategoriPengaturan.dart';
 import 'Pengaturan/DialogUbahPin.dart';
@@ -287,6 +288,14 @@ class _LayarPengaturanState extends ConsumerState<LayarPengaturan> {
                 selected: {pengaturan.kameraPindai},
                 onSelectionChanged: (pilihan) => _Simpan(pengaturan.copyWith(kameraPindai: pilihan.single)),
               ),
+            ),
+          if (ref.watch(penyediaSumberNotifikasiBank).CekDidukung())
+            Bagian(
+              'Deteksi dana QRIS',
+              Icons.qr_code_2,
+              'Pembayaran QRIS statis tercentang otomatis saat aplikasi bank di perangkat ini memberi notifikasi dana '
+                  'masuk dengan nominal yang sama.',
+              const BagianDeteksiQris(),
             ),
           Bagian(
             'Layar pelanggan',

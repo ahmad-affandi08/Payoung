@@ -167,6 +167,9 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
   final _referensi = TextEditingController();
   final _bank = TextEditingController();
   bool _qrisDikonfirmasi = false;
+
+  /// BR-08.9 (D-355): saat metode QRIS statis dipilih. Hanya notifikasi dana masuk sejak saat ini yang dicocokkan.
+  DateTime? _qrisSejak;
   bool _sibuk = false;
 
   /// F-12: staf yang menyetujui tempo lewat PIN (BR-12.1).
@@ -329,6 +332,7 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       _metode = metode;
       _galat = null;
       _qrisDikonfirmasi = false;
+      _qrisSejak = DateTime.now();
       _referensi.clear();
       _bank.clear();
       _kartuGiftCard = null;
@@ -453,7 +457,8 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       setState(() => _galat = 'Isi jumlah pembayaran.');
       return;
     }
-    if (metode.Jenis == JenisMetodeBayar.qrisStatis && !_qrisDikonfirmasi) {
+    final danaTerdeteksi = metode.Jenis == JenisMetodeBayar.qrisStatis ? _AmbilDanaTerdeteksi(nominal) : null;
+    if (metode.Jenis == JenisMetodeBayar.qrisStatis && !_qrisDikonfirmasi && danaTerdeteksi == null) {
       setState(() => _galat = 'Pastikan dana QRIS sudah masuk, lalu centang konfirmasi.');
       return;
     }
@@ -513,6 +518,9 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
         return;
       }
       final kembalian = nominal.Kurangi(porsi);
+      if (danaTerdeteksi != null) {
+        ref.read(penyediaNotifikasiBankMasuk.notifier).TandaiTerpakai(danaTerdeteksi);
+      }
       setState(() {
         _entri.add(
           PembayaranMasukan(
@@ -531,6 +539,9 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
         _galat = null;
       });
       return;
+    }
+    if (danaTerdeteksi != null) {
+      ref.read(penyediaNotifikasiBankMasuk.notifier).TandaiTerpakai(danaTerdeteksi);
     }
     final entri = PembayaranMasukan(
       metode: metode,
@@ -984,6 +995,62 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
     );
   }
 
+  /// BR-08.9 (D-355): notifikasi dana masuk dari aplikasi bank pilihan yang bernominal persis [nominal], datang sejak
+  /// QRIS ditampilkan, dan belum dipakai pembayaran lain.
+  List<NotifikasiBank> _CariDanaMasuk(Uang? nominal, {bool pantau = false}) {
+    final sejak = _qrisSejak;
+    if (nominal == null || sejak == null || nominal.Bandingkan(Uang.Nol()) <= 0) {
+      return const [];
+    }
+    return PengenalDanaMasuk.Cocokkan(
+      nominal: nominal,
+      sejak: sejak,
+      daftar: pantau ? ref.watch(penyediaNotifikasiBankMasuk) : ref.read(penyediaNotifikasiBankMasuk),
+      terpakai: ref.read(penyediaNotifikasiBankMasuk.notifier).terpakai,
+    );
+  }
+
+  /// Satu-satunya kandidat dana masuk; dua kandidat atau lebih tidak dipilih otomatis (kasir memastikan sendiri).
+  NotifikasiBank? _AmbilDanaTerdeteksi(Uang? nominal, {bool pantau = false}) {
+    final kandidat = _CariDanaMasuk(nominal, pantau: pantau);
+    return kandidat.length == 1 ? kandidat.single : null;
+  }
+
+  /// BR-08.9 (D-355): tanda dana masuk yang terdeteksi dari notifikasi aplikasi bank.
+  List<Widget> _BangunDanaMasuk(BuildContext context, List<NotifikasiBank> kandidat) {
+    if (kandidat.isEmpty) {
+      return const [];
+    }
+    final teks = Theme.of(context).textTheme;
+    final warna = TokenWarna.AmbilDari(context);
+    final nominal = (_AmbilNominal() ?? Uang.Nol()).FormatRupiah();
+    final tunggal = kandidat.length == 1;
+    final jam = kandidat.first.waktu;
+    return [
+      Row(
+        key: const ValueKey('DanaQrisTerdeteksi'),
+        children: [
+          Icon(
+            tunggal ? Icons.check_circle_outline : Icons.warning_amber_outlined,
+            size: 20,
+            color: tunggal ? warna.sukses : warna.peringatan,
+          ),
+          const SizedBox(width: TokenJarak.jarak8),
+          Expanded(
+            child: Text(
+              tunggal
+                  ? 'Terdeteksi otomatis: dana $nominal masuk pukul '
+                        '${jam.hour.toString().padLeft(2, '0')}.${jam.minute.toString().padLeft(2, '0')}.'
+                  : 'Ada ${kandidat.length} dana masuk $nominal. Cek aplikasi bank, lalu centang sendiri.',
+              style: teks.bodySmall,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: TokenJarak.jarak4),
+    ];
+  }
+
   /// QRIS statis toko yang diberi nominal pembayaran ini (dihitung di perangkat, tanpa gerbang). Null bila toko belum
   /// mengaktifkan nominal otomatis, nominal belum diisi, atau teks QRIS tidak sah: kasir tetap memakai gambar QRIS statis.
   String? _BuatQrisBernominal(BarisMetodePembayaran metode) {
@@ -1002,6 +1069,9 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
   Widget _BangunNonTunai(BuildContext context, KonteksPenjualan k, BarisMetodePembayaran metode) {
     final teks = Theme.of(context).textTheme;
     final warna = TokenWarna.AmbilDari(context);
+    final kandidatDana = metode.Jenis == JenisMetodeBayar.qrisStatis
+        ? _CariDanaMasuk(_AmbilNominal(), pantau: true)
+        : const <NotifikasiBank>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1045,16 +1115,19 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
           else
             Text('Minta pelanggan memindai QRIS yang tercetak di meja kasir.', style: teks.bodySmall),
           const SizedBox(height: TokenJarak.jarak8),
+          ..._BangunDanaMasuk(context, kandidatDana),
           Material(
             type: MaterialType.transparency,
             child: CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              value: _qrisDikonfirmasi,
-              onChanged: (v) => setState(() {
-                _qrisDikonfirmasi = v ?? false;
-                _galat = null;
-              }),
+              value: _qrisDikonfirmasi || kandidatDana.length == 1,
+              onChanged: kandidatDana.length == 1
+                  ? null
+                  : (v) => setState(() {
+                      _qrisDikonfirmasi = v ?? false;
+                      _galat = null;
+                    }),
               title: const Text('Dana sudah masuk (cek notifikasi atau aplikasi bank)'),
             ),
           ),

@@ -45,6 +45,17 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Deteksi dana masuk QRIS statis dari notifikasi aplikasi bank (BR-08.9, D-355). Aktif hanya setelah pemilik
+             memberi izin "Akses notifikasi" sendiri di pengaturan Android. -->
+        <service
+            android:name=".PendengarNotifikasiBank"
+            android:exported="true"
+            android:label="Deteksi dana QRIS Payoung"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

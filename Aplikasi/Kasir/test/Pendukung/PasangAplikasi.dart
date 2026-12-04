@@ -15,11 +15,13 @@ import 'package:kasir/Domain/Diagnostik/LogLokal.dart';
 import 'package:kasir/Domain/Perangkat/KameraBukti.dart';
 import 'package:kasir/Domain/Pembaruan/PemasangPembaruan.dart';
 import 'package:kasir/Domain/Perangkat/LayananLayarPelanggan.dart';
+import 'package:kasir/Domain/Perangkat/NotifikasiBank.dart';
 import 'package:kasir/Domain/Perangkat/PemindaiKamera.dart';
 import 'package:kasir/Domain/Perangkat/PemindaiQr.dart';
 import 'package:kasir/Domain/Perangkat/PenentuLokasi.dart';
 import 'package:kasir/Domain/Perangkat/PenjagaLayarMenyala.dart';
 import 'package:kasir/Domain/Pin/PemverifikasiPinOffline.dart';
+import 'package:inti/Inti.dart' show NotifikasiBank;
 import 'package:klien_api/KlienApi.dart';
 
 import 'LingkunganUji.dart';
@@ -35,6 +37,8 @@ Future<void> PasangAplikasi(
   KameraBukti? kameraBukti,
   PemindaiQr? pemindaiQr,
   PemindaiKameraTiruan? pemindaiKamera,
+  // BR-08.9: sumber notifikasi aplikasi bank tiruan (bawaan: tidak didukung, seperti selain Android).
+  SumberNotifikasiBank? notifikasiBank,
   UmpanBalikPindai? umpanBalikPindai,
   SuaraPembayaranBerhasil? suaraPembayaran,
   LogLokal? logLokal,
@@ -64,6 +68,7 @@ Future<void> PasangAplikasi(
         penyediaKameraBukti.overrideWithValue(kameraBukti ?? KameraBuktiTiruan(tersedia: false)),
         penyediaPemindaiQr.overrideWithValue(pemindaiQr ?? PemindaiQrTiruan(tersedia: false)),
         penyediaPemindaiKamera.overrideWithValue(pemindaiKamera ?? PemindaiKameraTiruan(tersedia: false)),
+        penyediaSumberNotifikasiBank.overrideWithValue(notifikasiBank ?? SumberNotifikasiBankTiruan(didukung: false)),
         penyediaPemindaiPrinter.overrideWithValue(u.pemindai),
         penyediaUmpanBalikPindai.overrideWithValue(umpanBalikPindai ?? const UmpanBalikPindai()),
         // Bunyi pembayaran tidak pernah menyentuh plugin pemutar di test (bawaan: tiruan yang mencatat panggilan).
@@ -221,6 +226,45 @@ Future<void> PilihPenyetuju(WidgetTester tester, String nama) async {
 /// Pabrik pemindai kamera tiruan untuk layar Jual: [tersedia] false = tombol kamera tidak muncul (Windows),
 /// [jumlahKamera] 1 = perangkat hanya punya satu kamera, [galat] = kamera gagal dibuka (izin ditolak).
 /// Setiap [Buka] membuat sesi baru yang dicatat di [sesi] supaya test bisa mengirim kode dan memeriksa penutupannya.
+/// BR-08.9: notifikasi aplikasi bank tiruan. [Kirim] meneruskan satu notifikasi seolah dari aplikasi bank pilihan.
+class SumberNotifikasiBankTiruan implements SumberNotifikasiBank {
+  SumberNotifikasiBankTiruan({this.didukung = true, this.izin = true});
+
+  final bool didukung;
+  bool izin;
+  final _aliran = StreamController<NotifikasiBank>.broadcast();
+  Set<String> dipilih = {};
+  List<AplikasiNotifikasi> terbaru = const [];
+
+  void Kirim(NotifikasiBank notifikasi) => _aliran.add(notifikasi);
+
+  @override
+  bool CekDidukung() => didukung;
+
+  @override
+  Stream<NotifikasiBank> AmbilAliran() => _aliran.stream;
+
+  @override
+  Future<List<NotifikasiBank>> AmbilAntrean() async => const [];
+
+  @override
+  Future<bool> CekIzin() async => izin;
+
+  @override
+  Future<void> BukaPengaturanIzin() async {}
+
+  @override
+  Future<List<AplikasiNotifikasi>> AmbilAplikasiTerbaru() async => terbaru;
+
+  @override
+  Future<List<AplikasiNotifikasi>> AmbilDipilih() async => [
+    for (final paket in dipilih) AplikasiNotifikasi(paket: paket, nama: paket),
+  ];
+
+  @override
+  Future<void> AturDipilih(Set<String> paket) async => dipilih = paket;
+}
+
 class PemindaiKameraTiruan implements PabrikPemindaiKamera {
   PemindaiKameraTiruan({this.tersedia = true, this.jumlahKamera = 2, this.galat});
 

@@ -359,7 +359,12 @@ function TabelMetodePembayaran({
                         ? '—'
                         : null}
                     {metode.Jenis === 'QrisStatis' ? (
-                        <AturNominalOtomatis metode={metode} batasGambarQris={batasGambarQris} />
+                        <>
+                            <AturNominalOtomatis metode={metode} batasGambarQris={batasGambarQris} />
+                            <span className="block text-keterangan text-peringatan">
+                                Deteksi otomatis dari notifikasi bank hanya aman untuk satu kasir.
+                            </span>
+                        </>
                     ) : null}
                     {metode.BatasHariMenunggu ? <AturBatasHariMenunggu metode={metode} /> : null}
                 </>
@@ -631,6 +636,7 @@ function FormTambahMetode({
                         {formulir.errors.TeksQris ? (
                             <Pemberitahuan jenis="bahaya">{formulir.errors.TeksQris}</Pemberitahuan>
                         ) : null}
+                        <PeringatanDeteksiQris />
                     </>
                 ) : null}
                 <DialogFooter>
@@ -643,6 +649,19 @@ function FormTambahMetode({
                 </DialogFooter>
             </form>
         </>
+    );
+}
+
+/**
+ * BR-08.9 (D-355): kasir Android bisa mencentang QRIS statis otomatis dari notifikasi aplikasi bank. Pencocokannya
+ * hanya nominal dan waktu, jadi pemilik diingatkan bahwa ini aman untuk satu kasir per rekening.
+ */
+function PeringatanDeteksiQris() {
+    return (
+        <Pemberitahuan jenis="peringatan" judul="Deteksi otomatis hanya aman untuk satu kasir">
+            Kasir Android bisa mencentang pembayaran ini otomatis dari notifikasi aplikasi bank di perangkatnya.
+            Pencocokannya hanya dari nominal, jadi dua kasir yang menagih nominal sama bersamaan bisa tertukar.
+        </Pemberitahuan>
     );
 }
 

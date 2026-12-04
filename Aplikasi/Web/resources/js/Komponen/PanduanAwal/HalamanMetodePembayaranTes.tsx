@@ -144,6 +144,10 @@ describe('QRIS statis dengan nominal otomatis', () => {
         expect(screen.getByRole('button', { name: 'Isi nominal otomatis' })).not.toBeNull();
         expect(screen.getByText(/Nominal terisi otomatis di kasir/)).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Matikan' })).not.toBeNull();
+        // BR-08.9 (D-355): tiap QRIS statis mengingatkan bahwa deteksi otomatis hanya aman untuk satu kasir.
+        expect(screen.getAllByText('Deteksi otomatis dari notifikasi bank hanya aman untuk satu kasir.')).toHaveLength(
+            2,
+        );
     });
 });
 
@@ -160,6 +164,7 @@ describe('QRIS statis opsional dan QRIS (EDC)', () => {
         BukaFormTambah();
 
         expect(screen.getByLabelText(/Gambar QRIS \(opsional\)/)).not.toBeNull();
+        expect(screen.getByText('Deteksi otomatis hanya aman untuk satu kasir')).not.toBeNull();
         fireEvent.change(screen.getByLabelText(/Nama di kasir/), { target: { value: 'QRIS Toko' } });
         fireEvent.click(screen.getByRole('button', { name: 'Simpan metode pembayaran' }));
 

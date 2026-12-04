@@ -7,4 +7,5 @@ export 'Identitas/PembuatUlid.dart';
 export 'Nilai/Kuantitas.dart';
 export 'Nilai/ModePembulatan.dart';
 export 'Nilai/Uang.dart';
+export 'Qris/DanaMasukQris.dart';
 export 'Qris/Qris.dart';

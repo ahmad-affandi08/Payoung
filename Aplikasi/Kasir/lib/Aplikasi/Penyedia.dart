@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:klien_api/KlienApi.dart';
-import 'package:mesin_kasir/MesinKasir.dart' show KanalPenjualan, Uang;
+import 'package:mesin_kasir/MesinKasir.dart' show KanalPenjualan, NotifikasiBank, Uang;
 import 'package:path_provider/path_provider.dart';
 import 'package:sistem_desain/SistemDesain.dart' show TokenWarna;
 
@@ -17,12 +17,14 @@ import 'VersiAplikasi.dart';
 import '../Data/Printer/InfoPerangkatPlatform.dart';
 import '../Data/CacheGambarProduk.dart';
 import '../Data/KameraBuktiPlatform.dart';
+import '../Data/NotifikasiBankAndroid.dart';
 import '../Data/PemindaiKameraPlatform.dart';
 import '../Data/PemindaiQrPlatform.dart';
 import '../Data/LayarPelanggan/PabrikLayarPelanggan.dart';
 import '../Domain/Diagnostik/LogLokal.dart';
 import '../Domain/Pembaruan/PemasangPembaruan.dart';
 import '../Domain/Perangkat/KameraBukti.dart';
+import '../Domain/Perangkat/NotifikasiBank.dart';
 import '../Domain/Perangkat/PemindaiKamera.dart';
 import '../Domain/Perangkat/PemindaiQr.dart';
 import '../Data/BasisData/BasisDataKasir.dart';
@@ -1036,6 +1038,42 @@ final penyediaPemindaiQr = Provider<PemindaiQr>((ref) => PemindaiQrPlatform());
 /// Pemindai barcode lewat kamera yang terus terbuka di layar Jual, dengan ganti kamera depan/belakang (tiruan di test).
 /// Tidak tersedia di Windows.
 final penyediaPemindaiKamera = Provider<PabrikPemindaiKamera>((ref) => PemindaiKameraPlatform());
+
+/// BR-08.9 (D-355): sumber notifikasi aplikasi bank untuk deteksi dana masuk QRIS statis (tiruan di test). Hanya Android.
+final penyediaSumberNotifikasiBank = Provider<SumberNotifikasiBank>((ref) => NotifikasiBankAndroid());
+
+/// BR-08.9 (D-355): notifikasi aplikasi bank pilihan yang datang selama aplikasi kasir terbuka (maks. 20 terakhir) dan
+/// kunci notifikasi yang sudah mengonfirmasi pembayaran, supaya satu notifikasi tidak dipakai dua kali.
+class NotifikasiBankMasuk extends Notifier<List<NotifikasiBank>> {
+  static const int batas = 20;
+  final Set<String> terpakai = {};
+
+  @override
+  List<NotifikasiBank> build() {
+    final sumber = ref.watch(penyediaSumberNotifikasiBank);
+    if (!sumber.CekDidukung()) {
+      return const [];
+    }
+    final langganan = sumber.AmbilAliran().listen(_Tambah, onError: (Object _) {});
+    ref.onDispose(langganan.cancel);
+    unawaited(sumber.AmbilAntrean().then((daftar) => daftar.forEach(_Tambah), onError: (Object _) {}));
+    return const [];
+  }
+
+  void _Tambah(NotifikasiBank notifikasi) {
+    if (state.any((n) => n.kunci == notifikasi.kunci)) {
+      return;
+    }
+    final baru = [...state, notifikasi];
+    state = baru.length > batas ? baru.sublist(baru.length - batas) : baru;
+  }
+
+  void TandaiTerpakai(NotifikasiBank notifikasi) => terpakai.add(notifikasi.kunci);
+}
+
+final penyediaNotifikasiBankMasuk = NotifierProvider<NotifikasiBankMasuk, List<NotifikasiBank>>(
+  NotifikasiBankMasuk.new,
+);
 
 final penyediaRepositoriPelanggan = Provider<RepositoriPelanggan>(
   (ref) => RepositoriPelanggan(ref.watch(penyediaBasisData), ref.watch(penyediaRepositori)),
