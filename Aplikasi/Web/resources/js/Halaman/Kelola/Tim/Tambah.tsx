@@ -6,6 +6,7 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
+import BidangTarifKehadiran from '@/Komponen/Karyawan/BidangTarifKehadiran';
 import CakupanOutletPeran, { AmbilCakupan, TerapkanCakupanPeran } from '@/Komponen/Kelola/CakupanOutletPeran';
 import CangkangWizard from '@/Komponen/Formulir/Wizard/CangkangWizard';
 import { useAlurWizard } from '@/Komponen/Formulir/Wizard/useAlurWizard';
@@ -26,6 +27,7 @@ import { cn } from '@/Komponen/Ui/utils';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
+import type { SatuanTarif } from '@/Tipe/Karyawan';
 import { CekBatasPenuh, FormatBatas } from '@/Tipe/Organisasi';
 import type { PropsTambahTim } from '@/Tipe/Tim';
 
@@ -52,6 +54,9 @@ type Isian = {
     TarifLemburPerJam: string;
     PotonganTerlambatPerMenit: string;
     PotonganTidakMasukPerHari: string;
+    SatuanTarifLembur: SatuanTarif;
+    SatuanPotonganTerlambat: SatuanTarif;
+    SatuanPotonganTidakMasuk: SatuanTarif;
 };
 
 const JENIS_AKSES: { nilai: Akses; judul: string; keterangan: string }[] = [
@@ -126,6 +131,9 @@ export default function HalamanTambahTim({
         TarifLemburPerJam: '',
         PotonganTerlambatPerMenit: '',
         PotonganTidakMasukPerHari: '',
+        SatuanTarifLembur: 'Nominal',
+        SatuanPotonganTerlambat: 'Nominal',
+        SatuanPotonganTidakMasuk: 'Nominal',
     });
     const d = formulir.data;
     const galatServer = formulir.errors as Record<string, string | undefined>;
@@ -215,6 +223,9 @@ export default function HalamanTambahTim({
                       TarifLemburPerJam: data.TarifLemburPerJam,
                       PotonganTerlambatPerMenit: data.PotonganTerlambatPerMenit,
                       PotonganTidakMasukPerHari: data.PotonganTidakMasukPerHari,
+                      SatuanTarifLembur: data.SatuanTarifLembur,
+                      SatuanPotonganTerlambat: data.SatuanPotonganTerlambat,
+                      SatuanPotonganTidakMasuk: data.SatuanPotonganTidakMasuk,
                   }
                 : {}),
         }));
@@ -484,26 +495,49 @@ export default function HalamanTambahTim({
                       }
                     : {})}
             />
-            <BidangUang
-                label="Tarif lembur per jam (opsional)"
+            <BidangTarifKehadiran
+                jenis="Lembur"
+                satuan={d.SatuanTarifLembur}
                 nilai={d.TarifLemburPerJam}
+                siklusGaji={d.SiklusGaji}
+                dasarGaji={d.DasarGaji}
                 saatBerubah={(nilai) => formulir.setData('TarifLemburPerJam', nilai)}
+                saatBerubahSatuan={(satuan) =>
+                    formulir.setData((lama) => ({ ...lama, SatuanTarifLembur: satuan, TarifLemburPerJam: '' }))
+                }
                 galat={galat.TarifLemburPerJam}
-                keterangan="Kosong = lembur tidak dibayar otomatis."
             />
-            <BidangUang
-                label="Potongan per menit terlambat (opsional)"
+            <BidangTarifKehadiran
+                jenis="Terlambat"
+                satuan={d.SatuanPotonganTerlambat}
                 nilai={d.PotonganTerlambatPerMenit}
+                siklusGaji={d.SiklusGaji}
+                dasarGaji={d.DasarGaji}
                 saatBerubah={(nilai) => formulir.setData('PotonganTerlambatPerMenit', nilai)}
+                saatBerubahSatuan={(satuan) =>
+                    formulir.setData((lama) => ({
+                        ...lama,
+                        SatuanPotonganTerlambat: satuan,
+                        PotonganTerlambatPerMenit: '',
+                    }))
+                }
                 galat={galat.PotonganTerlambatPerMenit}
-                keterangan="Kosong = keterlambatan tidak memotong gaji."
             />
-            <BidangUang
-                label="Potongan per hari tidak masuk (opsional)"
+            <BidangTarifKehadiran
+                jenis="TidakMasuk"
+                satuan={d.SatuanPotonganTidakMasuk}
                 nilai={d.PotonganTidakMasukPerHari}
+                siklusGaji={d.SiklusGaji}
+                dasarGaji={d.DasarGaji}
                 saatBerubah={(nilai) => formulir.setData('PotonganTidakMasukPerHari', nilai)}
+                saatBerubahSatuan={(satuan) =>
+                    formulir.setData((lama) => ({
+                        ...lama,
+                        SatuanPotonganTidakMasuk: satuan,
+                        PotonganTidakMasukPerHari: '',
+                    }))
+                }
                 galat={galat.PotonganTidakMasukPerHari}
-                keterangan="Untuk hari berjadwal tanpa absensi. Kosong = tidak memotong gaji."
             />
         </>
     );

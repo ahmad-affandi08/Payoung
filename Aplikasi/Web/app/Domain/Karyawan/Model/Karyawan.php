@@ -7,6 +7,7 @@ namespace App\Domain\Karyawan\Model;
 use App\Domain\Bersama\Model\ModelDasar;
 use App\Domain\Bersama\Tenant\MilikTenant;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $TarifLemburPerJam F-18 bagian 5: tarif lembur per jam, potongan per menit terlambat, potongan per hari tidak masuk (null = tidak dihitung)
  * @property string|null $PotonganTerlambatPerMenit
  * @property string|null $PotonganTidakMasukPerHari
+ * @property SatuanTarif $SatuanTarifLembur D-358: tiga tarif di atas dalam rupiah (`Nominal`) atau persen dari upah (`Persen`)
+ * @property SatuanTarif $SatuanPotonganTerlambat
+ * @property SatuanTarif $SatuanPotonganTidakMasuk
  * @property StatusKaryawan $Status
  * @property bool $IkutAbsensi D-180: ikut absensi (Kasir, Pelayan, dst. ya; Manajer, Supervisor, Pemilik bawaannya tidak)
  * @property string|null $TokenAbsen D-198: tautan absen pribadi yang bisa dibagikan (terenkripsi; ditampilkan ulang ke pengelola)
@@ -45,7 +49,7 @@ final class Karyawan extends ModelDasar
     protected $table = 'Karyawan';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'IkutAbsensi' => true, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
+    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'SatuanTarifLembur' => 'Nominal', 'SatuanPotonganTerlambat' => 'Nominal', 'SatuanPotonganTidakMasuk' => 'Nominal', 'IkutAbsensi' => true, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
 
     /** @var list<string> */
     protected $hidden = ['TokenAbsen', 'HashTokenAbsen'];
@@ -63,6 +67,9 @@ final class Karyawan extends ModelDasar
             'Status' => StatusKaryawan::class,
             'SiklusGaji' => SiklusGaji::class,
             'DasarGaji' => DasarGaji::class,
+            'SatuanTarifLembur' => SatuanTarif::class,
+            'SatuanPotonganTerlambat' => SatuanTarif::class,
+            'SatuanPotonganTidakMasuk' => SatuanTarif::class,
             'IkutAbsensi' => 'boolean',
             'TokenAbsen' => 'encrypted',
             'TokenAbsenDibuatPada' => 'datetime',

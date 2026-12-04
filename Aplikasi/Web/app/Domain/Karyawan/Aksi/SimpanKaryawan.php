@@ -6,9 +6,11 @@ namespace App\Domain\Karyawan\Aksi;
 
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Data\DataKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Organisasi\Kueri\DaftarAnggota;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
@@ -51,6 +53,8 @@ final class SimpanKaryawan
             $nama = mb_substr($cocok[0]['Nama'], 0, 150);
         }
 
+        self::PastikanPersenWajar($data);
+
         $idOutlet = null;
 
         if ($data->uuidOutlet !== null) {
@@ -69,6 +73,9 @@ final class SimpanKaryawan
             'TarifLemburPerJam' => $data->tarifLemburPerJam?->KeString(),
             'PotonganTerlambatPerMenit' => $data->potonganTerlambatPerMenit?->KeString(),
             'PotonganTidakMasukPerHari' => $data->potonganTidakMasukPerHari?->KeString(),
+            'SatuanTarifLembur' => $data->satuanTarifLembur->value,
+            'SatuanPotonganTerlambat' => $data->satuanPotonganTerlambat->value,
+            'SatuanPotonganTidakMasuk' => $data->satuanPotonganTidakMasuk->value,
             'IdPengguna' => $idPengguna,
             'IdOutlet' => $idOutlet,
         ];
@@ -138,6 +145,25 @@ final class SimpanKaryawan
         }
 
         return $nilai;
+    }
+
+    /**
+     * D-358: tarif persen dibatasi supaya salah ketik (misal 15000 dikira rupiah) tidak lolos. Lembur paling tinggi 1.000%
+     * dari upah sejam, potongan paling tinggi 100% (sebesar upahnya sendiri).
+     */
+    private static function PastikanPersenWajar(DataKaryawan $data): void
+    {
+        $batas = [
+            ['TarifLemburPerJam', $data->satuanTarifLembur, $data->tarifLemburPerJam, '1000', 'Tarif lembur paling tinggi 1.000% dari upah sejam.'],
+            ['PotonganTerlambatPerMenit', $data->satuanPotonganTerlambat, $data->potonganTerlambatPerMenit, '100', 'Potongan terlambat paling tinggi 100% dari upah per menit.'],
+            ['PotonganTidakMasukPerHari', $data->satuanPotonganTidakMasuk, $data->potonganTidakMasukPerHari, '100', 'Potongan tidak masuk paling tinggi 100% dari upah sehari.'],
+        ];
+
+        foreach ($batas as [$bidang, $satuan, $nilai, $maks, $pesan]) {
+            if ($satuan === SatuanTarif::Persen && $nilai !== null && $nilai->Bandingkan(Uang::Dari($maks)) > 0) {
+                throw new PelanggaranAturanBisnis('PersenTidakWajar', $pesan, $bidang);
+            }
+        }
     }
 
     private static function Bersihkan(?string $teks, int $maks): ?string

@@ -32,7 +32,7 @@ final class RekapKehadiranPeriode
     ) {}
 
     /**
-     * @return array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int}> Id karyawan → rekap
+     * @return array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int}> Id karyawan → rekap
      */
     public function Hitung(string $dari, string $sampai, CarbonImmutable $hariIni): array
     {
@@ -50,21 +50,25 @@ final class RekapKehadiranPeriode
 
         $cuti = $this->cuti->AmbilPerTanggal($dari, $sampai);
         $selisih = $this->zona->AmbilSelisihDetik(array_values(array_unique(array_map('intval', $absensi->pluck('IdOutlet')->all()))));
-        /** @var array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int}> $hasil */
+        /** @var array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int}> $hasil */
         $hasil = [];
         // D-251: satu karyawan boleh punya beberapa shift sehari. Hari tidak masuk dihitung sekali per hari berjadwal, dan
         // tiap absen dinilai terhadap shift yang dimaksud jam masuknya (absen pertama per shift saja).
         $perHari = [];
 
         foreach ($jadwal as $j) {
-            $hasil[$j->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0];
+            $hasil[$j->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
             $perHari[$j->IdKaryawan][$j->Tanggal->toDateString()][] = $j;
         }
 
         foreach ($perHari as $idKaryawan => $hari) {
+            // D-358: dasar upah sehari untuk potongan tidak masuk berbentuk persen.
+            $hasil[$idKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
+            $hasil[$idKaryawan]['HariBerjadwal'] = count($hari);
+
             foreach (array_keys($hari) as $tanggal) {
                 if (! isset($pertama[$idKaryawan.'|'.$tanggal]) && $tanggal < $hariIni->toDateString() && ($cuti[$idKaryawan][$tanggal]['Berbayar'] ?? false) !== true) {
-                    $hasil[$idKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0];
+                    $hasil[$idKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
                     $hasil[$idKaryawan]['HariTidakMasuk']++;
                 }
             }
@@ -99,7 +103,7 @@ final class RekapKehadiranPeriode
                 $aturan['ToleransiPulangCepatMenit'],
                 $aturan['LemburSetelahMenit'],
             );
-            $hasil[$a->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0];
+            $hasil[$a->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
             $hasil[$a->IdKaryawan]['TerlambatMenit'] += $nilai['TerlambatMenit'];
             $hasil[$a->IdKaryawan]['LemburMenit'] += $nilai['LemburMenit'];
         }

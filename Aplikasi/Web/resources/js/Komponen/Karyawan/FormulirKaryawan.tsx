@@ -4,11 +4,12 @@ import { useState, type FormEvent } from 'react';
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
+import BidangTarifKehadiran from '@/Komponen/Karyawan/BidangTarifKehadiran';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
-import type { BarisKaryawan, DasarGaji, OpsiUuidNama, SiklusGaji } from '@/Tipe/Karyawan';
+import type { BarisKaryawan, DasarGaji, OpsiUuidNama, SatuanTarif, SiklusGaji } from '@/Tipe/Karyawan';
 
 export const AlamatKaryawan = '/kelola/karyawan';
 
@@ -22,6 +23,9 @@ type IsianKaryawan = {
     TarifLemburPerJam: string;
     PotonganTerlambatPerMenit: string;
     PotonganTidakMasukPerHari: string;
+    SatuanTarifLembur: SatuanTarif;
+    SatuanPotonganTerlambat: SatuanTarif;
+    SatuanPotonganTidakMasuk: SatuanTarif;
     UuidPengguna: string;
     UuidOutlet: string;
     IkutAbsensi: boolean;
@@ -38,6 +42,9 @@ function BuatIsian(k: BarisKaryawan): IsianKaryawan {
         TarifLemburPerJam: (k.TarifLemburPerJam ?? '').replace(/\.00$/, ''),
         PotonganTerlambatPerMenit: (k.PotonganTerlambatPerMenit ?? '').replace(/\.00$/, ''),
         PotonganTidakMasukPerHari: (k.PotonganTidakMasukPerHari ?? '').replace(/\.00$/, ''),
+        SatuanTarifLembur: k.SatuanTarifLembur,
+        SatuanPotonganTerlambat: k.SatuanPotonganTerlambat,
+        SatuanPotonganTidakMasuk: k.SatuanPotonganTidakMasuk,
         UuidPengguna: k.UuidPengguna ?? '',
         UuidOutlet: k.UuidOutlet ?? '',
         IkutAbsensi: k.IkutAbsensi,
@@ -149,26 +156,37 @@ function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, 
                       }
                     : {})}
             />
-            <BidangUang
-                label="Tarif lembur per jam (opsional)"
+            <BidangTarifKehadiran
+                jenis="Lembur"
+                satuan={isian.SatuanTarifLembur}
                 nilai={isian.TarifLemburPerJam}
+                siklusGaji={isian.SiklusGaji}
+                dasarGaji={isian.DasarGaji}
                 saatBerubah={(nilai) => Ubah({ TarifLemburPerJam: nilai })}
+                saatBerubahSatuan={(satuan) => Ubah({ SatuanTarifLembur: satuan, TarifLemburPerJam: '' })}
                 galat={galat.TarifLemburPerJam}
-                keterangan="Dipakai rekap gaji untuk lembur yang tercatat dari absensi. Kosong = lembur tidak dibayar otomatis."
             />
-            <BidangUang
-                label="Potongan per menit terlambat (opsional)"
+            <BidangTarifKehadiran
+                jenis="Terlambat"
+                satuan={isian.SatuanPotonganTerlambat}
                 nilai={isian.PotonganTerlambatPerMenit}
+                siklusGaji={isian.SiklusGaji}
+                dasarGaji={isian.DasarGaji}
                 saatBerubah={(nilai) => Ubah({ PotonganTerlambatPerMenit: nilai })}
+                saatBerubahSatuan={(satuan) => Ubah({ SatuanPotonganTerlambat: satuan, PotonganTerlambatPerMenit: '' })}
                 galat={galat.PotonganTerlambatPerMenit}
-                keterangan="Kosong = keterlambatan tidak memotong gaji."
             />
-            <BidangUang
-                label="Potongan per hari tidak masuk (opsional)"
+            <BidangTarifKehadiran
+                jenis="TidakMasuk"
+                satuan={isian.SatuanPotonganTidakMasuk}
                 nilai={isian.PotonganTidakMasukPerHari}
+                siklusGaji={isian.SiklusGaji}
+                dasarGaji={isian.DasarGaji}
                 saatBerubah={(nilai) => Ubah({ PotonganTidakMasukPerHari: nilai })}
+                saatBerubahSatuan={(satuan) =>
+                    Ubah({ SatuanPotonganTidakMasuk: satuan, PotonganTidakMasukPerHari: '' })
+                }
                 galat={galat.PotonganTidakMasukPerHari}
-                keterangan="Untuk hari berjadwal tanpa absensi. Kosong = tidak memotong gaji."
             />
             <BidangPilihan
                 label="Akun untuk absen di POS (opsional)"

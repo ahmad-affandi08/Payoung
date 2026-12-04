@@ -22,12 +22,11 @@ use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use App\Domain\Karyawan\Kueri\DaftarKasbon;
 use App\Domain\Karyawan\Kueri\LaporanKomisi;
 use App\Domain\Karyawan\Kueri\RekapKehadiranPeriode;
+use App\Domain\Karyawan\Layanan\PenghitungTarifKehadiran;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
 use App\Domain\Tenant\Kueri\ProfilTenant;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -47,7 +46,8 @@ use Illuminate\Support\Facades\DB;
  *   kasbon dicatat sebagai pelunasan kasbon terlama dulu. Status Dibayar (append-only). Audit `rekap-gaji.bayar`.
  * - **Lembur & potongan kehadiran (F-18 bagian 5, D-44):** saat draf dibuat, `RekapKehadiranPeriode` menghitung menit
  *   lembur, menit terlambat, dan hari tidak masuk dari absensi vs jadwal; dikalikan tarif di `Karyawan` (lembur per jam,
- *   potongan per menit terlambat, potongan per hari tidak masuk; tarif kosong = tidak dihitung). Lembur menambah gaji
+ *   potongan per menit terlambat, potongan per hari tidak masuk; rupiah atau persen dari upah lewat
+ *   `PenghitungTarifKehadiran`, D-358; tarif kosong = tidak dihitung). Lembur menambah gaji
  *   kotor; potongan kehadiran dibatasi sampai gaji kotor dan, seperti potongan lain, dikreditkan ke Pendapatan Lain di
  *   J-18.2. Semua nilai bisa disesuaikan pengelola selama draf.
  * Komisi yang dibatalkan setelah gaji dibayar (retur bulan berikutnya) tidak dipotong otomatis.
@@ -118,8 +118,8 @@ final class KelolaRekapGaji
                 }
 
                 $nilaiKomisi = Uang::Dari($komisi[$k->Id] ?? '0');
-                $h = $hadir[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0];
-                $lembur = $k->TarifLemburPerJam === null ? Uang::Nol() : self::HitungPerJam($k->TarifLemburPerJam, $h['LemburMenit']);
+                $h = $hadir[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
+                $lembur = PenghitungTarifKehadiran::HitungLembur($k, $h['LemburMenit']);
 
                 // Berupah harian tetap masuk rekap walau hari masuknya 0 (belum ada absensi): pengelola mengisi hari masuk selama draf.
                 if ($pokok->BernilaiNol() && $nilaiKomisi->BernilaiNol() && $lembur->BernilaiNol() && ($upahHarian === null || $upahHarian->BernilaiNol())) {
@@ -127,8 +127,8 @@ final class KelolaRekapGaji
                 }
 
                 $kotor = $pokok->Tambah($nilaiKomisi)->Tambah($lembur);
-                $potTerlambat = $k->PotonganTerlambatPerMenit === null ? Uang::Nol() : Uang::Dari($k->PotonganTerlambatPerMenit)->Kali($h['TerlambatMenit']);
-                $potTidakMasuk = $k->PotonganTidakMasukPerHari === null || $upahHarian !== null ? Uang::Nol() : Uang::Dari($k->PotonganTidakMasukPerHari)->Kali($h['HariTidakMasuk']);
+                $potTerlambat = PenghitungTarifKehadiran::HitungPotonganTerlambat($k, $h['TerlambatMenit']);
+                $potTidakMasuk = PenghitungTarifKehadiran::HitungPotonganTidakMasuk($k, $h['HariTidakMasuk'], $h['HariBerjadwal']);
                 // Potongan kehadiran tidak boleh membuat gaji minus: terlambat dulu, lalu tidak masuk, sampai sebatas gaji kotor.
                 $potTerlambat = $potTerlambat->Bandingkan($kotor) > 0 ? $kotor : $potTerlambat;
                 $potTidakMasuk = $potTerlambat->Tambah($potTidakMasuk)->Bandingkan($kotor) > 0 ? $kotor->Kurangi($potTerlambat) : $potTidakMasuk;
@@ -432,12 +432,6 @@ final class KelolaRekapGaji
                 throw new PelanggaranAturanBisnis('MelebihiSisaKasbon', 'Potongan kasbon melebihi sisa kasbon karyawan. Muat ulang rekap lalu sesuaikan potongan.');
             }
         }
-    }
-
-    /** Tarif per jam × menit ÷ 60, dibulatkan ke sen (HalfUp); satu pembulatan di akhir supaya tidak menumpuk. */
-    private static function HitungPerJam(string $tarifPerJam, int $menit): Uang
-    {
-        return Uang::Dari(BigDecimal::of($tarifPerJam)->multipliedBy($menit)->dividedBy(60, 2, RoundingMode::HalfUp));
     }
 
     private function KunciDraf(RekapGaji $rekap): RekapGaji

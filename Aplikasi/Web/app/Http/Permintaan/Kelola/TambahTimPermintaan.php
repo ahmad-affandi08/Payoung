@@ -7,6 +7,7 @@ namespace App\Http\Permintaan\Kelola;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Data\DataKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use Illuminate\Validation\Rule;
 
@@ -42,6 +43,10 @@ final class TambahTimPermintaan extends TambahPenggunaPermintaan
             'TarifLemburPerJam' => self::ANGKA,
             'PotonganTerlambatPerMenit' => self::ANGKA,
             'PotonganTidakMasukPerHari' => self::ANGKA,
+            // D-358: kosong = rupiah.
+            'SatuanTarifLembur' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
+            'SatuanPotonganTerlambat' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
+            'SatuanPotonganTidakMasuk' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
             // D-180: kosong = bawaan menurut peran; hanya berlaku untuk akses Dashboard (butuh email).
             'IkutAbsensi' => ['nullable', 'boolean'],
         ];
@@ -122,6 +127,9 @@ final class TambahTimPermintaan extends TambahPenggunaPermintaan
             ikutAbsensi: $this->AmbilIkutAbsensi(),
             siklusGaji: $teks('SiklusGaji') === null ? null : SiklusGaji::from((string) $teks('SiklusGaji')),
             dasarGaji: $teks('DasarGaji') === null ? null : DasarGaji::from((string) $teks('DasarGaji')),
+            satuanTarifLembur: SatuanTarif::tryFrom((string) $teks('SatuanTarifLembur')) ?? SatuanTarif::Nominal,
+            satuanPotonganTerlambat: SatuanTarif::tryFrom((string) $teks('SatuanPotonganTerlambat')) ?? SatuanTarif::Nominal,
+            satuanPotonganTidakMasuk: SatuanTarif::tryFrom((string) $teks('SatuanPotonganTidakMasuk')) ?? SatuanTarif::Nominal,
         );
     }
 }

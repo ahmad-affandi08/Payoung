@@ -123,6 +123,26 @@ describe('PeriksaLangkahTim', () => {
         expect(PeriksaLangkahTim('Gaji', { ...konteks, isian: { ...isian, GajiPokok: '2500000.50' } })).toEqual({});
         expect(PeriksaLangkahTim('Tinjau', { ...konteks, isian: { ...isian, Nama: '' } })).toEqual({});
     });
+
+    it('Gaji: tarif persen dibatasi seperti server (lembur 1.000%, potongan 100%), rupiah tidak dibatasi (D-358)', () => {
+        const PeriksaPersen = (ubah: Partial<IsianTim>) =>
+            PeriksaLangkahTim('Gaji', { ...konteks, isian: { ...isian, ...ubah } });
+
+        expect(PeriksaPersen({ TarifLemburPerJam: '1000', SatuanTarifLembur: 'Persen' })).toEqual({});
+        expect(PeriksaPersen({ TarifLemburPerJam: '1000.01', SatuanTarifLembur: 'Persen' }).TarifLemburPerJam).toBe(
+            'Tarif lembur paling tinggi 1.000% dari upah sejam.',
+        );
+        expect(
+            PeriksaPersen({ PotonganTerlambatPerMenit: '100.50', SatuanPotonganTerlambat: 'Persen' })
+                .PotonganTerlambatPerMenit,
+        ).toBe('Potongan terlambat paling tinggi 100% dari upah per menit.');
+        expect(
+            PeriksaPersen({ PotonganTidakMasukPerHari: '101', SatuanPotonganTidakMasuk: 'Persen' })
+                .PotonganTidakMasukPerHari,
+        ).toBe('Potongan tidak masuk paling tinggi 100% dari upah sehari.');
+        expect(PeriksaPersen({ PotonganTidakMasukPerHari: '100000', SatuanPotonganTidakMasuk: 'Nominal' })).toEqual({});
+        expect(PeriksaPersen({ PotonganTidakMasukPerHari: '100000' })).toEqual({});
+    });
 });
 
 describe('PetakanGalatTimKeLangkah', () => {

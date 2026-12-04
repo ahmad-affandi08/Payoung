@@ -5,6 +5,8 @@ import type { HasilTabel } from '@/Komponen/TabelData/Tipe';
 export type StatusKaryawan = 'Aktif' | 'Nonaktif';
 export type SiklusGaji = 'Bulanan' | 'Mingguan';
 export type DasarGaji = 'Tetap' | 'PerHariMasuk';
+/** D-358: tarif lembur & potongan kehadiran dalam rupiah atau persen dari upah. */
+export type SatuanTarif = 'Nominal' | 'Persen';
 export type OpsiUuidNama = { Uuid: string; Nama: string };
 
 export type BarisKaryawan = {
@@ -21,6 +23,9 @@ export type BarisKaryawan = {
     TarifLemburPerJam: string | null;
     PotonganTerlambatPerMenit: string | null;
     PotonganTidakMasukPerHari: string | null;
+    SatuanTarifLembur: SatuanTarif;
+    SatuanPotonganTerlambat: SatuanTarif;
+    SatuanPotonganTidakMasuk: SatuanTarif;
     UuidPengguna: string | null;
     NamaPengguna: string | null;
     UuidOutlet: string | null;

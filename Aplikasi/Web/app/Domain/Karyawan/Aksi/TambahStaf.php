@@ -7,6 +7,7 @@ namespace App\Domain\Karyawan\Aksi;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Data\DataKaryawan;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Organisasi\Aksi\TambahPengguna;
 use App\Domain\Organisasi\Data\DataAksesAnggota;
@@ -64,6 +65,9 @@ final class TambahStaf
                     ikutAbsensi: $rinciKaryawan?->ikutAbsensi,
                     siklusGaji: $rinciKaryawan?->siklusGaji,
                     dasarGaji: $rinciKaryawan?->dasarGaji,
+                    satuanTarifLembur: $rinciKaryawan->satuanTarifLembur ?? SatuanTarif::Nominal,
+                    satuanPotonganTerlambat: $rinciKaryawan->satuanPotonganTerlambat ?? SatuanTarif::Nominal,
+                    satuanPotonganTidakMasuk: $rinciKaryawan->satuanPotonganTidakMasuk ?? SatuanTarif::Nominal,
                 ));
             }
 

@@ -6,10 +6,12 @@ namespace App\Domain\Karyawan\Data;
 
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 
 /** Masukan `SimpanKaryawan` (F-18). Teks opsional kosong = null. `ikutAbsensi` null = tidak diubah (karyawan baru: ikut).
- * `siklusGaji`/`dasarGaji` null = tidak diubah (karyawan baru: Bulanan/Tetap), D-219. */
+ * `siklusGaji`/`dasarGaji` null = tidak diubah (karyawan baru: Bulanan/Tetap), D-219. Satuan tarif: rupiah atau persen
+ * dari upah (D-358). */
 final readonly class DataKaryawan
 {
     public function __construct(
@@ -26,5 +28,8 @@ final readonly class DataKaryawan
         public ?bool $ikutAbsensi = null,
         public ?SiklusGaji $siklusGaji = null,
         public ?DasarGaji $dasarGaji = null,
+        public SatuanTarif $satuanTarifLembur = SatuanTarif::Nominal,
+        public SatuanTarif $satuanPotonganTerlambat = SatuanTarif::Nominal,
+        public SatuanTarif $satuanPotonganTidakMasuk = SatuanTarif::Nominal,
     ) {}
 }

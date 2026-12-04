@@ -22,6 +22,10 @@ type PropsRingkasanTim = {
 
 const Uang = (nilai: string): string => (nilai === '' ? 'Tidak diisi' : FormatRupiah(nilai));
 
+/** D-358: tarif rupiah atau persen dari upah ("150% dari upah sejam"). */
+const Tarif = (nilai: string, satuan: IsianTim['SatuanTarifLembur'], dasar: string): string =>
+    satuan === 'Persen' && nilai !== '' ? `${nilai.replace('.', ',')}% dari ${dasar}` : Uang(nilai);
+
 /**
  * Ringkasan baca-saja langkah Tinjau: kata sandi dan PIN tidak ditampilkan, hanya keterangan bahwa sudah diisi.
  * Bagian yang tidak berlaku untuk cara masuk yang dipilih tidak muncul.
@@ -108,12 +112,14 @@ export default function RingkasanTim({
                     <BarisRingkasan nama={isian.DasarGaji === 'PerHariMasuk' ? 'Upah per hari masuk' : 'Gaji pokok'}>
                         {Uang(isian.GajiPokok)}
                     </BarisRingkasan>
-                    <BarisRingkasan nama="Tarif lembur per jam">{Uang(isian.TarifLemburPerJam)}</BarisRingkasan>
+                    <BarisRingkasan nama="Tarif lembur per jam">
+                        {Tarif(isian.TarifLemburPerJam, isian.SatuanTarifLembur, 'upah sejam')}
+                    </BarisRingkasan>
                     <BarisRingkasan nama="Potongan per menit terlambat">
-                        {Uang(isian.PotonganTerlambatPerMenit)}
+                        {Tarif(isian.PotonganTerlambatPerMenit, isian.SatuanPotonganTerlambat, 'upah per menit')}
                     </BarisRingkasan>
                     <BarisRingkasan nama="Potongan per hari tidak masuk">
-                        {Uang(isian.PotonganTidakMasukPerHari)}
+                        {Tarif(isian.PotonganTidakMasukPerHari, isian.SatuanPotonganTidakMasuk, 'upah sehari')}
                     </BarisRingkasan>
                 </BagianRingkasan>
             ) : null}

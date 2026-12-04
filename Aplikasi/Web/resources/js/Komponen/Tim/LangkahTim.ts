@@ -152,6 +152,10 @@ export type IsianTim = {
     TarifLemburPerJam: string;
     PotonganTerlambatPerMenit: string;
     PotonganTidakMasukPerHari: string;
+    /** D-358: kosong = rupiah. */
+    SatuanTarifLembur?: 'Nominal' | 'Persen';
+    SatuanPotonganTerlambat?: 'Nominal' | 'Persen';
+    SatuanPotonganTidakMasuk?: 'Nominal' | 'Persen';
 };
 
 export type KonteksPeriksaTim = {
@@ -163,6 +167,15 @@ export type KonteksPeriksaTim = {
 };
 
 const polaUang = /^\d{1,16}(\.\d{1,2})?$/;
+
+/** True bila string desimal [nilai] lebih dari bilangan bulat [maks]; tanpa number/float. */
+function CekMelebihi(nilai: string, maks: number): boolean {
+    const [bulat = '0', desimal = ''] = nilai.split('.');
+    const angkaBulat = BigInt(bulat === '' ? '0' : bulat);
+    const batas = BigInt(maks);
+
+    return angkaBulat > batas || (angkaBulat === batas && /[1-9]/.test(desimal));
+}
 const polaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Galat klien satu langkah, berkunci sama dengan galat server. Kosong = langkah boleh dilanjutkan. */
@@ -240,6 +253,31 @@ export function PeriksaLangkahTim(
 
             if (typeof nilai === 'string' && nilai !== '' && !polaUang.test(nilai)) {
                 galat[isi] = `${nama} harus angka dengan pemisah desimal titik (maks. 2 desimal).`;
+            }
+        }
+
+        // D-358: batas persen sama dengan server (`SimpanKaryawan::PastikanPersenWajar`).
+        const persen: [keyof IsianTim, IsianTim['SatuanTarifLembur'], number, string][] = [
+            ['TarifLemburPerJam', isian.SatuanTarifLembur, 1000, 'Tarif lembur paling tinggi 1.000% dari upah sejam.'],
+            [
+                'PotonganTerlambatPerMenit',
+                isian.SatuanPotonganTerlambat,
+                100,
+                'Potongan terlambat paling tinggi 100% dari upah per menit.',
+            ],
+            [
+                'PotonganTidakMasukPerHari',
+                isian.SatuanPotonganTidakMasuk,
+                100,
+                'Potongan tidak masuk paling tinggi 100% dari upah sehari.',
+            ],
+        ];
+
+        for (const [isi, satuan, maks, pesan] of persen) {
+            const nilai = isian[isi];
+
+            if (satuan === 'Persen' && typeof nilai === 'string' && polaUang.test(nilai) && CekMelebihi(nilai, maks)) {
+                galat[isi] = pesan;
             }
         }
 

@@ -7,6 +7,7 @@ namespace App\Http\Permintaan\Kelola\Karyawan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Data\DataKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,10 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'PotonganTidakMasukPerHari' => ['nullable', 'string', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             'SiklusGaji' => ['nullable', 'string', Rule::enum(SiklusGaji::class)],
             'DasarGaji' => ['nullable', 'string', Rule::enum(DasarGaji::class)],
+            // D-358: kosong = rupiah.
+            'SatuanTarifLembur' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
+            'SatuanPotonganTerlambat' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
+            'SatuanPotonganTidakMasuk' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
             'UuidPengguna' => ['nullable', 'string', 'ulid'],
             'UuidOutlet' => ['nullable', 'string', 'ulid'],
             // D-180: kosong = tidak diubah (karyawan baru: bawaan menurut peran).
@@ -47,6 +52,9 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'GajiPokok.regex' => "Gaji pokok {$angka}",
             'SiklusGaji.*' => 'Pilih siklus gaji: bulanan atau mingguan.',
             'DasarGaji.*' => 'Pilih dasar gaji: tetap per siklus atau upah per hari masuk.',
+            'SatuanTarifLembur.*' => 'Pilih satuan tarif lembur: rupiah atau persen.',
+            'SatuanPotonganTerlambat.*' => 'Pilih satuan potongan terlambat: rupiah atau persen.',
+            'SatuanPotonganTidakMasuk.*' => 'Pilih satuan potongan tidak masuk: rupiah atau persen.',
             'TarifLemburPerJam.regex' => "Tarif lembur {$angka}",
             'PotonganTerlambatPerMenit.regex' => "Potongan terlambat {$angka}",
             'PotonganTidakMasukPerHari.regex' => "Potongan tidak masuk {$angka}",
@@ -81,6 +89,14 @@ final class SimpanKaryawanPermintaan extends FormRequest
             ikutAbsensi: $this->filled('IkutAbsensi') ? $this->boolean('IkutAbsensi') : null,
             siklusGaji: $this->filled('SiklusGaji') ? SiklusGaji::from((string) $this->input('SiklusGaji')) : null,
             dasarGaji: $this->filled('DasarGaji') ? DasarGaji::from((string) $this->input('DasarGaji')) : null,
+            satuanTarifLembur: $this->AmbilSatuan('SatuanTarifLembur'),
+            satuanPotonganTerlambat: $this->AmbilSatuan('SatuanPotonganTerlambat'),
+            satuanPotonganTidakMasuk: $this->AmbilSatuan('SatuanPotonganTidakMasuk'),
         );
+    }
+
+    private function AmbilSatuan(string $kunci): SatuanTarif
+    {
+        return $this->filled($kunci) ? SatuanTarif::from((string) $this->input($kunci)) : SatuanTarif::Nominal;
     }
 }

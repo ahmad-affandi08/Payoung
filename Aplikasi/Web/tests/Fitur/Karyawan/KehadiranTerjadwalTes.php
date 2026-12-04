@@ -238,6 +238,61 @@ describe('rekap gaji: lembur, potongan terlambat & tidak masuk', function (): vo
             ->and($audit)->not->toContain('15000')->not->toContain('85000');
         $this->post('/kelola/tim', ['Akses' => 'Tanpa', 'Nama' => 'Hana', 'TarifLemburPerJam' => 'abc'])->assertSessionHasErrors('TarifLemburPerJam');
     });
+
+    it('D-358: tarif persen dari upah sejam dan upah sehari, data rupiah lama tidak berubah', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Tarif Persen');
+        // Rp 3.460.000 ÷ 173 = Rp 20.000 sejam. Lima hari berjadwal di Oktober: upah sehari Rp 692.000.
+        $sari = Karyawan::query()->create([
+            'Nama' => 'Sari Persen', 'GajiPokok' => '3460000', 'IdOutlet' => $k['Outlet']->Id,
+            'TarifLemburPerJam' => '150', 'SatuanTarifLembur' => 'Persen',
+            'PotonganTerlambatPerMenit' => '100', 'SatuanPotonganTerlambat' => 'Persen',
+            'PotonganTidakMasukPerHari' => '100', 'SatuanPotonganTidakMasuk' => 'Persen',
+        ]);
+        foreach (['2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-25'] as $tanggal) {
+            JadwalKerja::query()->create(['IdKaryawan' => $sari->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => $tanggal, 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+        }
+        CatatAbsenUji($sari, $k['Outlet']->Id, '2026-10-01', '08:15', '17:00');
+        CatatAbsenUji($sari, $k['Outlet']->Id, '2026-10-02', '07:55', '16:00');
+
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $baris = RekapGajiBaris::query()->where('IdKaryawan', $sari->Id)->sole();
+        // Lembur 60 menit × 150% × 20.000 = 30.000. Terlambat 15 menit × 100% × (20.000 ÷ 60) = 5.000.
+        // Tidak masuk 2 hari × 100% × 692.000 = 1.384.000.
+        expect($baris->Lembur)->toBe('30000.00')
+            ->and($baris->PotonganTerlambat)->toBe('5000.00')
+            ->and($baris->PotonganTidakMasuk)->toBe('1384000.00')
+            ->and($baris->Bersih)->toBe('2101000.00');
+    });
+
+    it('D-358: formulir menyimpan satuan persen, batas persen ditolak, kosong = rupiah', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Kedai Satuan Tarif');
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+        $this->post('/kelola/tim', [
+            'Akses' => 'Tanpa', 'Nama' => 'Intan Persen', 'GajiPokok' => '3000000',
+            'TarifLemburPerJam' => '150', 'SatuanTarifLembur' => 'Persen',
+            'PotonganTerlambatPerMenit' => '500',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $intan = Karyawan::query()->where('Nama', 'Intan Persen')->sole();
+        expect($intan->SatuanTarifLembur->value)->toBe('Persen')
+            ->and($intan->TarifLemburPerJam)->toBe('150.00')
+            ->and($intan->SatuanPotonganTerlambat->value)->toBe('Nominal');
+
+        $this->post('/kelola/tim', ['Akses' => 'Tanpa', 'Nama' => 'Joko', 'PotonganTidakMasukPerHari' => '150', 'SatuanPotonganTidakMasuk' => 'Persen'])
+            ->assertSessionHasErrors(['PotonganTidakMasukPerHari' => 'Potongan tidak masuk paling tinggi 100% dari upah sehari.']);
+        $this->put("/kelola/karyawan/{$intan->Uuid}", ['Nama' => 'Intan Persen', 'TarifLemburPerJam' => '1500', 'SatuanTarifLembur' => 'Persen'])
+            ->assertSessionHasErrors(['TarifLemburPerJam' => 'Tarif lembur paling tinggi 1.000% dari upah sejam.']);
+        $this->put("/kelola/karyawan/{$intan->Uuid}", ['Nama' => 'Intan Persen', 'TarifLemburPerJam' => '25000', 'SatuanTarifLembur' => 'Lain'])
+            ->assertSessionHasErrors('SatuanTarifLembur');
+        $this->put("/kelola/karyawan/{$intan->Uuid}", ['Nama' => 'Intan Persen', 'TarifLemburPerJam' => '25000'])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect($intan->refresh()->SatuanTarifLembur->value)->toBe('Nominal')
+            ->and($intan->TarifLemburPerJam)->toBe('25000.00');
+    });
 });
 
 describe('notifikasi kehadiran lewat WhatsApp', function (): void {
