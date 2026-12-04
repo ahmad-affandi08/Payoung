@@ -30,7 +30,24 @@ type Pilihan =
     | { jenis: 'ubahStatus'; orang: BarisTim; nonaktifkan: boolean }
     | null;
 
-/** Kolom daftar tim; kode outlet dari props halaman. */
+/**
+ * Isi kolom Outlet (D-359): selalu nama outlet, baik untuk akun (cakupan peran) maupun karyawan tanpa akun (outlet
+ * utama). Usaha dengan satu outlet aktif menulis nama outlet itu untuk "Semua outlet", karena keduanya sama.
+ */
+export function TulisOutletTim(orang: BarisTim, namaOutlet: Map<string, string>): string {
+    const [satuSatunya] = namaOutlet.size === 1 ? [...namaOutlet.values()] : [];
+    const semua = satuSatunya ?? 'Semua outlet';
+
+    if (orang.UuidPengguna === null) {
+        return orang.Karyawan?.NamaOutlet ?? semua;
+    }
+
+    return orang.SemuaOutlet
+        ? semua
+        : orang.UuidOutlet.map((uuid) => namaOutlet.get(uuid) ?? 'Diarsipkan').join(', ') || 'Belum ditugaskan';
+}
+
+/** Kolom daftar tim; nama outlet dari props halaman. */
 function BuatKolom(namaOutlet: Map<string, string>, uuidSaya: string, lihatGaji: boolean): KolomTabel<BarisTim>[] {
     return [
         {
@@ -78,16 +95,7 @@ function BuatKolom(namaOutlet: Map<string, string>, uuidSaya: string, lihatGaji:
             header: 'Outlet',
             enableSorting: false,
             meta: { label: 'Outlet', prioritas: 'rendah', kelasSel: 'text-teks-sekunder' },
-            cell: ({ row: { original: orang } }) => {
-                if (orang.UuidPengguna === null) {
-                    return orang.Karyawan?.NamaOutlet ?? 'Semua outlet';
-                }
-
-                return orang.SemuaOutlet
-                    ? 'Semua outlet'
-                    : orang.UuidOutlet.map((uuid) => namaOutlet.get(uuid) ?? 'Diarsipkan').join(', ') ||
-                          'Belum ditugaskan';
-            },
+            cell: ({ row: { original: orang } }) => TulisOutletTim(orang, namaOutlet),
         },
         ...(lihatGaji
             ? [
@@ -182,7 +190,7 @@ export default function HalamanDaftarTim({
     const sayaPemilik = Tim.some((orang) => orang.UuidPengguna === UuidSaya && orang.Pemilik);
     const peranTerlihat = Peran.filter((peran) => sayaPemilik || !peran.Pemilik);
     const kolom = useMemo(
-        () => BuatKolom(new Map(Outlet.map((outlet) => [outlet.Uuid, outlet.Kode])), UuidSaya, Izin.KelolaKaryawan),
+        () => BuatKolom(new Map(Outlet.map((outlet) => [outlet.Uuid, outlet.Nama])), UuidSaya, Izin.KelolaKaryawan),
         [Outlet, UuidSaya, Izin.KelolaKaryawan],
     );
 

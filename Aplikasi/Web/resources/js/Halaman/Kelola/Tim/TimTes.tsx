@@ -7,7 +7,7 @@ import { PilihOpsi } from '@/Pengujian/InteraksiPilihan';
 import { BukaMenu } from '@/Pengujian/InteraksiRadix';
 import type { BarisTim, PropsDaftarTim, PropsTambahTim } from '@/Tipe/Tim';
 
-import HalamanDaftarTim from './Daftar';
+import HalamanDaftarTim, { TulisOutletTim } from './Daftar';
 import HalamanTambahTim from './Tambah';
 
 vi.mock('@inertiajs/react', async () => (await import('@/Komponen/Katalog/TiruanInertia')).TiruanInertia);
@@ -271,6 +271,33 @@ function KeLangkahPeran(nama = 'Budi Gudang', pin = '482915') {
     fireEvent.change(screen.getAllByLabelText(/PIN kasir/)[0] as HTMLElement, { target: { value: pin } });
     Lanjut();
 }
+
+describe('D-359 kolom Outlet daftar tim: selalu nama outlet', () => {
+    const satu = new Map([[UUID_OUTLET, 'Brewland Coffee']]);
+    const dua = new Map([
+        [UUID_OUTLET, 'Brewland Coffee'],
+        ['01K5OUTLET00000000000000B2', 'Brewland Kopi Dua'],
+    ]);
+
+    it('akun berperan outlet dan karyawan tanpa akun sama-sama memakai nama, bukan kode', () => {
+        expect(TulisOutletTim(siti, dua)).toBe('Brewland Coffee');
+        expect(
+            TulisOutletTim(
+                { ...rina, Karyawan: rina.Karyawan && { ...rina.Karyawan, NamaOutlet: 'Brewland Coffee' } },
+                dua,
+            ),
+        ).toBe('Brewland Coffee');
+        expect(TulisOutletTim({ ...siti, UuidOutlet: ['01K5OUTLET0000000000000ARS'] }, dua)).toBe('Diarsipkan');
+        expect(TulisOutletTim({ ...siti, UuidOutlet: [] }, dua)).toBe('Belum ditugaskan');
+    });
+
+    it('satu outlet aktif: "Semua outlet" ditulis sebagai nama outlet itu. Banyak outlet tetap "Semua outlet"', () => {
+        expect(TulisOutletTim(akuntan, satu)).toBe('Brewland Coffee');
+        expect(TulisOutletTim(rina, satu)).toBe('Brewland Coffee');
+        expect(TulisOutletTim(akuntan, dua)).toBe('Semua outlet');
+        expect(TulisOutletTim(rina, dua)).toBe('Semua outlet');
+    });
+});
 
 describe('Tambah anggota tim (D-101): wizard bertahap, tiga jenis akses', () => {
     it('Kasir terpilih lebih dulu: PIN tampil di langkah Akun, email & kata sandi tidak. Pindah ke Dashboard memunculkan email', () => {

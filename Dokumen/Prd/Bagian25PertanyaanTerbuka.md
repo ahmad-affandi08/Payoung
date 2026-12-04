@@ -392,6 +392,7 @@
 | D-356 | Agent, 4/12/2026 (pemilik produk: "kamera depannya malah ngebug, gamau kebuka"): pratinjau kamera pemindai dicerminkan lewat pembungkus yang selalu terpasang (`CerminkanPratinjau`), bukan pembungkus bersyarat, sebagaimana v7.197. Memperbaiki D-352 tanpa membalik keputusannya (kamera depan Android tetap dicerminkan). |
 | D-357 | Agent, 4/12/2026 (pemilik produk: "ketika scan itu harusnya ada bunyi kaya scan asli"): umpan balik pindai memakai beep buatan sendiri yang diputar lewat `audioplayers`, bukan `SystemSound`, sebagaimana v7.198. Menyempurnakan K-15 tanpa membalik keputusannya. |
 | D-358 | Dari pemilik produk, 4/12/2026 ("harus ini bisa persenan juga", memilih dasar "upah per jam/hari"): tarif lembur dan potongan kehadiran per karyawan boleh rupiah atau persen dari upah. Upah sejam mengikuti PP 35/2021 (1/173 upah sebulan, pekerja harian × 25), gaji mingguan dianggap 40 jam, upah sehari = gaji pokok ÷ hari berjadwal di periode rekap. Menambah, tidak membalik D-44 (tarif rupiah tetap bawaan). |
+| D-359 | Dari pemilik produk, 4/12/2026 ("kok bisa tidak konsisten padahal outlet yang sama"): kolom Outlet di daftar Tim memakai nama outlet, bukan kode, dan usaha dengan satu outlet aktif menulis nama outlet itu untuk akses semua outlet. Tidak membalik keputusan lain. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)
