@@ -15,7 +15,6 @@ import '../Data/RepositoriKasir.dart';
 import '../Domain/GalatKasir.dart';
 import '../Domain/Katalog/BarcodeTimbangan.dart';
 import '../Domain/Katalog/KatalogLokal.dart';
-import '../Domain/Katalog/LayananKatalog.dart';
 import '../Domain/Meja/KonteksPesananMeja.dart';
 import '../Domain/Meja/LayananPesananMeja.dart';
 import '../Domain/Penjualan/Keranjang.dart';
@@ -1359,23 +1358,29 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       return;
     }
     setState(() => _memperbarui = true);
-    final hasil = await ref.read(penyediaSesi.notifier).PerbaruiKatalog();
+    if (manual) {
+      // D-354: tombol perbarui manual menyegarkan semua data kasir (metode bayar, pajak, pengaturan, staf, katalog),
+      // bukan hanya katalog. Dulu metode bayar baru dari back-office baru muncul setelah kasir keluar dan masuk lagi.
+      await ref.read(penyediaSesi.notifier).SegarkanData();
+      if (!mounted) {
+        return;
+      }
+      unawaited(ref.read(penyediaProdukHabis.notifier).Muat());
+      setState(() => _memperbarui = false);
+      if (ref.read(penyediaKoneksi) == StatusKoneksi.Offline) {
+        _TampilPesan('Belum tersambung ke server. Data di perangkat tetap dipakai.');
+      } else {
+        _TampilPesan('Data kasir sudah diperbarui.', galat: false);
+      }
+      return;
+    }
+    await ref.read(penyediaSesi.notifier).PerbaruiKatalog();
     if (!mounted) {
       return;
     }
     // F-17 BR-17.2: keadaan "habis" ikut disegarkan bersama katalog (gagal/offline = keadaan terakhir tetap dipakai).
     unawaited(ref.read(penyediaProdukHabis.notifier).Muat());
     setState(() => _memperbarui = false);
-    if (manual) {
-      switch (hasil) {
-        case HasilPerbaruiKatalog.Lengkap || HasilPerbaruiKatalog.Delta:
-          _TampilPesan('Katalog sudah diperbarui.', galat: false);
-        case HasilPerbaruiKatalog.Offline:
-          _TampilPesan('Belum tersambung ke server. Katalog di perangkat tetap dipakai.');
-        case HasilPerbaruiKatalog.Gagal:
-          _TampilPesan('Katalog gagal diperbarui. Coba lagi beberapa saat lagi.');
-      }
-    }
   }
 
   /// F-17 BR-17.2: tandai [produk] habis atau tersedia lagi di outlet ini (wajib online; keadaannya dipakai bersama
@@ -1671,7 +1676,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                       icon: const Icon(Icons.receipt_long_outlined),
                     ),
                   IconButton(
-                    tooltip: 'Perbarui katalog',
+                    tooltip: 'Perbarui data kasir',
                     onPressed: _memperbarui ? null : () => _PerbaruiKatalog(manual: true),
                     icon: const Icon(Icons.sync),
                   ),
