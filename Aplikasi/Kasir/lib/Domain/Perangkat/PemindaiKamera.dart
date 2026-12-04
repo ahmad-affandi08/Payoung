@@ -15,6 +15,11 @@ enum ArahKamera {
   ArahKamera get lawan => this == ArahKamera.Belakang ? ArahKamera.Depan : ArahKamera.Belakang;
 }
 
+/// Apakah pratinjau kamera perlu dicerminkan agar tampil seperti cermin: kamera depan Android memberi gambar apa
+/// adanya (berdiri di kanan tampil di kiri), sedangkan iOS sudah mencerminkannya sendiri (mencerminkan lagi akan
+/// membalik hasilnya). Kamera belakang tidak pernah dicerminkan.
+bool PerluCerminkanPratinjau({required ArahKamera arah, required bool android}) => android && arah == ArahKamera.Depan;
+
 /// Keadaan sesi kamera untuk ditampilkan di strip pindai (siap, arah, senter, galat).
 @immutable
 class KeadaanPemindaiKamera {

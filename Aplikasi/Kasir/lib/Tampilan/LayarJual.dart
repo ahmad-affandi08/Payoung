@@ -1693,7 +1693,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
               saatArahBerubah: _SimpanArahKamera,
               saatTutup: _UbahKamera,
               hasil: _hasilKamera,
-              tinggi: sempit ? 168 : 208,
+              tinggi: sempit ? 184 : 224,
             ),
           ),
         if (katalog != null && (katalog.kategori.isNotEmpty || katalog.adaFavorit))

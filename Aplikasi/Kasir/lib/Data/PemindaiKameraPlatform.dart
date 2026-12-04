@@ -21,8 +21,12 @@ class _SesiPemindaiKameraPlatform implements SesiPemindaiKamera {
   _SesiPemindaiKameraPlatform(ArahKamera arah)
     : _kendali = MobileScannerController(
         facing: arah == ArahKamera.Depan ? CameraFacing.front : CameraFacing.back,
-        // Kode yang sama dipancarkan tiap 300 ms selama terlihat; jeda antarpindai diatur pemakai sesi ini.
-        detectionTimeoutMs: 300,
+        // Kode yang sama dipancarkan tiap 150 ms selama terlihat (dulu 300 ms: satu bingkai buram berarti menunggu
+        // lama); jeda antarpindai diatur pemakai sesi ini.
+        detectionTimeoutMs: 150,
+        // Android: pembaca menyarankan zoom bila barcode kecil/jauh, jadi kasir tak perlu mendekatkan barang sampai
+        // lewat jarak fokus terdekat kamera.
+        autoZoom: true,
       ) {
     _keadaan = ValueNotifier(_Petakan(_kendali.value));
     _kendali.addListener(_SaatBerubah);
@@ -86,11 +90,23 @@ class _SesiPemindaiKameraPlatform implements SesiPemindaiKamera {
   }
 
   @override
-  Widget BangunPratinjau(BuildContext context) => MobileScanner(
-    controller: _kendali,
-    fit: BoxFit.cover,
-    tapToFocus: true,
-    errorBuilder: (_, _) => const SizedBox.shrink(),
+  Widget BangunPratinjau(BuildContext context) => ValueListenableBuilder<MobileScannerState>(
+    valueListenable: _kendali,
+    // Hanya tampilan yang dicerminkan: gambar yang dibaca pemindai tetap asli, dan ketuk-untuk-fokus tetap tepat
+    // karena titik ketuk dipetakan lewat transformasi yang sama.
+    builder: (_, nilai, pratinjau) =>
+        PerluCerminkanPratinjau(
+          arah: nilai.cameraDirection == CameraFacing.front ? ArahKamera.Depan : ArahKamera.Belakang,
+          android: Platform.isAndroid,
+        )
+        ? Transform.flip(flipX: true, child: pratinjau)
+        : pratinjau!,
+    child: MobileScanner(
+      controller: _kendali,
+      fit: BoxFit.cover,
+      tapToFocus: true,
+      errorBuilder: (_, _) => const SizedBox.shrink(),
+    ),
   );
 
   @override
