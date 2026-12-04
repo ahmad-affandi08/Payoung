@@ -20,6 +20,12 @@ enum ArahKamera {
 /// membalik hasilnya). Kamera belakang tidak pernah dicerminkan.
 bool PerluCerminkanPratinjau({required ArahKamera arah, required bool android}) => android && arah == ArahKamera.Depan;
 
+/// Pratinjau yang dicerminkan bila [cerminkan]. Pembungkusnya selalu `Transform` yang sama (hanya nilainya berubah):
+/// membungkus pratinjau hanya saat kamera depan membuat widget kamera dicabut lalu dipasang ulang ketika arah kamera
+/// berubah, sehingga kamera dihentikan dan dinyalakan berbarengan lalu macet (D-356).
+Widget CerminkanPratinjau({required bool cerminkan, required Widget child}) =>
+    Transform.flip(flipX: cerminkan, child: child);
+
 /// Keadaan sesi kamera untuk ditampilkan di strip pindai (siap, arah, senter, galat).
 @immutable
 class KeadaanPemindaiKamera {

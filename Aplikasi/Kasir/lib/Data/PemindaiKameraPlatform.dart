@@ -94,13 +94,13 @@ class _SesiPemindaiKameraPlatform implements SesiPemindaiKamera {
     valueListenable: _kendali,
     // Hanya tampilan yang dicerminkan: gambar yang dibaca pemindai tetap asli, dan ketuk-untuk-fokus tetap tepat
     // karena titik ketuk dipetakan lewat transformasi yang sama.
-    builder: (_, nilai, pratinjau) =>
-        PerluCerminkanPratinjau(
-          arah: nilai.cameraDirection == CameraFacing.front ? ArahKamera.Depan : ArahKamera.Belakang,
-          android: Platform.isAndroid,
-        )
-        ? Transform.flip(flipX: true, child: pratinjau)
-        : pratinjau!,
+    builder: (_, nilai, pratinjau) => CerminkanPratinjau(
+      cerminkan: PerluCerminkanPratinjau(
+        arah: nilai.cameraDirection == CameraFacing.front ? ArahKamera.Depan : ArahKamera.Belakang,
+        android: Platform.isAndroid,
+      ),
+      child: pratinjau!,
+    ),
     child: MobileScanner(
       controller: _kendali,
       fit: BoxFit.cover,
