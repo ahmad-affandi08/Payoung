@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanMetodePembayaran from '@/Halaman/Kelola/PanduanAwal/MetodePembayaran';
-import { AturHalamanUji, RenderUji } from '@/Komponen/Katalog/TiruanInertia';
+import { AturHalamanUji, kirimanForm, RenderUji } from '@/Komponen/Katalog/TiruanInertia';
 import { BacaQrDariBerkas } from '@/Pustaka/PembacaQris';
 import type { PropsMetodePembayaranPanduan } from '@/Tipe/PanduanAwal';
 
@@ -144,5 +144,49 @@ describe('QRIS statis dengan nominal otomatis', () => {
         expect(screen.getByRole('button', { name: 'Isi nominal otomatis' })).not.toBeNull();
         expect(screen.getByText(/Nominal terisi otomatis di kasir/)).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Matikan' })).not.toBeNull();
+    });
+});
+
+/*
+ * D-353: gambar QRIS statis tidak wajib, dan QRIS yang dibayar lewat mesin EDC punya jenis sendiri (bukan Kartu EDC).
+ */
+describe('QRIS statis opsional dan QRIS (EDC)', () => {
+    function BukaFormTambah() {
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah metode pembayaran' }));
+    }
+
+    it('QRIS statis: gambar berlabel opsional dan form terkirim tanpa gambar', () => {
+        RenderUji(<HalamanMetodePembayaran {...BuatProps('2026-10-01T01:00:00Z')} />);
+        BukaFormTambah();
+
+        expect(screen.getByLabelText(/Gambar QRIS \(opsional\)/)).not.toBeNull();
+        fireEvent.change(screen.getByLabelText(/Nama di kasir/), { target: { value: 'QRIS Toko' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan metode pembayaran' }));
+
+        expect(kirimanForm.at(-1)).toMatchObject({
+            metode: 'post',
+            data: { Jenis: 'QrisStatis', Nama: 'QRIS Toko', GambarQris: null },
+        });
+    });
+
+    it('QRIS (EDC): meminta bank mesin EDC, tanpa gambar QRIS, dengan contoh nama sendiri', () => {
+        const props = BuatProps('2026-10-01T01:00:00Z');
+        RenderUji(
+            <HalamanMetodePembayaran
+                {...props}
+                JenisTersedia={[
+                    { Nilai: 'Edc', Label: 'Kartu (EDC)' },
+                    { Nilai: 'QrisEdc', Label: 'QRIS (EDC)' },
+                ]}
+                Bank={[{ Kode: 'BCA', Nama: 'Bank Central Asia', Jenis: 'Bank' }]}
+            />,
+        );
+        BukaFormTambah();
+        fireEvent.click(screen.getByRole('combobox', { name: /Jenis/ }));
+        fireEvent.click(screen.getByRole('option', { name: 'QRIS (EDC)' }));
+
+        expect(screen.getByText('Misal "QRIS EDC BCA". Tampil sebagai tombol di kasir.')).not.toBeNull();
+        expect(screen.getByRole('combobox', { name: /Bank penerbit mesin EDC/ })).not.toBeNull();
+        expect(screen.queryByLabelText(/Gambar QRIS/)).toBeNull();
     });
 });

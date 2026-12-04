@@ -46,6 +46,7 @@ final class PembayaranBelumDicairkan
             JenisMetodePembayaran::QrisStatis->value => 3,
             JenisMetodePembayaran::QrisDinamis->value => 3,
             JenisMetodePembayaran::Edc->value => 5,
+            JenisMetodePembayaran::QrisEdc->value => 3,
             JenisMetodePembayaran::Ewallet->value => 3,
             JenisMetodePembayaran::Transfer->value => 3,
             // Ojol & marketplace umumnya menyetor mingguan.
@@ -75,6 +76,7 @@ final class PembayaranBelumDicairkan
         JenisMetodePembayaran::QrisStatis,
         JenisMetodePembayaran::QrisDinamis,
         JenisMetodePembayaran::Edc,
+        JenisMetodePembayaran::QrisEdc,
         JenisMetodePembayaran::Ewallet,
         JenisMetodePembayaran::Transfer,
         JenisMetodePembayaran::Marketplace,

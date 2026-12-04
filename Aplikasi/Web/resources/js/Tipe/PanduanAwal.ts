@@ -108,6 +108,7 @@ export type JenisMetodePembayaran =
     | 'QrisStatis'
     | 'QrisDinamis'
     | 'Edc'
+    | 'QrisEdc'
     | 'Transfer'
     | 'Ewallet'
     | 'Tempo'
@@ -143,7 +144,7 @@ export type MetodePembayaranRingkas = {
 export type PropsMetodePembayaranPanduan = {
     Progres: ProgresPanduan;
     MetodePembayaran: MetodePembayaranRingkas[];
-    /** QrisStatis, QrisDinamis, Edc, Transfer, Deposit, Marketplace (X8). */
+    /** QrisStatis, QrisDinamis, Edc, QrisEdc, Transfer, Deposit, Marketplace (X8). */
     JenisTersedia: Pilihan[];
     /** X8: platform untuk metode Marketplace (opsional untuk data lama). */
     KanalPlatform?: Pilihan[];

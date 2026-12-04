@@ -1535,6 +1535,7 @@ class LayananPenjualan {
     JenisMetodeBayar.tunai,
     JenisMetodeBayar.qrisStatis,
     JenisMetodeBayar.edc,
+    JenisMetodeBayar.qrisEdc,
     JenisMetodeBayar.transfer,
     JenisMetodeBayar.ewallet,
   };

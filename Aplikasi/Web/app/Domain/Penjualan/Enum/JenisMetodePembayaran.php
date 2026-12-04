@@ -16,6 +16,8 @@ enum JenisMetodePembayaran: string
     case QrisStatis = 'QrisStatis';
     case QrisDinamis = 'QrisDinamis';
     case Edc = 'Edc';
+    // D-353: QRIS yang dibayar lewat mesin EDC bank (dana cair lewat settlement bank EDC, bukan QRIS toko).
+    case QrisEdc = 'QrisEdc';
     case Transfer = 'Transfer';
     case Ewallet = 'Ewallet';
     case Tempo = 'Tempo';
@@ -37,6 +39,7 @@ enum JenisMetodePembayaran: string
             self::QrisStatis => 'QRIS statis',
             self::QrisDinamis => 'QRIS dinamis',
             self::Edc => 'Kartu (EDC)',
+            self::QrisEdc => 'QRIS (EDC)',
             self::Transfer => 'Transfer bank',
             self::Ewallet => 'Dompet digital',
             self::Tempo => 'Tempo (piutang)',
@@ -58,19 +61,19 @@ enum JenisMetodePembayaran: string
         // F-16d bagian 1: deposit pelanggan (wajib online saat dipakai; aplikasi lama melewati jenis yang tidak dikenalnya).
         // X8 (v2.36): Marketplace = pesanan ojol/marketplace yang dibayar platform (dana lewat pencairan).
         // K-11: Tukar = nilai retur tukar barang yang membayar barang pengganti (wajib `UuidReturTukar`).
-        return in_array($this, [self::Tunai, self::QrisStatis, self::QrisDinamis, self::Edc, self::Transfer, self::Ewallet, self::Tempo, self::UangMuka, self::Deposit, self::GiftCard, self::Marketplace, self::Tukar], true);
+        return in_array($this, [self::Tunai, self::QrisStatis, self::QrisDinamis, self::Edc, self::QrisEdc, self::Transfer, self::Ewallet, self::Tempo, self::UangMuka, self::Deposit, self::GiftCard, self::Marketplace, self::Tukar], true);
     }
 
     /** F-16d bagian 1: jenis yang boleh dipakai mengisi saldo deposit di POS (bukan tempo, deposit, atau uang muka). */
     public function CekBolehIsiDeposit(): bool
     {
-        return in_array($this, [self::Tunai, self::QrisStatis, self::QrisDinamis, self::Edc, self::Transfer, self::Ewallet], true);
+        return in_array($this, [self::Tunai, self::QrisStatis, self::QrisDinamis, self::Edc, self::QrisEdc, self::Transfer, self::Ewallet], true);
     }
 
     /** F-12 bagian 2: jenis yang boleh dipakai membayar uang muka pre-order di POS (tanpa tempo & uang muka). */
     public function CekBolehUangMuka(): bool
     {
-        return in_array($this, [self::Tunai, self::QrisStatis, self::Edc, self::Transfer, self::Ewallet], true);
+        return in_array($this, [self::Tunai, self::QrisStatis, self::Edc, self::QrisEdc, self::Transfer, self::Ewallet], true);
     }
 
     /**
@@ -80,7 +83,7 @@ enum JenisMetodePembayaran: string
      */
     public function CekBisaDibuatPanduan(): bool
     {
-        return in_array($this, [self::QrisStatis, self::QrisDinamis, self::Edc, self::Transfer, self::Deposit, self::GiftCard, self::Marketplace], true);
+        return in_array($this, [self::QrisStatis, self::QrisDinamis, self::Edc, self::QrisEdc, self::Transfer, self::Deposit, self::GiftCard, self::Marketplace], true);
     }
 
     /**
@@ -91,7 +94,7 @@ enum JenisMetodePembayaran: string
     public function AmbilJenisBankBoleh(): array
     {
         return match ($this) {
-            self::Edc => [JenisReferensiBank::Bank, JenisReferensiBank::JaringanEdc],
+            self::Edc, self::QrisEdc => [JenisReferensiBank::Bank, JenisReferensiBank::JaringanEdc],
             self::Transfer => [JenisReferensiBank::Bank, JenisReferensiBank::Ewallet],
             default => [],
         };

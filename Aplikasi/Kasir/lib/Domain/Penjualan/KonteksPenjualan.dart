@@ -18,6 +18,9 @@ abstract final class JenisMetodeBayar {
   /// v2.05: QRIS dinamis lewat gerbang pembayaran aktif (wajib online; lunas dipastikan server, bukan kasir).
   static const String qrisDinamis = 'QrisDinamis';
   static const String edc = 'Edc';
+
+  /// D-353: QRIS yang dibayar lewat mesin EDC bank (dana cair lewat settlement bank, bukan QRIS toko).
+  static const String qrisEdc = 'QrisEdc';
   static const String transfer = 'Transfer';
   static const String ewallet = 'Ewallet';
 
@@ -39,6 +42,7 @@ abstract final class JenisMetodeBayar {
     qrisStatis,
     qrisDinamis,
     edc,
+    qrisEdc,
     transfer,
     ewallet,
     tempo,
@@ -54,10 +58,10 @@ abstract final class JenisMetodeBayar {
   static const String tukar = 'Tukar';
 
   /// Jenis yang boleh membayar uang muka pre-order (tanpa tempo).
-  static const List<String> bolehUangMuka = [tunai, qrisStatis, edc, transfer, ewallet];
+  static const List<String> bolehUangMuka = [tunai, qrisStatis, edc, qrisEdc, transfer, ewallet];
 
   /// F-16d bagian 1: jenis yang boleh dipakai mengisi saldo deposit di kasir (tanpa tempo, deposit, uang muka).
-  static const List<String> bolehIsiDeposit = [tunai, qrisStatis, edc, transfer, ewallet];
+  static const List<String> bolehIsiDeposit = [tunai, qrisStatis, edc, qrisEdc, transfer, ewallet];
 }
 
 /// Tarif pajak terbit bertanggal berlaku (CLAUDE.md #12). Tanggal `YYYY-MM-DD`; `berlakuSampai` inklusif.

@@ -55,9 +55,10 @@ type IsianMetodePembayaran = {
 
 type JenisBank = PropsMetodePembayaranPanduan['Bank'][number]['Jenis'];
 
-// Edc → bank atau jaringan EDC; Transfer → bank atau e-wallet (DesainF01 §D SimpanMetodePembayaranPermintaan).
+// Edc dan QrisEdc → bank atau jaringan EDC; Transfer → bank atau e-wallet (DesainF01 §D SimpanMetodePembayaranPermintaan).
 const jenisBankPerMetode: Record<string, JenisBank[]> = {
     Edc: ['Bank', 'JaringanEdc'],
+    QrisEdc: ['Bank', 'JaringanEdc'],
     Transfer: ['Bank', 'Ewallet'],
 };
 
@@ -65,6 +66,7 @@ const contohNama: Record<string, string> = {
     QrisStatis: 'Misal "QRIS Toko". Tampil sebagai tombol di kasir.',
     QrisDinamis: 'Misal "QRIS Otomatis". Tampil sebagai tombol di kasir.',
     Edc: 'Misal "EDC BCA". Tampil sebagai tombol di kasir.',
+    QrisEdc: 'Misal "QRIS EDC BCA". Tampil sebagai tombol di kasir.',
     Transfer: 'Misal "Transfer BCA". Tampil sebagai tombol di kasir.',
     Marketplace: 'Misal "GoFood". Tampil di kasir hanya untuk pesanan kanal platform ini.',
 };
@@ -494,7 +496,10 @@ function FormTambahMetode({
         // Isian yang tidak relevan dengan jenis dikirim kosong agar tidak tersimpan.
         formulir.transform((data) => ({
             ...data,
-            KodeBank: data.Jenis === 'Edc' || data.Jenis === 'Transfer' ? data.KodeBank || null : null,
+            KodeBank:
+                data.Jenis === 'Edc' || data.Jenis === 'QrisEdc' || data.Jenis === 'Transfer'
+                    ? data.KodeBank || null
+                    : null,
             GambarQris: data.Jenis === 'QrisStatis' ? data.GambarQris : null,
             // D-189: hanya teks yang lolos pemeriksaan di peramban yang dikirim; server memeriksa ulang.
             TeksQris:
@@ -536,9 +541,13 @@ function FormTambahMetode({
                         maxLength={60}
                         required
                     />
-                    {Jenis === 'Edc' || Jenis === 'Transfer' ? (
+                    {Jenis === 'Edc' || Jenis === 'QrisEdc' || Jenis === 'Transfer' ? (
                         <BidangPilihan
-                            label={Jenis === 'Edc' ? 'Bank penerbit mesin EDC' : 'Bank atau e-wallet tujuan'}
+                            label={
+                                Jenis === 'Edc' || Jenis === 'QrisEdc'
+                                    ? 'Bank penerbit mesin EDC'
+                                    : 'Bank atau e-wallet tujuan'
+                            }
                             nilai={formulir.data.KodeBank}
                             opsi={opsiBank}
                             saatBerubah={(nilai) => formulir.setData('KodeBank', nilai)}
@@ -607,7 +616,7 @@ function FormTambahMetode({
                 {Jenis === 'QrisStatis' ? (
                     <>
                         <BidangGambar
-                            label="Gambar QRIS"
+                            label="Gambar QRIS (opsional)"
                             berkas={formulir.data.GambarQris}
                             saatBerubah={(berkas) => {
                                 formulir.setData('GambarQris', berkas);
@@ -615,7 +624,7 @@ function FormTambahMetode({
                             }}
                             ukuranMaksimalKb={batasGambarQris.UkuranMaksimalKb}
                             ekstensi={batasGambarQris.Ekstensi}
-                            keterangan="Foto atau unduh QRIS dari aplikasi bank, pastikan kode QR utuh. Kasir menampilkannya dengan nominal terisi."
+                            keterangan="Boleh dikosongkan, kasir lalu meminta pelanggan memindai QRIS cetak di toko. Bila diunggah, kasir menampilkannya dengan nominal terisi."
                             galat={formulir.errors.GambarQris}
                         />
                         <HasilBacaQris keadaan={bacaQris.keadaan} />

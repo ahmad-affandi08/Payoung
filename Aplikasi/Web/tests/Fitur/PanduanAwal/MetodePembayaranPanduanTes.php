@@ -35,13 +35,14 @@ function IsianMetodePembayaranUji(string $jenis, array $ubah = []): array
         'Nama' => match ($jenis) {
             'QrisStatis' => 'QRIS Toko',
             'Edc' => 'EDC BCA',
+            'QrisEdc' => 'QRIS EDC BCA',
             default => 'Transfer BCA',
         },
         'KodeBank' => $jenis === 'QrisStatis' ? null : 'BCA',
         'GambarQris' => $jenis === 'QrisStatis' ? UploadedFile::fake()->image('qris.png', 400, 400) : null,
         'NomorRekening' => $jenis === 'Transfer' ? '8730123456' : null,
         'NamaPemilikRekening' => $jenis === 'Transfer' ? 'CV Kopi Nusantara Sejahtera' : null,
-        'PersenBiaya' => $jenis === 'Edc' ? '0.7' : null,
+        'PersenBiaya' => in_array($jenis, ['Edc', 'QrisEdc'], true) ? '0.7' : null,
         ...$ubah,
     ];
 }
@@ -69,12 +70,11 @@ describe('F-01 langkah 5: metode pembayaran', function (): void {
         expect($tunai->refresh()->Aktif)->toBeTrue();
     });
 
-    it('QRIS statis: gambar wajib & harus gambar. Disimpan di disk privat dan hanya bisa diunduh tenant sendiri', function (): void {
+    it('QRIS statis: gambar yang diunggah harus gambar. Disimpan di disk privat dan hanya bisa diunduh tenant sendiri', function (): void {
         ['Tenant' => $tenant, 'Pemilik' => $pemilik] = BantuanPanduanAwal::BuatTenant();
         ['Tenant' => $lain, 'Pemilik' => $pemilikLain] = BantuanPanduanAwal::BuatTenant('Toko Roti Harum');
         $tes = fn () => BantuanPanduanAwal::Masuk($this, $pemilik, $tenant);
 
-        $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisStatis', ['GambarQris' => null]))->assertSessionHasErrors('GambarQris');
         $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisStatis', ['GambarQris' => UploadedFile::fake()->create('qris.pdf', 50, 'application/pdf')]))->assertSessionHasErrors('GambarQris');
 
         $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisStatis'))
@@ -102,9 +102,45 @@ describe('F-01 langkah 5: metode pembayaran', function (): void {
                 ->where('MetodePembayaran.1.PersenBiaya', '0.000000')
                 ->missing('MetodePembayaran.1.PathGambarQris')
                 // F-08: QRIS dinamis bisa ditambahkan dari back-office (butuh gerbang aktif platform); X8: platform ojol.
-                ->where('JenisTersedia', [['Nilai' => 'QrisStatis', 'Label' => 'QRIS statis'], ['Nilai' => 'QrisDinamis', 'Label' => 'QRIS dinamis'], ['Nilai' => 'Edc', 'Label' => 'Kartu (EDC)'], ['Nilai' => 'Transfer', 'Label' => 'Transfer bank'], ['Nilai' => 'Deposit', 'Label' => 'Deposit pelanggan'], ['Nilai' => 'GiftCard', 'Label' => 'Gift card'], ['Nilai' => 'Marketplace', 'Label' => 'Platform ojol / marketplace']])
+                ->where('JenisTersedia', [['Nilai' => 'QrisStatis', 'Label' => 'QRIS statis'], ['Nilai' => 'QrisDinamis', 'Label' => 'QRIS dinamis'], ['Nilai' => 'Edc', 'Label' => 'Kartu (EDC)'], ['Nilai' => 'QrisEdc', 'Label' => 'QRIS (EDC)'], ['Nilai' => 'Transfer', 'Label' => 'Transfer bank'], ['Nilai' => 'Deposit', 'Label' => 'Deposit pelanggan'], ['Nilai' => 'GiftCard', 'Label' => 'Gift card'], ['Nilai' => 'Marketplace', 'Label' => 'Platform ojol / marketplace']])
                 ->where('Bank', [['Kode' => 'BCA', 'Nama' => 'Bank Central Asia', 'Jenis' => 'Bank'], ['Kode' => 'GOPAY', 'Nama' => 'GoPay', 'Jenis' => 'Ewallet']])
                 ->where('BatasGambarQris', ['UkuranMaksimalKb' => 2048, 'Ekstensi' => ['png', 'jpg', 'jpeg', 'webp']]));
+    });
+
+    it('D-353: QRIS statis boleh tanpa unggah gambar. Metodenya tersimpan tanpa berkas', function (): void {
+        ['Tenant' => $tenant, 'Pemilik' => $pemilik] = BantuanPanduanAwal::BuatTenant();
+
+        BantuanPanduanAwal::Masuk($this, $pemilik, $tenant)
+            ->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisStatis', ['GambarQris' => null]))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('Kilat', 'Metode pembayaran QRIS Toko ditambahkan.');
+
+        BantuanOrganisasi::AturKonteks($tenant->Id);
+        $qris = MetodePembayaran::query()->where('Jenis', 'QrisStatis')->sole();
+        expect($qris->PathGambarQris)->toBeNull()->and($qris->TeksQris)->toBeNull();
+        expect(Storage::disk('local')->allFiles())->toBe([]);
+    });
+
+    it('D-353: QRIS (EDC) berbeda dari Kartu (EDC): wajib bank EDC, biaya MDR dicatat, dana lewat kliring pencairan', function (): void {
+        ['Tenant' => $tenant, 'Pemilik' => $pemilik] = BantuanPanduanAwal::BuatTenant();
+        $tes = fn () => BantuanPanduanAwal::Masuk($this, $pemilik, $tenant);
+
+        $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisEdc', ['KodeBank' => null]))->assertSessionHasErrors('KodeBank');
+        $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisEdc', ['KodeBank' => 'GOPAY']))->assertSessionHasErrors('KodeBank');
+        $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('QrisEdc'))->assertSessionHasNoErrors();
+        $tes()->post('/kelola/panduan-awal/metode-pembayaran', IsianMetodePembayaranUji('Edc'))->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($tenant->Id);
+        $qrisEdc = MetodePembayaran::query()->where('Jenis', 'QrisEdc')->sole();
+        $kartu = MetodePembayaran::query()->where('Jenis', 'Edc')->sole();
+        expect($qrisEdc->Jenis)->toBe(JenisMetodePembayaran::QrisEdc)
+            ->and($qrisEdc->Jenis->AmbilLabel())->toBe('QRIS (EDC)')
+            ->and($kartu->Jenis->AmbilLabel())->toBe('Kartu (EDC)')
+            ->and($qrisEdc->PersenBiaya)->toBe('0.700000')
+            ->and($qrisEdc->PathGambarQris)->toBeNull()
+            ->and($qrisEdc->Jenis->CekDidukungPos())->toBeTrue()
+            ->and($qrisEdc->Jenis->CekBolehUangMuka())->toBeTrue();
+        expect(JenisMetodePembayaran::QrisEdc->value)->toBe('QrisEdc');
     });
 
     it('EDC: bank tidak aktif, tidak dikenal, atau jenis salah ditolak (KodeBank). Biaya > 10 persen ditolak', function (): void {

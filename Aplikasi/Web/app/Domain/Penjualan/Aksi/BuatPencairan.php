@@ -66,6 +66,7 @@ final class BuatPencairan
             JenisMetodePembayaran::QrisStatis,
             JenisMetodePembayaran::QrisDinamis,
             JenisMetodePembayaran::Edc,
+            JenisMetodePembayaran::QrisEdc,
             JenisMetodePembayaran::Ewallet,
             JenisMetodePembayaran::Transfer,
             JenisMetodePembayaran::Marketplace,

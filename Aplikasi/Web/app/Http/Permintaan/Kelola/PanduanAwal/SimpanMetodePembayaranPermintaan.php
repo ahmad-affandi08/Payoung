@@ -34,8 +34,8 @@ final class SimpanMetodePembayaranPermintaan extends FormRequest
         return [
             'Jenis' => ['required', 'in:'.$jenis],
             'Nama' => ['required', 'string', 'max:60'],
-            'KodeBank' => ['nullable', 'required_if:Jenis,Edc,Transfer', 'string', 'max:30'],
-            'GambarQris' => ['nullable', 'required_if:Jenis,QrisStatis', 'file', 'mimes:'.implode(',', (array) config('pembayaran.EkstensiGambarQris')), 'max:'.config('pembayaran.UkuranMaksimalGambarQrisKb')],
+            'KodeBank' => ['nullable', 'required_if:Jenis,Edc,QrisEdc,Transfer', 'string', 'max:30'],
+            'GambarQris' => ['nullable', 'file', 'mimes:'.implode(',', (array) config('pembayaran.EkstensiGambarQris')), 'max:'.config('pembayaran.UkuranMaksimalGambarQrisKb')],
             // D-189: payload QRIS hasil baca gambar di peramban; keabsahannya diperiksa Aksi (kode galat jelas).
             'TeksQris' => ['nullable', 'string', 'max:600'],
             'NomorRekening' => ['nullable', 'required_if:Jenis,Transfer', 'string', 'regex:/^\d{5,30}$/'],
@@ -65,7 +65,6 @@ final class SimpanMetodePembayaranPermintaan extends FormRequest
             'Jenis.in' => 'Pilih QRIS statis, QRIS dinamis, kartu (EDC), transfer bank, deposit pelanggan, atau platform ojol/marketplace.',
             'Nama.required' => 'Isi nama metode pembayaran, misal QRIS Toko.',
             'KodeBank.required_if' => 'Pilih bank.',
-            'GambarQris.required_if' => 'Unggah gambar QRIS dari bank atau penyedia QRIS Anda.',
             'GambarQris.mimes' => 'Gambar QRIS berupa PNG, JPG, atau WEBP.',
             'GambarQris.max' => 'Ukuran gambar QRIS maksimal '.config('pembayaran.UkuranMaksimalGambarQrisKb').' KB.',
             'NomorRekening.required_if' => 'Isi nomor rekening tujuan transfer.',

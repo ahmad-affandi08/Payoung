@@ -38,6 +38,7 @@ String AmbilLabelJenisMetode(String jenis) => switch (jenis) {
   JenisMetodeBayar.qrisStatis => 'QRIS',
   JenisMetodeBayar.qrisDinamis => 'QRIS dinamis',
   JenisMetodeBayar.edc => 'Kartu (EDC)',
+  JenisMetodeBayar.qrisEdc => 'QRIS (EDC)',
   JenisMetodeBayar.transfer => 'Transfer',
   JenisMetodeBayar.ewallet => 'E-wallet',
   JenisMetodeBayar.tempo => 'Tempo (piutang)',
@@ -52,6 +53,7 @@ IconData AmbilIkonMetode(String jenis) => switch (jenis) {
   JenisMetodeBayar.tunai => Icons.payments_outlined,
   JenisMetodeBayar.qrisStatis || JenisMetodeBayar.qrisDinamis => Icons.qr_code_2,
   JenisMetodeBayar.edc => Icons.credit_card_outlined,
+  JenisMetodeBayar.qrisEdc => Icons.qr_code_scanner,
   JenisMetodeBayar.transfer => Icons.account_balance_outlined,
   JenisMetodeBayar.ewallet || JenisMetodeBayar.deposit => Icons.account_balance_wallet_outlined,
   JenisMetodeBayar.tempo => Icons.schedule,
@@ -66,6 +68,7 @@ String AmbilKeteranganMetode(String jenis) => switch (jenis) {
   JenisMetodeBayar.qrisStatis => 'Scan QRIS toko',
   JenisMetodeBayar.qrisDinamis => 'Otomatis lunas',
   JenisMetodeBayar.edc => 'Debit atau kredit',
+  JenisMetodeBayar.qrisEdc => 'Scan di mesin EDC',
   JenisMetodeBayar.transfer => 'Cek notifikasi bank',
   JenisMetodeBayar.ewallet => 'Dompet digital',
   JenisMetodeBayar.tempo => 'Bayar nanti',
@@ -81,6 +84,7 @@ int AmbilKelompokMetode(String jenis) => switch (jenis) {
   JenisMetodeBayar.qrisStatis ||
   JenisMetodeBayar.qrisDinamis ||
   JenisMetodeBayar.edc ||
+  JenisMetodeBayar.qrisEdc ||
   JenisMetodeBayar.transfer ||
   JenisMetodeBayar.ewallet ||
   JenisMetodeBayar.marketplace => 1,
@@ -1066,6 +1070,13 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
           _BangunInfoTempo(context, k),
           const SizedBox(height: TokenJarak.jarak8),
         ],
+        if (metode.Jenis == JenisMetodeBayar.qrisEdc) ...[
+          Text(
+            'Pelanggan memindai QRIS di mesin EDC. Pastikan mesin menampilkan transaksi berhasil sebelum menambah pembayaran.',
+            style: teks.bodySmall,
+          ),
+          const SizedBox(height: TokenJarak.jarak8),
+        ],
         if (metode.Jenis == JenisMetodeBayar.edc) ...[
           TextField(
             controller: _bank,
@@ -1095,6 +1106,7 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
             decoration: InputDecoration(
               labelText: switch (metode.Jenis) {
                 JenisMetodeBayar.edc => 'Nomor approval (di struk EDC)',
+                JenisMetodeBayar.qrisEdc => 'Nomor referensi di struk EDC (opsional)',
                 JenisMetodeBayar.marketplace => 'Nomor pesanan ${metode.Nama} (opsional)',
                 _ => 'Referensi (opsional)',
               },
