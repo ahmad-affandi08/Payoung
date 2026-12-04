@@ -70,7 +70,7 @@ Future<void> PasangAplikasi(
         penyediaPemindaiKamera.overrideWithValue(pemindaiKamera ?? PemindaiKameraTiruan(tersedia: false)),
         penyediaSumberNotifikasiBank.overrideWithValue(notifikasiBank ?? SumberNotifikasiBankTiruan(didukung: false)),
         penyediaPemindaiPrinter.overrideWithValue(u.pemindai),
-        penyediaUmpanBalikPindai.overrideWithValue(umpanBalikPindai ?? const UmpanBalikPindai()),
+        penyediaUmpanBalikPindai.overrideWithValue(umpanBalikPindai ?? const UmpanBalikSenyap()),
         // Bunyi pembayaran tidak pernah menyentuh plugin pemutar di test (bawaan: tiruan yang mencatat panggilan).
         penyediaSuaraPembayaran.overrideWithValue(suaraPembayaran ?? SuaraPembayaranTiruan()),
         penyediaLogLokal.overrideWithValue(logLokal),
@@ -341,4 +341,15 @@ class SesiPemindaiKameraTiruan implements SesiPemindaiKamera {
     tertutup = true;
     await _kode.close();
   }
+}
+
+/// Umpan balik pindai tanpa bunyi dan getar: pemutar suara asli tidak tersedia di test.
+class UmpanBalikSenyap extends UmpanBalikPindai {
+  const UmpanBalikSenyap();
+
+  @override
+  Future<void> Berhasil() async {}
+
+  @override
+  Future<void> Gagal() async {}
 }

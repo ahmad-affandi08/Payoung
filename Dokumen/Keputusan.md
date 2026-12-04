@@ -358,6 +358,7 @@
 | D-354 | Agent, 4/12/2026 (pemilik produk: QRIS statis yang ditambah "harus dikeluarkan dulu", tombol perbarui tidak memunculkannya): satu tombol perbarui manual di layar Jual menyegarkan seluruh data kasir, sebagaimana v7.195. Menyegarkan data awal di tengah transaksi sudah mungkin lewat "Perbarui data kasir" di Pengaturan, jadi tidak ada risiko baru. Tidak membalik keputusan lain. |
 | D-355 | Dari pemilik produk, 4/12/2026: "nanti notifikasinya masuk di hp kasir", "tokonya hanya 1 kasir doang", "tambahkan peringatan di back-office, kerjakan tanpa angka unik". QRIS statis boleh dikonfirmasi otomatis dari notifikasi aplikasi bank yang dibaca aplikasi Kasir Android di perangkat itu sendiri (BR-08.9), dicocokkan dari nominal dan waktu saja. Menyesuaikan D-189 ("konfirmasi dana masuk tetap manual"): manual tetap jalur cadangan. Angka unik ditunda sampai ada toko dengan banyak kasir per rekening. |
 | D-356 | Agent, 4/12/2026 (pemilik produk: "kamera depannya malah ngebug, gamau kebuka"): pratinjau kamera pemindai dicerminkan lewat pembungkus yang selalu terpasang (`CerminkanPratinjau`), bukan pembungkus bersyarat, sebagaimana v7.197. Memperbaiki D-352 tanpa membalik keputusannya (kamera depan Android tetap dicerminkan). |
+| D-357 | Agent, 4/12/2026 (pemilik produk: "ketika scan itu harusnya ada bunyi kaya scan asli"): umpan balik pindai memakai beep buatan sendiri yang diputar lewat `audioplayers`, bukan `SystemSound`, sebagaimana v7.198. Menyempurnakan K-15 tanpa membalik keputusannya. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)
