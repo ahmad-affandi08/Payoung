@@ -50,7 +50,7 @@ final class PantauKaryawan
         ), $idOutletBoleh)['Data'];
 
         $sudahAbsen = Absensi::query()->where('TanggalBisnis', $hariIni)->pluck('IdKaryawan')->all();
-        $belum = JadwalKerja::query()
+        $belum = JadwalKerja::query()->terbit()
             ->where('Tanggal', $hariIni)
             ->whereNotIn('IdKaryawan', $sudahAbsen)
             ->whereIn('IdKaryawan', Karyawan::query()->wajibAbsen()->select('Id'))

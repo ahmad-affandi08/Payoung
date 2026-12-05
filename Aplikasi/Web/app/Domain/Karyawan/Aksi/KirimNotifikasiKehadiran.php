@@ -76,7 +76,7 @@ final class KirimNotifikasiKehadiran
         $sekarang = $sekarang->utc();
         // D-251: seluruh shift dibaca (juga yang sudah bertanda) supaya absen dicocokkan ke shift yang dimaksud, tetapi hanya
         // yang belum bertanda yang diproses.
-        $semuaJadwal = JadwalKerja::query()
+        $semuaJadwal = JadwalKerja::query()->terbit()
             ->whereBetween('Tanggal', [$sekarang->subDays(2)->toDateString(), $sekarang->addDay()->toDateString()])
             ->get();
         $jadwal = $semuaJadwal->filter(fn (JadwalKerja $j): bool => $j->PengingatShiftPada === null || $j->PeringatanKehadiranPada === null)->values();

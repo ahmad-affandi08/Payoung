@@ -10,7 +10,7 @@ use App\Domain\Karyawan\Model\AturanKehadiran;
 final class AturanKehadiranTenant
 {
     /**
-     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int}
+     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null}
      */
     public function Ambil(): array
     {
@@ -18,7 +18,7 @@ final class AturanKehadiranTenant
     }
 
     /**
-     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int}
+     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null}
      */
     public static function Petakan(AturanKehadiran $a): array
     {
@@ -37,6 +37,11 @@ final class AturanKehadiranTenant
             'TerimaKeaslianRendah' => $a->TerimaKeaslianRendah,
             'TutupOtomatisAktif' => $a->TutupOtomatisAktif,
             'TutupOtomatisSetelahMenit' => $a->TutupOtomatisSetelahMenit,
+            'BatasJamMingguan' => $a->BatasJamMingguan,
+            'JedaIstirahatMinimalJam' => $a->JedaIstirahatMinimalJam,
+            'JadwalPerluTerbit' => $a->JadwalPerluTerbit,
+            'TargetPersenBiayaStaf' => $a->TargetPersenBiayaStaf === null ? null : (string) $a->TargetPersenBiayaStaf,
+            'TransaksiPerStafPerJam' => $a->TransaksiPerStafPerJam,
         ];
     }
 }

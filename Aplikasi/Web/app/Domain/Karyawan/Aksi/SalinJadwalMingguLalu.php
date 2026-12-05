@@ -29,7 +29,9 @@ final class SalinJadwalMingguLalu
     public function Jalankan(int $idOutlet, CarbonImmutable $senin, ?int $idPengguna): int
     {
         $aktif = Karyawan::query()->where('Status', StatusKaryawan::Aktif->value)->get(['Id', 'Uuid'])->keyBy('Id');
+        // D-361: draf minggu lalu (misal hasil susun otomatis yang belum diterbitkan) tidak ikut tersalin.
         $lalu = JadwalKerja::query()
+            ->terbit()
             ->where('IdOutlet', $idOutlet)
             ->whereIn('IdKaryawan', $aktif->keys()->all())
             ->whereBetween('Tanggal', [$senin->subDays(7)->toDateString(), $senin->subDay()->toDateString()])

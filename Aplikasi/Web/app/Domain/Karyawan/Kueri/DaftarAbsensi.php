@@ -78,7 +78,7 @@ final class DaftarAbsensi
             $namaOutlet[$o['Id']] = $o['Nama'];
         }
 
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->whereIn('IdKaryawan', $baris->pluck('IdKaryawan')->unique()->all())
             ->whereIn('Tanggal', $baris->map(fn (Absensi $a): string => $a->TanggalBisnis->toDateString())->unique()->values()->all())
             ->get();

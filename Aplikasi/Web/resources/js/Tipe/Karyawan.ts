@@ -62,6 +62,21 @@ export type SelJadwal = {
     JamSelesai: string;
     OutletLain: boolean;
     UuidShift: string | null;
+    /** D-361: belum diterbitkan, karyawan belum melihatnya. */
+    Draf: boolean;
+    /** D-361: jawaban karyawan atas shift terbit. */
+    Konfirmasi: KonfirmasiJadwal | null;
+    AlasanTolak: string | null;
+};
+
+export type KonfirmasiJadwal = 'Diterima' | 'Ditolak';
+
+/** D-361: waktu rutin mingguan saat karyawan tidak bisa kerja. Jam kosong = seharian. */
+export type TidakBisaKerja = {
+    HariKe: number;
+    JamMulai: string | null;
+    JamSelesai: string | null;
+    Catatan: string | null;
 };
 
 export type JenisCuti = 'Cuti' | 'Sakit' | 'Izin';
@@ -75,6 +90,28 @@ export type BarisJadwal = {
     Jadwal: Record<string, SelJadwal[]>;
     /** Hari cuti/izin yang berlaku minggu ini, kunci = tanggal `TTTT-BB-HH`. */
     Cuti: Record<string, { Jenis: JenisCuti; Berbayar: boolean }>;
+    TidakBisa: TidakBisaKerja[];
+    /** D-361: upah sejam (string desimal) untuk perkiraan biaya staf. Hanya bagi yang boleh mengelola gaji. */
+    UpahSejam: string | null;
+};
+
+/** D-361: shift kosong di outlet yang bisa diambil karyawan. */
+export type ShiftKosong = {
+    Uuid: string;
+    Tanggal: string;
+    JamMulai: string;
+    JamSelesai: string;
+    Catatan: string | null;
+    Status: 'Terbuka' | 'Diajukan' | 'Terisi';
+    Label: string;
+    Pengaju: string | null;
+};
+
+/** D-361: perkiraan penjualan per hari (1 = Senin) dan saran staf per jam dari penjualan 4 minggu terakhir. */
+export type PenjualanJadwal = {
+    PerkiraanHarian: Record<string, string>;
+    SaranPerJam: { HariKe: number; Jam: number; RataTransaksi: string; Saran: number }[];
+    TransaksiPerStafPerJam: number | null;
 };
 
 /** Shift bernama milik usaha (Pagi, Siang, Malam). */
@@ -110,19 +147,33 @@ export type TukarShiftMenunggu = {
     Alasan: string;
 };
 
+export type DataJadwalMingguan = {
+    Hari: string[];
+    Baris: BarisJadwal[];
+    ShiftKerja: ShiftKerja[];
+    Kebutuhan: KebutuhanStaf[];
+    Kekurangan: KekuranganStaf[];
+    TukarShift: TukarShiftMenunggu[];
+    ShiftTerbuka: ShiftKosong[];
+    JumlahDraf: number;
+    Aturan: {
+        BatasJamMingguan: number | null;
+        JedaIstirahatMinimalJam: number | null;
+        JadwalPerluTerbit: boolean;
+        TargetPersenBiayaStaf: string | null;
+    };
+};
+
 export type PropsJadwalKerja = {
     OpsiOutlet: OpsiUuidNama[];
     UuidOutlet: string | null;
     Senin: string;
-    Jadwal: {
-        Hari: string[];
-        Baris: BarisJadwal[];
-        ShiftKerja: ShiftKerja[];
-        Kebutuhan: KebutuhanStaf[];
-        Kekurangan: KekuranganStaf[];
-        TukarShift: TukarShiftMenunggu[];
-    };
-    Izin: { Kelola: boolean };
+    /** Tanggal hari ini menurut outlet (`TTTT-BB-HH`): hari sebelumnya tidak bisa diberi shift kosong. */
+    HariIni: string;
+    /** Kosong bila belum ada outlet. */
+    Jadwal: DataJadwalMingguan | null;
+    Penjualan: PenjualanJadwal | null;
+    Izin: { Kelola: boolean; Gaji: boolean; Penjualan: boolean };
 };
 
 export type StatusKehadiran = 'TepatWaktu' | 'Terlambat' | 'PulangCepat' | 'Lembur' | 'TanpaJadwal' | 'BelumKeluar';
@@ -423,6 +474,16 @@ export type AturanKehadiran = {
     TutupOtomatisAktif: boolean;
     /** D-250: menunggu sekian menit setelah jam selesai sebelum ditutup (ruang lembur). */
     TutupOtomatisSetelahMenit: number;
+    /** D-361: peringatan jadwal melewati jam kerja seminggu (kosong = tanpa batas). */
+    BatasJamMingguan: number | null;
+    /** D-361: peringatan jeda antar shift kurang dari sekian jam (kosong = tanpa batas). */
+    JedaIstirahatMinimalJam: number | null;
+    /** D-361: ubahan jadwal jadi draf dan baru terlihat karyawan setelah diterbitkan. */
+    JadwalPerluTerbit: boolean;
+    /** D-361: target biaya staf terhadap penjualan, persen (string desimal). */
+    TargetPersenBiayaStaf: string | null;
+    /** D-361: transaksi yang sanggup dilayani satu staf per jam, dasar saran jumlah staf. */
+    TransaksiPerStafPerJam: number | null;
 };
 
 export type PropsAturanKehadiran = {
@@ -476,7 +537,29 @@ export type PropsAbsenSaya = {
 
 /** Shift pribadi 14 hari ke depan, rekan yang bisa diajak bertukar, dan permintaan tukar shift (D-251). */
 export type JadwalSaya = {
-    Shift: { Uuid: string; Tanggal: string; JamMulai: string; JamSelesai: string; NamaOutlet: string | null }[];
+    Shift: {
+        Uuid: string;
+        Tanggal: string;
+        JamMulai: string;
+        JamSelesai: string;
+        NamaOutlet: string | null;
+        /** D-361: jawaban saya atas shift ini. */
+        Konfirmasi: KonfirmasiJadwal | null;
+        AlasanTolak: string | null;
+    }[];
+    /** D-361: shift kosong di outlet saya yang bisa diambil (dan yang sedang saya ajukan). */
+    ShiftTerbuka: {
+        Uuid: string;
+        Tanggal: string;
+        JamMulai: string;
+        JamSelesai: string;
+        Catatan: string | null;
+        NamaOutlet: string | null;
+        Status: 'Terbuka' | 'Diajukan';
+        Label: string;
+    }[];
+    /** D-361: waktu rutin saya tidak bisa kerja. */
+    TidakBisa: TidakBisaKerja[];
     Rekan: {
         Uuid: string;
         Nama: string;

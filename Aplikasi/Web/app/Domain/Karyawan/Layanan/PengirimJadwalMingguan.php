@@ -41,7 +41,7 @@ final class PengirimJadwalMingguan
      */
     public function AmbilPenerima(int $idTenant, int $idOutlet, CarbonImmutable $senin): array
     {
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->where('IdOutlet', $idOutlet)
             ->whereBetween('Tanggal', [$senin->toDateString(), $senin->addDays(6)->toDateString()])
             ->orderBy('Tanggal')

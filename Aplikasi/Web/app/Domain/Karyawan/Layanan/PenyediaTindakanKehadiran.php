@@ -9,6 +9,8 @@ use App\Domain\Bersama\Tindakan\Data\DataKonteksTindakan;
 use App\Domain\Bersama\Tindakan\Data\DataRincianTindakan;
 use App\Domain\Bersama\Tindakan\Enum\TingkatTindakan;
 use App\Domain\Bersama\Tindakan\Kontrak\PenyediaTindakan;
+use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
+use App\Domain\Karyawan\Enum\StatusShiftTerbuka;
 use App\Domain\Karyawan\Enum\StatusTukarShift;
 use App\Domain\Karyawan\Kueri\DaftarPermintaanKoreksi;
 use App\Domain\Karyawan\Kueri\DaftarRekapGaji;
@@ -16,6 +18,7 @@ use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\PermintaanTukarShift;
+use App\Domain\Karyawan\Model\ShiftTerbuka;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,6 +31,9 @@ use Illuminate\Database\Eloquent\Builder;
  *   jadwal. Periksa lalu koreksi jamnya bila perlu, atau tandai sudah dicek;
  * - **permintaan koreksi absensi** (Perhatian): karyawan yang gagal absen meminta manajer mencatat jamnya;
  * - **tukar shift menunggu keputusan** (Perhatian, izin `karyawan.kelola`, D-251): rekan sudah setuju, pengelola belum memutuskan;
+ * - **shift ditolak karyawan** (Perhatian, izin `karyawan.kelola`, D-361): karyawan menjawab tidak bisa masuk di shift yang
+ *   belum lewat. Ubah jadwal, tukar, atau jadikan shift kosong;
+ * - **shift kosong diambil** (Perhatian, izin `karyawan.kelola`, D-361): karyawan mengambil shift kosong, menunggu persetujuan;
  * - **rekap gaji mingguan siap dibuat** (Perhatian, izin `karyawan.gaji.kelola`, D-219 dan D-327): ada karyawan bergaji mingguan dan
  *   tujuh hari sejak rekap mingguan terakhir sudah lewat.
  */
@@ -44,7 +50,7 @@ final class PenyediaTindakanKehadiran implements PenyediaTindakan
     {
         // D-327: rekap gaji butuh izin gaji sendiri, tukar shift cukup `karyawan.kelola`.
         $gaji = [
-            ...($konteks->CekIzin('karyawan.kelola') ? [$this->ButirTukarShift($konteks)] : []),
+            ...($konteks->CekIzin('karyawan.kelola') ? [$this->ButirTukarShift($konteks), $this->ButirShiftDitolak($konteks), $this->ButirShiftKosong($konteks)] : []),
             ...($konteks->CekIzin('karyawan.gaji.kelola') ? [$this->ButirGajiMingguan()] : []),
         ];
 
@@ -140,6 +146,45 @@ final class PenyediaTindakanKehadiran implements PenyediaTindakan
             TingkatTindakan::Perhatian,
             'Tukar shift menunggu keputusan',
             'Karyawan mengajukan tukar shift dan rekannya sudah setuju. Buka Jadwal kerja untuk menyetujui atau menolak.',
+            $jumlah,
+            '/kelola/karyawan/jadwal',
+            'Buka jadwal kerja',
+        );
+    }
+
+    private function ButirShiftDitolak(DataKonteksTindakan $konteks): ?DataButirTindakan
+    {
+        $jumlah = JadwalKerja::query()
+            ->where('Konfirmasi', KonfirmasiJadwal::Ditolak->value)
+            ->where('Tanggal', '>=', $konteks->hariIni->toDateString())
+            ->when($konteks->idOutletBoleh !== null, fn (Builder $k) => $k->whereIn('IdOutlet', $konteks->idOutletBoleh ?: [0]))
+            ->count();
+
+        return $jumlah === 0 ? null : new DataButirTindakan(
+            'karyawan.shift-ditolak',
+            'Karyawan',
+            TingkatTindakan::Perhatian,
+            'Shift ditolak karyawan',
+            'Karyawan menjawab tidak bisa masuk di shiftnya. Buka Jadwal kerja untuk mengganti orangnya atau menjadikannya shift kosong.',
+            $jumlah,
+            '/kelola/karyawan/jadwal',
+            'Buka jadwal kerja',
+        );
+    }
+
+    private function ButirShiftKosong(DataKonteksTindakan $konteks): ?DataButirTindakan
+    {
+        $jumlah = ShiftTerbuka::query()
+            ->where('Status', StatusShiftTerbuka::Diajukan->value)
+            ->when($konteks->idOutletBoleh !== null, fn (Builder $k) => $k->whereIn('IdOutlet', $konteks->idOutletBoleh ?: [0]))
+            ->count();
+
+        return $jumlah === 0 ? null : new DataButirTindakan(
+            'karyawan.shift-kosong-diambil',
+            'Karyawan',
+            TingkatTindakan::Perhatian,
+            'Shift kosong diambil karyawan',
+            'Karyawan mengambil shift kosong. Buka Jadwal kerja untuk menyetujui atau menolak.',
             $jumlah,
             '/kelola/karyawan/jadwal',
             'Buka jadwal kerja',

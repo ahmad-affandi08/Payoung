@@ -228,7 +228,7 @@ final class CatatAbsensiWeb
         }
 
         $hariIni = $this->tanggalBisnis->HitungKalender($karyawan->IdOutlet, $sekarang);
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->where('IdKaryawan', $karyawan->Id)
             ->whereBetween('Tanggal', [$hariIni->subDay()->toDateString(), $hariIni->toDateString()])
             ->pluck('IdOutlet')

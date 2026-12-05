@@ -17,7 +17,7 @@ import {
     RapikanJam,
     SusunSelBerubah,
 } from '@/Fitur/Karyawan/LogikaJadwal';
-import type { BarisJadwal, PropsJadwalKerja } from '@/Tipe/Karyawan';
+import type { BarisJadwal, DataJadwalMingguan, PropsJadwalKerja } from '@/Tipe/Karyawan';
 
 vi.mock('@inertiajs/react', async () => (await import('@/Komponen/Katalog/TiruanInertia')).TiruanInertia);
 
@@ -39,6 +39,8 @@ function BarisJadwalUji(): BarisJadwal {
         Jabatan: 'Barista',
         Aktif: true,
         Cuti: { '2026-09-23': { Jenis: 'Sakit', Berbayar: true } },
+        TidakBisa: [],
+        UpahSejam: null,
         Jadwal: {
             ...Object.fromEntries(Hari.map((t) => [t, []])),
             '2026-09-21': [
@@ -48,6 +50,9 @@ function BarisJadwalUji(): BarisJadwal {
                     JamSelesai: '16:00',
                     OutletLain: false,
                     UuidShift: Pagi.Uuid,
+                    Draf: false,
+                    Konfirmasi: null,
+                    AlasanTolak: null,
                 },
             ],
             '2026-09-22': [
@@ -57,17 +62,21 @@ function BarisJadwalUji(): BarisJadwal {
                     JamSelesai: '17:00',
                     OutletLain: true,
                     UuidShift: null,
+                    Draf: false,
+                    Konfirmasi: null,
+                    AlasanTolak: null,
                 },
             ],
         },
     };
 }
 
-function PropsUji(sambungan: Partial<PropsJadwalKerja['Jadwal']> = {}): PropsJadwalKerja {
+function PropsUji(sambungan: Partial<DataJadwalMingguan> = {}, lain: Partial<PropsJadwalKerja> = {}): PropsJadwalKerja {
     return {
         OpsiOutlet: [Outlet],
         UuidOutlet: Outlet.Uuid,
         Senin: '2026-09-21',
+        HariIni: '2026-09-21',
         Jadwal: {
             Hari,
             Baris: [BarisJadwalUji()],
@@ -75,11 +84,23 @@ function PropsUji(sambungan: Partial<PropsJadwalKerja['Jadwal']> = {}): PropsJad
             Kebutuhan: [],
             Kekurangan: [],
             TukarShift: [],
+            ShiftTerbuka: [],
+            JumlahDraf: 0,
+            Aturan: {
+                BatasJamMingguan: 40,
+                JedaIstirahatMinimalJam: 8,
+                JadwalPerluTerbit: false,
+                TargetPersenBiayaStaf: null,
+            },
             ...sambungan,
         },
-        Izin: { Kelola: true },
+        Penjualan: null,
+        Izin: { Kelola: true, Gaji: false, Penjualan: false },
+        ...lain,
     };
 }
+
+const SelRabu = 'Ubah jadwal Dimas Pratama Wicaksono Adiwijaya, Rabu 23 Sep: libur';
 
 describe('Jadwal kerja (F-18, D-251)', () => {
     beforeEach(() => {
@@ -138,11 +159,16 @@ describe('Jadwal kerja (F-18, D-251)', () => {
         ).toBe(true);
     });
 
-    it('ubah jam lalu simpan mengirim daftar shift sel yang berubah. Sel outlet lain terkunci', () => {
+    it('D-361: klik sel membuka pengubah, simpan mengirim daftar shift sel yang berubah. Sel outlet lain terkunci', () => {
         RenderUji(<HalamanJadwalKerja {...PropsUji()} />);
-        expect(screen.getByText('Di outlet lain 09:00–17:00')).toBeTruthy();
+        expect(screen.getByText('Outlet lain')).toBeTruthy();
+        expect(screen.getByText('09:00–17:00')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Selasa 22 Sep/ })).toBeNull();
         const simpan = screen.getByRole('button', { name: 'Simpan jadwal' });
         expect((simpan as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: SelRabu }));
+        // Rabu Dimas sakit: peringatan tampil, tetapi jadwal tetap boleh disimpan.
+        expect(screen.getByText(/Sedang sakit hari ini/)).toBeTruthy();
         fireEvent.change(screen.getByLabelText('Dimas Pratama Wicaksono Adiwijaya Rabu mulai'), {
             target: { value: '07:30' },
         });
@@ -151,6 +177,8 @@ describe('Jadwal kerja (F-18, D-251)', () => {
         fireEvent.change(screen.getByLabelText('Dimas Pratama Wicaksono Adiwijaya Rabu selesai'), {
             target: { value: '15:30' },
         });
+        fireEvent.click(screen.getByRole('button', { name: 'Selesai' }));
+        expect(screen.getByText('Belum disimpan')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Simpan jadwal' }));
         expect(tiruanRouter.put).toHaveBeenCalledWith(
             '/kelola/karyawan/jadwal',
@@ -178,6 +206,7 @@ describe('Jadwal kerja (F-18, D-251)', () => {
             </QueryClientProvider>
         );
         const { rerender: Ulangi } = RenderUji(<HalamanJadwalKerja {...PropsUji()} />);
+        fireEvent.click(screen.getByRole('button', { name: SelRabu }));
         const label = 'Dimas Pratama Wicaksono Adiwijaya Rabu mulai';
         fireEvent.change(screen.getByLabelText(label), { target: { value: '07:30' } });
 
@@ -194,10 +223,14 @@ describe('Jadwal kerja (F-18, D-251)', () => {
                 JamSelesai: '21:00',
                 OutletLain: false,
                 UuidShift: null,
+                Draf: false,
+                Konfirmasi: null,
+                AlasanTolak: null,
             },
         ];
         Ulangi(Bungkus(PropsUji({ Baris: [baris] })));
         expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe('13:00');
+        fireEvent.click(screen.getByRole('button', { name: 'Selesai' }));
         expect((screen.getByRole('button', { name: 'Simpan jadwal' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -331,5 +364,104 @@ describe('Jadwal kerja (F-18, D-251)', () => {
             },
             expect.anything(),
         );
+    });
+
+    it('D-361: draf diterbitkan dari tombol utama, opsional sekalian dikirim WhatsApp', () => {
+        RenderUji(<HalamanJadwalKerja {...PropsUji({ JumlahDraf: 3 })} />);
+        expect(screen.getByText('3 shift masih draf')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Terbitkan 3 shift' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Kirim juga jadwalnya lewat WhatsApp' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Terbitkan jadwal' }));
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/jadwal/terbitkan',
+            { UuidOutlet: Outlet.Uuid, Senin: '2026-09-21', Kirim: true },
+            expect.anything(),
+        );
+    });
+
+    it('D-361: susun otomatis meminta konfirmasi lalu memanggil rute susun', () => {
+        RenderUji(<HalamanJadwalKerja {...PropsUji()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Susun otomatis' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Susun jadwal' }));
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/jadwal/susun-otomatis',
+            { UuidOutlet: Outlet.Uuid, Senin: '2026-09-21' },
+            expect.anything(),
+        );
+    });
+
+    it('D-361: shift kosong dibuat dari kisi, yang diambil karyawan bisa diberikan', () => {
+        RenderUji(
+            <HalamanJadwalKerja
+                {...PropsUji({
+                    ShiftTerbuka: [
+                        {
+                            Uuid: '01J9SKS0000000000000000001',
+                            Tanggal: '2026-09-26',
+                            JamMulai: '17:00',
+                            JamSelesai: '22:00',
+                            Catatan: null,
+                            Status: 'Diajukan',
+                            Label: 'Menunggu persetujuan',
+                            Pengaju: 'Rina Kartika',
+                        },
+                    ],
+                })}
+            />,
+        );
+        expect(screen.getByText(/mengambil/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Berikan shift' }));
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/jadwal/shift-kosong/01J9SKS0000000000000000001/putuskan',
+            { Setuju: true },
+            expect.anything(),
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Buat shift kosong 27 Sep' }));
+        fireEvent.change(screen.getByLabelText(/Berapa orang/), { target: { value: '2' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Buat shift kosong' }));
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/jadwal/shift-kosong',
+            {
+                UuidOutlet: Outlet.Uuid,
+                Tanggal: '2026-09-27',
+                JamMulai: '08:00',
+                JamSelesai: '16:00',
+                UuidShift: Pagi.Uuid,
+                Jumlah: 2,
+                Catatan: '',
+            },
+            expect.anything(),
+        );
+    });
+
+    it('D-361: biaya staf dan persen penjualan hanya tampil bagi yang berhak', () => {
+        const baris = { ...BarisJadwalUji(), UpahSejam: '20000.00' };
+        RenderUji(
+            <HalamanJadwalKerja
+                {...PropsUji(
+                    {
+                        Baris: [baris],
+                        Aturan: {
+                            BatasJamMingguan: 40,
+                            JedaIstirahatMinimalJam: 8,
+                            JadwalPerluTerbit: false,
+                            TargetPersenBiayaStaf: '25.00',
+                        },
+                    },
+                    {
+                        Izin: { Kelola: true, Gaji: true, Penjualan: true },
+                        Penjualan: {
+                            PerkiraanHarian: { '1': '640000.00' },
+                            SaranPerJam: [],
+                            TransaksiPerStafPerJam: null,
+                        },
+                    },
+                )}
+            />,
+        );
+        expect(screen.getByText('Perkiraan biaya staf')).toBeTruthy();
+        expect(screen.getByText('Rp 160.000')).toBeTruthy();
+        expect(screen.getByText('25% dari penjualan')).toBeTruthy();
     });
 });

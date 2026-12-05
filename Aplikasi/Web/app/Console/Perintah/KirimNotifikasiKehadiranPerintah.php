@@ -39,6 +39,7 @@ final class KirimNotifikasiKehadiranPerintah extends Command
             ? $pengelola->IdTenantDenganPekerjaan(
                 JadwalKerja::class,
                 fn ($kueri) => $kueri
+                    ->where('Draf', false)
                     ->whereBetween('Tanggal', [$sekarang->subDays(2)->toDateString(), $sekarang->addDay()->toDateString()])
                     ->where(fn ($k) => $k->whereNull('PengingatShiftPada')->orWhereNull('PeringatanKehadiranPada')),
             )

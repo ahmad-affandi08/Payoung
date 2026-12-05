@@ -180,8 +180,11 @@ final class KamusPeristiwaAudit
         'invoice.terbit' => 'Invoice diterbitkan',
         'invoice.ubah' => 'Draf invoice diubah',
 
+        'jadwal-kerja.konfirmasi' => 'Karyawan menjawab shift di jadwalnya',
         'jadwal-kerja.salin' => 'Jadwal kerja disalin',
         'jadwal-kerja.simpan' => 'Jadwal kerja disimpan',
+        'jadwal-kerja.susun-otomatis' => 'Jadwal kerja disusun otomatis sebagai draf',
+        'jadwal-kerja.terbit' => 'Jadwal kerja diterbitkan ke karyawan',
         'jadwal-kerja.umumkan' => 'Jadwal kerja diumumkan ke karyawan',
 
         'jurnal.posting' => 'Jurnal dicatat',
@@ -195,6 +198,7 @@ final class KamusPeristiwaAudit
         'kampanye-pesan.simpan' => 'Kampanye pesan disimpan',
 
         'kebutuhan-staf.simpan' => 'Kebutuhan staf minimal diatur',
+        'ketersediaan-karyawan.simpan' => 'Waktu tidak bisa kerja karyawan diatur',
 
         'karyawan.tambah' => 'Karyawan ditambahkan',
         'karyawan.tautan-absen.buat' => 'Tautan absen karyawan dibuat',
@@ -594,6 +598,11 @@ final class KamusPeristiwaAudit
 
         'shift-kerja.hapus' => 'Shift kerja dihapus',
         'shift-kerja.simpan' => 'Shift kerja disimpan',
+        'shift-terbuka.ambil' => 'Shift kosong diambil karyawan',
+        'shift-terbuka.batal' => 'Shift kosong dibatalkan',
+        'shift-terbuka.buat' => 'Shift kosong dibuat',
+        'shift-terbuka.setujui' => 'Pengambilan shift kosong disetujui',
+        'shift-terbuka.tolak' => 'Pengambilan shift kosong ditolak',
 
         'shift.buka' => 'Shift dibuka',
         'shift.buka-ulang' => 'Shift dibuka ulang',

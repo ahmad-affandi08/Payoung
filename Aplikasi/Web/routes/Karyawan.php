@@ -46,6 +46,10 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('absen')->group(function 
     Route::post('/tukar-shift', [AbsenSayaKontroler::class, 'AjukanTukarShift'])->middleware('throttle:20,1')->name('kelola.absen.tukar-shift.ajukan');
     Route::post('/tukar-shift/{tukarShift}/tanggapi', [AbsenSayaKontroler::class, 'TanggapiTukarShift'])->where('tukarShift', $ulid)->middleware('throttle:20,1')->name('kelola.absen.tukar-shift.tanggapi');
     Route::post('/tukar-shift/{tukarShift}/batal', [AbsenSayaKontroler::class, 'BatalkanTukarShift'])->where('tukarShift', $ulid)->middleware('throttle:20,1')->name('kelola.absen.tukar-shift.batal');
+    // D-361: jawab shift (terima/tolak), ambil shift kosong, dan waktu rutin tidak bisa kerja.
+    Route::post('/jadwal/{jadwal}/konfirmasi', [AbsenSayaKontroler::class, 'KonfirmasiJadwal'])->where('jadwal', $ulid)->middleware('throttle:30,1')->name('kelola.absen.jadwal.konfirmasi');
+    Route::post('/shift-kosong/{shiftTerbuka}/ambil', [AbsenSayaKontroler::class, 'AmbilShiftTerbuka'])->where('shiftTerbuka', $ulid)->middleware('throttle:20,1')->name('kelola.absen.shift-kosong.ambil');
+    Route::put('/ketersediaan', [AbsenSayaKontroler::class, 'SimpanKetersediaan'])->middleware('throttle:20,1')->name('kelola.absen.ketersediaan');
 });
 
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])->prefix('karyawan')->group(function () use ($izin, $ulid): void {
@@ -90,6 +94,12 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])
         Route::post('/jadwal/shift', [ShiftKerjaKontroler::class, 'Simpan'])->name('kelola.karyawan.jadwal.shift.simpan');
         Route::put('/jadwal/shift/{shift}', [ShiftKerjaKontroler::class, 'Perbarui'])->where('shift', $ulid)->name('kelola.karyawan.jadwal.shift.perbarui');
         Route::delete('/jadwal/shift/{shift}', [ShiftKerjaKontroler::class, 'Hapus'])->where('shift', $ulid)->name('kelola.karyawan.jadwal.shift.hapus');
+        // D-361: terbitkan draf, susun otomatis, shift kosong.
+        Route::post('/jadwal/terbitkan', [JadwalKerjaKontroler::class, 'Terbitkan'])->middleware('throttle:30,1')->name('kelola.karyawan.jadwal.terbitkan');
+        Route::post('/jadwal/susun-otomatis', [JadwalKerjaKontroler::class, 'SusunOtomatis'])->middleware('throttle:10,1')->name('kelola.karyawan.jadwal.susun-otomatis');
+        Route::post('/jadwal/shift-kosong', [JadwalKerjaKontroler::class, 'BuatShiftTerbuka'])->middleware('throttle:30,1')->name('kelola.karyawan.jadwal.shift-kosong.buat');
+        Route::post('/jadwal/shift-kosong/{shiftTerbuka}/batal', [JadwalKerjaKontroler::class, 'BatalkanShiftTerbuka'])->where('shiftTerbuka', $ulid)->name('kelola.karyawan.jadwal.shift-kosong.batal');
+        Route::post('/jadwal/shift-kosong/{shiftTerbuka}/putuskan', [JadwalKerjaKontroler::class, 'PutuskanShiftTerbuka'])->where('shiftTerbuka', $ulid)->name('kelola.karyawan.jadwal.shift-kosong.putuskan');
         Route::post('/jadwal/tukar-shift/{permintaanTukar}/putuskan', [ShiftKerjaKontroler::class, 'PutuskanTukar'])->where('permintaanTukar', $ulid)->name('kelola.karyawan.jadwal.tukar-shift.putuskan');
         Route::get('/komisi/buat', [KomisiKontroler::class, 'Buat'])->name('kelola.karyawan.komisi.buat');
         Route::post('/komisi', [KomisiKontroler::class, 'Simpan'])->name('kelola.karyawan.komisi.simpan');

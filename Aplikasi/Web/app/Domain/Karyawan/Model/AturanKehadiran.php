@@ -27,6 +27,11 @@ use App\Domain\Bersama\Tenant\MilikTenant;
  * @property bool $TerimaKeaslianRendah D-347: wajah cocok tetapi skor keaslian rendah diterima dan ditandai perlu dicek (mati = ditolak)
  * @property bool $TutupOtomatisAktif D-250: absensi yang lupa keluar ditutup otomatis sesuai jam selesai jadwal
  * @property int $TutupOtomatisSetelahMenit D-250: menunggu sekian menit setelah jam selesai sebelum ditutup (memberi ruang lembur)
+ * @property int|null $BatasJamMingguan D-361: peringatan jadwal melewati jam kerja seminggu (null = tanpa batas)
+ * @property int|null $JedaIstirahatMinimalJam D-361: peringatan jeda antar shift terlalu pendek (null = tanpa batas)
+ * @property bool $JadwalPerluTerbit D-361: ubahan jadwal jadi draf dulu dan baru terlihat karyawan setelah diterbitkan
+ * @property string|null $TargetPersenBiayaStaf D-361: target biaya staf terhadap penjualan (persen)
+ * @property int|null $TransaksiPerStafPerJam D-361: berapa transaksi yang sanggup dilayani satu staf per jam (saran staf)
  */
 final class AturanKehadiran extends ModelDasar
 {
@@ -52,6 +57,11 @@ final class AturanKehadiran extends ModelDasar
         'TerimaKeaslianRendah' => true,
         'TutupOtomatisAktif' => true,
         'TutupOtomatisSetelahMenit' => 300,
+        'BatasJamMingguan' => 40,
+        'JedaIstirahatMinimalJam' => 8,
+        'JadwalPerluTerbit' => false,
+        'TargetPersenBiayaStaf' => null,
+        'TransaksiPerStafPerJam' => null,
     ];
 
     /**
@@ -74,6 +84,11 @@ final class AturanKehadiran extends ModelDasar
             'TerimaKeaslianRendah' => 'boolean',
             'TutupOtomatisAktif' => 'boolean',
             'TutupOtomatisSetelahMenit' => 'integer',
+            'BatasJamMingguan' => 'integer',
+            'JedaIstirahatMinimalJam' => 'integer',
+            'JadwalPerluTerbit' => 'boolean',
+            'TargetPersenBiayaStaf' => 'decimal:2',
+            'TransaksiPerStafPerJam' => 'integer',
         ];
     }
 }

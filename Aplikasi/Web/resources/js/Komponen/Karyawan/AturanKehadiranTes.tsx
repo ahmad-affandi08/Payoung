@@ -29,6 +29,11 @@ function Props(ubah: Partial<PropsAturanKehadiran> = {}): PropsAturanKehadiran {
             TerimaKeaslianRendah: true,
             TutupOtomatisAktif: true,
             TutupOtomatisSetelahMenit: 300,
+            BatasJamMingguan: 40,
+            JedaIstirahatMinimalJam: 8,
+            JadwalPerluTerbit: false,
+            TargetPersenBiayaStaf: null,
+            TransaksiPerStafPerJam: null,
         },
         WhatsappAktif: true,
         Izin: { Kelola: true },
@@ -80,6 +85,28 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
         expect(kirimanForm.at(-1)).toMatchObject({
             metode: 'put',
             data: { TutupOtomatisAktif: false, TutupOtomatisSetelahMenit: '90' },
+        });
+    });
+
+    it('D-361: aturan menyusun jadwal (batas jam, jeda, draf, target biaya, transaksi per staf) ikut tersimpan, kosong = tanpa batas', () => {
+        RenderUji(<HalamanAturanKehadiran {...Props()} />);
+
+        fireEvent.change(screen.getByLabelText(/Batas jam kerja seminggu/), { target: { value: '' } });
+        fireEvent.change(screen.getByLabelText(/Jeda minimal antar shift/), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Target biaya staf/), { target: { value: '22,5' } });
+        fireEvent.change(screen.getByLabelText(/Transaksi per staf per jam/), { target: { value: '15x' } });
+        fireEvent.click(screen.getByRole('checkbox', { name: /Jadwal baru jadi draf dulu/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan aturan kehadiran' }));
+
+        expect(kirimanForm.at(-1)).toMatchObject({
+            metode: 'put',
+            data: {
+                BatasJamMingguan: '',
+                JedaIstirahatMinimalJam: '10',
+                TargetPersenBiayaStaf: '22.5',
+                TransaksiPerStafPerJam: '15',
+                JadwalPerluTerbit: true,
+            },
         });
     });
 

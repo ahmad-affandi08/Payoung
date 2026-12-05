@@ -8,10 +8,12 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Data\DataJadwalMingguan;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
+use App\Domain\Karyawan\Kueri\AturanKehadiranTenant;
 use App\Domain\Karyawan\Layanan\PemeriksaBentrokJadwal;
 use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\ShiftKerja;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,12 +31,21 @@ use Illuminate\Support\Facades\DB;
  * pemeriksaan bentrok memakai salinan di memori itu, jadi jumlah kueri tidak bertambah menurut jumlah sel.
  * `JalankanLonggar` dipakai isi massal, salin minggu lalu, dan pola: sel yang bentrok dilewati dan dihitung, bukan
  * membatalkan seluruh isian.
+ *
+ * D-361: shift yang dibuat atau berubah jamnya menjadi draf bila aturan `JadwalPerluTerbit` menyala (terlihat karyawan
+ * setelah `TerbitkanJadwalMingguan`), dan konfirmasi karyawan atas shift itu dihapus karena jamnya sudah lain. Shift hari ini
+ * dan sebelumnya tidak dijadikan draf oleh saklar itu (yang sedang berjalan tidak boleh hilang dari absensi), kecuali
+ * pemanggil meminta draf secara tegas.
  */
 final class SimpanJadwalMingguan
 {
     public const POLA_JAM = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
-    public function __construct(private readonly PencatatAudit $audit) {}
+    public function __construct(
+        private readonly PencatatAudit $audit,
+        private readonly AturanKehadiranTenant $aturan,
+        private readonly TanggalBisnisOutlet $tanggalBisnis,
+    ) {}
 
     /**
      * @return int jumlah sel (karyawan + hari) yang berubah
@@ -117,7 +128,10 @@ final class SimpanJadwalMingguan
             }
         }
 
-        return DB::transaction(function () use ($data, $karyawan, $peta, $awal, $akhir, $longgar): array {
+        $draf = $data->draf ?? $this->aturan->Ambil()['JadwalPerluTerbit'];
+        $drafMulai = $draf && $data->draf === null ? $this->tanggalBisnis->HitungKalender($data->idOutlet)->addDay()->toDateString() : null;
+
+        return DB::transaction(function () use ($data, $karyawan, $peta, $awal, $akhir, $longgar, $draf, $drafMulai): array {
             $idKaryawan = $karyawan->pluck('Id')->map(fn ($id): int => (int) $id)->unique()->sort()->values()->all();
             // Satu gembok per karyawan, selalu berurutan Id supaya dua penyimpanan bersamaan tidak saling mengunci silang.
             Karyawan::query()->whereIn('Id', $idKaryawan)->orderBy('Id')->lockForUpdate()->get(['Id']);
@@ -138,7 +152,7 @@ final class SimpanJadwalMingguan
                 $punya[$k->Id] ??= collect();
 
                 try {
-                    if ($this->SimpanSel($k, $sel['Tanggal'], $sel['Shift'], $data->idOutlet, $peta, $i, $punya[$k->Id])) {
+                    if ($this->SimpanSel($k, $sel['Tanggal'], $sel['Shift'], $data->idOutlet, $peta, $i, $punya[$k->Id], $draf && ($drafMulai === null || $sel['Tanggal'] >= $drafMulai))) {
                         $berubah++;
                     }
                 } catch (PelanggaranAturanBisnis $galat) {
@@ -165,7 +179,7 @@ final class SimpanJadwalMingguan
      * @param  Collection<string, ShiftKerja>  $peta
      * @param  Collection<int, JadwalKerja>  $punya  jadwal karyawan ini (minggu itu ± sehari), diubah di tempat sesuai penulisan
      */
-    private function SimpanSel(Karyawan $k, string $tanggal, array $baru, int $idOutlet, Collection $peta, int $i, Collection $punya): bool
+    private function SimpanSel(Karyawan $k, string $tanggal, array $baru, int $idOutlet, Collection $peta, int $i, Collection $punya, bool $draf): bool
     {
         $kemarin = CarbonImmutable::parse($tanggal)->subDay()->toDateString();
         $besok = CarbonImmutable::parse($tanggal)->addDay()->toDateString();
@@ -223,6 +237,7 @@ final class SimpanJadwalMingguan
                     'Tanggal' => $tanggal,
                     'JamMulai' => $s['JamMulai'],
                     'JamSelesai' => $s['JamSelesai'],
+                    'Draf' => $draf,
                 ]));
                 $berubah = true;
 
@@ -230,7 +245,14 @@ final class SimpanJadwalMingguan
             }
 
             if ($lama->JamSelesai !== $s['JamSelesai'] || $lama->IdShiftKerja !== $idShift) {
-                $lama->forceFill(['JamSelesai' => $s['JamSelesai'], 'IdShiftKerja' => $idShift])->save();
+                $lama->forceFill([
+                    'JamSelesai' => $s['JamSelesai'],
+                    'IdShiftKerja' => $idShift,
+                    'Draf' => $draf || $lama->Draf,
+                    'Konfirmasi' => null,
+                    'AlasanTolak' => null,
+                    'DikonfirmasiPada' => null,
+                ])->save();
                 $berubah = true;
             }
         }

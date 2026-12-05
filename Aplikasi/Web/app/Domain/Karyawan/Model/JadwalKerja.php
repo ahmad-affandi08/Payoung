@@ -6,6 +6,8 @@ namespace App\Domain\Karyawan\Model;
 
 use App\Domain\Bersama\Model\ModelDasar;
 use App\Domain\Bersama\Tenant\MilikTenant;
+use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -22,6 +24,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon $Tanggal
  * @property string $JamMulai
  * @property string $JamSelesai
+ * @property bool $Draf D-361: belum diterbitkan, hanya terlihat pengelola (tidak dipakai absensi, gaji, dan notifikasi)
+ * @property KonfirmasiJadwal|null $Konfirmasi D-361: jawaban karyawan atas shift yang sudah terbit
+ * @property string|null $AlasanTolak
+ * @property Carbon|null $DikonfirmasiPada
  */
 final class JadwalKerja extends ModelDasar
 {
@@ -29,11 +35,26 @@ final class JadwalKerja extends ModelDasar
 
     protected $table = 'JadwalKerja';
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['Draf' => false, 'Konfirmasi' => null, 'AlasanTolak' => null, 'DikonfirmasiPada' => null];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['Tanggal' => 'date'];
+        return ['Tanggal' => 'date', 'Draf' => 'boolean', 'Konfirmasi' => KonfirmasiJadwal::class, 'DikonfirmasiPada' => 'datetime'];
+    }
+
+    /**
+     * D-361: hanya jadwal yang sudah terbit. Semua yang dilihat karyawan atau dipakai absensi, gaji, dan notifikasi memakai
+     * ini, sedangkan halaman jadwal pengelola membaca semuanya.
+     *
+     * @param  Builder<self>  $kueri
+     * @return Builder<self>
+     */
+    public function scopeTerbit(Builder $kueri): Builder
+    {
+        return $kueri->where('Draf', false);
     }
 }

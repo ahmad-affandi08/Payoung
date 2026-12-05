@@ -124,7 +124,7 @@ final class PenutupAbsensiOtomatis
         }
 
         $selisih = $this->zona->AmbilSelisihDetik(array_values(array_unique(array_map('intval', $terbuka->pluck('IdOutlet')->all()))));
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->whereIn('IdKaryawan', $terbuka->pluck('IdKaryawan')->unique()->all())
             ->whereIn('Tanggal', $terbuka->map(fn (Absensi $a): string => $this->TanggalMasukLokal($a, $selisih)->toDateString())->unique()->values()->all())
             ->get();

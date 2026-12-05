@@ -38,7 +38,7 @@ final class RekapKehadiranPeriode
     {
         $aturan = $this->aturan->Ambil();
         // D-180: karyawan yang tidak ikut absensi (manajer, supervisor, pemilik) tidak pernah dianggap terlambat atau alpa.
-        $jadwal = JadwalKerja::query()->whereBetween('Tanggal', [$dari, $sampai])
+        $jadwal = JadwalKerja::query()->terbit()->whereBetween('Tanggal', [$dari, $sampai])
             ->whereIn('IdKaryawan', Karyawan::query()->where('IkutAbsensi', true)->select('Id'))
             ->get();
         $absensi = Absensi::query()->whereBetween('TanggalBisnis', [$dari, $sampai])->orderBy('MasukPada')->get();
@@ -129,7 +129,7 @@ final class RekapKehadiranPeriode
 
         $jadwal = [];
 
-        foreach (JadwalKerja::query()->whereBetween('Tanggal', [$dari, $sampai])->get(['IdKaryawan', 'Tanggal']) as $j) {
+        foreach (JadwalKerja::query()->terbit()->whereBetween('Tanggal', [$dari, $sampai])->get(['IdKaryawan', 'Tanggal']) as $j) {
             $jadwal[$j->IdKaryawan][$j->Tanggal->toDateString()] = true;
         }
 

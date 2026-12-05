@@ -20,7 +20,7 @@ final class JadwalStafReservasi
     public function Ambil(int $idOutlet, string $tanggal): array
     {
         // D-251: satu staf boleh punya beberapa shift sehari, tiap shift menjadi satu jendela layanan.
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->where('IdOutlet', $idOutlet)
             ->where('Tanggal', $tanggal)
             ->orderBy('JamMulai')

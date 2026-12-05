@@ -7,16 +7,23 @@ namespace App\Http\Kontroler\Kelola\Karyawan;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Aksi\IsiMassalJadwal;
 use App\Domain\Karyawan\Aksi\IsiMassalJadwalSebulan;
+use App\Domain\Karyawan\Aksi\KelolaShiftTerbuka;
 use App\Domain\Karyawan\Aksi\SalinJadwalMingguLalu;
 use App\Domain\Karyawan\Aksi\SimpanJadwalMingguan;
 use App\Domain\Karyawan\Aksi\SimpanKebutuhanStaf;
+use App\Domain\Karyawan\Aksi\SusunJadwalOtomatis;
+use App\Domain\Karyawan\Aksi\TerbitkanJadwalMingguan;
 use App\Domain\Karyawan\Aksi\UmumkanJadwalMingguan;
 use App\Domain\Karyawan\Data\DataJadwalMingguan;
+use App\Domain\Karyawan\Kueri\AturanKehadiranTenant;
 use App\Domain\Karyawan\Kueri\JadwalMingguan;
+use App\Domain\Karyawan\Layanan\PenyusunSaranStaf;
+use App\Domain\Laporan\Kueri\LaporanPenjualan;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
+use App\Domain\Penjualan\Data\DataSaringLaporanPenjualan;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +34,10 @@ use Inertia\Response;
 /**
  * Jadwal kerja mingguan per outlet (F-18, EMP-02, `/kelola/karyawan/jadwal?outlet=&minggu=`): isian Senin–Minggu per
  * karyawan, simpan, dan salin minggu lalu. Lihat `karyawan.lihat`; ubah `karyawan.kelola`. Outlet di luar akses = 404.
+ *
+ * D-361: terbitkan draf (opsional langsung dikirim lewat WhatsApp), susun otomatis sebagai draf, shift kosong, dan
+ * data pembanding: perkiraan penjualan per hari + saran staf per jam dari penjualan 4 minggu terakhir (hanya bagi yang
+ * boleh melihat laporan penjualan) dan upah sejam untuk perkiraan biaya staf (hanya bagi yang boleh mengelola gaji).
  */
 final class JadwalKerjaKontroler extends DasarKelolaKontroler
 {
@@ -37,13 +48,22 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
         $outlet = is_string($uuid) && $uuid !== '' ? $this->CariOutlet($uuid) : null;
         $idOutlet = $outlet === null ? ($opsi[0]['Id'] ?? null) : $outlet->Id;
         $senin = self::AmbilSenin($permintaan->query('minggu'), $idOutlet);
+        $akses = app(AksesPengguna::class);
+        $izinGaji = $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanGajiKelola);
+        $izinPenjualan = $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::LaporanPenjualanLihat);
 
         return Inertia::render('Kelola/Karyawan/Jadwal', [
             'OpsiOutlet' => array_map(fn (array $o): array => ['Uuid' => $o['Uuid'], 'Nama' => $o['Nama']], $opsi),
             'UuidOutlet' => $outlet === null ? ($opsi[0]['Uuid'] ?? null) : $outlet->Uuid,
             'Senin' => $senin->toDateString(),
-            'Jadwal' => $idOutlet === null ? ['Hari' => [], 'Baris' => []] : $jadwal->Ambil($idOutlet, $senin),
-            'Izin' => ['Kelola' => app(AksesPengguna::class)->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola)],
+            'HariIni' => ($idOutlet === null ? app(TanggalBisnisOutlet::class)->Hitung(null) : app(TanggalBisnisOutlet::class)->HitungKalender($idOutlet))->toDateString(),
+            'Jadwal' => $idOutlet === null ? null : $jadwal->Ambil($idOutlet, $senin, $izinGaji),
+            'Penjualan' => $idOutlet === null || ! $izinPenjualan ? null : self::SusunSaran($idOutlet),
+            'Izin' => [
+                'Kelola' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola),
+                'Gaji' => $izinGaji,
+                'Penjualan' => $izinPenjualan,
+            ],
         ]);
     }
 
@@ -164,6 +184,111 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
         $jumlah = $salin->Jalankan($outlet->Id, self::AmbilSenin($valid['Senin'], $outlet->Id), $this->Pelaku()->Id);
 
         return back()->with('Kilat', $jumlah === 0 ? 'Tidak ada jadwal minggu lalu yang bisa disalin.' : "Jadwal {$jumlah} hari disalin dari minggu lalu.");
+    }
+
+    /** D-361: terbitkan draf minggu ini, opsional langsung dikirim ke karyawan lewat WhatsApp. */
+    public function Terbitkan(Request $permintaan, TerbitkanJadwalMingguan $terbitkan, UmumkanJadwalMingguan $umumkan): RedirectResponse
+    {
+        $valid = $permintaan->validate([
+            'UuidOutlet' => ['required', 'string', 'ulid'],
+            'Senin' => ['required', 'date_format:Y-m-d'],
+            'Kirim' => ['sometimes', 'boolean'],
+        ]);
+        $outlet = $this->CariOutlet((string) $valid['UuidOutlet']);
+        $senin = self::AmbilSenin($valid['Senin'], $outlet->Id);
+        $jumlah = $terbitkan->Jalankan($outlet->Id, $senin, $this->Pelaku()->Id);
+
+        if ($jumlah === 0) {
+            return back()->with('Kilat', 'Tidak ada draf yang perlu diterbitkan.');
+        }
+
+        if (! (bool) ($valid['Kirim'] ?? false)) {
+            return back()->with('Kilat', "{$jumlah} shift diterbitkan. Karyawan sudah bisa melihatnya di halaman Absen.");
+        }
+
+        try {
+            $penerima = $umumkan->Jalankan($outlet->Id, $senin, $this->Pelaku()->Id);
+        } catch (PelanggaranAturanBisnis $galat) {
+            return back()->with('Kilat', "{$jumlah} shift diterbitkan, tetapi belum terkirim lewat WhatsApp: {$galat->getMessage()}");
+        }
+
+        return back()->with('Kilat', "{$jumlah} shift diterbitkan dan sedang dikirim lewat WhatsApp ke {$penerima} karyawan.");
+    }
+
+    /** D-361: susun jadwal minggu ini otomatis dari kebutuhan staf (atau saran dari penjualan) sebagai draf. */
+    public function SusunOtomatis(Request $permintaan, SusunJadwalOtomatis $susun, AturanKehadiranTenant $aturan): RedirectResponse
+    {
+        $valid = $permintaan->validate(['UuidOutlet' => ['required', 'string', 'ulid'], 'Senin' => ['required', 'date_format:Y-m-d']]);
+        $outlet = $this->CariOutlet((string) $valid['UuidOutlet']);
+        $senin = self::AmbilSenin($valid['Senin'], $outlet->Id);
+        $saran = $aturan->Ambil()['TransaksiPerStafPerJam'] === null ? [] : PenyusunSaranStaf::SusunKebutuhan(self::SusunSaran($outlet->Id)['SaranPerJam']);
+
+        try {
+            $hasil = $susun->Jalankan($outlet->Id, $senin, app(TanggalBisnisOutlet::class)->HitungKalender($outlet->Id), $saran, $this->Pelaku()->Id);
+        } catch (PelanggaranAturanBisnis $galat) {
+            return back()->withErrors(['Umum' => $galat->getMessage()]);
+        }
+
+        $pesan = $hasil['Terisi'] === 0 ? 'Tidak ada shift yang bisa ditambahkan.' : "{$hasil['Terisi']} shift disusun sebagai draf. Periksa lalu terbitkan.";
+
+        return back()->with('Kilat', $pesan.($hasil['TidakTerpenuhi'] > 0 ? " {$hasil['TidakTerpenuhi']} kebutuhan staf belum terpenuhi karena tidak ada karyawan yang bisa." : ''));
+    }
+
+    /** D-361: buat shift kosong yang bisa diambil karyawan outlet ini. */
+    public function BuatShiftTerbuka(Request $permintaan, KelolaShiftTerbuka $kelola): RedirectResponse
+    {
+        $valid = $permintaan->validate([
+            'UuidOutlet' => ['required', 'string', 'ulid'],
+            'Tanggal' => ['required', 'date_format:Y-m-d'],
+            'JamMulai' => ['required', 'string', 'size:5'],
+            'JamSelesai' => ['required', 'string', 'size:5'],
+            'UuidShift' => ['nullable', 'string', 'ulid'],
+            'Jumlah' => ['required', 'integer', 'between:1,'.KelolaShiftTerbuka::MAKS_SEKALI_BUAT],
+            'Catatan' => ['nullable', 'string', 'max:200'],
+        ], attributes: ['Tanggal' => 'tanggal', 'JamMulai' => 'jam mulai', 'JamSelesai' => 'jam selesai', 'Jumlah' => 'jumlah']);
+        $outlet = $this->CariOutlet((string) $valid['UuidOutlet']);
+        $jumlah = $kelola->Buat(
+            $outlet->Id,
+            (string) $valid['Tanggal'],
+            (string) $valid['JamMulai'],
+            (string) $valid['JamSelesai'],
+            ($valid['UuidShift'] ?? '') === '' ? null : (string) $valid['UuidShift'],
+            (int) $valid['Jumlah'],
+            isset($valid['Catatan']) ? (string) $valid['Catatan'] : null,
+            $this->Pelaku()->Id,
+        );
+
+        return back()->with('Kilat', "{$jumlah} shift kosong dibuat. Karyawan {$outlet->Nama} bisa mengambilnya dari halaman Absen.");
+    }
+
+    public function BatalkanShiftTerbuka(string $shiftTerbuka, KelolaShiftTerbuka $kelola): RedirectResponse
+    {
+        $kelola->Batalkan($shiftTerbuka, $this->Pelaku()->Id, $this->IdOutletBoleh());
+
+        return back()->with('Kilat', 'Shift kosong dibatalkan.');
+    }
+
+    public function PutuskanShiftTerbuka(Request $permintaan, string $shiftTerbuka, KelolaShiftTerbuka $kelola): RedirectResponse
+    {
+        $setuju = (bool) $permintaan->validate(['Setuju' => ['required', 'boolean']])['Setuju'];
+        $kelola->Putuskan($shiftTerbuka, $setuju, $this->Pelaku()->Id, $this->IdOutletBoleh());
+
+        return back()->with('Kilat', $setuju ? 'Shift kosong diberikan dan sudah masuk jadwal karyawan.' : 'Pengambilan shift kosong ditolak. Shift kembali bisa diambil.');
+    }
+
+    /**
+     * Perkiraan penjualan per hari dan saran staf per jam dari penjualan 4 minggu terakhir (sampai kemarin) outlet ini.
+     *
+     * @return array{PerkiraanHarian: array<int, string>, SaranPerJam: list<array{HariKe: int, Jam: int, RataTransaksi: string, Saran: int}>, TransaksiPerStafPerJam: int|null}
+     */
+    private static function SusunSaran(int $idOutlet): array
+    {
+        $hariIni = CarbonImmutable::parse(app(TanggalBisnisOutlet::class)->HitungKalender($idOutlet)->toDateString(), 'UTC');
+        $minggu = 4;
+        $sel = app(LaporanPenjualan::class)->PerJam(new DataSaringLaporanPenjualan($hariIni->subDays($minggu * 7), $hariIni->subDay(), [$idOutlet]))['Sel'];
+        $perStaf = app(AturanKehadiranTenant::class)->Ambil()['TransaksiPerStafPerJam'];
+
+        return [...PenyusunSaranStaf::Susun($sel, $minggu, $perStaf), 'TransaksiPerStafPerJam' => $perStaf];
     }
 
     /** Senin dari tanggal `YYYY-MM-DD` (atau minggu ini menurut tanggal bisnis outlet). */

@@ -42,7 +42,7 @@ final class KelolaTukarShift
      */
     private function BuatPermintaan(Karyawan $pemohon, string $uuidJadwal, string $uuidRekan, ?string $uuidJadwalRekan, string $alasan): PermintaanTukarShift
     {
-        $jadwal = JadwalKerja::query()->where('Uuid', $uuidJadwal)->where('IdKaryawan', $pemohon->Id)->lockForUpdate()->first();
+        $jadwal = JadwalKerja::query()->terbit()->where('Uuid', $uuidJadwal)->where('IdKaryawan', $pemohon->Id)->lockForUpdate()->first();
         $rekan = Karyawan::query()->where('Uuid', $uuidRekan)->first();
 
         if (! $jadwal instanceof JadwalKerja) {
@@ -57,7 +57,7 @@ final class KelolaTukarShift
         $jadwalRekan = null;
 
         if ($uuidJadwalRekan !== null) {
-            $jadwalRekan = JadwalKerja::query()->where('Uuid', $uuidJadwalRekan)->where('IdKaryawan', $rekan->Id)->where('IdOutlet', $jadwal->IdOutlet)->lockForUpdate()->first();
+            $jadwalRekan = JadwalKerja::query()->terbit()->where('Uuid', $uuidJadwalRekan)->where('IdKaryawan', $rekan->Id)->where('IdOutlet', $jadwal->IdOutlet)->lockForUpdate()->first();
 
             if (! $jadwalRekan instanceof JadwalKerja) {
                 throw new PelanggaranAturanBisnis('JadwalTidakDitemukan', 'Shift rekan yang diminta tidak ditemukan di outlet yang sama.', 'UuidJadwalRekan');
@@ -192,8 +192,10 @@ final class KelolaTukarShift
             $this->PastikanMuat($permintaan->IdKaryawanPemohon, $milikRekan, $abaikan);
         }
 
-        $milikPemohon->forceFill(['IdKaryawan' => $permintaan->IdKaryawanRekan])->save();
-        $milikRekan?->forceFill(['IdKaryawan' => $permintaan->IdKaryawanPemohon])->save();
+        // D-361: jawaban (terima/tolak) milik orang lama, jadi dikosongkan saat shift berpindah tangan.
+        $kosongkan = ['Konfirmasi' => null, 'AlasanTolak' => null, 'DikonfirmasiPada' => null];
+        $milikPemohon->forceFill(['IdKaryawan' => $permintaan->IdKaryawanRekan, ...$kosongkan])->save();
+        $milikRekan?->forceFill(['IdKaryawan' => $permintaan->IdKaryawanPemohon, ...$kosongkan])->save();
     }
 
     /**

@@ -34,7 +34,7 @@ final class PenegakJadwalAbsen
         }
 
         $lokal = $masukUtc->utc()->addSeconds($this->zona->AmbilSelisihDetik([$idOutlet])[$idOutlet] ?? 25200);
-        $jadwal = JadwalKerja::query()
+        $jadwal = JadwalKerja::query()->terbit()
             ->where('IdKaryawan', $idKaryawan)
             ->whereIn('Tanggal', [$lokal->subDay()->toDateString(), $lokal->toDateString()])
             ->orderBy('Tanggal')

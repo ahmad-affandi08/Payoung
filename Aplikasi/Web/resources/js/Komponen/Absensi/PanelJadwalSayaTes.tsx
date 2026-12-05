@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PanelJadwalSaya, { LabelShiftSaya } from '@/Komponen/Absensi/PanelJadwalSaya';
+import PanelJadwalSaya, {
+    BuatIsianTidakBisa,
+    CekIsianTidakBisa,
+    LabelShiftSaya,
+} from '@/Komponen/Absensi/PanelJadwalSaya';
 import { AturHalamanUji, RenderUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
 import type { JadwalSaya } from '@/Tipe/Karyawan';
 
@@ -18,8 +22,12 @@ const Jadwal: JadwalSaya = {
             JamMulai: '08:00',
             JamSelesai: '16:00',
             NamaOutlet: 'Kopi Senja',
+            Konfirmasi: null,
+            AlasanTolak: null,
         },
     ],
+    ShiftTerbuka: [],
+    TidakBisa: [],
     Rekan: [
         {
             Uuid: '01J9KRY0000000000000000002',
@@ -67,12 +75,16 @@ describe('Panel jadwal saya', () => {
         fireEvent.change(screen.getByLabelText(/Alasan/), { target: { value: 'Ada acara keluarga' } });
         fireEvent.click(screen.getByRole('button', { name: 'Kirim permintaan' }));
         await waitFor(() =>
-            expect(KirimJsonTiruan).toHaveBeenCalledWith('/kelola/absen/tukar-shift', {
-                UuidJadwal: '01J9JDW0000000000000000001',
-                UuidRekan: '01J9KRY0000000000000000002',
-                UuidJadwalRekan: null,
-                Alasan: 'Ada acara keluarga',
-            }),
+            expect(KirimJsonTiruan).toHaveBeenCalledWith(
+                '/kelola/absen/tukar-shift',
+                {
+                    UuidJadwal: '01J9JDW0000000000000000001',
+                    UuidRekan: '01J9KRY0000000000000000002',
+                    UuidJadwalRekan: null,
+                    Alasan: 'Ada acara keluarga',
+                },
+                'POST',
+            ),
         );
         expect(tiruanRouter.reload).toHaveBeenCalled();
     });
@@ -118,6 +130,7 @@ describe('Panel jadwal saya', () => {
                 {
                     Terima: true,
                 },
+                'POST',
             ),
         );
         fireEvent.click(screen.getByRole('button', { name: 'Batalkan' }));
@@ -125,6 +138,128 @@ describe('Panel jadwal saya', () => {
             expect(KirimJsonTiruan).toHaveBeenCalledWith(
                 '/kelola/absen/tukar-shift/01J9TKR0000000000000000002/batal',
                 {},
+                'POST',
+            ),
+        );
+    });
+
+    it('D-361: menjawab Bisa, atau Tidak bisa dengan alasan wajib', async () => {
+        KirimJsonTiruan.mockResolvedValue({});
+        RenderUji(<PanelJadwalSaya jadwal={Jadwal} alamatDasar="/kelola/absen" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Bisa' }));
+        await waitFor(() =>
+            expect(KirimJsonTiruan).toHaveBeenCalledWith(
+                '/kelola/absen/jadwal/01J9JDW0000000000000000001/konfirmasi',
+                { Terima: true, Alasan: '' },
+                'POST',
+            ),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Tidak bisa' }));
+        const kirim = screen.getByRole('button', { name: 'Kirim jawaban' });
+        expect((kirim as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.change(screen.getByLabelText(/Kenapa tidak bisa/), {
+            target: { value: 'Anak sakit, harus ke dokter' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Kirim jawaban' }));
+        await waitFor(() =>
+            expect(KirimJsonTiruan).toHaveBeenCalledWith(
+                '/kelola/absen/jadwal/01J9JDW0000000000000000001/konfirmasi',
+                { Terima: false, Alasan: 'Anak sakit, harus ke dokter' },
+                'POST',
+            ),
+        );
+    });
+
+    it('D-361: shift jawaban tersimpan menampilkan statusnya dan alasan tolak', () => {
+        RenderUji(
+            <PanelJadwalSaya
+                jadwal={{
+                    ...Jadwal,
+                    Shift: Jadwal.Shift.map((x) => ({
+                        ...x,
+                        Konfirmasi: 'Ditolak' as const,
+                        AlasanTolak: 'Kuliah pagi',
+                    })),
+                }}
+                alamatDasar="/kelola/absen"
+            />,
+        );
+        expect(screen.getByText('Tidak bisa')).not.toBeNull();
+        expect(screen.getByText('Alasan: Kuliah pagi')).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Bisa' })).not.toBeNull();
+    });
+
+    it('D-361: mengambil shift kosong, yang sudah diajukan menunggu persetujuan', async () => {
+        KirimJsonTiruan.mockResolvedValue({});
+        const kosong = {
+            Uuid: '01J9SKS0000000000000000001',
+            Tanggal: '2026-09-27',
+            JamMulai: '17:00',
+            JamSelesai: '22:00',
+            Catatan: 'Malam Minggu ramai',
+            NamaOutlet: 'Kopi Senja',
+            Status: 'Terbuka' as const,
+            Label: 'Belum diambil',
+        };
+        RenderUji(
+            <PanelJadwalSaya
+                jadwal={{
+                    ...Jadwal,
+                    ShiftTerbuka: [
+                        kosong,
+                        {
+                            ...kosong,
+                            Uuid: '01J9SKS0000000000000000002',
+                            Status: 'Diajukan',
+                            Label: 'Menunggu persetujuan',
+                        },
+                    ],
+                }}
+                alamatDasar="/kelola/absen"
+            />,
+        );
+        expect(screen.getByText('Menunggu persetujuan')).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Ambil shift' }));
+        await waitFor(() =>
+            expect(KirimJsonTiruan).toHaveBeenCalledWith(
+                '/kelola/absen/shift-kosong/01J9SKS0000000000000000001/ambil',
+                {},
+                'POST',
+            ),
+        );
+    });
+
+    it('D-361: menyimpan waktu tidak bisa kerja (seharian atau berjam) lewat PUT', async () => {
+        KirimJsonTiruan.mockResolvedValue({});
+        expect(
+            CekIsianTidakBisa({ HariKe: '2', Seharian: false, JamMulai: '12:00', JamSelesai: '08:00', Catatan: '' }),
+        ).toBe(false);
+        expect(BuatIsianTidakBisa([{ HariKe: 5, JamMulai: null, JamSelesai: null, Catatan: 'Jumatan' }])).toEqual([
+            { HariKe: '5', Seharian: true, JamMulai: '', JamSelesai: '', Catatan: 'Jumatan' },
+        ]);
+        RenderUji(
+            <PanelJadwalSaya
+                jadwal={{
+                    ...Jadwal,
+                    TidakBisa: [{ HariKe: 2, JamMulai: '08:00', JamSelesai: '12:00', Catatan: 'Kuliah' }],
+                }}
+                alamatDasar="/kelola/absen"
+            />,
+        );
+        expect(screen.getByText(/Selasa, 08:00–12:00/)).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Atur waktu tidak bisa' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah waktu' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan waktu tidak bisa' }));
+        await waitFor(() =>
+            expect(KirimJsonTiruan).toHaveBeenCalledWith(
+                '/kelola/absen/ketersediaan',
+                {
+                    Baris: [
+                        { HariKe: 2, JamMulai: '08:00', JamSelesai: '12:00', Catatan: 'Kuliah' },
+                        { HariKe: 1, JamMulai: null, JamSelesai: null, Catatan: '' },
+                    ],
+                },
+                'PUT',
             ),
         );
     });
