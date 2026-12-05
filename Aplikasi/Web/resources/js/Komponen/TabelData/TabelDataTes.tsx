@@ -358,9 +358,10 @@ describe('TabelData (D-16, PRD §17.4.3)', () => {
         const lebar = within(baris).getByText('Harga bertingkat').parentElement as HTMLElement;
         const pendek = within(baris).getByText('Kode').parentElement as HTMLElement;
 
-        expect(lebar.className).toContain('basis-full');
+        // D-360: pasangan ada di kisi dua kolom (semua label di atas nilai); penuhDiHp mengambil kedua kolom.
+        expect(lebar.className).toContain('col-span-2');
         expect(lebar.className).toContain('flex-col');
-        expect(pendek.className).not.toContain('basis-full');
+        expect(pendek.className).not.toContain('col-span-2');
     });
 
     it('HP: sembunyiBilaKosong melewati label nilai null (baris judul laporan), tanpa filter & urut tidak ada tombol Filter', () => {

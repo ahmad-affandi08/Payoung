@@ -15,20 +15,47 @@ vi.mock('@inertiajs/react', async () => (await import('@/Komponen/Katalog/Tiruan
 /*
  * Daftar di HP (D-228). Sebelum ini halaman daftar membuka dengan dua sampai empat baris tombol sebelum satu
  * baris data pun terlihat. Sekarang: baris 1 kotak cari, baris 2 Filter + menu "Lainnya" + satu-satunya tombol
- * berwarna (aksi utama halaman), dan baris produk memadatkan pasangan label-nilai jadi sebaris.
+ * berwarna (aksi utama halaman). Baris data (D-360): status di kanan judul, pasangan label-nilai dalam kisi dua kolom.
  */
 
-type Barang = { Uuid: string; Nama: string; Harga: string; Sku: string };
+type Barang = { Uuid: string; Nama: string; Harga: string; Sku: string; Merek: string | null; Status: string };
 
 const kolom: KolomTabel<Barang>[] = [
-    { accessorKey: 'Nama', header: 'Nama', meta: { label: 'Nama', prioritas: 'utama', wajib: true } },
+    {
+        accessorKey: 'Nama',
+        header: 'Nama',
+        meta: { label: 'Nama', prioritas: 'utama', wajib: true },
+        cell: ({ row }) => (
+            <>
+                <span className="block">{row.original.Nama}</span>
+                <span className="block text-keterangan text-teks-sekunder">{`Kode ${row.original.Sku}`}</span>
+            </>
+        ),
+    },
     { accessorKey: 'Sku', header: 'SKU', meta: { label: 'SKU', prioritas: 'penting' } },
     { accessorKey: 'Harga', header: 'Harga', meta: { label: 'Harga', angka: true, prioritas: 'penting' } },
+    {
+        id: 'Merek',
+        accessorFn: (b) => b.Merek ?? '',
+        header: 'Merek',
+        meta: { label: 'Merek', prioritas: 'penting' },
+        cell: ({ row }) => row.original.Merek ?? '—',
+    },
+    {
+        id: 'Status',
+        accessorKey: 'Status',
+        header: 'Status',
+        meta: { label: 'Status', prioritas: 'penting', sembunyiDiHpBila: 'Aktif' },
+        cell: ({ row }) => <span data-testid={`status-${row.original.Uuid}`}>{row.original.Status}</span>,
+    },
 ];
 
 const awal = {
-    Data: [{ Uuid: '1', Nama: 'Air Mineral', Harga: '8000', Sku: 'PRD-1' }],
-    Meta: { Halaman: 1, PerHalaman: 25, Total: 1, JumlahHalaman: 1 },
+    Data: [
+        { Uuid: '1', Nama: 'Air Mineral', Harga: '8000', Sku: 'PRD-1', Merek: null, Status: 'Aktif' },
+        { Uuid: '2', Nama: 'Teh Botol', Harga: '5000', Sku: 'PRD-2', Merek: 'Sosro', Status: 'Nonaktif' },
+    ],
+    Meta: { Halaman: 1, PerHalaman: 25, Total: 2, JumlahHalaman: 1 },
 };
 
 function AturLebar(lebar: 'hp' | 'desktop') {
@@ -130,17 +157,43 @@ describe('Daftar di HP (D-228)', () => {
         expect(screen.getByRole('menuitem', { name: 'Impor dari Excel' })).toBeTruthy();
     });
 
-    it('pasangan label-nilai baris produk mengalir sebaris, bukan satu baris tiap pasangan', () => {
+    it('D-360: pasangan label-nilai jadi kisi dua kolom, label kecil di atas nilai, bentuk kartu seragam', () => {
         AturLebar('hp');
         render(<Halaman />);
 
         const daftar = screen.getByRole('list', { name: 'Daftar barang' });
         const pasangan = daftar.querySelector('dl');
 
-        expect(pasangan?.className).toContain('flex-wrap');
-        expect(pasangan?.className).not.toContain('grid');
-        expect(within(daftar).getByText('SKU')).toBeTruthy();
+        expect(pasangan?.className).toContain('grid-cols-2');
+        expect(pasangan?.className).not.toContain('flex-wrap');
+        expect(within(daftar).getAllByText('SKU').length).toBe(2);
         expect(within(daftar).getByText('PRD-1')).toBeTruthy();
+    });
+
+    it('D-360: status keadaan biasa tidak diulang, status lain jadi lencana di kanan judul, nilai kosong dilewati', () => {
+        AturLebar('hp');
+        render(<Halaman />);
+
+        const [airMineral, tehBotol] = screen.getByRole('list', { name: 'Daftar barang' }).querySelectorAll('li');
+
+        expect(within(airMineral as HTMLElement).queryByTestId('status-1')).toBeNull();
+        expect(within(airMineral as HTMLElement).queryByText('Merek')).toBeNull();
+        expect(within(airMineral as HTMLElement).queryByText('—')).toBeNull();
+
+        const status = within(tehBotol as HTMLElement).getByTestId('status-2');
+        expect(status.closest('dl')).toBeNull();
+        expect(status.parentElement?.className).toContain('shrink-0');
+        expect(within(tehBotol as HTMLElement).getByText('Sosro')).toBeTruthy();
+    });
+
+    it('D-360: subjudul di dalam sel utama tidak ikut tebal', () => {
+        AturLebar('hp');
+        render(<Halaman />);
+
+        const judul = screen.getByText('Kode PRD-1').parentElement;
+
+        expect(judul?.className).toContain('font-semibold');
+        expect(judul?.className).toContain('[&_.text-keterangan]:font-normal');
     });
 });
 

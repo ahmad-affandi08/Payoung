@@ -82,7 +82,7 @@ const kolom: KolomTabel<Outlet>[] = [
         id: 'Status',
         accessorKey: 'Status',
         header: 'Status',
-        meta: { label: 'Status', prioritas: 'penting' },
+        meta: { label: 'Status', prioritas: 'penting', sembunyiDiHpBila: 'Aktif' },
         cell: ({ row }) =>
             row.original.Status === 'Aktif' ? (
                 <LabelStatus jenis="sukses" teks="Aktif" />

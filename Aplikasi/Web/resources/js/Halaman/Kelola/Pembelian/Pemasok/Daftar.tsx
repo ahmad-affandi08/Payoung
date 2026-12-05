@@ -67,9 +67,10 @@ const kolom: KolomTabel<BarisPemasok>[] = [
     },
     {
         id: 'Status',
+        accessorFn: (pemasok) => (pemasok.Aktif ? 'Aktif' : 'Nonaktif'),
         header: 'Status',
         enableSorting: false,
-        meta: { label: 'Status', prioritas: 'penting' },
+        meta: { label: 'Status', prioritas: 'penting', sembunyiDiHpBila: 'Aktif' },
         cell: ({ row }) =>
             row.original.Aktif ? (
                 <LabelStatus jenis="sukses" teks="Aktif" />

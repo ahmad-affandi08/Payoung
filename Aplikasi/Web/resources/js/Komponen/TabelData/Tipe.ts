@@ -58,6 +58,11 @@ export type MetaKolom = {
     sembunyiBilaKosong?: boolean;
     /** Daftar bertumpuk HP: sel selebar kartu dengan label di atasnya, untuk isi lebar seperti tabel isian. */
     penuhDiHp?: boolean;
+    /**
+     * Daftar bertumpuk HP (D-360): sembunyikan pasangan (atau lencana status) bila nilai kolom sama dengan ini, untuk
+     * keadaan biasa yang tidak perlu dibaca di setiap baris, misal status `Aktif` atau peran `Tanpa akun`.
+     */
+    sembunyiDiHpBila?: string;
 };
 
 /** Definisi kolom halaman: kolom TanStack dengan `meta` bertipe `MetaKolom`. */

@@ -90,9 +90,10 @@ const kolom: KolomTabel<BarisPelanggan>[] = [
     },
     {
         id: 'Status',
+        accessorFn: (baris) => baris.Status,
         header: 'Status',
         enableSorting: false,
-        meta: { label: 'Status', prioritas: 'penting' },
+        meta: { label: 'Status', prioritas: 'penting', sembunyiDiHpBila: 'Aktif' },
         cell: ({ row }) =>
             row.original.Status === 'Aktif' ? (
                 <LabelStatus jenis="sukses" teks="Aktif" />

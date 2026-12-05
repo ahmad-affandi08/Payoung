@@ -82,7 +82,8 @@ function BuatKolom(namaOutlet: Map<string, string>, uuidSaya: string, lihatGaji:
             id: 'Akses',
             accessorFn: (orang) => orang.NamaPeran ?? 'Tanpa akun',
             header: 'Peran',
-            meta: { label: 'Peran', prioritas: 'penting' },
+            // D-360: "Tanpa akun" sudah tertulis di bawah nama, jadi tidak diulang di HP.
+            meta: { label: 'Peran', prioritas: 'penting', sembunyiDiHpBila: 'Tanpa akun' },
             cell: ({ row: { original: orang } }) =>
                 orang.UuidPengguna === null ? (
                     <span className="text-teks-sekunder">Tanpa akun</span>
@@ -127,7 +128,7 @@ function BuatKolom(namaOutlet: Map<string, string>, uuidSaya: string, lihatGaji:
             id: 'Status',
             accessorKey: 'Status',
             header: 'Status',
-            meta: { label: 'Status', prioritas: 'penting' },
+            meta: { label: 'Status', prioritas: 'penting', sembunyiDiHpBila: 'Aktif' },
             cell: ({ row: { original: orang } }) =>
                 orang.Status === 'Aktif' ? (
                     <LabelStatus jenis="sukses" teks="Aktif" />

@@ -245,9 +245,16 @@ function TanganiKlikBaris(peristiwa: MouseEvent<HTMLElement>, alamat: string | u
     router.visit(alamat);
 }
 
+/** Nilai kolom tidak ada isinya (null, string kosong, atau "—"), jadi pasangannya tidak perlu ditampilkan di HP. */
+function CekNilaiKosong(nilai: unknown): boolean {
+    return nilai == null || (typeof nilai === 'string' && (nilai.trim() === '' || nilai.trim() === '—'));
+}
+
 /**
- * Baris HP: kolom utama sebagai judul, kolom penting sebagai pasangan label–nilai yang mengalir sebaris (§17.4.4,
- * D-228). Dulu tiap pasangan satu baris, jadi satu produk memakan hampir satu layar.
+ * Baris HP (§17.4.4, D-228, D-360): kolom utama sebagai judul (subjudul di dalamnya tidak ikut tebal), kolom `Status`
+ * sebagai lencana di kanan judul, dan kolom penting sebagai kisi dua kolom (label kecil di atas nilai) sehingga setiap
+ * kartu berbentuk sama dan mudah dipindai. Pasangan yang nilainya kosong atau sama dengan `sembunyiDiHpBila` dilewati.
+ * Kolom tanpa accessor selalu tampil karena nilainya tidak bisa dibaca dari data.
  */
 function BarisBertumpuk<T>({ row, alamatDetail }: { row: Row<T>; alamatDetail: ((baris: T) => string) | undefined }) {
     const sel = row.getVisibleCells();
@@ -256,13 +263,21 @@ function BarisBertumpuk<T>({ row, alamatDetail }: { row: Row<T>; alamatDetail: (
         sel.find((c) => c.column.id !== 'pilih');
     const pilih = sel.find((c) => c.column.id === 'pilih');
     const aksi = sel.find((c) => c.column.id === 'aksi');
-    const penting = sel.filter(
-        (c) =>
-            c !== utama &&
-            AmbilMeta(c.column.columnDef.meta)?.prioritas === 'penting' &&
-            AmbilMeta(c.column.columnDef.meta)?.label &&
-            !(AmbilMeta(c.column.columnDef.meta)?.sembunyiBilaKosong && c.getValue() == null),
-    );
+    const Tampil = (c: Cell<T, unknown>) => {
+        const meta = AmbilMeta(c.column.columnDef.meta);
+        const punyaNilai = c.column.accessorFn !== undefined;
+        const nilai = punyaNilai ? c.getValue() : undefined;
+
+        return (
+            meta?.prioritas === 'penting' &&
+            Boolean(meta.label) &&
+            !(punyaNilai && CekNilaiKosong(nilai)) &&
+            !(meta.sembunyiBilaKosong && nilai == null) &&
+            !(meta.sembunyiDiHpBila !== undefined && nilai === meta.sembunyiDiHpBila)
+        );
+    };
+    const lencana = sel.find((c) => c !== utama && c.column.id === 'Status' && Tampil(c));
+    const penting = sel.filter((c) => c !== utama && c !== lencana && Tampil(c));
     const alamat = alamatDetail?.(row.original);
 
     return (
@@ -277,24 +292,34 @@ function BarisBertumpuk<T>({ row, alamatDetail }: { row: Row<T>; alamatDetail: (
             {pilih ? (
                 <div className="pt-0.5">{TampilkanIsi(pilih.column.columnDef.cell, pilih.getContext())}</div>
             ) : null}
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="text-isi font-semibold text-teks-utama">
-                    {utama ? TampilkanIsi(utama.column.columnDef.cell, utama.getContext()) : null}
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                    {/* Subjudul di sel utama (email, keterangan) tetap teks biasa, hanya judulnya yang tebal. */}
+                    <div className="min-w-0 text-isi font-semibold text-teks-utama [&_.text-keterangan]:font-normal [&_.text-teks-sekunder]:font-normal">
+                        {utama ? TampilkanIsi(utama.column.columnDef.cell, utama.getContext()) : null}
+                    </div>
+                    {lencana ? (
+                        <div className="shrink-0">
+                            {TampilkanIsi(lencana.column.columnDef.cell, lencana.getContext())}
+                        </div>
+                    ) : null}
                 </div>
                 {penting.length > 0 ? (
-                    <dl className="flex flex-wrap gap-x-3 gap-y-0.5 text-label">
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                         {penting.map((c) => (
                             <div
                                 key={c.id}
                                 className={cn(
-                                    'flex min-w-0 gap-1',
-                                    AmbilMeta(c.column.columnDef.meta)?.penuhDiHp && 'w-full basis-full flex-col',
+                                    'flex min-w-0 flex-col',
+                                    AmbilMeta(c.column.columnDef.meta)?.penuhDiHp && 'col-span-2',
                                 )}
                             >
-                                <dt className="text-teks-sekunder">{AmbilMeta(c.column.columnDef.meta)?.label}</dt>
+                                <dt className="text-keterangan text-teks-sekunder">
+                                    {AmbilMeta(c.column.columnDef.meta)?.label}
+                                </dt>
                                 <dd
                                     className={cn(
-                                        'min-w-0 text-teks-utama',
+                                        'min-w-0 text-label break-words text-teks-utama',
                                         AmbilMeta(c.column.columnDef.meta)?.angka && 'tabular-nums',
                                     )}
                                 >
