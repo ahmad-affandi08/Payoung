@@ -539,14 +539,14 @@ export type PropsAbsenSaya = {
     JumlahFotoDaftar: number;
     /** Aturan "simpan foto bukti": foto hanya dikirim bila menyala (wajah tetap dicocokkan lewat sidik). */
     SimpanFoto: boolean;
-    /** D-251: jadwal pribadi + tukar shift. Hanya ada di halaman berlogin, tidak di tautan pribadi. */
+    /** D-251: jadwal pribadi + tukar shift. Sejak D-372 juga di tautan pribadi. */
     JadwalSaya?: JadwalSaya;
     /** D-370: tanggal hari ini (kalender outlet), shift terbit hari ini & berikutnya, dan ringkasan minggu ini. */
     HariIni?: string;
     ShiftHariIni?: ShiftAbsenSaya[];
     ShiftBerikutnya?: (ShiftAbsenSaya & { Tanggal: string }) | null;
     MingguIni?: MingguIniAbsen;
-    /** D-371: kalender jadwal sebulan (hanya halaman berlogin). */
+    /** D-371: kalender jadwal sebulan (berlogin dan tautan pribadi, D-372). */
     KalenderJadwal?: KalenderJadwal;
 };
 

@@ -485,6 +485,13 @@ Route::middleware([TolakDomainPengelola::class, ArahkanDomainAplikasi::class, Ba
             Route::post('/masuk', [AbsenTautanKontroler::class, 'Masuk'])->middleware('throttle:absensi-web')->name('publik.absen-tautan.masuk');
             Route::post('/keluar', [AbsenTautanKontroler::class, 'Keluar'])->middleware('throttle:absensi-web')->name('publik.absen-tautan.keluar');
             Route::post('/minta-koreksi', [AbsenTautanKontroler::class, 'MintaKoreksi'])->middleware('throttle:10,1')->name('publik.absen-tautan.minta-koreksi');
+            // D-372: jadwal pribadi lewat tautan sama dengan halaman berlogin.
+            Route::post('/tukar-shift', [AbsenTautanKontroler::class, 'AjukanTukarShift'])->middleware('throttle:20,1')->name('publik.absen-tautan.tukar-shift.ajukan');
+            Route::post('/tukar-shift/{tukarShift}/tanggapi', [AbsenTautanKontroler::class, 'TanggapiTukarShift'])->where('tukarShift', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:20,1')->name('publik.absen-tautan.tukar-shift.tanggapi');
+            Route::post('/tukar-shift/{tukarShift}/batal', [AbsenTautanKontroler::class, 'BatalkanTukarShift'])->where('tukarShift', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:20,1')->name('publik.absen-tautan.tukar-shift.batal');
+            Route::post('/jadwal/{jadwal}/konfirmasi', [AbsenTautanKontroler::class, 'KonfirmasiJadwal'])->where('jadwal', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:30,1')->name('publik.absen-tautan.jadwal.konfirmasi');
+            Route::post('/shift-kosong/{shiftTerbuka}/ambil', [AbsenTautanKontroler::class, 'AmbilShiftTerbuka'])->where('shiftTerbuka', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:20,1')->name('publik.absen-tautan.shift-kosong.ambil');
+            Route::put('/ketersediaan', [AbsenTautanKontroler::class, 'SimpanKetersediaan'])->middleware('throttle:20,1')->name('publik.absen-tautan.ketersediaan');
         });
 
     // F-10 (v3.49): portal kurir tanpa akun lewat tautan rahasia dari toko.

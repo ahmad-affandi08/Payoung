@@ -124,9 +124,7 @@ export default function TampilanAbsen(props: PropsAbsenSaya) {
     );
     const daftarTab: { Kunci: Tab; Label: string; Ikon: LucideIcon }[] = [
         { Kunci: 'absen', Label: 'Absen', Ikon: FingerprintIcon },
-        ...(Berlogin && props.JadwalSaya
-            ? [{ Kunci: 'jadwal' as const, Label: 'Jadwal', Ikon: CalendarDaysIcon }]
-            : []),
+        ...(props.JadwalSaya ? [{ Kunci: 'jadwal' as const, Label: 'Jadwal', Ikon: CalendarDaysIcon }] : []),
         { Kunci: 'riwayat', Label: 'Riwayat', Ikon: HistoryIcon },
         { Kunci: 'lainnya', Label: 'Lainnya', Ikon: MenuIcon },
     ];

@@ -116,29 +116,17 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
     }
 
     /** D-251: ajukan tukar shift ke rekan. Jadwal baru berubah setelah rekan menerima dan pengelola menyetujui. */
-    public function AjukanTukarShift(Request $permintaan, AbsenSaya $saya, KelolaTukarShift $tukar): JsonResponse
+    public function AjukanTukarShift(Request $permintaan, AbsenSaya $saya, KelolaTukarShift $tukar, PembacaKirimanAbsensi $pembaca): JsonResponse
     {
-        $valid = $permintaan->validate([
-            'UuidJadwal' => ['required', 'string', 'ulid'],
-            'UuidRekan' => ['required', 'string', 'ulid'],
-            'UuidJadwalRekan' => ['nullable', 'string', 'ulid'],
-            'Alasan' => ['nullable', 'string', 'max:200'],
-        ]);
-        $baris = $tukar->Ajukan(
-            $this->CariKaryawan($saya),
-            (string) $valid['UuidJadwal'],
-            (string) $valid['UuidRekan'],
-            ($valid['UuidJadwalRekan'] ?? '') === '' ? null : (string) $valid['UuidJadwalRekan'],
-            (string) ($valid['Alasan'] ?? ''),
-        );
+        $valid = $pembaca->BacaTukarShift($permintaan);
+        $baris = $tukar->Ajukan($this->CariKaryawan($saya), $valid['UuidJadwal'], $valid['UuidRekan'], $valid['UuidJadwalRekan'], $valid['Alasan']);
 
         return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value], 201);
     }
 
-    public function TanggapiTukarShift(Request $permintaan, string $tukarShift, AbsenSaya $saya, KelolaTukarShift $tukar): JsonResponse
+    public function TanggapiTukarShift(Request $permintaan, string $tukarShift, AbsenSaya $saya, KelolaTukarShift $tukar, PembacaKirimanAbsensi $pembaca): JsonResponse
     {
-        $valid = $permintaan->validate(['Terima' => ['required', 'boolean']]);
-        $baris = $tukar->Tanggapi($this->CariKaryawan($saya), $tukarShift, (bool) $valid['Terima']);
+        $baris = $tukar->Tanggapi($this->CariKaryawan($saya), $tukarShift, $pembaca->BacaTanggapanTukar($permintaan));
 
         return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value]);
     }
@@ -151,18 +139,10 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
     }
 
     /** D-361: terima atau tolak (beralasan) shift terbit milik sendiri. */
-    public function KonfirmasiJadwal(Request $permintaan, string $jadwal, AbsenSaya $saya, KonfirmasiJadwalKaryawan $konfirmasi): JsonResponse
+    public function KonfirmasiJadwal(Request $permintaan, string $jadwal, AbsenSaya $saya, KonfirmasiJadwalKaryawan $konfirmasi, PembacaKirimanAbsensi $pembaca): JsonResponse
     {
-        $valid = $permintaan->validate([
-            'Terima' => ['required', 'boolean'],
-            'Alasan' => ['nullable', 'string', 'max:200'],
-        ]);
-        $baris = $konfirmasi->Jalankan(
-            $this->CariKaryawan($saya),
-            $jadwal,
-            (bool) $valid['Terima'] ? KonfirmasiJadwal::Diterima : KonfirmasiJadwal::Ditolak,
-            isset($valid['Alasan']) ? (string) $valid['Alasan'] : null,
-        );
+        $valid = $pembaca->BacaKonfirmasiJadwal($permintaan);
+        $baris = $konfirmasi->Jalankan($this->CariKaryawan($saya), $jadwal, $valid['Terima'] ? KonfirmasiJadwal::Diterima : KonfirmasiJadwal::Ditolak, $valid['Alasan']);
 
         return response()->json(['Uuid' => $baris->Uuid, 'Konfirmasi' => $baris->Konfirmasi?->value]);
     }
@@ -176,25 +156,9 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
     }
 
     /** D-361: waktu rutin mingguan saat tidak bisa bekerja (menggantikan daftar lama). */
-    public function SimpanKetersediaan(Request $permintaan, AbsenSaya $saya, SimpanKetersediaanKaryawan $simpan): JsonResponse
+    public function SimpanKetersediaan(Request $permintaan, AbsenSaya $saya, SimpanKetersediaanKaryawan $simpan, PembacaKirimanAbsensi $pembaca): JsonResponse
     {
-        $valid = $permintaan->validate([
-            'Baris' => ['present', 'array', 'max:'.SimpanKetersediaanKaryawan::MAKS_BARIS],
-            'Baris.*.HariKe' => ['required', 'integer', 'between:1,7'],
-            'Baris.*.JamMulai' => ['nullable', 'string', 'size:5'],
-            'Baris.*.JamSelesai' => ['nullable', 'string', 'size:5'],
-            'Baris.*.Catatan' => ['nullable', 'string', 'max:120'],
-        ]);
-        /** @var list<array{HariKe: int|string, JamMulai?: string|null, JamSelesai?: string|null, Catatan?: string|null}> $baris */
-        $baris = $valid['Baris'];
-        $jumlah = $simpan->Jalankan($this->CariKaryawan($saya), array_values(array_map(fn (array $b): array => [
-            'HariKe' => (int) $b['HariKe'],
-            'JamMulai' => ($b['JamMulai'] ?? '') === '' ? null : (string) $b['JamMulai'],
-            'JamSelesai' => ($b['JamSelesai'] ?? '') === '' ? null : (string) $b['JamSelesai'],
-            'Catatan' => ($b['Catatan'] ?? '') === '' ? null : (string) $b['Catatan'],
-        ], $baris)));
-
-        return response()->json(['Jumlah' => $jumlah]);
+        return response()->json(['Jumlah' => $simpan->Jalankan($this->CariKaryawan($saya), $pembaca->BacaKetersediaan($permintaan))]);
     }
 
     /** Karyawan pengguna ini yang wajib absen; selain itu halaman dianggap tidak ada. */

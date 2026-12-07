@@ -1074,3 +1074,38 @@ it('D-211 PWA absen lewat tautan: manifest per tautan, service worker di jalur t
     $this->get("{$alamat}/pekerja-layanan")->assertNotFound();
     expect($token)->not->toBe('');
 });
+
+it('D-372 tautan pribadi: jadwal & kalender sama dengan halaman berlogin, jawab shift, ambil shift kosong, waktu tidak bisa, dan tukar shift lewat tautan', function (): void {
+    [$k, $karyawan, $alamat] = SiapkanAbsenTautan($this);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $outlet = $k['Outlet']->Id;
+    $rekan = Karyawan::query()->create(['Nama' => 'Sari Rekan', 'IdOutlet' => $outlet]);
+    $shift = JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-07', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $rekan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-08', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    $milikRekan = JadwalKerja::query()->create(['IdKaryawan' => $rekan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-09', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    $kosong = ShiftTerbuka::query()->create(['IdOutlet' => $outlet, 'Tanggal' => '2026-10-10', 'JamMulai' => '14:00', 'JamSelesai' => '22:00', 'Status' => StatusShiftTerbuka::Terbuka]);
+
+    $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h->component('Publik/Absensi')
+        ->where('JadwalSaya.Shift.0.Uuid', $shift->Uuid)
+        ->where('KalenderJadwal.Bulan', '2026-10')
+        ->where('KalenderJadwal.Hari.6.Shift.0.Uuid', $shift->Uuid)
+        ->where('KalenderJadwal.Hari.9.ShiftKosong.0.Uuid', $kosong->Uuid));
+    $this->get("{$alamat}?bulan=2026-11")->assertInertia(fn (AssertableInertia $h) => $h->where('KalenderJadwal.Bulan', '2026-11'));
+
+    $this->postJson("{$alamat}/jadwal/{$shift->Uuid}/konfirmasi", ['Terima' => true])->assertOk()->assertJsonPath('Konfirmasi', 'Diterima');
+    // Shift milik rekan tidak bisa dijawab lewat tautan ini.
+    $this->postJson("{$alamat}/jadwal/{$milikRekan->Uuid}/konfirmasi", ['Terima' => true])->assertStatus(422);
+    $this->postJson("{$alamat}/shift-kosong/{$kosong->Uuid}/ambil")->assertOk()->assertJsonPath('Status', 'Diajukan');
+    $this->putJson("{$alamat}/ketersediaan", ['Baris' => [['HariKe' => 2, 'JamMulai' => null, 'JamSelesai' => null, 'Catatan' => 'Kuliah']]])->assertOk()->assertJsonPath('Jumlah', 1);
+    $tukar = $this->postJson("{$alamat}/tukar-shift", ['UuidJadwal' => $shift->Uuid, 'UuidRekan' => $rekan->Uuid, 'Alasan' => 'Acara keluarga'])->assertCreated()->json('Uuid');
+    $this->postJson("{$alamat}/tukar-shift/{$tukar}/batal")->assertOk()->assertJsonPath('Status', 'Dibatalkan');
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect($shift->refresh()->Konfirmasi?->value)->toBe('Diterima')
+        ->and($milikRekan->refresh()->Konfirmasi)->toBeNull()
+        ->and($kosong->refresh()->IdKaryawanPengaju)->toBe($karyawan->Id);
+
+    // Tautan salah = 404 sebelum isi kiriman dibaca.
+    $slug = app(ProfilTenant::class)->AmbilSlug($k['Tenant']->Id);
+    $this->postJson("/{$slug}/absen/".str_repeat('a', 40)."/jadwal/{$shift->Uuid}/konfirmasi", ['Terima' => true])->assertNotFound();
+});

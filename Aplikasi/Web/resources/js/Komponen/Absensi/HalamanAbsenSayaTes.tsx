@@ -485,6 +485,18 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
         expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
     });
 
+    it('D-372: tautan pribadi punya tab Jadwal dan kalender yang sama', () => {
+        RenderUji(
+            <HalamanAbsenTautan {...props} Berlogin={false} AlamatDasar="https://payoung.id/kedai-senja/absen/token" />,
+        );
+        BukaTab('Jadwal');
+
+        expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /^Sabtu 12 Desember/ }));
+        expect(screen.getByRole('button', { name: 'Bisa' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Tukar' })).toBeTruthy();
+    });
+
     it('Tukar dari kalender membuka Daftar dengan form tukar shift itu', () => {
         RenderUji(<HalamanAbsensi {...props} />);
         BukaTab('Jadwal');

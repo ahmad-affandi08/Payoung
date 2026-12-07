@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Permintaan\Absensi;
 
+use App\Domain\Karyawan\Aksi\SimpanKetersediaanKaryawan;
 use App\Domain\Karyawan\Data\DataAbsensiWeb;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -97,5 +98,73 @@ final class PembacaKirimanAbsensi
         ]);
 
         return ['Jenis' => (string) $valid['Jenis'], 'Alasan' => (string) $valid['Alasan']];
+    }
+
+    /**
+     * D-251: ajukan tukar shift ke rekan.
+     *
+     * @return array{UuidJadwal: string, UuidRekan: string, UuidJadwalRekan: string|null, Alasan: string}
+     */
+    public function BacaTukarShift(Request $permintaan): array
+    {
+        $valid = $permintaan->validate([
+            'UuidJadwal' => ['required', 'string', 'ulid'],
+            'UuidRekan' => ['required', 'string', 'ulid'],
+            'UuidJadwalRekan' => ['nullable', 'string', 'ulid'],
+            'Alasan' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return [
+            'UuidJadwal' => (string) $valid['UuidJadwal'],
+            'UuidRekan' => (string) $valid['UuidRekan'],
+            'UuidJadwalRekan' => ($valid['UuidJadwalRekan'] ?? '') === '' ? null : (string) $valid['UuidJadwalRekan'],
+            'Alasan' => (string) ($valid['Alasan'] ?? ''),
+        ];
+    }
+
+    /** D-251: rekan menerima atau menolak permintaan tukar. */
+    public function BacaTanggapanTukar(Request $permintaan): bool
+    {
+        return (bool) $permintaan->validate(['Terima' => ['required', 'boolean']])['Terima'];
+    }
+
+    /**
+     * D-361: terima atau tolak (beralasan) shift terbit milik sendiri.
+     *
+     * @return array{Terima: bool, Alasan: string|null}
+     */
+    public function BacaKonfirmasiJadwal(Request $permintaan): array
+    {
+        $valid = $permintaan->validate([
+            'Terima' => ['required', 'boolean'],
+            'Alasan' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ['Terima' => (bool) $valid['Terima'], 'Alasan' => isset($valid['Alasan']) ? (string) $valid['Alasan'] : null];
+    }
+
+    /**
+     * D-361: waktu rutin mingguan saat tidak bisa bekerja.
+     *
+     * @return list<array{HariKe: int, JamMulai: string|null, JamSelesai: string|null, Catatan: string|null}>
+     */
+    public function BacaKetersediaan(Request $permintaan): array
+    {
+        $valid = $permintaan->validate([
+            'Baris' => ['present', 'array', 'max:'.SimpanKetersediaanKaryawan::MAKS_BARIS],
+            'Baris.*.HariKe' => ['required', 'integer', 'between:1,7'],
+            'Baris.*.JamMulai' => ['nullable', 'string', 'size:5'],
+            'Baris.*.JamSelesai' => ['nullable', 'string', 'size:5'],
+            'Baris.*.Catatan' => ['nullable', 'string', 'max:120'],
+        ]);
+        /** @var list<array{HariKe: int|string, JamMulai?: string|null, JamSelesai?: string|null, Catatan?: string|null}> $baris */
+        $baris = $valid['Baris'];
+
+        return array_values(array_map(fn (array $b): array => [
+            'HariKe' => (int) $b['HariKe'],
+            'JamMulai' => ($b['JamMulai'] ?? '') === '' ? null : (string) $b['JamMulai'],
+            'JamSelesai' => ($b['JamSelesai'] ?? '') === '' ? null : (string) $b['JamSelesai'],
+            'Catatan' => ($b['Catatan'] ?? '') === '' ? null : (string) $b['Catatan'],
+        ], $baris));
     }
 }

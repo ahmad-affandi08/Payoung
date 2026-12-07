@@ -10,7 +10,14 @@ use App\Domain\Karyawan\Aksi\AjukanKoreksiAbsensi;
 use App\Domain\Karyawan\Aksi\AturTautanAbsen;
 use App\Domain\Karyawan\Aksi\CatatAbsensiWeb;
 use App\Domain\Karyawan\Aksi\DaftarkanWajahKaryawan;
+use App\Domain\Karyawan\Aksi\KelolaShiftTerbuka;
+use App\Domain\Karyawan\Aksi\KelolaTukarShift;
+use App\Domain\Karyawan\Aksi\KonfirmasiJadwalKaryawan;
+use App\Domain\Karyawan\Aksi\SimpanKetersediaanKaryawan;
+use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
+use App\Domain\Karyawan\Kueri\JadwalSaya;
+use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
 use App\Domain\Karyawan\Kueri\StatusAbsensiWeb;
 use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Karyawan;
@@ -32,6 +39,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * Setelah tautan terbukti sah, semuanya sama dengan halaman berlogin `/kelola/absen`: wajah didaftarkan sekali lalu tiap
  * absen mencocokkan wajah + lokasi, lewat aksi dan aturan yang sama. Tautan tak dikenal, dicabut, karyawan nonaktif, atau
  * yang tidak lagi ikut absensi = 404 yang sama. Isi kiriman baru divalidasi setelah tautan terbukti sah.
+ *
+ * D-372: jadwal pribadi juga sama dengan halaman berlogin (kalender sebulan, jawab Bisa / Tidak bisa, tukar shift, ambil
+ * shift kosong, waktu tidak bisa), lewat aksi yang sama. Pemegang tautan dianggap karyawan itu sendiri.
  */
 final class AbsenTautanKontroler extends Kontroler
 {
@@ -42,12 +52,12 @@ final class AbsenTautanKontroler extends Kontroler
         private readonly PembacaKirimanAbsensi $pembaca,
     ) {}
 
-    public function Tampilkan(string $slugTenant, string $tokenAbsen, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup): SymfonyResponse
+    public function Tampilkan(Request $permintaan, string $slugTenant, string $tokenAbsen, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): SymfonyResponse
     {
-        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan, int $idTenant): SymfonyResponse => $this->TampilkanHalaman($slugTenant, $tokenAbsen, $karyawan, $idTenant, $status, $penutup));
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan, int $idTenant): SymfonyResponse => $this->TampilkanHalaman($permintaan, $slugTenant, $tokenAbsen, $karyawan, $idTenant, $status, $penutup, $jadwalSaya, $kalender));
     }
 
-    private function TampilkanHalaman(string $slugTenant, string $tokenAbsen, Karyawan $karyawan, int $idTenant, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup): SymfonyResponse
+    private function TampilkanHalaman(Request $permintaan, string $slugTenant, string $tokenAbsen, Karyawan $karyawan, int $idTenant, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): SymfonyResponse
     {
         // D-250: catatan yang lupa keluar ditutup dulu sesuai jam selesai jadwal.
         $penutup->TutupYangLewat(CarbonImmutable::now(), $karyawan->Id);
@@ -60,7 +70,10 @@ final class AbsenTautanKontroler extends Kontroler
             'Berlogin' => false,
             'BisaDashboard' => false,
             ...$status->Ambil($karyawan),
-        ])->toResponse(request());
+            // D-372: jadwal pribadi & kalender sama dengan halaman berlogin. Dihitung di dalam konteks tenant tautan.
+            'JadwalSaya' => $jadwalSaya->Ambil($karyawan),
+            'KalenderJadwal' => $kalender->Ambil($karyawan, $permintaan->string('bulan')->toString() ?: null),
+        ])->toResponse($permintaan);
     }
 
     /** PWA (D-211): manifest per tautan pribadi, supaya halaman Absen bisa dipasang ke layar utama HP. */
@@ -123,6 +136,64 @@ final class AbsenTautanKontroler extends Kontroler
 
             return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value], 201);
         });
+    }
+
+    /** D-251: ajukan tukar shift ke rekan. Jadwal baru berubah setelah rekan menerima dan pengelola menyetujui. */
+    public function AjukanTukarShift(Request $permintaan, string $slugTenant, string $tokenAbsen, KelolaTukarShift $tukar): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($permintaan, $tukar): JsonResponse {
+            $valid = $this->pembaca->BacaTukarShift($permintaan);
+            $baris = $tukar->Ajukan($karyawan, $valid['UuidJadwal'], $valid['UuidRekan'], $valid['UuidJadwalRekan'], $valid['Alasan']);
+
+            return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value], 201);
+        });
+    }
+
+    public function TanggapiTukarShift(Request $permintaan, string $slugTenant, string $tokenAbsen, string $tukarShift, KelolaTukarShift $tukar): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($permintaan, $tukarShift, $tukar): JsonResponse {
+            $baris = $tukar->Tanggapi($karyawan, $tukarShift, $this->pembaca->BacaTanggapanTukar($permintaan));
+
+            return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value]);
+        });
+    }
+
+    public function BatalkanTukarShift(string $slugTenant, string $tokenAbsen, string $tukarShift, KelolaTukarShift $tukar): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($tukarShift, $tukar): JsonResponse {
+            $baris = $tukar->Batalkan($karyawan, $tukarShift);
+
+            return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value]);
+        });
+    }
+
+    /** D-361: terima atau tolak (beralasan) shift terbit milik sendiri. */
+    public function KonfirmasiJadwal(Request $permintaan, string $slugTenant, string $tokenAbsen, string $jadwal, KonfirmasiJadwalKaryawan $konfirmasi): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($permintaan, $jadwal, $konfirmasi): JsonResponse {
+            $valid = $this->pembaca->BacaKonfirmasiJadwal($permintaan);
+            $baris = $konfirmasi->Jalankan($karyawan, $jadwal, $valid['Terima'] ? KonfirmasiJadwal::Diterima : KonfirmasiJadwal::Ditolak, $valid['Alasan']);
+
+            return response()->json(['Uuid' => $baris->Uuid, 'Konfirmasi' => $baris->Konfirmasi?->value]);
+        });
+    }
+
+    /** D-361: ambil shift kosong di outlet pangkalan, menunggu persetujuan pengelola. */
+    public function AmbilShiftTerbuka(string $slugTenant, string $tokenAbsen, string $shiftTerbuka, KelolaShiftTerbuka $kelola): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($shiftTerbuka, $kelola): JsonResponse {
+            $baris = $kelola->Ambil($karyawan, $shiftTerbuka);
+
+            return response()->json(['Uuid' => $baris->Uuid, 'Status' => $baris->Status->value]);
+        });
+    }
+
+    /** D-361: waktu rutin mingguan saat tidak bisa bekerja. */
+    public function SimpanKetersediaan(Request $permintaan, string $slugTenant, string $tokenAbsen, SimpanKetersediaanKaryawan $simpan): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan): JsonResponse => response()->json([
+            'Jumlah' => $simpan->Jalankan($karyawan, $this->pembaca->BacaKetersediaan($permintaan)),
+        ]));
     }
 
     /** @param Closure(Karyawan, int): SymfonyResponse $kerja */
