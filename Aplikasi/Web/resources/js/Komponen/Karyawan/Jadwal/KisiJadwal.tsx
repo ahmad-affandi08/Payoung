@@ -12,6 +12,7 @@ import {
     type RingkasanHari,
 } from '@/Fitur/Karyawan/PeriksaJadwal';
 import { FormatPersen, FormatRupiahRingkas } from '@/Pustaka/Format';
+import { BandingkanDesimal } from '@/Pustaka/HitungDesimal';
 import { useLebarLayar } from '@/Komponen/TabelData/useLebarLayar';
 import { cn } from '@/Komponen/Ui/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Komponen/Ui/dropdown-menu';
@@ -144,10 +145,15 @@ function SelKisi({ baris, tanggal, indeksHari, props, indeksShift, namaShift }: 
         </>
     );
     const ringkas = blok.length === 0 ? 'libur' : blok.map((b) => `${b.JamMulai}–${b.JamSelesai}`).join(', ');
+    // Sel kosong bergaris putus tipis (slot yang bisa diisi), sel berisi tanpa garis karena bloknya sudah berwarna.
+    // Hari ini cukup diberi rona lembut, bukan garis tebal yang terlihat seperti sel terpilih.
+    const kosong = blok.length === 0 && !cuti;
     const kelas = cn(
-        'group flex min-h-16 w-full min-w-0 flex-col gap-1 rounded-kontrol border p-1.5',
-        tanggal === props.hariIni ? 'border-brand' : 'border-garis',
-        bisaUbah && 'hover:bg-permukaan-sorot focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
+        'group flex min-h-14 w-full min-w-0 flex-col gap-1 rounded-kontrol p-1',
+        kosong ? 'border border-dashed border-garis' : 'border border-transparent',
+        tanggal === props.hariIni && 'bg-brand-lembut/40',
+        bisaUbah &&
+            'hover:border-solid hover:border-brand hover:bg-permukaan-sorot focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
     );
 
     return bisaUbah ? (
@@ -239,32 +245,44 @@ function ShiftKosongHari({ tanggal, props }: { tanggal: string; props: Props }) 
             {bolehBuat ? (
                 <button
                     type="button"
-                    className="flex min-h-8 items-center justify-center gap-1 rounded-sm text-keterangan text-teks-sekunder hover:bg-permukaan-sorot hover:text-teks-utama pointer-coarse:min-h-11"
+                    title="Buat shift kosong"
+                    className="flex min-h-8 items-center justify-center rounded-kontrol text-teks-sekunder hover:bg-permukaan-sorot hover:text-teks-utama pointer-coarse:min-h-11"
                     aria-label={`Buat shift kosong ${FormatTanggalPendek(tanggal)}`}
                     onClick={() => props.saatBuatShiftKosong(tanggal)}
                 >
-                    <PlusIcon aria-hidden="true" className="size-3" />
-                    Shift kosong
+                    <PlusIcon aria-hidden="true" className="size-4" />
                 </button>
-            ) : daftar.length === 0 ? (
-                <span className="text-center text-keterangan text-teks-sekunder">-</span>
             ) : null}
         </div>
     );
 }
 
-/** Ringkasan satu hari: staf & jam, lalu biaya dan perkiraan penjualan bila tersedia. */
+/**
+ * Ringkasan satu hari. Hari tanpa jadwal cukup satu baris redup, angka nol tidak dipajang. Gaji, perkiraan
+ * penjualan, dan persen hanya tampil bila ada isinya.
+ */
 function RingkasanSatuHari({ r }: { r: RingkasanHari }) {
+    const jual = r.Penjualan !== null && BandingkanDesimal(r.Penjualan, '0') > 0 ? r.Penjualan : null;
+
+    if (r.Staf === 0) {
+        return (
+            <div className="flex min-w-0 flex-col text-keterangan text-teks-sekunder tabular-nums">
+                <span>Belum ada jadwal</span>
+                {jual !== null ? <span>Jual ± {FormatRupiahRingkas(jual)}</span> : null}
+            </div>
+        );
+    }
+
     return (
         <div className="flex min-w-0 flex-col text-keterangan tabular-nums">
             <span className="font-semibold text-teks-utama">
                 {r.Staf} orang | {FormatDurasi(r.Menit)}
             </span>
-            {r.Biaya !== null ? <span className="text-teks-sekunder">Biaya {FormatRupiahRingkas(r.Biaya)}</span> : null}
-            {r.Penjualan !== null ? (
-                <span className="text-teks-sekunder">Jual ± {FormatRupiahRingkas(r.Penjualan)}</span>
+            {r.Biaya !== null ? (
+                <span className="text-teks-sekunder">Gaji ± {FormatRupiahRingkas(r.Biaya)}</span>
             ) : null}
-            {r.Persen !== null ? (
+            {jual !== null ? <span className="text-teks-sekunder">Jual ± {FormatRupiahRingkas(jual)}</span> : null}
+            {r.Persen !== null && r.Biaya !== null && BandingkanDesimal(r.Biaya, '0') > 0 ? (
                 <span
                     className={cn(
                         'flex items-center gap-1',
@@ -274,7 +292,7 @@ function RingkasanSatuHari({ r }: { r: RingkasanHari }) {
                     {r.LewatTarget ? (
                         <TriangleAlertIcon aria-hidden="true" className="size-3 shrink-0 text-peringatan" />
                     ) : null}
-                    {FormatPersen(r.Persen)}% dari penjualan
+                    Gaji {FormatPersen(r.Persen)}% dari jual
                 </span>
             ) : null}
         </div>
@@ -285,7 +303,7 @@ const kolom = 'grid grid-cols-[minmax(10rem,1.3fr)_repeat(7,minmax(0,1fr))] gap-
 
 /**
  * Kisi jadwal mingguan (F-18, D-361) bergaya aplikasi penjadwalan: baris karyawan × kolom Senin–Minggu, blok shift
- * berwarna per shift bernama, draf dan belum disimpan bergaris putus, hari ini bertepi brand. Di bawahnya baris shift
+ * berwarna per shift bernama, draf dan belum disimpan bergaris putus, sel kosong bergaris putus tipis, hari ini berona lembut. Di bawahnya baris shift
  * kosong dan ringkasan per hari (staf, jam, biaya, penjualan). Di bawah 1024px (`useLebarLayar`) tampil per hari (pilih hari lalu daftar
  * karyawan) supaya tetap terbaca di HP.
  */
@@ -302,7 +320,8 @@ export default function KisiJadwal(props: Props) {
     if (lebar === 'desktop') {
         return (
             <div className="flex flex-col gap-1.5" role="region" aria-label="Kisi jadwal mingguan">
-                <div className={cn(kolom, 'sticky top-0 z-10 bg-permukaan pb-1')}>
+                {/* Tidak menempel (sticky): kepala aplikasi sendiri sudah menempel di atas, keduanya akan bertumpuk. */}
+                <div className={cn(kolom, 'pb-1')}>
                     <span className="self-end text-label font-semibold text-teks-sekunder">Karyawan</span>
                     {jadwal.Hari.map((tanggal, i) => (
                         <span

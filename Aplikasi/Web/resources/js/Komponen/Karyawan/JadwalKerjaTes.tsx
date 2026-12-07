@@ -462,6 +462,9 @@ describe('Jadwal kerja (F-18, D-251)', () => {
         );
         expect(screen.getByText('Perkiraan biaya staf')).toBeTruthy();
         expect(screen.getByText('Rp 160.000')).toBeTruthy();
-        expect(screen.getByText('25% dari penjualan')).toBeTruthy();
+        expect(screen.getByText('Gaji 25% dari jual')).toBeTruthy();
+        // Hari tanpa jadwal: satu baris redup, tanpa deretan angka nol.
+        expect(screen.getAllByText('Belum ada jadwal').length).toBeGreaterThan(0);
+        expect(screen.queryByText('Gaji ± Rp 0')).toBeNull();
     });
 });
