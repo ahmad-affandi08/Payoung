@@ -49,6 +49,41 @@ void main() {
         'Komisi': [
           {'NamaKaryawan': 'Rina', 'Komisi': '150000.00'},
         ],
+        'JadwalHariIni': [
+          {
+            'NamaKaryawan': 'Rina',
+            'NamaOutlet': 'Solo Baru',
+            'Jadwal': '08:00–16:00',
+            'Cuti': false,
+            'TidakBisa': false,
+          },
+          {
+            'NamaKaryawan': 'Sari',
+            'NamaOutlet': 'Solo Baru',
+            'Jadwal': '12:00–20:00',
+            'Cuti': true,
+            'TidakBisa': false,
+          },
+        ],
+        'KurangStaf': [
+          {
+            'NamaOutlet': 'Solo Baru',
+            'JamMulai': '11:00',
+            'JamSelesai': '14:00',
+            'Minimal': 3,
+            'Terjadwal': 1,
+            'Kurang': 2,
+          },
+        ],
+        'ShiftDitolak': [
+          {
+            'Tanggal': '2026-09-28',
+            'NamaKaryawan': 'Dimas',
+            'NamaOutlet': 'Solo Baru',
+            'Jadwal': '10:00–18:00',
+            'Alasan': 'Ujian kuliah',
+          },
+        ],
         'Target': [
           {
             'LabelCakupan': 'Outlet',
@@ -82,6 +117,17 @@ void main() {
 
     expect(find.text('Budi'), findsOneWidget);
     expect(find.text('Jadwal 09:00–16:00 | Solo Baru'), findsOneWidget);
+    // D-366: kekurangan staf, jadwal hari ini (yang cuti ditandai), dan shift yang ditolak karyawan.
+    expect(find.text('11:00–14:00 kurang 2 orang'), findsOneWidget);
+    expect(find.text('Terjadwal 1 dari 3 | Solo Baru'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('12:00–20:00 | sedang cuti | Solo Baru'), 200);
+    expect(find.text('12:00–20:00 | sedang cuti | Solo Baru'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('10:00–18:00 | Solo Baru | Alasan: Ujian kuliah'), 200);
+    expect(find.text('Dimas | Senin, 28 Sep 2026'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Masuk 08:20, masih bekerja | terlambat 20 menit | dari HP | Solo Baru'),
+      200,
+    );
     expect(find.text('Masuk 08:20, masih bekerja | terlambat 20 menit | dari HP | Solo Baru'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Komisi bulan ini'), 200);
     expect(find.textContaining('(40,0%)'), findsOneWidget);

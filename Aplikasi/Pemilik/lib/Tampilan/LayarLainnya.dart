@@ -61,7 +61,7 @@ class LayarLainnya extends ConsumerWidget {
                 ikon: Icons.schedule_outlined,
                 warnaIkon: warna.brand,
                 judul: 'Shift',
-                keterangan: 'Kas dan selisih per kasir',
+                keterangan: 'Rekap tutup shift dan selisih kas',
                 saatTekan: () => unawaited(BukaHalaman(context, judul: 'Shift', isi: const LayarShift())),
               ),
               BarisMenu(

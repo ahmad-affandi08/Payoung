@@ -79,6 +79,14 @@ Route::middleware(AutentikasiPemilik::class)->group(function () use ($izin): voi
             ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::PersediaanPenyesuaianSetujui), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.penyesuaian-stok.setujui');
         Route::post('/persetujuan-dokumen/penyesuaian-stok/{dokumen}/tolak', [PersetujuanDokumenKontroler::class, 'TolakPenyesuaian'])
             ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::PersediaanPenyesuaianSetujui), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.penyesuaian-stok.tolak');
+        Route::post('/persetujuan-dokumen/shift-kosong/{dokumen}/setujui', [PersetujuanDokumenKontroler::class, 'SetujuiShiftKosong'])
+            ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::KaryawanKelola), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.shift-kosong.setujui');
+        Route::post('/persetujuan-dokumen/shift-kosong/{dokumen}/tolak', [PersetujuanDokumenKontroler::class, 'TolakShiftKosong'])
+            ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::KaryawanKelola), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.shift-kosong.tolak');
+        Route::post('/persetujuan-dokumen/tukar-shift/{dokumen}/setujui', [PersetujuanDokumenKontroler::class, 'SetujuiTukarShift'])
+            ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::KaryawanKelola), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.tukar-shift.setujui');
+        Route::post('/persetujuan-dokumen/tukar-shift/{dokumen}/tolak', [PersetujuanDokumenKontroler::class, 'TolakTukarShift'])
+            ->where('dokumen', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::KaryawanKelola), 'throttle:pemilik-30'])->name('pemilik.persetujuan-dokumen.tukar-shift.tolak');
 
         // OWN-03: pusat notifikasi persisten + pendaftaran token FCM pemasangan Aplikasi Owner.
         Route::get('/notifikasi', [NotifikasiKontroler::class, 'Daftar'])->name('pemilik.notifikasi');

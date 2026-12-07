@@ -169,4 +169,87 @@ void main() {
     expect(find.text('CV Mitra Gula'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('D-366 shift kosong disetujui dan tukar shift ditolak beralasan dari tab Persetujuan', (tester) async {
+    final kosong = <Map<String, Object?>>[
+      {
+        'Uuid': 'SK1',
+        'Tanggal': '2026-09-26',
+        'JamMulai': '17:00',
+        'JamSelesai': '22:00',
+        'NamaOutlet': 'Solo Baru',
+        'NamaKaryawan': 'Rina',
+        'Catatan': 'Malam Minggu ramai',
+        'DiajukanPada': '2026-09-24T03:00:00Z',
+      },
+    ];
+    final tukar = <Map<String, Object?>>[
+      {
+        'Uuid': 'TS1',
+        'Tanggal': '2026-09-27',
+        'JamMulai': '08:00',
+        'JamSelesai': '16:00',
+        'NamaOutlet': 'Solo Baru',
+        'Pemohon': 'Rina',
+        'Rekan': 'Dimas',
+        'TukarDengan': null,
+        'Alasan': 'Wisuda adik',
+        'DiajukanPada': '2026-09-24T04:00:00Z',
+      },
+    ];
+    server.penangan = (p) async {
+      final jalur = p.url.path.replaceFirst('/api/pemilik/v1/', '');
+      if (jalur == 'persetujuan-dokumen') {
+        return JsonUji({
+          'PesananPembelian': <Object?>[],
+          'PenyesuaianStok': <Object?>[],
+          'ShiftKosong': kosong,
+          'TukarShift': tukar,
+        });
+      }
+      if (jalur.startsWith('persetujuan-dokumen/')) {
+        final bagian = jalur.split('/');
+        (bagian[1] == 'shift-kosong' ? kosong : tukar).removeWhere((d) => d['Uuid'] == bagian[2]);
+        return JsonUji({
+          'Dokumen': {'Uuid': bagian[2], 'Nomor': null, 'Status': bagian[3] == 'setujui' ? 'Terisi' : 'Ditolak'},
+        });
+      }
+      return Penangan(p, [], []);
+    };
+    await PasangPemilik(tester, server: server, sesi: sesi);
+    await Masuk(tester);
+    expect(LencanaNav('2'), findsOneWidget);
+    await tester.tap(find.text('Persetujuan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shift kosong diambil Rina'), findsOneWidget);
+    expect(find.text('Sab, 26/09 | 17:00–22:00'), findsOneWidget);
+    expect(find.text('Tukar shift Rina → Dimas'), findsOneWidget);
+    expect(find.textContaining('Rp '), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Setujui').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Shift ini langsung masuk jadwal Rina.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Ya, setujui'));
+    await tester.pumpAndSettle();
+    expect(
+      server.permintaan.lastWhere((p) => p.url.path.contains('persetujuan-dokumen/')).url.path,
+      endsWith('/persetujuan-dokumen/shift-kosong/SK1/setujui'),
+    );
+    expect(find.text('Shift kosong diambil Rina'), findsNothing);
+    // Snackbar "disetujui" menutupi tombol di bawah layar 360 dp.
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alasan (dibaca karyawan)'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('AlasanTolak')), 'Dimas sudah penuh minggu ini');
+    await tester.tap(find.widgetWithText(FilledButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    final minta = server.permintaan.lastWhere((p) => p.url.path.contains('persetujuan-dokumen/'));
+    expect(minta.url.path, endsWith('/persetujuan-dokumen/tukar-shift/TS1/tolak'));
+    expect(jsonDecode(minta.body), {'Alasan': 'Dimas sudah penuh minggu ini'});
+    expect(tester.takeException(), isNull);
+  });
 }

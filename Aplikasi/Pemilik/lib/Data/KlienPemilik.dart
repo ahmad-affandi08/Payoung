@@ -496,7 +496,8 @@ class KartuStokPemilik {
   }
 }
 
-/// OWN-04: dokumen (PO atau penyesuaian stok) yang menunggu persetujuan Owner.
+/// OWN-04: dokumen (PO atau penyesuaian stok) yang menunggu persetujuan Owner. Sejak D-366 juga shift kosong yang
+/// diambil karyawan dan tukar shift yang sudah disetujui rekan (tanpa nilai uang).
 class DokumenMenunggu {
   const DokumenMenunggu({
     required this.jenis,
@@ -510,13 +511,17 @@ class DokumenMenunggu {
     required this.bisaDisetujui,
   });
 
-  /// `PesananPembelian` atau `PenyesuaianStok`.
+  /// `PesananPembelian`, `PenyesuaianStok`, `ShiftKosong`, atau `TukarShift`.
   final String jenis;
   final String uuid;
   final String? nomor;
   final String judul;
   final List<String> rincian;
-  final String nilai;
+
+  /// Null untuk dokumen jadwal (tidak bernilai uang).
+  final String? nilai;
+
+  bool get jadwal => jenis == 'ShiftKosong' || jenis == 'TukarShift';
   final String? diajukanOleh;
   final DateTime? diajukanPada;
 
@@ -554,6 +559,54 @@ class DokumenMenunggu {
       bisaDisetujui: UraiJson.AmbilBenar(json['BisaDisetujui']),
     );
   }
+
+  static String _Jam(Map<String, Object?> json) =>
+      '${_TanggalPendek(UraiJson.AmbilTeks(json['Tanggal']))} | ${UraiJson.AmbilTeks(json['JamMulai'])}–${UraiJson.AmbilTeks(json['JamSelesai'])}';
+
+  static DokumenMenunggu DariShiftKosong(Map<String, Object?> json) => DokumenMenunggu(
+    jenis: 'ShiftKosong',
+    uuid: UraiJson.AmbilTeks(json['Uuid']),
+    nomor: null,
+    judul: 'Shift kosong diambil ${UraiJson.AmbilTeks(json['NamaKaryawan'])}',
+    rincian: [
+      _Jam(json),
+      ?UraiJson.AmbilTeksAtauNull(json['NamaOutlet']),
+      ?UraiJson.AmbilTeksAtauNull(json['Catatan']),
+    ],
+    nilai: null,
+    diajukanOleh: UraiJson.AmbilTeksAtauNull(json['NamaKaryawan']),
+    diajukanPada: DateTime.tryParse(UraiJson.AmbilTeks(json['DiajukanPada']))?.toLocal(),
+    bisaDisetujui: true,
+  );
+
+  static DokumenMenunggu DariTukarShift(Map<String, Object?> json) {
+    final tukarDengan = UraiJson.AmbilTeksAtauNull(json['TukarDengan']);
+    final alasan = UraiJson.AmbilTeks(json['Alasan']);
+    return DokumenMenunggu(
+      jenis: 'TukarShift',
+      uuid: UraiJson.AmbilTeks(json['Uuid']),
+      nomor: null,
+      judul: 'Tukar shift ${UraiJson.AmbilTeks(json['Pemohon'])} → ${UraiJson.AmbilTeks(json['Rekan'])}',
+      rincian: [
+        _Jam(json),
+        ?UraiJson.AmbilTeksAtauNull(json['NamaOutlet']),
+        if (tukarDengan != null) 'Ditukar dengan shift $tukarDengan',
+        if (alasan.isNotEmpty) 'Alasan: $alasan',
+      ],
+      nilai: null,
+      diajukanOleh: UraiJson.AmbilTeksAtauNull(json['Pemohon']),
+      diajukanPada: DateTime.tryParse(UraiJson.AmbilTeks(json['DiajukanPada']))?.toLocal(),
+      bisaDisetujui: true,
+    );
+  }
+}
+
+/// `2026-09-26` → `Sab, 26/09` (tanpa paket intl; nama hari Indonesia).
+String _TanggalPendek(String tanggal) {
+  final t = DateTime.tryParse(tanggal);
+  if (t == null) return tanggal;
+  const hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  return '${hari[t.weekday - 1]}, ${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
 }
 
 class ShiftPemilik {
@@ -637,6 +690,9 @@ class PantauKaryawanPemilik {
     required this.daftarBelumMasuk,
     required this.komisi,
     required this.target,
+    this.jadwalHariIni = const [],
+    this.kurangStaf = const [],
+    this.shiftDitolak = const [],
   });
 
   final String tanggal;
@@ -649,6 +705,15 @@ class PantauKaryawanPemilik {
   final List<({String nama, String? outlet, String jadwal})> daftarBelumMasuk;
   final List<({String nama, String komisi})> komisi;
   final List<TargetKaryawanPemilik> target;
+
+  /// D-366: siapa terjadwal hari ini (jadwal terbit), [cuti] = sedang cuti/izin, [tidakBisa] = menjawab "Tidak bisa".
+  final List<({String nama, String? outlet, String jadwal, bool cuti, bool tidakBisa})> jadwalHariIni;
+
+  /// D-366: rentang jam hari ini yang stafnya di bawah kebutuhan.
+  final List<({String? outlet, String jam, int minimal, int terjadwal, int kurang})> kurangStaf;
+
+  /// D-366: shift terbit 7 hari ke depan yang dijawab "Tidak bisa" oleh karyawan.
+  final List<({String tanggal, String nama, String? outlet, String jadwal, String? alasan})> shiftDitolak;
 
   static PantauKaryawanPemilik DariJson(Map<String, Object?> json) {
     final ringkasan = UraiJson.AmbilPeta(json['Ringkasan']);
@@ -673,6 +738,36 @@ class PantauKaryawanPemilik {
           (nama: UraiJson.AmbilTeks(k['NamaKaryawan']), komisi: UraiJson.AmbilDesimal(k['Komisi'])),
       ],
       target: [for (final t in UraiJson.AmbilDaftarPeta(json['Target'])) TargetKaryawanPemilik.DariJson(t)],
+      jadwalHariIni: [
+        for (final j in UraiJson.AmbilDaftarPeta(json['JadwalHariIni']))
+          (
+            nama: UraiJson.AmbilTeks(j['NamaKaryawan']),
+            outlet: UraiJson.AmbilTeksAtauNull(j['NamaOutlet']),
+            jadwal: UraiJson.AmbilTeks(j['Jadwal']),
+            cuti: UraiJson.AmbilBenar(j['Cuti']),
+            tidakBisa: UraiJson.AmbilBenar(j['TidakBisa']),
+          ),
+      ],
+      kurangStaf: [
+        for (final k in UraiJson.AmbilDaftarPeta(json['KurangStaf']))
+          (
+            outlet: UraiJson.AmbilTeksAtauNull(k['NamaOutlet']),
+            jam: '${UraiJson.AmbilTeks(k['JamMulai'])}–${UraiJson.AmbilTeks(k['JamSelesai'])}',
+            minimal: UraiJson.AmbilBulat(k['Minimal']),
+            terjadwal: UraiJson.AmbilBulat(k['Terjadwal']),
+            kurang: UraiJson.AmbilBulat(k['Kurang']),
+          ),
+      ],
+      shiftDitolak: [
+        for (final d in UraiJson.AmbilDaftarPeta(json['ShiftDitolak']))
+          (
+            tanggal: UraiJson.AmbilTeks(d['Tanggal']),
+            nama: UraiJson.AmbilTeks(d['NamaKaryawan']),
+            outlet: UraiJson.AmbilTeksAtauNull(d['NamaOutlet']),
+            jadwal: UraiJson.AmbilTeks(d['Jadwal']),
+            alasan: UraiJson.AmbilTeksAtauNull(d['Alasan']),
+          ),
+      ],
     );
   }
 }
@@ -1148,12 +1243,20 @@ class KlienPemilik {
     return [
       for (final p in UraiJson.AmbilDaftarPeta(json['PesananPembelian'])) DokumenMenunggu.DariPesanan(p),
       for (final p in UraiJson.AmbilDaftarPeta(json['PenyesuaianStok'])) DokumenMenunggu.DariPenyesuaian(p),
+      // D-366: server lama tanpa kunci ini = daftar kosong.
+      for (final p in UraiJson.AmbilDaftarPeta(json['ShiftKosong'])) DokumenMenunggu.DariShiftKosong(p),
+      for (final p in UraiJson.AmbilDaftarPeta(json['TukarShift'])) DokumenMenunggu.DariTukarShift(p),
     ];
   }
 
   /// OWN-04: setujui atau tolak ([alasan] 5–255 karakter) satu dokumen. Aturan sama dengan back-office.
   Future<void> PutuskanDokumen(DokumenMenunggu dokumen, {required bool setujui, String? alasan}) async {
-    final jenis = dokumen.jenis == 'PesananPembelian' ? 'pesanan-pembelian' : 'penyesuaian-stok';
+    final jenis = switch (dokumen.jenis) {
+      'PesananPembelian' => 'pesanan-pembelian',
+      'ShiftKosong' => 'shift-kosong',
+      'TukarShift' => 'tukar-shift',
+      _ => 'penyesuaian-stok',
+    };
     await _Kirim(
       'POST',
       'persetujuan-dokumen/$jenis/${Uri.encodeComponent(dokumen.uuid)}/${setujui ? 'setujui' : 'tolak'}',

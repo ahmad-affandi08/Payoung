@@ -21,6 +21,7 @@ use App\Domain\Integrasi\Billing\PembuatPenyediaTagihan;
 use App\Domain\Integrasi\Billing\PenyediaTagihanPlatform;
 use App\Domain\Integrasi\Merchant\PembuatPendaftarMerchant;
 use App\Domain\Integrasi\Merchant\PendaftarMerchantPembayaran;
+use App\Domain\Kasir\Penangan\BeritahuSelisihKasShift;
 use App\Domain\Katalog\Harga\Penangan\TerapkanHargaOtomatisSetelahPenerimaan;
 use App\Domain\Katalog\Layanan\PemberitahuProdukDiubah;
 use App\Domain\Lisensi\Kontrak\PengaturIntegrasiServer;
@@ -344,6 +345,8 @@ final class PenyediaAplikasi extends ServiceProvider
         }
 
         Event::listen(PeristiwaIntegrasi::class, AntrekanWebhookIntegrasi::class);
+        // D-366: kabar seketika saat shift ditutup dengan selisih kas di luar toleransi.
+        Event::listen(PeristiwaIntegrasi::class, BeritahuSelisihKasShift::class);
 
         // D-209: riwayat jalannya perintah terjadwal untuk halaman Jadwal di Operasional.
         Event::listen(ScheduledTaskStarting::class, [PencatatRiwayatJadwal::class, 'SaatMulai']);

@@ -8,7 +8,8 @@ import 'FormatTampilan.dart';
 import 'KeadaanData.dart';
 
 /// OWN-10: pantau karyawan. Hari ini: siapa hadir (terlambat, sumber absen), siapa sedang bekerja, siapa dijadwalkan
-/// tetapi belum masuk. Bulan berjalan: progres target penjualan dan komisi per karyawan.
+/// tetapi belum masuk. Bulan berjalan: progres target penjualan dan komisi per karyawan. D-366: jadwal hari ini,
+/// jam yang stafnya kurang, dan shift yang dijawab "Tidak bisa" oleh karyawan.
 class LayarKaryawan extends ConsumerWidget {
   const LayarKaryawan({super.key});
 
@@ -90,6 +91,43 @@ class _IsiKaryawan extends StatelessWidget {
               leading: Icon(Icons.person_off_outlined, color: warna.bahaya),
               title: Text(b.nama),
               subtitle: Text(['Jadwal ${b.jadwal}', ?b.outlet].join(' | ')),
+            ),
+        ],
+        if (d.kurangStaf.isNotEmpty) ...[
+          Judul('Staf kurang hari ini'),
+          for (final k in d.kurangStaf)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.group_off_outlined, color: warna.peringatan),
+              title: Text('${k.jam} kurang ${k.kurang} orang'),
+              subtitle: Text(['Terjadwal ${k.terjadwal} dari ${k.minimal}', ?k.outlet].join(' | ')),
+            ),
+        ],
+        if (d.jadwalHariIni.isNotEmpty) ...[
+          Judul('Jadwal hari ini'),
+          for (final j in d.jadwalHariIni)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                j.cuti || j.tidakBisa ? Icons.event_busy_outlined : Icons.schedule_outlined,
+                color: j.cuti || j.tidakBisa ? warna.peringatan : warna.teksSekunder,
+              ),
+              title: Text(j.nama),
+              subtitle: Text(
+                [j.jadwal, if (j.cuti) 'sedang cuti', if (j.tidakBisa) 'menjawab tidak bisa', ?j.outlet].join(' | '),
+              ),
+            ),
+        ],
+        if (d.shiftDitolak.isNotEmpty) ...[
+          Judul('Shift yang ditolak karyawan'),
+          for (final t in d.shiftDitolak)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.event_busy_outlined, color: warna.bahaya),
+              title: Text('${t.nama} | ${FormatTampilan.Tanggal(DateTime.parse(t.tanggal))}'),
+              subtitle: Text(
+                [t.jadwal, ?t.outlet, if (t.alasan != null && t.alasan!.isNotEmpty) 'Alasan: ${t.alasan}'].join(' | '),
+              ),
             ),
         ],
         Judul('Kehadiran'),

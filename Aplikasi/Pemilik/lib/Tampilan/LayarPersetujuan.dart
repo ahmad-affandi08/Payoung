@@ -84,19 +84,25 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
   Future<void> _Putuskan(bool setujui) async {
     final d = widget.dokumen;
     String? alasan;
-    if (setujui) {
+    // Shift kosong yang ditolak cukup dikonfirmasi: shift kembali terbuka untuk karyawan lain, tanpa alasan (D-366).
+    if (setujui || d.jenis == 'ShiftKosong') {
       final yakin = await showDialog<bool>(
         context: context,
         builder: (konteks) => AlertDialog(
-          title: Text('Setujui ${d.judul}?'),
-          content: Text(
-            d.jenis == 'PenyesuaianStok'
-                ? '${FormatTampilan.Rupiah(d.nilai)}. Stok langsung berubah dan jurnal dicatat.'
-                : '${FormatTampilan.Rupiah(d.nilai)}. PO bisa langsung dikirim ke pemasok.',
-          ),
+          title: Text('${setujui ? 'Setujui' : 'Tolak'} ${d.judul}?'),
+          content: Text(switch (d.jenis) {
+            'ShiftKosong' when setujui => 'Shift ini langsung masuk jadwal ${d.diajukanOleh ?? 'karyawan'}.',
+            'ShiftKosong' => 'Shift dibuka kembali untuk karyawan lain.',
+            'TukarShift' => 'Jadwal kedua karyawan langsung ditukar.',
+            'PenyesuaianStok' => '${FormatTampilan.Rupiah(d.nilai ?? '0')}. Stok langsung berubah dan jurnal dicatat.',
+            _ => '${FormatTampilan.Rupiah(d.nilai ?? '0')}. PO bisa langsung dikirim ke pemasok.',
+          }),
           actions: [
             TextButton(onPressed: () => Navigator.of(konteks).pop(false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.of(konteks).pop(true), child: const Text('Ya, setujui')),
+            FilledButton(
+              onPressed: () => Navigator.of(konteks).pop(true),
+              child: Text(setujui ? 'Ya, setujui' : 'Ya, tolak'),
+            ),
           ],
         ),
       );
@@ -106,7 +112,8 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
     } else {
       alasan = await showDialog<String>(
         context: context,
-        builder: (_) => const _DialogAlasanTolak(label: 'Alasan (dibaca pembuat dokumen)'),
+        builder: (_) =>
+            _DialogAlasanTolak(label: d.jadwal ? 'Alasan (dibaca karyawan)' : 'Alasan (dibaca pembuat dokumen)'),
       );
       if (alasan == null) {
         return;
@@ -147,7 +154,12 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 LingkarIkon(
-                  ikon: d.jenis == 'PenyesuaianStok' ? Icons.inventory_2_outlined : Icons.local_shipping_outlined,
+                  ikon: switch (d.jenis) {
+                    'PenyesuaianStok' => Icons.inventory_2_outlined,
+                    'ShiftKosong' => Icons.event_available_outlined,
+                    'TukarShift' => Icons.swap_horiz,
+                    _ => Icons.local_shipping_outlined,
+                  },
                   warna: warna.peringatan,
                 ),
                 const SizedBox(width: TokenJarak.jarak12),
@@ -157,19 +169,21 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
               ],
             ),
             const SizedBox(height: TokenJarak.jarak8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                FormatTampilan.Rupiah(d.nilai),
-                style: teks.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4),
+            if (d.nilai != null) ...[
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  FormatTampilan.Rupiah(d.nilai!),
+                  style: teks.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4),
+                ),
               ),
-            ),
-            const SizedBox(height: TokenJarak.jarak4),
+              const SizedBox(height: TokenJarak.jarak4),
+            ],
             Text(
               [
                 if (d.nomor != null) d.nomor!,
-                if (d.diajukanOleh != null) 'diajukan ${d.diajukanOleh}',
+                if (d.diajukanOleh != null && !d.jadwal) 'diajukan ${d.diajukanOleh}',
                 if (d.diajukanPada != null) FormatTampilan.TanggalJam(d.diajukanPada!),
               ].join(' | '),
               style: teks.bodySmall?.copyWith(color: warna.teksSekunder),

@@ -653,5 +653,25 @@
         "Metode": "POST",
         "Jalur": "api/pos/v1/dapur/rute/produk/{produk}",
         "Nama": "pos.dapur.rute.produk"
+    },
+    "POST api/pemilik/v1/persetujuan-dokumen/shift-kosong/{dokumen}/setujui": {
+        "Metode": "POST",
+        "Jalur": "api/pemilik/v1/persetujuan-dokumen/shift-kosong/{dokumen}/setujui",
+        "Nama": "pemilik.persetujuan-dokumen.shift-kosong.setujui"
+    },
+    "POST api/pemilik/v1/persetujuan-dokumen/shift-kosong/{dokumen}/tolak": {
+        "Metode": "POST",
+        "Jalur": "api/pemilik/v1/persetujuan-dokumen/shift-kosong/{dokumen}/tolak",
+        "Nama": "pemilik.persetujuan-dokumen.shift-kosong.tolak"
+    },
+    "POST api/pemilik/v1/persetujuan-dokumen/tukar-shift/{dokumen}/setujui": {
+        "Metode": "POST",
+        "Jalur": "api/pemilik/v1/persetujuan-dokumen/tukar-shift/{dokumen}/setujui",
+        "Nama": "pemilik.persetujuan-dokumen.tukar-shift.setujui"
+    },
+    "POST api/pemilik/v1/persetujuan-dokumen/tukar-shift/{dokumen}/tolak": {
+        "Metode": "POST",
+        "Jalur": "api/pemilik/v1/persetujuan-dokumen/tukar-shift/{dokumen}/tolak",
+        "Nama": "pemilik.persetujuan-dokumen.tukar-shift.tolak"
     }
 }

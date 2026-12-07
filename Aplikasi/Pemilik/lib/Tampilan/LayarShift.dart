@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inti/Inti.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
 import '../Aplikasi/Penyedia.dart';
@@ -8,7 +9,8 @@ import 'FormatTampilan.dart';
 import 'KeadaanData.dart';
 import 'Komponen/KomponenModern.dart';
 
-/// Shift kasir pada tanggal terpilih: siapa, kapan, dan selisih kas saat tutup shift (OWN-03/05).
+/// Shift kasir pada tanggal terpilih: siapa, kapan, dan selisih kas dari rekap tutup shift (OWN-03/05). Istilah sama
+/// dengan kertas cetak kasir (D-365): Rekap sementara selama shift berjalan, Rekap tutup shift setelah ditutup.
 class LayarShift extends ConsumerWidget {
   const LayarShift({super.key});
 
@@ -32,7 +34,8 @@ class LayarShift extends ConsumerWidget {
                     ilustrasi: IlustrasiKosong.Penjualan,
                     ikon: Icons.schedule_outlined,
                     judul: 'Belum ada shift pada tanggal ini.',
-                    keterangan: 'Shift kasir, jam buka dan tutup, serta selisih kas muncul di sini.',
+                    keterangan:
+                        'Shift kasir, jam buka dan tutup, serta selisih kas dari rekap tutup shift muncul di sini.',
                   ),
                 )
               : KartuModern(
@@ -53,7 +56,7 @@ class LayarShift extends ConsumerWidget {
                           subtitle: Text(
                             [
                               if (s.dibukaPada != null) 'Buka ${FormatTampilan.TanggalJam(s.dibukaPada!)}',
-                              if (s.ditutupPada != null) 'tutup ${FormatTampilan.TanggalJam(s.ditutupPada!)}',
+                              if (s.ditutupPada != null) 'ditutup ${FormatTampilan.TanggalJam(s.ditutupPada!)}',
                               if (s.ditutupPada == null) 'masih berjalan',
                             ].join(', '),
                           ),
@@ -63,11 +66,11 @@ class LayarShift extends ConsumerWidget {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text('Selisih', style: teks.bodySmall),
+                                    Text('Selisih kas', style: teks.bodySmall),
                                     Text(
                                       FormatTampilan.Rupiah(s.selisih!),
                                       style: teks.titleSmall?.copyWith(
-                                        color: (double.tryParse(s.selisih!) ?? 0) == 0 ? warna.sukses : warna.bahaya,
+                                        color: Uang.Dari(s.selisih!).BernilaiNol() ? warna.sukses : warna.bahaya,
                                       ),
                                     ),
                                   ],

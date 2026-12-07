@@ -13,6 +13,7 @@ import 'LayarLaporan.dart';
 import 'LayarNotifikasi.dart';
 import 'LayarPerangkat.dart';
 import 'LayarPersetujuan.dart';
+import 'LayarShift.dart';
 
 /// Bingkai Aplikasi Owner (D-231): empat tab Beranda | Laporan | Persetujuan (lencana jumlah menunggu) | Lainnya di
 /// bilah navigasi kapsul yang mengambang (mode kepadatan Nyaman, §17.6). Tiap tab membawa judulnya sendiri. Shift,
@@ -114,6 +115,9 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
         setState(() => _indeks = _indeksPersetujuan);
       case 'perangkat' when !tanpaKasir:
         unawaited(BukaHalaman(context, judul: 'Perangkat kasir', isi: const LayarPerangkat()));
+      // D-366: shift ditutup dengan selisih kas di luar toleransi.
+      case 'shift' when !tanpaKasir:
+        unawaited(BukaHalaman(context, judul: 'Shift', isi: const LayarShift()));
     }
   }
 
