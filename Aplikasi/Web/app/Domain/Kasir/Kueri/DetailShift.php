@@ -127,7 +127,7 @@ final class DetailShift
                 'SelisihSebelumnya' => $b->SnapshotTutup['Selisih'] ?? null,
             ])->all()),
             'Penjualan' => $this->penjualan->AmbilUntukShift($shift->Id),
-            // F-11: laporan X (shift berjalan) / Z (shift tertutup) dari data server saat ini.
+            // F-11: rekap sementara (shift berjalan, dulu Laporan X) / rekap tutup shift (dulu Laporan Z), D-365.
             'Laporan' => $this->laporan->Hitung($shift)->KeLarik(),
             'Tutup' => $this->SusunTutup($shift, $nama),
         ];

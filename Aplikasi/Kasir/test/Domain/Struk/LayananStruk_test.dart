@@ -448,25 +448,34 @@ void main() {
     },
   );
 
-  test('3b laporan shift X: judul, transaksi, per metode, kas laci. Laporan Z setelah tutup', () async {
-    await Siapkan();
-    await Jual(JenisMetodeBayar.tunai);
-    await profil.Simpan(u.repositori);
-    final shiftAktif = (await u.repositori.AmbilShiftAktif())!;
+  test(
+    '3b rekap sementara (dulu X) & rekap tutup shift (dulu Z, D-365): judul, Ditutup selalu ada, transaksi, kas laci',
+    () async {
+      await Siapkan();
+      await Jual(JenisMetodeBayar.tunai);
+      await profil.Simpan(u.repositori);
+      final shiftAktif = (await u.repositori.AmbilShiftAktif())!;
 
-    await u.struk.CetakLaporanShift(await u.tutupShift.SusunLaporan(shiftAktif.Uuid));
-    var teks = u.printer.AmbilTeks();
-    expect(teks, contains('LAPORAN X'));
-    expect(RegExp(r'Jumlah transaksi\s+1').hasMatch(teks), isTrue, reason: teks);
-    expect(teks, contains('Kas seharusnya'));
-    expect(teks, contains('Tanda tangan kasir'));
+      await u.struk.CetakLaporanShift(await u.tutupShift.SusunLaporan(shiftAktif.Uuid));
+      var teks = u.printer.AmbilTeks();
+      expect(teks, contains('REKAP SEMENTARA'));
+      expect(teks, contains('Shift masih berjalan'));
+      expect(RegExp(r'Ditutup\s+Belum ditutup').hasMatch(teks), isTrue, reason: teks);
+      expect(RegExp(r'Jumlah transaksi\s+1').hasMatch(teks), isTrue, reason: teks);
+      expect(teks, contains('Kas seharusnya'));
+      expect(teks, contains('Tanda tangan kasir'));
 
-    final z = await u.tutupShift.TutupShift(shift: shiftAktif, penutup: rina, kasAktual: Uang.DariBulat(567100));
-    await u.struk.CetakLaporanShift(z);
-    teks = u.printer.AmbilTeks();
-    expect(teks, contains('LAPORAN Z'));
-    expect(teks, contains('Kas aktual'));
-  });
+      final z = await u.tutupShift.TutupShift(shift: shiftAktif, penutup: rina, kasAktual: Uang.DariBulat(567100));
+      await u.struk.CetakLaporanShift(z);
+      teks = u.printer.AmbilTeks();
+      expect(teks, contains('REKAP TUTUP SHIFT'));
+      expect(teks, isNot(contains('LAPORAN')));
+      expect(RegExp(r'Ditutup\s+\d{1,2} \w{3} \d{4} \d{2}\.\d{2}').hasMatch(teks), isTrue, reason: teks);
+      // Ditutup oleh kasir yang sama: tidak diulang.
+      expect(teks, isNot(contains('Ditutup oleh')));
+      expect(teks, contains('Kas aktual'));
+    },
+  );
 
   test('3b nota retur: nomor, asal, baris (rusak ditandai), total refund per metode, alasan. Laci bila diminta', () {
     const identitas = IdentitasStruk(

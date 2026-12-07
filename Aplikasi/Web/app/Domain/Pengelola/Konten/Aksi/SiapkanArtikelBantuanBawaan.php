@@ -87,6 +87,14 @@ final class SiapkanArtikelBantuanBawaan
                 'Isi' => "## Buka shift\n\nDi aplikasi Kasir, masuk dengan PIN lalu isi **kas awal**: uang yang ada di laci saat mulai. Penjualan baru bisa dicatat setelah shift terbuka.\n\n## Tutup shift\n\n1. Pilih **Tutup shift**.\n2. Hitung uang di laci (bisa per pecahan). Sistem menghitung jumlah yang seharusnya ada dari kas awal, penjualan tunai, kas masuk, dan kas keluar.\n3. Selisih ditampilkan dan dicatat. Shift yang ditutup tidak diubah. Koreksi dilakukan lewat dokumen pembalik.\n\n## Memeriksa dari back-office\n\nMenu **Kasir › Shift** memuat riwayat shift, rincian per metode bayar, dan selisihnya.",
             ],
             [
+                'Slug' => 'rekap-sementara-dan-tutup-shift',
+                'Judul' => 'Rekap sementara dan rekap tutup shift',
+                'Ringkasan' => 'Bedanya rekap di tengah shift dengan rekap setelah shift ditutup (dulu Laporan X dan Z).',
+                'Kategori' => 'Kasir',
+                'Konteks' => ['/kelola/kasir'],
+                'Isi' => "## Rekap sementara\n\nDibuka dari layar **Shift** di aplikasi Kasir lewat **Lihat rekap sementara**. Isinya penjualan, metode bayar, dan uang laci sampai saat itu. Shift tetap berjalan, jadi angkanya masih bisa bertambah. Di kertas tercetak **REKAP SEMENTARA** dan baris **Ditutup: Belum ditutup**.\n\n## Rekap tutup shift\n\nTampil otomatis setelah **Tutup shift**. Angkanya final: kas seharusnya, uang yang dihitung, dan selisihnya. Di kertas tercetak **REKAP TUTUP SHIFT** beserta jam dibuka dan ditutup. Simpan sebagai bukti setoran.\n\n## Dulu bernama Laporan X dan Z\n\nRekap sementara dulu disebut **Laporan X**, rekap tutup shift dulu disebut **Laporan Z**. Isinya sama, hanya namanya yang diganti supaya mudah dipahami.",
+            ],
+            [
                 'Slug' => 'stok-opname',
                 'Judul' => 'Stok opname: menghitung stok fisik',
                 'Ringkasan' => 'Hitung fisik, tinjau selisih, lalu setujui agar stok dan jurnal menyesuaikan.',

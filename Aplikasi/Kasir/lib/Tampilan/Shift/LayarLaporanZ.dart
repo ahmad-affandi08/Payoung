@@ -18,7 +18,7 @@ class LayarLaporanZ extends ConsumerWidget {
     final laporan = ref.watch(penyediaLaporanShift(uuidShift));
     final warna = TokenWarna.AmbilDari(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan tutup shift (Z)'), automaticallyImplyLeading: false),
+      appBar: AppBar(title: const Text('Rekap tutup shift'), automaticallyImplyLeading: false),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -37,7 +37,7 @@ class LayarLaporanZ extends ConsumerWidget {
                     // Cetak struk bagian 3b: laporan Z dicetak otomatis sekali bila cetak otomatis aktif.
                     BagianCetakDokumen(
                       kunci: 'LaporanZ:$uuidShift',
-                      namaDokumen: 'laporan Z',
+                      namaDokumen: 'rekap tutup shift',
                       cetak: (layanan, _, _) => layanan.CetakLaporanShift(l),
                     ),
                   ],

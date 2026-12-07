@@ -326,7 +326,8 @@ abstract final class PenyusunDokumenKasir {
     ]);
   }
 
-  /// Laporan X (shift berjalan) atau Z (shift tertutup). [tampilkanKasSeharusnya] = false untuk tutup buta.
+  /// Rekap sementara (shift berjalan, dulu Laporan X) atau rekap tutup shift (dulu Laporan Z), D-365. Baris Ditutup
+  /// selalu ada supaya jelas apakah angkanya sudah final. [tampilkanKasSeharusnya] = false untuk tutup buta.
   static DokumenStruk SusunLaporanShift(
     IdentitasStruk identitas,
     LaporanShift laporan, {
@@ -340,14 +341,18 @@ abstract final class PenyusunDokumenKasir {
     return DokumenStruk([
       ...PenyusunStrukPenjualan.SusunKepala(identitas),
       const BarisGaris(),
-      BarisTeks(laporan.tertutup ? 'LAPORAN Z' : 'LAPORAN X', rata: RataStruk.Tengah, tebal: true),
+      BarisTeks(laporan.tertutup ? 'REKAP TUTUP SHIFT' : 'REKAP SEMENTARA', rata: RataStruk.Tengah, tebal: true),
+      if (!laporan.tertutup) const BarisTeks('Shift masih berjalan, angka bisa bertambah', rata: RataStruk.Tengah),
       BarisTeks('Kasir: ${s.NamaKasir}'),
       BarisDuaKolom('Dibuka', '$tanggalBuka $jamBuka'),
-      if (ditutup != null)
-        BarisDuaKolom('Ditutup', () {
-          final (tanggal, jam) = PenyusunStrukPenjualan.TanggalJam(ditutup);
-          return '$tanggal $jam';
-        }()),
+      BarisDuaKolom('Ditutup', () {
+        if (ditutup == null) {
+          return 'Belum ditutup';
+        }
+        final (tanggal, jam) = PenyusunStrukPenjualan.TanggalJam(ditutup);
+        return '$tanggal $jam';
+      }()),
+      if (s.NamaPenutup case final penutup? when penutup != s.NamaKasir) BarisTeks('Ditutup oleh: $penutup'),
       const BarisGaris(),
       BarisDuaKolom('Jumlah transaksi', '${laporan.jumlahTransaksi}'),
       BarisDuaKolom('Penjualan kotor', Nilai(laporan.penjualanKotor)),

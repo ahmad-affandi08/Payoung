@@ -675,7 +675,7 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
         LembarTutupShift.judul,
         LembarTutupShift(key: const ValueKey('TutupShift'), shift: widget.shift!, penutup: widget.kasir),
       ),
-      _ => ('Laporan sementara (X)', _IsiLaporanX(uuidShift: widget.shift!.Uuid)),
+      _ => ('Rekap sementara', _IsiLaporanX(uuidShift: widget.shift!.Uuid)),
     };
 
     if (lebar >= RuangKerja.lebarPanelSamping) {
@@ -933,7 +933,7 @@ class _IsiLaporanX extends ConsumerWidget {
               // Cetak struk bagian 3b: laporan X hanya dicetak bila diminta (tanpa kas seharusnya saat tutup buta).
               BagianCetakDokumen(
                 kunci: 'LaporanX:$uuidShift',
-                namaDokumen: 'laporan X',
+                namaDokumen: 'rekap sementara',
                 otomatis: false,
                 cetak: (layanan, _, _) => layanan.CetakLaporanShift(laporan),
               ),

@@ -72,7 +72,7 @@ class LayarShift extends ConsumerWidget {
         OutlinedButton.icon(
           onPressed: saatLaporanX,
           icon: const Icon(Icons.summarize_outlined),
-          label: const Text('Laporan sementara (X)'),
+          label: const Text('Lihat rekap sementara'),
         ),
         FilledButton.icon(
           onPressed: saatTutupShift,

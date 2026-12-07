@@ -217,7 +217,7 @@ function BagianLaporan({ laporan, tertutup }: { laporan: LaporanShift; tertutup:
         <Card className="gap-4 rounded-panel p-4 shadow-none" aria-labelledby="judul-laporan-shift">
             <div>
                 <h2 id="judul-laporan-shift" className="text-subjudul font-semibold text-teks-utama">
-                    {tertutup ? 'Laporan Z (shift ditutup)' : 'Laporan X (shift berjalan)'}
+                    {tertutup ? 'Rekap tutup shift' : 'Rekap sementara (shift masih berjalan)'}
                 </h2>
                 <p className="text-keterangan text-teks-sekunder">
                     Dihitung dari data yang sudah diterima server. Penjualan yang di-void tidak termasuk penjualan.

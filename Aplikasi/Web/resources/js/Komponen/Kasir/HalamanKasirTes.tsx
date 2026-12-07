@@ -428,7 +428,7 @@ describe('F-06 halaman kasir back-office', () => {
         expect(screen.queryByRole('button', { name: 'Tutup paksa shift' })).toBeNull();
         cleanup();
         RenderUji(<HalamanDetailShift {...dasar} />);
-        expect(screen.getByRole('heading', { name: 'Laporan X (shift berjalan)' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Rekap sementara (shift masih berjalan)' })).toBeTruthy();
         expect(screen.getByText('QRIS Kopi Senja')).toBeTruthy();
         expect(screen.getByText('Rp 975.000')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: 'Tutup shift' })).toBeNull();
@@ -461,7 +461,7 @@ describe('F-06 halaman kasir back-office', () => {
                 }}
             />,
         );
-        expect(screen.getByRole('heading', { name: 'Laporan Z (shift ditutup)' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Rekap tutup shift' })).toBeTruthy();
         expect(screen.getByText('−Rp 22.000 (kurang)')).toBeTruthy();
         expect(screen.getByText('Uang kembalian salah hitung saat ramai')).toBeTruthy();
         expect(screen.getByText('Budi Santoso')).toBeTruthy();
