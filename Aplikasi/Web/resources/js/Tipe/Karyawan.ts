@@ -541,7 +541,17 @@ export type PropsAbsenSaya = {
     SimpanFoto: boolean;
     /** D-251: jadwal pribadi + tukar shift. Hanya ada di halaman berlogin, tidak di tautan pribadi. */
     JadwalSaya?: JadwalSaya;
+    /** D-370: tanggal hari ini (kalender outlet), shift terbit hari ini & berikutnya, dan ringkasan minggu ini. */
+    HariIni?: string;
+    ShiftHariIni?: ShiftAbsenSaya[];
+    ShiftBerikutnya?: (ShiftAbsenSaya & { Tanggal: string }) | null;
+    MingguIni?: MingguIniAbsen;
 };
+
+export type ShiftAbsenSaya = { JamMulai: string; JamSelesai: string; NamaOutlet: string | null };
+
+/** Senin minggu ini, menit kerja, tanggal hadir & berjadwal (`TTTT-BB-HH`), hari libur tetap (1 = Senin). */
+export type MingguIniAbsen = { Senin: string; Menit: number; Hadir: string[]; Terjadwal: string[]; Libur: number[] };
 
 /** Shift pribadi 14 hari ke depan, rekan yang bisa diajak bertukar, dan permintaan tukar shift (D-251). */
 export type JadwalSaya = {

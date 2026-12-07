@@ -48,6 +48,11 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+/** D-370: riwayat, jadwal, dan menu akun ada di tab navigasi bawah. */
+function BukaTab(nama: 'Absen' | 'Jadwal' | 'Riwayat' | 'Lainnya') {
+    fireEvent.click(screen.getByRole('button', { name: nama }));
+}
+
 describe('Halaman Absen berlogin', () => {
     it('belum ada wajah: tombol rekam wajah aktif hanya setelah persetujuan pemrosesan data wajah', () => {
         RenderUji(<HalamanAbsensi {...dasar} />);
@@ -107,6 +112,7 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
         expect(screen.getByRole('button', { name: 'Absen pulang' })).not.toBeNull();
+        BukaTab('Riwayat');
         expect(screen.getByText('Belum absen pulang')).not.toBeNull();
     });
 
@@ -175,22 +181,22 @@ describe('Halaman Absen berlogin', () => {
         );
 
         expect(screen.getByText('Sedang bekerja')).not.toBeNull();
-        expect(screen.getByText('Masuk pukul 08.00 di Outlet Solo')).not.toBeNull();
+        expect(screen.getByText('Outlet Solo | masuk 08.00')).not.toBeNull();
         expect(screen.getAllByText('3 jam').length).toBeGreaterThan(0);
-        expect(screen.getByText('Selamat siang,')).not.toBeNull();
+        expect(screen.getByText(/Selamat siang/)).not.toBeNull();
+        BukaTab('Riwayat');
         expect(screen.getByText('8 jam 30 menit')).not.toBeNull();
         expect(screen.getByText('Selesai')).not.toBeNull();
         vi.useRealTimers();
     });
 
-    it('belum absen: status netral, penanda kesiapan (pemindai disiapkan sejak halaman terbuka), dan tiga langkah', () => {
+    it('belum absen tanpa jadwal: kartu "Tanpa jadwal" dan chip kesiapan (pemindai disiapkan sejak halaman terbuka)', () => {
         RenderUji(<HalamanAbsensi {...dasar} Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }} />);
 
-        expect(screen.getByText('Belum absen masuk')).not.toBeNull();
+        expect(screen.getByText('Tanpa jadwal')).not.toBeNull();
         expect(screen.getByText('Internet siap')).not.toBeNull();
         expect(screen.getByText('Lokasi dicatat')).not.toBeNull();
         expect(screen.getByText('Menyiapkan pemindai 40%')).not.toBeNull();
-        expect(screen.getByText(/Hijau berarti wajah cocok, merah berarti tidak cocok/)).not.toBeNull();
         cleanup();
 
         statusMesin.nilai = { Tahap: 'siap', Persen: 100 };
@@ -212,13 +218,21 @@ describe('Halaman Absen berlogin', () => {
         expect(MuatMesinWajah).not.toHaveBeenCalled();
     });
 
-    it('daftar wajah: langkah pendaftaran maju ke "Rekam wajah" setelah persetujuan', () => {
+    it('daftar wajah (D-370): sambutan tiga langkah, naskah persetujuan bisa dibuka, tombol menjelaskan kenapa mati', () => {
         RenderUji(<HalamanAbsensi {...dasar} />);
 
-        const langkah = screen.getByRole('list', { name: 'Langkah pendaftaran' });
-        expect(langkah.querySelector('[aria-current="step"]')?.textContent).toContain('Setujui penggunaan data');
-        fireEvent.click(screen.getByRole('checkbox'));
+        expect(screen.getByText('Satu langkah lagi sebelum absen')).not.toBeNull();
+        const langkah = screen.getByRole('list', { name: 'Langkah sebelum absen' });
         expect(langkah.querySelector('[aria-current="step"]')?.textContent).toContain('Rekam wajah');
+        expect(langkah.textContent).toContain('3 foto dengan kamera depan');
+        expect(screen.getByText('Centang persetujuan dulu.')).not.toBeNull();
+        expect(screen.queryByText(/UU No. 27 Tahun 2022/)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Baca selengkapnya' }));
+        expect(screen.getByText(/UU No. 27 Tahun 2022/)).not.toBeNull();
+        fireEvent.click(screen.getByRole('checkbox'));
+        expect(screen.queryByText('Centang persetujuan dulu.')).toBeNull();
+        // Sebelum wajah terdaftar belum ada navigasi bawah.
+        expect(screen.queryByRole('navigation', { name: 'Menu absen' })).toBeNull();
     });
 
     it('D-250: absen yang lupa pulang tampil dengan tanggal keluarnya dan label ditutup otomatis', () => {
@@ -245,6 +259,7 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
 
+        BukaTab('Riwayat');
         expect(screen.getByText('Ditutup otomatis')).not.toBeNull();
         expect(screen.getByText('Lupa absen pulang')).not.toBeNull();
         expect(screen.queryByText('Perlu dicek')).toBeNull();
@@ -271,6 +286,7 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
 
+        BukaTab('Riwayat');
         expect(screen.getByText('Perlu dicek')).not.toBeNull();
     });
 
@@ -282,6 +298,96 @@ describe('Halaman Absen berlogin', () => {
         RenderUji(<HalamanAbsensi {...dasar} />);
         expect(screen.queryByRole('link', { name: 'Buka dashboard' })).toBeNull();
         expect(screen.getByRole('button', { name: 'Keluar' })).not.toBeNull();
+        cleanup();
+
+        // Setelah wajah terdaftar, keduanya pindah ke tab Lainnya.
+        RenderUji(
+            <HalamanAbsensi
+                {...dasar}
+                BisaDashboard
+                Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }}
+            />,
+        );
+        expect(screen.queryByRole('button', { name: 'Keluar' })).toBeNull();
+        BukaTab('Lainnya');
+        expect(screen.getByRole('link', { name: 'Buka dashboard' })).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Keluar' })).not.toBeNull();
+    });
+
+    it('D-370 shift hari ini: hitung mundur sebelum mulai, tepat waktu/terlambat saat bekerja dengan cincin progres', () => {
+        vi.useFakeTimers();
+        // 07.42 WIB.
+        vi.setSystemTime(new Date('2026-12-08T00:42:00Z'));
+        const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
+        const shift = {
+            HariIni: '2026-12-08',
+            ShiftHariIni: [{ JamMulai: '08:00', JamSelesai: '16:00', NamaOutlet: 'Outlet Solo' }],
+        };
+        RenderUji(<HalamanAbsensi {...dasar} {...shift} Wajah={disetujui} />);
+        expect(screen.getByText('08:00–16:00')).not.toBeNull();
+        expect(screen.getByText('Mulai 18 menit lagi')).not.toBeNull();
+        cleanup();
+
+        // Masuk 08.05 WIB, sekarang 11.05 WIB: terlambat 5 menit, 3 jam dari 8 jam.
+        vi.setSystemTime(new Date('2026-12-08T04:05:00Z'));
+        RenderUji(
+            <HalamanAbsensi
+                {...dasar}
+                {...shift}
+                Wajah={disetujui}
+                AbsensiTerbuka={{
+                    Uuid: '01K5ABSEN0000000000000000A',
+                    MasukPada: '2026-12-08T01:05:00Z',
+                    NamaOutlet: 'Outlet Solo',
+                }}
+            />,
+        );
+        expect(screen.getByText('Terlambat 5 menit')).not.toBeNull();
+        expect(screen.getByText('dari 8j | sisa 5j')).not.toBeNull();
+        vi.useRealTimers();
+    });
+
+    it('D-370 kerja hari ini selesai: penutup dengan jam hari ini dan shift berikutnya, minggu ini sekilas', () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-08T09:10:00Z'));
+        RenderUji(
+            <HalamanAbsensi
+                {...dasar}
+                Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }}
+                HariIni="2026-12-08"
+                ShiftHariIni={[{ JamMulai: '08:00', JamSelesai: '16:00', NamaOutlet: 'Outlet Solo' }]}
+                ShiftBerikutnya={{
+                    Tanggal: '2026-12-09',
+                    JamMulai: '08:00',
+                    JamSelesai: '16:00',
+                    NamaOutlet: 'Outlet Solo',
+                }}
+                MingguIni={{
+                    Senin: '2026-12-07',
+                    Menit: 966,
+                    Hadir: ['2026-12-07', '2026-12-08'],
+                    Terjadwal: ['2026-12-09'],
+                    Libur: [7],
+                }}
+                Riwayat={[
+                    {
+                        MasukPada: '2026-12-08T00:58:00Z',
+                        KeluarPada: '2026-12-08T09:04:00Z',
+                        NamaOutlet: 'Outlet Solo',
+                        PerluDicek: false,
+                        KeluarOtomatis: false,
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByText('Kerja hari ini selesai')).not.toBeNull();
+        expect(screen.getByText('8j 6m hari ini')).not.toBeNull();
+        expect(screen.getByText(/Berikutnya .*08:00–16:00/)).not.toBeNull();
+        expect(screen.getByRole('button', { name: 'Absen masuk lagi' })).not.toBeNull();
+        expect(screen.getByText('16j 6m | hadir 2 hari')).not.toBeNull();
+        expect(screen.getByLabelText('Min 13, libur tetap')).not.toBeNull();
+        expect(screen.getByLabelText('Sen 7, hadir')).not.toBeNull();
+        vi.useRealTimers();
     });
 });
 

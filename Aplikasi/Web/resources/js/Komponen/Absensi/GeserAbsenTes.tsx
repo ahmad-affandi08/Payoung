@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import GeserAbsen from '@/Komponen/Absensi/GeserAbsen';
-import IlustrasiAbsen, { type KeadaanIlustrasiAbsen } from '@/Komponen/Absensi/IlustrasiAbsen';
 
 /*
  * D-337: absen pulang digeser supaya tidak tertekan tidak sengaja. Ketukan biasa tidak melakukan apa pun, geser sampai
@@ -88,24 +87,5 @@ describe('GeserAbsen', () => {
         expect((pegangan as HTMLButtonElement).disabled).toBe(true);
         expect(screen.getByText('Mengirim absen…')).not.toBeNull();
         expect(screen.queryByText('Geser untuk absen pulang')).toBeNull();
-    });
-});
-
-describe('IlustrasiAbsen', () => {
-    it.each<KeadaanIlustrasiAbsen>(['belum', 'bekerja', 'selesai', 'wajah'])(
-        'keadaan %s: gambar hiasan yang disembunyikan dari pembaca layar',
-        (keadaan) => {
-            const { container } = render(<IlustrasiAbsen keadaan={keadaan} />);
-            const gambar = container.querySelector('svg');
-
-            expect(gambar?.getAttribute('aria-hidden')).toBe('true');
-            expect(gambar?.querySelectorAll('rect, circle, path, ellipse, line').length).toBeGreaterThan(5);
-        },
-    );
-
-    it('tanpa gradien dan tanpa warna lepas: hanya kelas token', () => {
-        const { container } = render(<IlustrasiAbsen keadaan="bekerja" />);
-
-        expect(container.innerHTML).not.toMatch(/gradient|#[0-9a-f]{3,6}\b|rgb\(/i);
     });
 });

@@ -1,7 +1,6 @@
 import { CameraIcon, CheckCircle2Icon, ScanFaceIcon, TriangleAlertIcon, XCircleIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import Tombol from '@/Komponen/Formulir/Tombol';
 import { Progress } from '@/Komponen/Ui/progress';
 import { Spinner } from '@/Komponen/Ui/spinner';
 import { AmbilSwafoto, MuatMesinWajah, PindaiWajah } from '@/Fitur/Absensi/MesinWajah';
@@ -326,28 +325,42 @@ export default function PemindaiWajah({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex animate-in flex-col bg-permukaan duration-200 fade-in"
+            className="fixed inset-0 z-50 flex animate-in flex-col bg-brand-gelap text-permukaan duration-200 fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={judul}
         >
-            <header className="flex items-center justify-between gap-3 border-b border-garis px-4 py-3">
-                <p className="min-w-0 truncate text-subjudul font-semibold text-teks-utama">{judul}</p>
-                <Tombol
-                    varian="sekunder"
+            <header className="mx-auto flex w-full max-w-md items-center gap-3 px-4 pt-4 pb-2">
+                <button
+                    type="button"
+                    aria-label="Batal"
                     onClick={() => {
                         Hentikan();
                         saatBatal();
                     }}
+                    className="grid size-11 shrink-0 place-items-center rounded-full text-permukaan hover:bg-brand-gelap-sorot focus-visible:ring-2 focus-visible:ring-aksen focus-visible:outline-none"
                 >
-                    <XIcon aria-hidden="true" className="size-4" />
-                    Batal
-                </Tombol>
+                    <XIcon aria-hidden="true" className="size-6" />
+                </button>
+                <p className="min-w-0 flex-1 truncate text-center text-subjudul font-semibold">{judul}</p>
+                <span className="w-11 shrink-0 text-right text-keterangan text-brand-gelap-teks tabular-nums">
+                    {jumlah > 1 ? `${String(Math.min(terkumpul + 1, jumlah))} dari ${String(jumlah)}` : ''}
+                </span>
             </header>
+            {jumlah > 1 ? (
+                <div className="mx-auto flex w-full max-w-md gap-1.5 px-4" aria-hidden="true">
+                    {Array.from({ length: jumlah }, (_, indeks) => (
+                        <span
+                            key={indeks}
+                            className={`h-1 flex-1 rounded-full ${indeks < terkumpul ? 'bg-sukses' : 'bg-brand-gelap-sorot'}`}
+                        />
+                    ))}
+                </div>
+            ) : null}
 
-            <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-4 py-4">
+            <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-4">
                 <div
-                    className={`relative aspect-square w-full max-w-72 overflow-hidden rounded-full border-8 bg-permukaan-redup ring-8 transition-colors duration-200 ${kelas.cincin} ${
+                    className={`relative aspect-[4/5] w-full max-w-64 overflow-hidden rounded-[50%] border-[6px] bg-brand-gelap-sorot transition-colors duration-200 ${kelas.cincin} ${
                         keadaan === 'memeriksa' ? 'motion-safe:animate-pulse' : ''
                     }`}
                     data-keadaan={keadaan}
@@ -360,7 +373,7 @@ export default function PemindaiWajah({
                         aria-label="Pratinjau kamera depan"
                     />
                     {!kameraSiap ? (
-                        <div className="absolute inset-0 grid place-items-center bg-permukaan-redup">
+                        <div className="absolute inset-0 grid place-items-center">
                             <Spinner role={undefined} aria-label={undefined} aria-hidden="true" className="size-8" />
                         </div>
                     ) : null}
@@ -368,72 +381,70 @@ export default function PemindaiWajah({
 
                 {menyiapkan ? (
                     <div className="flex w-full flex-col gap-2 text-center" role="status">
-                        <p className="text-isi font-semibold text-teks-utama">
+                        <p className="text-isi font-semibold">
                             {kameraSiap ? 'Menyiapkan pemindai wajah…' : 'Membuka kamera…'}
                         </p>
                         <Progress
                             value={kameraSiap ? mesin.Persen : 5}
                             aria-label="Kemajuan menyiapkan pemindai wajah"
                         />
-                        <p className="text-keterangan text-teks-sekunder">
+                        <p className="text-keterangan text-brand-gelap-teks">
                             Pemindai disiapkan sekali, kunjungan berikutnya jauh lebih cepat.
                         </p>
                     </div>
                 ) : (
                     <p
-                        className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-panel px-3 py-2 text-center text-isi font-semibold transition-colors duration-200 ${kelas.petunjuk}`}
+                        className={`flex min-h-10 items-center justify-center gap-2 rounded-full px-4 py-1.5 text-center text-label font-semibold transition-colors duration-200 ${kelas.petunjuk}`}
                         role="status"
                         aria-live="polite"
                     >
                         {keadaan === 'memeriksa' ? (
-                            <Spinner role={undefined} aria-label={undefined} aria-hidden="true" className="size-5" />
+                            <Spinner role={undefined} aria-label={undefined} aria-hidden="true" className="size-4" />
                         ) : (
-                            <Ikon aria-hidden="true" className="size-5 shrink-0" />
+                            <Ikon aria-hidden="true" className="size-4 shrink-0" />
                         )}
                         {teksPetunjuk}
                     </p>
                 )}
 
+                {jumlah > 1 ? (
+                    <p className="text-center text-isi font-semibold">
+                        Foto {Math.min(terkumpul + 1, jumlah)} dari {jumlah}
+                        {terkumpul < jumlah && !jeda
+                            ? ` | ${PETUNJUK_POSE[Math.min(terkumpul, PETUNJUK_POSE.length - 1)] ?? ''}`
+                            : ''}
+                    </p>
+                ) : null}
+
                 {mode === 'absen' && keaslianRendah && keadaan === 'cocok' ? (
-                    <p className="text-center text-keterangan text-teks-sekunder" role="note">
+                    <p className="text-center text-keterangan text-brand-gelap-teks" role="note">
                         Cahaya kurang terang. Absen tetap tercatat dan akan diperiksa pengelola. Di tempat yang lebih
                         terang biasanya langsung lolos.
                     </p>
                 ) : null}
 
                 {galatCek ? (
-                    <p className="text-center text-keterangan text-bahaya" role="alert">
+                    <p className="text-center text-keterangan font-semibold text-aksen" role="alert">
                         Pemeriksaan wajah ke server gagal. Periksa koneksi internet Anda.
                     </p>
                 ) : null}
-
-                {jumlah > 1 ? (
-                    <div className="flex flex-col items-center gap-2">
-                        <div className="flex gap-2" aria-hidden="true">
-                            {Array.from({ length: jumlah }, (_, indeks) => (
-                                <span
-                                    key={indeks}
-                                    className={`h-2 w-10 rounded-full ${indeks < terkumpul ? 'bg-sukses' : 'bg-garis'}`}
-                                />
-                            ))}
-                        </div>
-                        <p className="text-keterangan text-teks-sekunder">
-                            Foto {Math.min(terkumpul + 1, jumlah)} dari {jumlah}
-                            {terkumpul < jumlah && !jeda
-                                ? ` | ${PETUNJUK_POSE[Math.min(terkumpul, PETUNJUK_POSE.length - 1)] ?? ''}`
-                                : ''}
-                        </p>
-                    </div>
-                ) : null}
             </div>
 
-            <footer className="border-t border-garis px-4 pt-3 pb-4 tepi-bawah-aman">
-                <div className="mx-auto w-full max-w-md">
-                    <Tombol ukuran="besar" disabled={!boleh} onClick={AmbilFoto}>
-                        <CameraIcon aria-hidden="true" className="size-5" />
-                        Ambil foto
-                    </Tombol>
-                </div>
+            <footer className="flex flex-col items-center gap-2 px-4 pt-2 pb-6 tepi-bawah-aman">
+                <button
+                    type="button"
+                    disabled={!boleh}
+                    onClick={AmbilFoto}
+                    aria-label="Ambil foto"
+                    className="grid size-20 place-items-center rounded-full border-4 border-permukaan transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-aksen/50 focus-visible:outline-none enabled:active:scale-95 disabled:opacity-40"
+                >
+                    <span className="grid size-16 place-items-center rounded-full bg-aksen text-brand-gelap">
+                        <CameraIcon aria-hidden="true" className="size-6" />
+                    </span>
+                </button>
+                <span className="text-keterangan text-brand-gelap-teks">
+                    {boleh ? 'Ketuk untuk mengambil foto' : 'Tombol aktif saat lingkaran hijau'}
+                </span>
             </footer>
         </div>
     );

@@ -114,6 +114,32 @@ it('halaman Absen hanya untuk karyawan yang ikut absensi dan tertaut ke akunnya,
     $this->get($alamat)->assertNotFound();
 });
 
+it('D-370 halaman Absen: shift hari ini, shift berikutnya, dan ringkasan Minggu ini (jam kerja, hari hadir, berjadwal, libur tetap). Draf jadwal tidak ikut', function (): void {
+    [$k, $karyawan, $alamat] = SiapkanAbsensiWeb($this);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $karyawan->forceFill(['HariLibur' => [7]])->save();
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => '2026-10-05', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => '2026-10-07', 'JamMulai' => '09:00', 'JamSelesai' => '17:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => '2026-10-06', 'JamMulai' => '10:00', 'JamSelesai' => '18:00', 'Draf' => true]);
+
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji())->assertOk();
+    $this->travel(90)->minutes();
+
+    $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+        ->where('HariIni', '2026-10-05')
+        ->has('ShiftHariIni', 1)
+        ->where('ShiftHariIni.0.JamMulai', '08:00')
+        ->where('ShiftHariIni.0.JamSelesai', '16:00')
+        ->where('ShiftHariIni.0.NamaOutlet', $k['Outlet']->Nama)
+        ->where('ShiftBerikutnya.Tanggal', '2026-10-07')
+        ->where('ShiftBerikutnya.JamMulai', '09:00')
+        ->where('MingguIni.Senin', '2026-10-05')
+        ->where('MingguIni.Menit', 90)
+        ->where('MingguIni.Hadir', ['2026-10-05'])
+        ->where('MingguIni.Terjadwal', ['2026-10-05', '2026-10-07'])
+        ->where('MingguIni.Libur', [7]));
+});
+
 it('staf yang akunnya hanya untuk absen (tanpa izin back-office) dialihkan dari Beranda ke halaman Absen. Pemilik tidak', function (): void {
     [$k, , , $akun] = SiapkanAbsensiWeb($this);
 

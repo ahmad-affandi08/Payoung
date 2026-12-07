@@ -92,7 +92,7 @@ export default function GeserAbsen({ nama, petunjuk, disabled, sibuk, langkah, s
     return (
         <div
             ref={jalur}
-            className={`relative flex h-16 touch-none items-center justify-center overflow-hidden rounded-full bg-brand-gelap-sorot text-brand-gelap-teks select-none ${
+            className={`relative flex h-16 touch-none items-center justify-center overflow-hidden rounded-full bg-brand-gelap text-permukaan select-none ${
                 mati ? 'opacity-60' : ''
             }`}
         >
