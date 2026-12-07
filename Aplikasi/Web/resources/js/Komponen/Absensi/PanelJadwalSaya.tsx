@@ -12,7 +12,12 @@ import { CekJam, FormatTanggalPendek, NamaHari, NamaHariDariTanggal } from '@/Fi
 import { KirimJson } from '@/Pustaka/PermintaanJson';
 import type { JadwalSaya, TidakBisaKerja } from '@/Tipe/Karyawan';
 
-type Props = { jadwal: JadwalSaya; alamatDasar: string };
+type Props = {
+    jadwal: JadwalSaya;
+    alamatDasar: string;
+    /** D-371: shift yang form tukarnya langsung dibuka (dipilih dari kalender bulan). */
+    bukaTukar?: string | null;
+};
 
 const TanpaBalasan = '-';
 
@@ -187,17 +192,17 @@ type PenjalanPermintaan = (
  * shift sendiri, pilih rekan, boleh minta salah satu shift rekan sebagai balasan, tulis alasan. Rekan menerima atau
  * menolak, lalu pengelola yang menyetujui. Jadwal baru berubah setelah itu.
  */
-export default function PanelJadwalSaya({ jadwal, alamatDasar }: Props) {
+export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null }: Props) {
     const [uuidTolak, AturTolak] = useState<string | null>(null);
     const [alasanTolak, AturAlasanTolak] = useState('');
-    const [uuidShift, AturShift] = useState<string | null>(null);
+    const [uuidShift, AturShift] = useState<string | null>(bukaTukar);
     const [uuidRekan, AturRekan] = useState('');
     const [uuidBalasan, AturBalasan] = useState(TanpaBalasan);
     const [alasan, AturAlasan] = useState('');
     const [mengirim, AturMengirim] = useState(false);
     const [galat, AturGalat] = useState<string | null>(null);
     const rekan = jadwal.Rekan.find((r) => r.Uuid === uuidRekan);
-    const Segarkan = () => router.reload({ only: ['JadwalSaya'] });
+    const Segarkan = () => router.reload({ only: ['JadwalSaya', 'KalenderJadwal'] });
     const Tutup = () => {
         AturShift(null);
         AturRekan('');

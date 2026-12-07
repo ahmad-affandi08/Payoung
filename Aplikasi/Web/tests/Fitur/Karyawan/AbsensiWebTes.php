@@ -7,14 +7,20 @@ use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Aksi\AturTautanAbsen;
 use App\Domain\Karyawan\Aksi\TinjauWajahKaryawan;
 use App\Domain\Karyawan\Aksi\UbahStatusKaryawan;
+use App\Domain\Karyawan\Enum\JenisCuti;
+use App\Domain\Karyawan\Enum\StatusCuti;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
+use App\Domain\Karyawan\Enum\StatusShiftTerbuka;
 use App\Domain\Karyawan\Enum\StatusWajahKaryawan;
 use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\AturanKehadiran;
+use App\Domain\Karyawan\Model\CutiKaryawan;
 use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\PermintaanKoreksiAbsensi;
+use App\Domain\Karyawan\Model\ShiftKerja;
+use App\Domain\Karyawan\Model\ShiftTerbuka;
 use App\Domain\Karyawan\Model\WajahKaryawan;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\Pengguna;
@@ -138,6 +144,54 @@ it('D-370 halaman Absen: shift hari ini, shift berikutnya, dan ringkasan Minggu 
         ->where('MingguIni.Hadir', ['2026-10-05'])
         ->where('MingguIni.Terjadwal', ['2026-10-05', '2026-10-07'])
         ->where('MingguIni.Libur', [7]));
+});
+
+it('D-371 kalender jadwal sebulan: nama shift, rekan satu shift, absen terlambat, tidak hadir, cuti, libur tetap, shift kosong. Draf tidak ikut, bulan di luar batas kembali ke bulan ini', function (): void {
+    [$k, $karyawan, $alamat] = SiapkanAbsensiWeb($this);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $karyawan->forceFill(['HariLibur' => [7]])->save();
+    $pagi = ShiftKerja::query()->create(['Nama' => 'Pagi', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    $dimas = Karyawan::query()->create(['Nama' => 'Dimas Pratama', 'IdOutlet' => $k['Outlet']->Id]);
+    $outlet = $k['Outlet']->Id;
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $outlet, 'IdShiftKerja' => $pagi->Id, 'Tanggal' => '2026-10-05', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $dimas->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-05', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-01', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-02', 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+    JadwalKerja::query()->create(['IdKaryawan' => $karyawan->Id, 'IdOutlet' => $outlet, 'Tanggal' => '2026-10-06', 'JamMulai' => '10:00', 'JamSelesai' => '18:00', 'Draf' => true]);
+    CutiKaryawan::query()->create(['IdKaryawan' => $karyawan->Id, 'Jenis' => JenisCuti::Sakit, 'TanggalMulai' => '2026-10-02', 'TanggalSelesai' => '2026-10-02', 'Status' => StatusCuti::Aktif]);
+    $kosong = ShiftTerbuka::query()->create(['IdOutlet' => $outlet, 'Tanggal' => '2026-10-07', 'JamMulai' => '14:00', 'JamSelesai' => '22:00', 'Status' => StatusShiftTerbuka::Terbuka]);
+
+    // Masuk 08.20, toleransi bawaan 5 menit: terlambat 20 menit.
+    $this->travel(20)->minutes();
+    $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji())->assertOk();
+
+    $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+        ->where('KalenderJadwal.Bulan', '2026-10')
+        ->where('KalenderJadwal.HariIni', '2026-10-05')
+        ->where('KalenderJadwal.BulanMin', '2025-10')
+        ->where('KalenderJadwal.BulanMaks', '2027-01')
+        ->has('KalenderJadwal.Hari', 31)
+        // 1 Okt: shift lewat tanpa absen.
+        ->where('KalenderJadwal.Hari.0.Status', 'TidakHadir')
+        // 2 Okt: sakit, bukan tidak hadir.
+        ->where('KalenderJadwal.Hari.1.Cuti', 'Sakit')
+        ->where('KalenderJadwal.Hari.1.Status', null)
+        // 4 Okt (Minggu): libur tetap.
+        ->where('KalenderJadwal.Hari.3.LiburTetap', true)
+        ->where('KalenderJadwal.Hari.4.Shift.0.Nama', 'Pagi')
+        ->where('KalenderJadwal.Hari.4.Shift.0.Rekan', ['Dimas Pratama'])
+        ->where('KalenderJadwal.Hari.4.Status', 'Terlambat')
+        ->where('KalenderJadwal.Hari.4.Absen.0.JamMasuk', '08:20')
+        ->where('KalenderJadwal.Hari.4.Absen.0.JamKeluar', null)
+        ->where('KalenderJadwal.Hari.4.Absen.0.TerlambatMenit', 20)
+        // 6 Okt: draf tidak terlihat karyawan.
+        ->has('KalenderJadwal.Hari.5.Shift', 0)
+        ->where('KalenderJadwal.Hari.6.ShiftKosong.0.Uuid', $kosong->Uuid)
+        ->where('KalenderJadwal.Hari.6.ShiftKosong.0.Status', 'Terbuka'));
+
+    $this->get("{$alamat}?bulan=2026-09")->assertInertia(fn (AssertableInertia $h) => $h->where('KalenderJadwal.Bulan', '2026-09')->has('KalenderJadwal.Hari', 30));
+    $this->get("{$alamat}?bulan=2030-01")->assertInertia(fn (AssertableInertia $h) => $h->where('KalenderJadwal.Bulan', '2026-10'));
+    $this->get("{$alamat}?bulan=salah")->assertInertia(fn (AssertableInertia $h) => $h->where('KalenderJadwal.Bulan', '2026-10'));
 });
 
 it('staf yang akunnya hanya untuk absen (tanpa izin back-office) dialihkan dari Beranda ke halaman Absen. Pemilik tidak', function (): void {

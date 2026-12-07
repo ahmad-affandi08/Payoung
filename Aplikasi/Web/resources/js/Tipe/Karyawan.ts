@@ -546,6 +546,58 @@ export type PropsAbsenSaya = {
     ShiftHariIni?: ShiftAbsenSaya[];
     ShiftBerikutnya?: (ShiftAbsenSaya & { Tanggal: string }) | null;
     MingguIni?: MingguIniAbsen;
+    /** D-371: kalender jadwal sebulan (hanya halaman berlogin). */
+    KalenderJadwal?: KalenderJadwal;
+};
+
+/** Kalender jadwal sebulan di halaman Absen (D-371). `Bulan` `TTTT-BB`, tanggal `TTTT-BB-HH`. */
+export type KalenderJadwal = {
+    Bulan: string;
+    BulanMin: string;
+    BulanMaks: string;
+    HariIni: string;
+    Hari: HariKalender[];
+};
+
+export type StatusHariKalender = 'Hadir' | 'Terlambat' | 'TidakHadir';
+
+export type ShiftKalender = {
+    Uuid: string;
+    /** Nama shift kerja (Pagi, Siang), kosong bila jamnya diketik sendiri. */
+    Nama: string | null;
+    JamMulai: string;
+    JamSelesai: string;
+    NamaOutlet: string | null;
+    Konfirmasi: KonfirmasiJadwal | null;
+    AlasanTolak: string | null;
+    /** Nama rekan dengan shift yang sama di outlet yang sama. */
+    Rekan: string[];
+};
+
+export type AbsenKalender = {
+    JamMasuk: string;
+    JamKeluar: string | null;
+    TerlambatMenit: number;
+    DurasiMenit: number | null;
+    KeluarOtomatis: boolean;
+};
+
+export type HariKalender = {
+    Tanggal: string;
+    LiburTetap: boolean;
+    /** Cuti, Sakit, atau Izin yang berlaku hari itu. */
+    Cuti: string | null;
+    Status: StatusHariKalender | null;
+    Shift: ShiftKalender[];
+    Absen: AbsenKalender[];
+    ShiftKosong: {
+        Uuid: string;
+        JamMulai: string;
+        JamSelesai: string;
+        NamaOutlet: string | null;
+        Status: 'Terbuka' | 'Diajukan';
+        Label: string;
+    }[];
 };
 
 export type ShiftAbsenSaya = { JamMulai: string; JamSelesai: string; NamaOutlet: string | null };

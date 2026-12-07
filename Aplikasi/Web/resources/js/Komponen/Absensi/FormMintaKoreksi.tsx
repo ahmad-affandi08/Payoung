@@ -11,6 +11,10 @@ type PropsFormMintaKoreksi = {
     saatSelesai: () => void;
     saatBatal: () => void;
     alamatDasar?: string;
+    /** D-371: isi awal alasan (tanggal yang dikoreksi dari kalender jadwal). */
+    alasanAwal?: string;
+    /** Kalimat pembuka pengganti, misal untuk koreksi hari yang sudah lewat. */
+    pengantar?: string;
 };
 
 /**
@@ -22,13 +26,15 @@ export default function FormMintaKoreksi({
     saatSelesai,
     saatBatal,
     alamatDasar = ALAMAT_ABSEN,
+    alasanAwal = '',
+    pengantar,
 }: PropsFormMintaKoreksi) {
-    const [alasan, AturAlasan] = useState('');
+    const [alasan, AturAlasan] = useState(alasanAwal);
     const [mengirim, AturMengirim] = useState(false);
     const [galat, AturGalat] = useState<string | null>(null);
 
     const Kirim = async () => {
-        if (alasan.trim().length < 5) {
+        if (alasan.trim().length - alasanAwal.trim().length < 5) {
             AturGalat(
                 'Tulis alasannya singkat, misal "kamera depan rusak" atau "wajah tidak dikenali di ruangan gelap".',
             );
@@ -52,8 +58,8 @@ export default function FormMintaKoreksi({
     return (
         <div className="flex flex-col gap-3 rounded-panel bg-permukaan-redup p-3">
             <p className="text-isi text-teks-utama">
-                Absen {jenis === 'Masuk' ? 'masuk' : 'pulang'} belum berhasil? Kirim permintaan ke manajer. Ia akan
-                mencatat jam {jenis === 'Masuk' ? 'masuk' : 'pulang'} Anda setelah memeriksa.
+                {pengantar ??
+                    `Absen ${jenis === 'Masuk' ? 'masuk' : 'pulang'} belum berhasil? Kirim permintaan ke manajer. Ia akan mencatat jam ${jenis === 'Masuk' ? 'masuk' : 'pulang'} Anda setelah memeriksa.`}
             </p>
             <BidangTeksPanjang
                 label="Alasan"

@@ -407,3 +407,91 @@ describe('Halaman Absen lewat tautan pribadi (D-198)', () => {
         expect(screen.queryByRole('link', { name: 'Buka dashboard' })).toBeNull();
     });
 });
+
+describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
+    const uuidShift = '01JDEPAN00000000000000012';
+    const props: PropsAbsenSaya = {
+        ...dasar,
+        Wajah: { Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null },
+        JadwalSaya: {
+            Shift: [
+                {
+                    Uuid: uuidShift,
+                    Tanggal: '2026-12-12',
+                    JamMulai: '14:00',
+                    JamSelesai: '22:00',
+                    NamaOutlet: 'Outlet Solo',
+                    Konfirmasi: null,
+                    AlasanTolak: null,
+                },
+            ],
+            ShiftTerbuka: [],
+            TidakBisa: [],
+            Rekan: [{ Uuid: '01JREKAN000000000000000001', Nama: 'Dimas', Shift: [] }],
+            Diajukan: [],
+            Masuk: [
+                {
+                    Uuid: '01JMASUK000000000000000001',
+                    Pemohon: 'Sari',
+                    Tanggal: '2026-12-10',
+                    JamMulai: '08:00',
+                    JamSelesai: '16:00',
+                    TukarDengan: null,
+                    Alasan: '',
+                },
+            ],
+        },
+        KalenderJadwal: {
+            Bulan: '2026-12',
+            BulanMin: '2025-12',
+            BulanMaks: '2027-03',
+            HariIni: '2026-12-08',
+            Hari: Array.from({ length: 31 }, (_, i) => ({
+                Tanggal: `2026-12-${String(i + 1).padStart(2, '0')}`,
+                LiburTetap: false,
+                Cuti: null,
+                Status: null,
+                Shift:
+                    i === 11
+                        ? [
+                              {
+                                  Uuid: uuidShift,
+                                  Nama: 'Siang',
+                                  JamMulai: '14:00',
+                                  JamSelesai: '22:00',
+                                  NamaOutlet: 'Outlet Solo',
+                                  Konfirmasi: null,
+                                  AlasanTolak: null,
+                                  Rekan: [],
+                              },
+                          ]
+                        : [],
+                Absen: [],
+                ShiftKosong: [],
+            })),
+        },
+    };
+
+    it('tab Jadwal dibuka sebagai kalender, permintaan tukar yang menunggu diberi tahu, Daftar menampilkan jadwal 14 hari', () => {
+        RenderUji(<HalamanAbsensi {...props} />);
+        BukaTab('Jadwal');
+
+        expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Bulan' }).getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(screen.getByRole('button', { name: /1 permintaan tukar shift menunggu/ }));
+        expect(screen.getByRole('heading', { name: 'Jadwal saya' })).toBeTruthy();
+        expect(screen.getByText(/Sari/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Bulan' }));
+        expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
+    });
+
+    it('Tukar dari kalender membuka Daftar dengan form tukar shift itu', () => {
+        RenderUji(<HalamanAbsensi {...props} />);
+        BukaTab('Jadwal');
+
+        fireEvent.click(screen.getByRole('button', { name: /^Sabtu 12 Desember/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tukar' }));
+        expect(screen.getByRole('button', { name: 'Daftar' }).getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getByText('Tukar dengan')).toBeTruthy();
+    });
+});

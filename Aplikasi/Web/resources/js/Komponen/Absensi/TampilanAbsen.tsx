@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 
 import GarisWaktuRiwayat from '@/Komponen/Absensi/GarisWaktuRiwayat';
+import KalenderJadwalSaya from '@/Komponen/Absensi/KalenderJadwalSaya';
 import KartuMingguIni from '@/Komponen/Absensi/KartuMingguIni';
 import KartuPasangDiHp from '@/Komponen/Absensi/KartuPasangDiHp';
 import PanelAbsen from '@/Komponen/Absensi/PanelAbsen';
@@ -42,11 +43,62 @@ type Tab = 'absen' | 'jadwal' | 'riwayat' | 'lainnya';
  * navigasi bawah Absen | Jadwal | Riwayat | Lainnya. Sebelum wajah terdaftar: sambutan tiga langkah dengan tombol
  * menempel di bawah.
  */
+/**
+ * Pilihan tampilan tab Jadwal (D-371): Bulan (kalender) atau Daftar. `menunggu` = permintaan tukar dari rekan yang
+ * hanya bisa dijawab di Daftar, jadi diberi tahu di tampilan Bulan.
+ */
+function PilihTampilanJadwal({
+    nilai,
+    saatPilih,
+    menunggu,
+}: {
+    nilai: 'bulan' | 'daftar';
+    saatPilih: (n: 'bulan' | 'daftar') => void;
+    menunggu: number;
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <div
+                role="group"
+                aria-label="Tampilan jadwal"
+                className="grid grid-cols-2 rounded-full bg-permukaan-redup p-1"
+            >
+                {(['bulan', 'daftar'] as const).map((n) => (
+                    <button
+                        key={n}
+                        type="button"
+                        aria-pressed={nilai === n}
+                        onClick={() => saatPilih(n)}
+                        className={cn(
+                            'h-9 rounded-full text-label font-semibold pointer-coarse:h-11',
+                            nilai === n ? 'bg-permukaan text-brand-gelap ring-1 ring-garis' : 'text-teks-sekunder',
+                        )}
+                    >
+                        {n === 'bulan' ? 'Bulan' : 'Daftar'}
+                    </button>
+                ))}
+            </div>
+            {menunggu > 0 ? (
+                <button
+                    type="button"
+                    onClick={() => saatPilih('daftar')}
+                    className="rounded-panel bg-peringatan-lembut px-3 py-2 text-left text-label font-semibold text-peringatan"
+                >
+                    {menunggu} permintaan tukar shift menunggu jawaban Anda. Buka Daftar
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
 export default function TampilanAbsen(props: PropsAbsenSaya) {
     const { NamaToko, NamaKaryawan, AlamatDasar, Berlogin, BisaDashboard, Wajah, Riwayat } = props;
     const daring = useStatusDaring();
     const sekarang = useSekarang();
     const [tab, AturTab] = useState<Tab>('absen');
+    // D-371: tab Jadwal dibuka sebagai kalender bulan; Daftar = tampilan 14 hari (tukar shift, waktu tidak bisa).
+    const [tampilJadwal, AturTampilJadwal] = useState<'bulan' | 'daftar'>('bulan');
+    const [bukaTukar, AturBukaTukar] = useState<string | null>(null);
     // Model wajah disiapkan di latar belakang begitu halaman terbuka, jadi pemindai langsung siap saat tombol diketuk.
     const mesin = useMesinWajah(props.AlamatModelWajah, daring && Wajah?.Status !== 'Menunggu');
     // PWA (D-211): bisa dipasang ke layar utama HP; manifest versi berlogin butuh cookie sesi.
@@ -232,9 +284,46 @@ export default function TampilanAbsen(props: PropsAbsenSaya) {
                         {props.MingguIni ? <KartuMingguIni minggu={props.MingguIni} hariIni={hariIni} /> : null}
                     </>
                 ) : tab === 'jadwal' && props.JadwalSaya ? (
-                    <div className="rounded-panel border border-garis bg-permukaan p-4">
-                        <PanelJadwalSaya jadwal={props.JadwalSaya} alamatDasar={AlamatDasar} />
-                    </div>
+                    tampilJadwal === 'bulan' && props.KalenderJadwal ? (
+                        <>
+                            <KalenderJadwalSaya
+                                key={props.KalenderJadwal.Bulan}
+                                kalender={props.KalenderJadwal}
+                                alamatDasar={AlamatDasar}
+                                uuidBisaTukar={props.JadwalSaya.Shift.map((s) => s.Uuid)}
+                                saatTukar={(uuid) => {
+                                    AturBukaTukar(uuid);
+                                    AturTampilJadwal('daftar');
+                                }}
+                                kepala={
+                                    <PilihTampilanJadwal
+                                        nilai="bulan"
+                                        saatPilih={AturTampilJadwal}
+                                        menunggu={props.JadwalSaya.Masuk.length}
+                                    />
+                                }
+                            />
+                        </>
+                    ) : (
+                        <div className="flex flex-col gap-4 rounded-panel border border-garis bg-permukaan p-4">
+                            {props.KalenderJadwal ? (
+                                <PilihTampilanJadwal
+                                    nilai="daftar"
+                                    saatPilih={(n) => {
+                                        AturBukaTukar(null);
+                                        AturTampilJadwal(n);
+                                    }}
+                                    menunggu={0}
+                                />
+                            ) : null}
+                            <PanelJadwalSaya
+                                key={bukaTukar ?? 'daftar'}
+                                jadwal={props.JadwalSaya}
+                                alamatDasar={AlamatDasar}
+                                bukaTukar={bukaTukar}
+                            />
+                        </div>
+                    )
                 ) : tab === 'riwayat' ? (
                     <div className="rounded-panel border border-garis bg-permukaan p-4">
                         {Riwayat.length > 0 ? (

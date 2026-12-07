@@ -15,6 +15,7 @@ use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
 use App\Domain\Karyawan\Kueri\AbsenSaya;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
 use App\Domain\Karyawan\Kueri\JadwalSaya;
+use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
 use App\Domain\Karyawan\Kueri\StatusAbsensiWeb;
 use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Karyawan;
@@ -39,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final class AbsenSayaKontroler extends DasarKelolaKontroler
 {
-    public function Tampilkan(AbsenSaya $saya, StatusAbsensiWeb $status, NamaTampilUsaha $nama, AksesPengguna $akses, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya): Response
+    public function Tampilkan(Request $permintaan, AbsenSaya $saya, StatusAbsensiWeb $status, NamaTampilUsaha $nama, AksesPengguna $akses, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): Response
     {
         $karyawan = $this->CariKaryawan($saya);
         // D-250: catatan yang lupa keluar ditutup dulu, supaya halaman tidak menampilkan "Sedang bekerja" berhari-hari.
@@ -57,6 +58,8 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
             ...$status->Ambil($karyawan),
             // D-251: jadwal pribadi + tukar shift (hanya di halaman berlogin, bukan tautan pribadi).
             'JadwalSaya' => $jadwalSaya->Ambil($karyawan),
+            // D-371: kalender jadwal sebulan; `?bulan=TTTT-BB` dibaca ulang sendiri saat karyawan pindah bulan.
+            'KalenderJadwal' => fn (): array => $kalender->Ambil($karyawan, $permintaan->string('bulan')->toString() ?: null),
         ]);
     }
 
