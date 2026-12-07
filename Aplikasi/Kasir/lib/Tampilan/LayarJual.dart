@@ -1578,11 +1578,62 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(tepi, TokenJarak.jarak16, tepi, TokenJarak.jarak8),
+        // D-368: bilah alat menempel di atas katalog, setinggi kepala keranjang, rapat tanpa celah. Tombol berlabel
+        // dipisah garis tipis; Perbarui data kasir di menu Lainnya. Layar sempit tetap ikon.
+        Container(
+          height: PanelKeranjang.tinggiKepala,
+          decoration: BoxDecoration(
+            color: warna.permukaan,
+            border: Border(
+              bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+            ),
+          ),
+          padding: EdgeInsets.only(left: sempit ? TokenJarak.jarak4 : TokenJarak.jarak8),
           child: LayoutBuilder(
             builder: (context, batasKepala) {
-              final ringkas = batasKepala.maxWidth < 440;
+              final ringkas = batasKepala.maxWidth < 600;
+              // Struk terakhir hanya berlabel di bilah lebar; selebihnya masuk menu Lainnya supaya bilah tidak meluap.
+              final tampilStruk = batasKepala.maxWidth >= 660;
+              Widget Pemisah() => VerticalDivider(width: 1, thickness: 1, color: warna.garis);
+              Widget TombolBilah(Key? kunci, String label, IconData ikon, VoidCallback? aksi, {String? tooltip}) =>
+                  Tooltip(
+                    message: tooltip ?? label,
+                    child: TextButton.icon(
+                      key: kunci,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, PanelKeranjang.tinggiKepala),
+                        padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8),
+                        shape: const RoundedRectangleBorder(),
+                      ),
+                      onPressed: aksi,
+                      icon: Icon(ikon, size: TokenJarak.ikonSedang),
+                      label: Text(label),
+                    ),
+                  );
+              final lainnya = PopupMenuButton<String>(
+                key: const ValueKey('MenuLainnyaJual'),
+                tooltip: 'Lainnya',
+                icon: const Icon(Icons.more_horiz),
+                onSelected: (pilih) {
+                  switch (pilih) {
+                    case 'perbarui':
+                      if (!_memperbarui) unawaited(_PerbaruiKatalog(manual: true));
+                    case 'struk':
+                      unawaited(_CetakUlangTerakhir());
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (!tampilStruk && !widget.modePelayan)
+                    const PopupMenuItem(
+                      value: 'struk',
+                      child: ListTile(leading: Icon(Icons.receipt_long_outlined), title: Text('Struk terakhir')),
+                    ),
+                  const PopupMenuItem(
+                    value: 'perbarui',
+                    child: ListTile(leading: Icon(Icons.sync), title: Text('Perbarui data kasir')),
+                  ),
+                ],
+              );
               return Row(
                 children: [
                   Expanded(
@@ -1615,7 +1666,9 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                         _FokusAkar();
                       },
                       decoration: InputDecoration(
-                        hintText: ringkas ? 'Cari produk atau barcode' : 'Cari nama, SKU, atau barcode (F1)',
+                        hintText: batasKepala.maxWidth < 440
+                            ? 'Cari produk atau barcode'
+                            : 'Cari nama, SKU, atau barcode (F1)',
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _cari.text.isEmpty
                             ? (ref.watch(penyediaPemindaiKamera).CekTersedia() &&
@@ -1634,12 +1687,12 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                                 onPressed: () => setState(_cari.clear),
                                 icon: const Icon(Icons.clear),
                               ),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
+                        // D-368: bilah alat menempel, kolom cari tanpa bingkai.
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: TokenJarak.jarak16),
                       ),
                     ),
                   ),
-                  const SizedBox(width: TokenJarak.jarak8),
                   if (widget.modePelayan)
                     const SizedBox.shrink()
                   else if (ringkas)
@@ -1652,39 +1705,45 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                         child: const Icon(Icons.pause_circle_outline),
                       ),
                     )
-                  else
-                    SizedBox(
-                      height: TokenJarak.targetSentuh,
-                      child: OutlinedButton.icon(
-                        onPressed: _BukaTertahan,
-                        icon: const Icon(Icons.pause_circle_outline),
-                        label: Text('Tertahan ($tertahan)'),
-                      ),
-                    ),
-                  IconButton(
-                    key: const ValueKey('TombolCekHarga'),
-                    tooltip: 'Cek harga (F4)',
-                    onPressed: _BukaCekHarga,
-                    icon: const Icon(Icons.sell_outlined),
-                  ),
-                  // Layar sempit: kotak cari diutamakan; cetak ulang tetap ada di baris Riwayat.
-                  if (!widget.modePelayan && !ringkas)
+                  else ...[
+                    Pemisah(),
+                    TombolBilah(null, 'Tertahan ($tertahan)', Icons.pause_circle_outline, _BukaTertahan),
+                  ],
+                  if (ringkas)
                     IconButton(
-                      key: const ValueKey('TombolCetakUlangTerakhir'),
-                      tooltip: 'Cetak ulang struk terakhir',
-                      onPressed: () => unawaited(_CetakUlangTerakhir()),
-                      icon: const Icon(Icons.receipt_long_outlined),
+                      key: const ValueKey('TombolCekHarga'),
+                      tooltip: 'Cek harga (F4)',
+                      onPressed: _BukaCekHarga,
+                      icon: const Icon(Icons.sell_outlined),
+                    )
+                  else ...[
+                    Pemisah(),
+                    TombolBilah(
+                      const ValueKey('TombolCekHarga'),
+                      'Cek harga',
+                      Icons.sell_outlined,
+                      _BukaCekHarga,
+                      tooltip: 'Cek harga (F4)',
                     ),
-                  IconButton(
-                    tooltip: 'Perbarui data kasir',
-                    onPressed: _memperbarui ? null : () => _PerbaruiKatalog(manual: true),
-                    icon: const Icon(Icons.sync),
-                  ),
+                  ],
+                  if (!widget.modePelayan && tampilStruk) ...[
+                    Pemisah(),
+                    TombolBilah(
+                      const ValueKey('TombolCetakUlangTerakhir'),
+                      'Struk terakhir',
+                      Icons.receipt_long_outlined,
+                      () => unawaited(_CetakUlangTerakhir()),
+                      tooltip: 'Cetak ulang struk terakhir',
+                    ),
+                  ],
+                  if (!ringkas) Pemisah(),
+                  lainnya,
                 ],
               );
             },
           ),
         ),
+        const SizedBox(height: TokenJarak.jarak12),
         if (_kameraAktif &&
             ref.watch(penyediaPemindaiKamera).CekTersedia() &&
             CekFlagKasir(ref, KunciFlagFitur.kasirPindaiKamera))

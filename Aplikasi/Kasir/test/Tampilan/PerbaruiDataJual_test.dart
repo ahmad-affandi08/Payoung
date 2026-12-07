@@ -76,7 +76,9 @@ void main() {
     final (u, awal) = await Masuk(tester);
     Tambah(awal);
     expect(find.byTooltip('Perbarui katalog'), findsNothing);
-    await tester.tap(find.byTooltip('Perbarui data kasir'));
+    await tester.tap(find.byKey(const ValueKey('MenuLainnyaJual')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perbarui data kasir'));
     await Tunggu(tester);
     expect(find.text('Data kasir sudah diperbarui.'), findsOneWidget);
     await BukaBayar(tester);

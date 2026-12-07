@@ -6,8 +6,9 @@ import '../Token/TokenWarna.dart';
 import 'LencanaTeks.dart';
 import 'TeksUang.dart';
 
-/// Satu baris keranjang (PRD §17.2.7): nama & total di baris atas, rincian (satuan, pilihan, catatan, diskon) dan
-/// tombol kurang/tambah di baris bawah (kotak 36dp, area ketuk 44dp). Ketuk area nama untuk mengubah item.
+/// Satu baris keranjang (PRD §17.2.7, D-368): nama, rincian (satuan, pilihan, diskon), dan catatan di kiri, tombol
+/// kurang/tambah (kotak 36dp, area ketuk 44dp) lalu total di kanan dalam satu baris. Catatan hanya tampil bila terisi;
+/// ketuk baris untuk menulis catatan, memberi diskon barang, atau menghapus.
 class BarisKeranjang extends StatelessWidget {
   const BarisKeranjang({
     super.key,
@@ -26,6 +27,9 @@ class BarisKeranjang extends StatelessWidget {
   /// Ukuran kotak tombol kurang/tambah yang terlihat, dan tinggi/lebar area ketuknya (dp).
   static const double ukuranTombol = 36;
   static const double tinggiTekan = 44;
+
+  /// Di bawah lebar ini baris memakai dua tingkat (nama & total di atas, tombol di bawah) supaya tidak meluap.
+  static const double lebarSebaris = 300;
 
   /// Lama transisi sorot (§17.2.7 prinsip 4: sorot baris keranjang 150 ms).
   static const Duration durasiSorot = Duration(milliseconds: 150);
@@ -46,8 +50,7 @@ class BarisKeranjang extends StatelessWidget {
   /// Tanda singkat sebelum nama (misal golongan obat "K"); null = tanpa lencana.
   final LencanaTeks? lencana;
 
-  /// Catatan dapur untuk baris ini. Null/kosong = tampilkan ajakan "+ Catatan" supaya kasir tahu baris bisa
-  /// diketuk untuk menambah catatan.
+  /// Catatan dapur untuk baris ini. Null/kosong = tidak tampil (D-368: tombol ajakan per baris memakan tempat).
   final String? catatan;
 
   @override
@@ -94,89 +97,93 @@ class BarisKeranjang extends StatelessWidget {
         child: InkWell(
           onTap: saatDiketuk,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(TokenJarak.jarak16, TokenJarak.jarak8, TokenJarak.jarak8, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+            padding: const EdgeInsets.fromLTRB(
+              TokenJarak.jarak16,
+              TokenJarak.jarak4,
+              TokenJarak.jarak12,
+              TokenJarak.jarak4,
+            ),
+            child: LayoutBuilder(
+              builder: (context, batas) {
+                final teksUtama = Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (lencana case final LencanaTeks tanda) ...[tanda, const SizedBox(width: TokenJarak.jarak8)],
                     Expanded(
                       child: Text(nama, maxLines: 2, overflow: TextOverflow.ellipsis, style: teks.labelLarge),
                     ),
-                    const SizedBox(width: TokenJarak.jarak8),
-                    Padding(
-                      padding: const EdgeInsets.only(right: TokenJarak.jarak8),
-                      child: TeksUang(total, gaya: teks.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
                   ],
-                ),
-                const SizedBox(height: 3),
-                if (adaCatatan)
-                  Row(
-                    children: [
-                      Icon(Icons.edit_note, size: TokenJarak.ikonKecil, color: warna.teksSekunder),
-                      const SizedBox(width: TokenJarak.jarak4),
-                      Expanded(
-                        child: Text(
-                          'Catatan: $catatan',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: teks.bodySmall,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  // Ajakan berteks, bukan warna saja: kasir baru tahu baris bisa diketuk untuk menulis catatan.
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      key: const ValueKey('AjakanCatatan'),
-                      padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: warna.garis),
-                        borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.note_add_outlined, size: TokenJarak.ikonKecil, color: warna.brand),
-                          const SizedBox(width: 2),
-                          Text(
-                            'Catatan',
-                            style: teks.bodySmall?.copyWith(color: warna.brand, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+                );
+                final keterangan = <Widget>[
+                  if (rincian.isNotEmpty)
+                    Text(rincian.join(' | '), maxLines: 2, overflow: TextOverflow.ellipsis, style: teks.bodySmall),
+                  if (adaCatatan)
+                    Text(
+                      'Catatan: $catatan',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: teks.bodySmall?.copyWith(color: warna.peringatan, fontStyle: FontStyle.italic),
+                    ),
+                ];
+                final tombol = <Widget>[
+                  TombolJumlah(ikon: Icons.remove, tooltip: 'Kurangi $nama', aksi: saatKurang),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 24),
+                    child: Text(
+                      jumlah,
+                      textAlign: TextAlign.center,
+                      style: teks.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                   ),
-                Row(
+                  TombolJumlah(ikon: Icons.add, tooltip: 'Tambah $nama', aksi: saatTambah, utama: true),
+                ];
+                final teksTotal = TeksUang(total, gaya: teks.labelLarge?.copyWith(fontWeight: FontWeight.w700));
+
+                // Kolom sempit (keranjang di layar 800dp): nama & total di atas, keterangan & tombol di bawah.
+                if (batas.maxWidth < lebarSebaris) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: TokenJarak.jarak4),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: teksUtama),
+                          const SizedBox(width: TokenJarak.jarak8),
+                          teksTotal,
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: keterangan),
+                          ),
+                          ...tombol,
+                        ],
+                      ),
+                    ],
+                  );
+                }
+                return Row(
                   children: [
                     Expanded(
-                      child: rincian.isEmpty
-                          ? const SizedBox.shrink()
-                          : Text(
-                              rincian.join(' | '),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: teks.bodySmall,
-                            ),
-                    ),
-                    TombolJumlah(ikon: Icons.remove, tooltip: 'Kurangi $nama', aksi: saatKurang),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 28),
-                      child: Text(
-                        jumlah,
-                        textAlign: TextAlign.center,
-                        style: teks.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: TokenJarak.jarak4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [teksUtama, ...keterangan],
+                        ),
                       ),
                     ),
-                    TombolJumlah(ikon: Icons.add, tooltip: 'Tambah $nama', aksi: saatTambah, utama: true),
+                    ...tombol,
+                    const SizedBox(width: TokenJarak.jarak4),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 64),
+                      child: Align(alignment: Alignment.centerRight, widthFactor: 1, child: teksTotal),
+                    ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),

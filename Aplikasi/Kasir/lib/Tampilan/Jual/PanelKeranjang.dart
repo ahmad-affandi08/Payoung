@@ -9,6 +9,9 @@ import '../Komponen/FormatAngka.dart';
 /// Isi keranjang layar Jual (PRD §17.2.3, §17.2.7): daftar baris, ringkasan total, dan aksi Diskon | Tahan | BAYAR.
 /// Pintasan: F8 bayar, F9 uang pas. Hierarki: TOTAL paling besar, lalu tombol BAYAR, lalu isi keranjang. Hanya tampilan; aksinya lewat callback.
 class PanelKeranjang extends StatelessWidget {
+  /// Tinggi kepala "Keranjang | n item" dan bilah alat katalog di sebelahnya (D-368).
+  static const double tinggiKepala = 56;
+
   const PanelKeranjang({
     super.key,
     required this.keranjang,
@@ -158,12 +161,9 @@ class PanelKeranjang extends StatelessWidget {
         children: [
           if (tampilKepala)
             Container(
-              padding: const EdgeInsets.fromLTRB(
-                TokenJarak.jarak16,
-                TokenJarak.jarak8,
-                TokenJarak.jarak8,
-                TokenJarak.jarak8,
-              ),
+              // D-368: tinggi tetap sama dengan bilah alat katalog di sebelahnya sehingga garis bawahnya menyambung.
+              height: PanelKeranjang.tinggiKepala,
+              padding: const EdgeInsets.only(left: TokenJarak.jarak16, right: TokenJarak.jarak8),
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
@@ -182,12 +182,17 @@ class PanelKeranjang extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: labelKosongkan,
-                    onPressed: kosong && keranjang.pesananMeja == null && keranjang.tukar == null
-                        ? null
-                        : saatKosongkan,
-                    icon: const Icon(Icons.remove_shopping_cart_outlined),
+                  Tooltip(
+                    message: labelKosongkan,
+                    child: TextButton(
+                      key: const ValueKey('KosongkanKeranjang'),
+                      style: TextButton.styleFrom(foregroundColor: warna.bahaya),
+                      onPressed: kosong && keranjang.pesananMeja == null && keranjang.tukar == null
+                          ? null
+                          : saatKosongkan,
+                      // Teks pendek di kepala yang sempit; nama aksi lengkap ada di tooltip & pembaca layar.
+                      child: Text(labelKosongkan == 'Batalkan transaksi' ? 'Kosongkan' : 'Tutup'),
+                    ),
                   ),
                 ],
               ),
@@ -653,7 +658,27 @@ class PanelKeranjang extends StatelessWidget {
                             message: 'Bayar (F8) | uang pas (F9)',
                             child: FilledButton(
                               onPressed: kosong ? null : saatBayar,
-                              child: Text('Bayar', style: teks.titleMedium?.copyWith(color: warna.permukaan)),
+                              // D-368: nominal ikut di tombol supaya kasir tidak perlu melirik TOTAL sebelum mengetuk.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('Bayar', style: teks.titleMedium?.copyWith(color: warna.permukaan)),
+                                    if (hasil != null && !kosong) ...[
+                                      const SizedBox(width: TokenJarak.jarak8),
+                                      // RichText: nominal ini pengulang TOTAL di atasnya, bukan teks total kedua yang dicari
+                                      // pembaca angka (pencarian teks `find.text` hanya melihat TOTAL).
+                                      RichText(
+                                        text: TextSpan(
+                                          text: hasil.totalAkhir.FormatRupiah(),
+                                          style: teks.titleMedium?.copyWith(color: warna.permukaan),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
