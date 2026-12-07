@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SusunContohAturan } from '@/Komponen/Karyawan/AturanJadwal';
 import HalamanAturanKehadiran from '@/Halaman/Kelola/Karyawan/AturanKehadiran';
 import { AturHalamanUji, kirimanForm, RenderUji, TambahPropsHalamanUji } from '@/Komponen/Katalog/TiruanInertia';
 import type { PropsAturanKehadiran } from '@/Tipe/Karyawan';
@@ -88,14 +89,25 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
         });
     });
 
-    it('D-361: aturan menyusun jadwal (batas jam, jeda, draf, target biaya, transaksi per staf) ikut tersimpan, kosong = tanpa batas', () => {
+    it('D-361: aturan jadwal per kelompok, saklar Aktif per aturan, satuan di kotak, contoh dampak, dan cara terbit', () => {
         RenderUji(<HalamanAturanKehadiran {...Props()} />);
 
-        fireEvent.change(screen.getByLabelText(/Batas jam kerja seminggu/), { target: { value: '' } });
-        fireEvent.change(screen.getByLabelText(/Jeda minimal antar shift/), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Target biaya staf/), { target: { value: '22,5' } });
-        fireEvent.change(screen.getByLabelText(/Transaksi per staf per jam/), { target: { value: '15x' } });
-        fireEvent.click(screen.getByRole('checkbox', { name: /Jadwal baru jadi draf dulu/ }));
+        expect(screen.getByRole('region', { name: 'Batas wajar untuk karyawan' })).toBeTruthy();
+        expect(screen.getByRole('region', { name: 'Saran dari penjualan' })).toBeTruthy();
+        expect(screen.getByText('Contoh: 6 hari x 8 jam = 48 jam seminggu diberi tanda.')).toBeTruthy();
+
+        // Mati = tanpa batas (dikirim kosong), nyala = nilai awal yang bisa diubah.
+        fireEvent.click(screen.getByRole('switch', { name: 'Batasi jam kerja seminggu' }));
+        expect(screen.queryByText(/48 jam seminggu/)).toBeNull();
+        fireEvent.change(screen.getByLabelText('Istirahat paling sedikit'), { target: { value: '10' } });
+        expect(screen.getByText('Contoh: pulang 23.00, paling cepat masuk lagi 09.00 tanpa tanda.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('switch', { name: 'Target biaya gaji dari penjualan' }));
+        fireEvent.change(screen.getByLabelText('Paling banyak'), { target: { value: '22,5' } });
+        expect(screen.getByText(/paling banyak Rp 450\.000\./)).toBeTruthy();
+        fireEvent.click(screen.getByRole('switch', { name: 'Sarankan jumlah karyawan per jam' }));
+        fireEvent.change(screen.getByLabelText('Satu karyawan melayani'), { target: { value: '15x' } });
+        expect(screen.getByText('Contoh: jam ramai 40 pembeli, disarankan 3 karyawan.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('radio', { name: /Draf dulu, lalu terbitkan/ }));
         fireEvent.click(screen.getByRole('button', { name: 'Simpan aturan kehadiran' }));
 
         expect(kirimanForm.at(-1)).toMatchObject({
@@ -108,6 +120,18 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
                 JadwalPerluTerbit: true,
             },
         });
+    });
+
+    it('D-361: contoh dampak aturan dihitung dari angka yang diisi, angka tidak sah = tanpa contoh', () => {
+        expect(SusunContohAturan('BatasJamMingguan', '48')).toBe(
+            'Contoh: 6 hari x 8 jam = 48 jam seminggu masih aman.',
+        );
+        expect(SusunContohAturan('JedaIstirahatMinimalJam', '8')).toBe(
+            'Contoh: pulang 23.00, paling cepat masuk lagi 07.00 tanpa tanda.',
+        );
+        expect(SusunContohAturan('TargetPersenBiayaStaf', '25')).toContain('Rp 500.000');
+        expect(SusunContohAturan('TransaksiPerStafPerJam', '0')).toBe('');
+        expect(SusunContohAturan('TransaksiPerStafPerJam', '')).toBe('');
     });
 
     it('isian menit hanya menerima angka', () => {

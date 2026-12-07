@@ -6,6 +6,7 @@ import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import PesanHanyaLihat from '@/Komponen/Katalog/PesanHanyaLihat';
+import { KartuAturan, PilihanTerbitJadwal, type KunciAturanJadwal } from '@/Komponen/Karyawan/AturanJadwal';
 import Panel from '@/Komponen/Kelola/Panel';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
@@ -63,18 +64,12 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
         />
     );
 
-    const Angka = (kunci: keyof Isian, label: string, keterangan: string, panjang: number) => (
-        <BidangTeks
-            label={label}
-            nilai={String(formulir.data[kunci])}
-            saatBerubah={(nilai) => formulir.setData(kunci, nilai.replace(/\D/g, '') as never)}
-            galat={formulir.errors[kunci]}
-            keterangan={keterangan}
-            inputMode="numeric"
-            maxLength={panjang}
-            disabled={!Izin.Kelola}
-        />
-    );
+    const PropsAturan = (kunci: KunciAturanJadwal) => ({
+        nilai: formulir.data[kunci],
+        saatBerubah: (nilai: string) => formulir.setData(kunci, nilai),
+        galat: formulir.errors[kunci],
+        disabled: !Izin.Kelola,
+    });
 
     const Kirim = (peristiwa: FormEvent) => {
         peristiwa.preventDefault();
@@ -152,52 +147,57 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
                 </Panel>
 
                 <Panel
-                    judul="Menyusun jadwal kerja"
-                    keterangan="Peringatan di halaman Jadwal kerja. Jadwal tetap boleh disimpan. Kosongkan untuk tanpa batas."
+                    judul="Batas wajar untuk karyawan"
+                    keterangan="Jadwal yang melanggar diberi tanda di Jadwal kerja. Jadwal tetap boleh disimpan."
                 >
-                    <div className="flex flex-col gap-4">
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {Angka(
-                                'BatasJamMingguan',
-                                'Batas jam kerja seminggu',
-                                'Bawaan 40 jam (UU Ketenagakerjaan).',
-                                3,
-                            )}
-                            {Angka('JedaIstirahatMinimalJam', 'Jeda minimal antar shift (jam)', 'Bawaan 8 jam.', 2)}
-                            <BidangTeks
-                                label="Target biaya staf (% penjualan)"
-                                nilai={formulir.data.TargetPersenBiayaStaf}
-                                saatBerubah={(nilai) =>
-                                    formulir.setData(
-                                        'TargetPersenBiayaStaf',
-                                        nilai.replace(',', '.').replace(/[^\d.]/g, ''),
-                                    )
-                                }
-                                galat={formulir.errors.TargetPersenBiayaStaf}
-                                keterangan="Misal 25. Hari yang melewatinya ditandai."
-                                inputMode="decimal"
-                                maxLength={6}
-                                disabled={!Izin.Kelola}
-                            />
-                            {Angka(
-                                'TransaksiPerStafPerJam',
-                                'Transaksi per staf per jam',
-                                'Dasar saran jumlah staf dari penjualan 4 minggu terakhir.',
-                                3,
-                            )}
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <KotakCentang
-                                label="Jadwal baru jadi draf dulu, terlihat karyawan setelah diterbitkan"
-                                nilai={formulir.data.JadwalPerluTerbit}
-                                saatBerubah={(nilai) => formulir.setData('JadwalPerluTerbit', nilai)}
-                                disabled={!Izin.Kelola}
-                            />
-                            <p className="text-keterangan text-teks-sekunder">
-                                Mati (bawaan): jadwal yang disimpan langsung berlaku. Hasil Susun otomatis selalu draf.
-                            </p>
-                        </div>
+                    <div className="grid gap-3 lg:grid-cols-2">
+                        <KartuAturan
+                            kunci="BatasJamMingguan"
+                            judul="Batasi jam kerja seminggu"
+                            keterangan="Karyawan yang dijadwalkan melebihi batas ini diberi tanda. UU Ketenagakerjaan: 40 jam."
+                            labelAngka="Paling lama"
+                            satuan="jam"
+                            {...PropsAturan('BatasJamMingguan')}
+                        />
+                        <KartuAturan
+                            kunci="JedaIstirahatMinimalJam"
+                            judul="Jaga jeda istirahat antar shift"
+                            keterangan="Shift yang mulai terlalu cepat setelah shift sebelumnya diberi tanda."
+                            labelAngka="Istirahat paling sedikit"
+                            satuan="jam"
+                            {...PropsAturan('JedaIstirahatMinimalJam')}
+                        />
                     </div>
+                </Panel>
+
+                <Panel judul="Saran dari penjualan" keterangan="Dihitung dari penjualan 4 minggu terakhir outlet itu.">
+                    <div className="grid gap-3 lg:grid-cols-2">
+                        <KartuAturan
+                            kunci="TargetPersenBiayaStaf"
+                            judul="Target biaya gaji dari penjualan"
+                            keterangan="Hari yang perkiraan gaji stafnya melewati persen ini dari perkiraan penjualan diberi tanda."
+                            labelAngka="Paling banyak"
+                            satuan="%"
+                            desimal
+                            {...PropsAturan('TargetPersenBiayaStaf')}
+                        />
+                        <KartuAturan
+                            kunci="TransaksiPerStafPerJam"
+                            judul="Sarankan jumlah karyawan per jam"
+                            keterangan="Jam ramai yang karyawannya kurang dari saran diberi tanda. Dipakai juga Susun otomatis."
+                            labelAngka="Satu karyawan melayani"
+                            satuan="pembeli/jam"
+                            {...PropsAturan('TransaksiPerStafPerJam')}
+                        />
+                    </div>
+                </Panel>
+
+                <Panel judul="Cara jadwal sampai ke karyawan">
+                    <PilihanTerbitJadwal
+                        perluTerbit={formulir.data.JadwalPerluTerbit}
+                        saatBerubah={(nilai) => formulir.setData('JadwalPerluTerbit', nilai)}
+                        disabled={!Izin.Kelola}
+                    />
                 </Panel>
 
                 <Panel judul="Menilai terlambat, pulang cepat, dan lembur">
