@@ -47,7 +47,7 @@ void main() {
 
       await tester.tap(NavPengaturan().last);
       await Tunggu(tester);
-      await BukaKategoriPengaturan(tester, KategoriPengaturan.keamanan);
+      await BukaKategoriPengaturan(tester, KategoriPengaturan.latihan);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('ModeLatihan')),
         300,

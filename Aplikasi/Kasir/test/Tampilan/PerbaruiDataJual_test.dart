@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:inti/Inti.dart';
 import 'package:sistem_desain/SistemDesain.dart';
+import 'package:kasir/Tampilan/Pengaturan/KategoriPengaturan.dart';
 import 'package:kasir/Tampilan/RuangKerja/RuangKerja.dart';
 
 import '../Pendukung/KatalogUji.dart';
@@ -89,7 +90,12 @@ void main() {
     Tambah(awal);
     await tester.tap(NavPengaturan().last);
     await Tunggu(tester);
-    await tester.ensureVisible(find.text('Perbarui data kasir'));
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.perangkat);
+    await tester.scrollUntilVisible(find.text('Perbarui data kasir'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.runAsync<void>(
+      () => Scrollable.ensureVisible(tester.element(find.text('Perbarui data kasir')), alignment: 0.5),
+    );
+    await tester.pump();
     await tester.tap(find.text('Perbarui data kasir'));
     await Tunggu(tester);
     expect(find.text('Data kasir sudah diperbarui.'), findsOneWidget);

@@ -366,8 +366,8 @@ void main() {
     ) async {
       final u = await Masuk(tester, ukuran, printer: const ProfilPrinter(alamat: '192.168.1.50'));
       await Ketuk(tester, NavPengaturan().last);
-      await BukaKategoriPengaturan(tester, KategoriPengaturan.printer);
-      // Bagian uji perangkat berada di bawah printer struk: gulir turun (daftar Pengaturan dibangun lazy).
+      await BukaKategoriPengaturan(tester, KategoriPengaturan.uji);
+      // Uji perangkat punya kategori sendiri sejak D-367; di HP daftarnya dibangun lazy, gulir dulu.
       await tester.scrollUntilVisible(find.text('Mulai uji perangkat'), 200, scrollable: find.byType(Scrollable).first);
       await tester.pump();
       expect(find.text('Perangkat ini belum pernah diuji.'), findsOneWidget);

@@ -100,7 +100,7 @@ void main() {
       ..terbaru = const [AplikasiNotifikasi(paket: 'id.bank.merchant', nama: 'QRIS Merchant')];
     final (u, _) = await Masuk(tester, sumber: sumber);
     await Ketuk(tester, NavPengaturan().last);
-    await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.qris);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('AplikasiBank-id.bank.merchant')),
       300,

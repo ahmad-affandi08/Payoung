@@ -246,7 +246,7 @@ void main() {
     final (u, pabrik) = await Masuk(tester);
     await tester.tap(find.text('Pengaturan'));
     await Tunggu(tester);
-    await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.pemindai);
 
     await tester.ensureVisible(find.byKey(const ValueKey('KameraPindai')));
     await tester.tap(find.text('Kamera depan'));

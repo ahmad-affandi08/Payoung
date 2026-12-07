@@ -88,7 +88,7 @@ void main() {
   testWidgets('Pengaturan: pilih layar kedua, tampilkan contoh, matikan (360 dp)', (tester) async {
     final u = await Masuk(tester, const Size(360, 740), mode: ModeLayarPelanggan.mati);
     await Ketuk(tester, NavPengaturan().last);
-    await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.layarPelanggan);
     await tester.scrollUntilVisible(
       find.widgetWithText(ChoiceChip, 'Layar kedua / HDMI'),
       300,

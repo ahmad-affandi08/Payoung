@@ -1,18 +1,33 @@
 import 'package:flutter/material.dart';
 
-/// Kategori halaman Pengaturan kasir (D-301): satu daftar panjang berisi belasan kartu dibagi enam kategori supaya
-/// kasir menemukan pengaturan dari nama pekerjaannya (printer, tampilan, keamanan), bukan dengan menggulir.
-enum KategoriPengaturan {
-  perangkat('Perangkat', 'Identitas, kasir, dan data kasir', Icons.tablet_android_outlined),
-  printer('Printer & struk', 'Printer, kegunaan, dan cetak otomatis', Icons.print_outlined),
-  tampilan('Tampilan & jual', 'Ukuran, keranjang, pemindai, layar pelanggan', Icons.desktop_windows_outlined),
-  keamanan('Keamanan', 'Kunci otomatis dan mode latihan', Icons.lock_outline),
-  data('Data & sinkron', 'Data kasir dan uji perangkat', Icons.storage_outlined),
-  bantuan('Bantuan & log', 'Hubungi tim Payoung dan log galat', Icons.help_outline);
+/// Kelompok di daftar Pengaturan kasir (D-367).
+enum GrupPengaturan {
+  berjualan('Saat berjualan'),
+  kasir('Kasir'),
+  perangkat('Perangkat');
 
-  const KategoriPengaturan(this.label, this.ringkas, this.ikon);
+  const GrupPengaturan(this.label);
 
   final String label;
-  final String ringkas;
+}
+
+/// Kategori halaman Pengaturan kasir (D-367, menyusun ulang D-301 gaya Majoo): nama benda yang dicari kasir, satu
+/// kategori satu urusan, dikelompokkan Saat berjualan, Kasir, dan Perangkat. Urutan enum = urutan di layar.
+enum KategoriPengaturan {
+  printer('Printer & struk', Icons.print_outlined, GrupPengaturan.berjualan),
+  tampilan('Tampilan layar', Icons.desktop_windows_outlined, GrupPengaturan.berjualan),
+  pemindai('Pemindai & suara', Icons.qr_code_scanner, GrupPengaturan.berjualan),
+  layarPelanggan('Layar pelanggan', Icons.monitor_outlined, GrupPengaturan.berjualan),
+  qris('Pembayaran QRIS', Icons.qr_code_2, GrupPengaturan.berjualan),
+  kunci('Kunci & PIN', Icons.lock_outline, GrupPengaturan.kasir),
+  latihan('Mode latihan', Icons.school_outlined, GrupPengaturan.kasir),
+  perangkat('Perangkat ini', Icons.tablet_android_outlined, GrupPengaturan.perangkat),
+  uji('Uji perangkat', Icons.fact_check_outlined, GrupPengaturan.perangkat),
+  bantuan('Bantuan', Icons.help_outline, GrupPengaturan.perangkat);
+
+  const KategoriPengaturan(this.label, this.ikon, this.grup);
+
+  final String label;
   final IconData ikon;
+  final GrupPengaturan grup;
 }

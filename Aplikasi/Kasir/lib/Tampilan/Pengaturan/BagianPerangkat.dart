@@ -6,10 +6,10 @@ import '../../Aplikasi/Penyedia.dart';
 import '../../Aplikasi/VersiAplikasi.dart';
 import '../../Data/RepositoriKasir.dart';
 import '../Komponen/FormatWaktu.dart';
-import '../RuangKerja/BagianKerja.dart';
+import 'BarisPengaturan.dart';
 
-/// Pengaturan › Perangkat (D-301): identitas perangkat yang tercatat (nama, outlet, versi aplikasi, skema data lokal),
-/// kasir yang sedang masuk (ganti kasir, kunci layar), dan kapan data kasir terakhir diperbarui. Semua nilai dibaca
+/// Pengaturan › Perangkat ini (D-301, D-367): identitas perangkat yang tercatat (kode, outlet, versi aplikasi, skema data
+/// lokal) dan kapan data kasir terakhir diperbarui. Ganti kasir dan kunci layar pindah ke Kunci & PIN. Semua nilai dibaca
 /// dari data lokal sehingga tetap tampil saat offline dan berguna saat menghubungi tim dukungan.
 class BagianPerangkat extends ConsumerStatefulWidget {
   const BagianPerangkat({super.key});
@@ -45,127 +45,71 @@ class _BagianPerangkatState extends ConsumerState<BagianPerangkat> {
     final teks = Theme.of(context).textTheme;
     final warna = TokenWarna.AmbilDari(context);
     final identitas = ref.watch(penyediaIdentitas).value;
-    final sesi = ref.watch(penyediaSesi);
     final pengaturan = ref.watch(penyediaPengaturanSinkron).value ?? const <String, String>{};
     final diperbarui = DateTime.tryParse(pengaturan[KunciPengaturan.dataAwalPada] ?? '')?.toLocal();
     final skema = ref.watch(penyediaBasisData).schemaVersion;
     final platform = ref.watch(penyediaPlatform);
-    final keterangan = teks.bodySmall?.copyWith(color: warna.teksSekunder);
 
-    Widget Baris(String nama, String nilai, {Key? kunci}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: TokenJarak.jarak4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(nama, style: teks.bodyMedium?.copyWith(color: warna.teksSekunder)),
-          ),
-          const SizedBox(width: TokenJarak.jarak12),
-          Flexible(
-            child: Text(
-              nilai,
-              key: kunci,
-              textAlign: TextAlign.right,
-              style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
+    Widget Nilai(String nilai, {Key? kunci}) => Text(
+      nilai,
+      key: kunci,
+      textAlign: TextAlign.right,
+      style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BagianKerja(
-          judul: 'Perangkat ini',
-          ikon: Icons.tablet_android_outlined,
-          anak: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Identitas perangkat yang tercatat di server. Berguna saat menghubungi tim dukungan.',
-                style: keterangan,
-              ),
-              const SizedBox(height: TokenJarak.jarak8),
-              Baris(
-                'Kode perangkat',
+        KelompokPengaturan(
+          judul: 'Identitas',
+          anak: [
+            BarisPengaturan(
+              judul: 'Kode perangkat',
+              kontrol: Nilai(
                 (identitas?.perangkat ?? '').isEmpty ? '-' : identitas!.perangkat,
                 kunci: const ValueKey('KodePerangkat'),
               ),
-              Baris('Outlet', (identitas?.outlet ?? '').isEmpty ? '-' : identitas!.outlet),
-              Baris('Platform', platform),
-              Baris('Versi aplikasi', VersiAplikasi.lengkap, kunci: const ValueKey('VersiAplikasi')),
-              Baris('Skema data lokal', '$skema'),
-            ],
-          ),
+            ),
+            BarisPengaturan(
+              judul: 'Outlet',
+              kontrol: Nilai((identitas?.outlet ?? '').isEmpty ? '-' : identitas!.outlet),
+            ),
+            BarisPengaturan(judul: 'Platform', kontrol: Nilai(platform)),
+            BarisPengaturan(
+              judul: 'Versi aplikasi',
+              kontrol: Nilai(VersiAplikasi.lengkap, kunci: const ValueKey('VersiAplikasi')),
+            ),
+            BarisPengaturan(judul: 'Skema data lokal', kontrol: Nilai('$skema')),
+          ],
         ),
-        const SizedBox(height: TokenJarak.jarak8),
-        BagianKerja(
-          judul: 'Kasir yang masuk',
-          ikon: Icons.person_outline,
-          anak: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Shift tetap terbuka saat kasir berganti atau layar dikunci.', style: keterangan),
-              const SizedBox(height: TokenJarak.jarak8),
-              Baris('Kasir', sesi.kasir?.nama ?? '-', kunci: const ValueKey('KasirMasuk')),
-              Baris('Peran', sesi.kasir == null ? '-' : (sesi.kasir!.pemilik ? 'Pemilik' : 'Kasir')),
-              const SizedBox(height: TokenJarak.jarak8),
-              Wrap(
-                spacing: TokenJarak.jarak8,
-                runSpacing: TokenJarak.jarak8,
-                children: [
-                  OutlinedButton.icon(
-                    key: const ValueKey('GantiKasir'),
-                    onPressed: sesi.kasir == null
-                        ? null
-                        : () => ref.read(penyediaSesi.notifier).Kunci(gantiKasir: true),
-                    icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Ganti kasir'),
-                  ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('KunciLayar'),
-                    onPressed: sesi.kasir == null ? null : () => ref.read(penyediaSesi.notifier).Kunci(),
-                    icon: const Icon(Icons.lock_outline),
-                    label: const Text('Kunci layar'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TokenJarak.jarak8),
-        BagianKerja(
+        KelompokPengaturan(
           judul: 'Data kasir',
-          ikon: Icons.storage_outlined,
-          anak: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Ambil daftar kasir, PIN offline, produk, dan kategori kas terbaru dari back-office.',
-                style: keterangan,
-              ),
-              const SizedBox(height: TokenJarak.jarak8),
-              Baris(
-                'Terakhir diperbarui',
+          anak: [
+            BarisPengaturan(
+              judul: 'Terakhir diperbarui',
+              keterangan: 'Daftar kasir, PIN offline, produk, dan kategori kas dari back-office.',
+              kontrol: Nilai(
                 diperbarui == null ? 'Belum pernah' : FormatWaktu.FormatTanggalJam(diperbarui),
                 kunci: const ValueKey('DataDiperbarui'),
               ),
-              const SizedBox(height: TokenJarak.jarak8),
-              SizedBox(
-                height: TokenJarak.targetSentuh,
-                child: OutlinedButton(
-                  onPressed: _memperbarui ? null : _PerbaruiData,
-                  child: Text(_memperbarui ? 'Memperbarui…' : 'Perbarui data kasir'),
-                ),
+              bawah: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: TokenJarak.jarak12,
+                runSpacing: TokenJarak.jarak8,
+                children: [
+                  SizedBox(
+                    height: TokenJarak.targetSentuh,
+                    child: OutlinedButton(
+                      onPressed: _memperbarui ? null : _PerbaruiData,
+                      child: Text(_memperbarui ? 'Memperbarui…' : 'Perbarui data kasir'),
+                    ),
+                  ),
+                  if (_pesanData != null)
+                    Text(_pesanData!, style: teks.bodyMedium?.copyWith(color: warna.teksSekunder)),
+                ],
               ),
-              if (_pesanData != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: TokenJarak.jarak8),
-                  child: Text(_pesanData!, style: teks.bodyMedium?.copyWith(color: warna.teksSekunder)),
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );

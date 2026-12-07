@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/widgets.dart' show Text, ValueKey;
+import 'package:flutter/widgets.dart' show Scrollable, Text, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -54,7 +54,9 @@ import 'PrinterTiruan.dart';
 /// daftar kategori tampil dulu). Baris kategori sama di kedua bentuk, jadi satu ketukan cukup.
 Future<void> BukaKategoriPengaturan(WidgetTester tester, KategoriPengaturan kategori) async {
   final baris = find.byKey(ValueKey('Kategori-${kategori.name}'));
-  await tester.ensureVisible(baris);
+  // Ke tengah layar: baris paling bawah (Bantuan) bisa tertutup navigasi bawah HP bila hanya "terlihat" di tepi.
+  await tester.runAsync<void>(() => Scrollable.ensureVisible(tester.element(baris), alignment: 0.5));
+  await tester.pump();
   await tester.tap(baris);
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));

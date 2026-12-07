@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adaptor_perangkat/AdaptorPerangkat.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sistem_desain/SistemDesain.dart';
@@ -8,6 +9,7 @@ import '../../Aplikasi/Penyedia.dart';
 import '../../Domain/Dapur/LayananTiketDapur.dart';
 import '../../Domain/Struk/DaftarPrinter.dart';
 import '../../Domain/Struk/ProfilPrinter.dart';
+import '../Pengaturan/BarisPengaturan.dart';
 import 'EditorProfilPrinter.dart';
 
 /// Satu halaman pengaturan printer (D-67, gaya Majoo): daftar semua printer di perangkat ini. Printer tidak lagi
@@ -196,16 +198,23 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
     final warna = TokenWarna.AmbilDari(context);
 
     if (_mengubah case final indeks?) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Kegunaan(teks, warna),
-          EditorProfilPrinter(
-            profilAwal: indeks >= 0 ? daftar[indeks].profil : null,
-            opsiStruk: _struk,
-            saatSimpan: (p) => _Simpan(p, daftar),
-            saatBatal: () => setState(() => _mengubah = null),
-            saatCetakUji: (p) => ref.read(penyediaPrinter.notifier).CetakUji(p),
+      return KelompokPengaturan(
+        judul: indeks >= 0 ? 'Ubah printer' : 'Printer baru',
+        anak: [
+          IsiKelompok(
+            anak: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Kegunaan(teks, warna),
+                EditorProfilPrinter(
+                  profilAwal: indeks >= 0 ? daftar[indeks].profil : null,
+                  opsiStruk: _struk,
+                  saatSimpan: (p) => _Simpan(p, daftar),
+                  saatBatal: () => setState(() => _mengubah = null),
+                  saatCetakUji: (p) => ref.read(penyediaPrinter.notifier).CetakUji(p),
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -219,40 +228,85 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
     );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < daftar.length; i++)
-          _KartuPrinter(
-            printer: daftar[i],
-            namaStasiun: _NamaStasiun,
-            tombol: [
-              Tombol('Cetak uji', Icons.print_outlined, () => _CetakUji(daftar[i].profil)),
-              Tombol('Ubah', Icons.edit_outlined, () => _MulaiIsi(i, daftar)),
-              Tombol('Hapus printer', Icons.delete_outline, () => _Hapus(i, daftar)),
-            ],
-          ),
-        Tombol(
-          daftar.isEmpty ? 'Atur printer' : 'Tambah printer',
-          daftar.isEmpty ? Icons.print_outlined : Icons.add,
-          () => _MulaiIsi(-1, daftar),
-          utama: daftar.isEmpty,
-        ),
-        if (_pesan != null)
-          Padding(
-            padding: const EdgeInsets.only(top: TokenJarak.jarak8),
-            child: Text(
-              _pesan!,
-              style: teks.bodyMedium?.copyWith(color: _pesanGalat ? warna.bahaya : warna.teksSekunder),
+        KelompokPengaturan(
+          judul: 'Printer perangkat ini',
+          anak: [
+            if (daftar.isEmpty)
+              const BarisPengaturan(
+                ikon: Icons.print_disabled_outlined,
+                judul: 'Belum ada printer',
+                keterangan: 'Sambungkan lewat LAN/Wi-Fi, Bluetooth, USB, atau printer bawaan mesin kasir.',
+              ),
+            for (var i = 0; i < daftar.length; i++)
+              _BarisPrinter(
+                printer: daftar[i],
+                namaStasiun: _NamaStasiun,
+                tombol: [
+                  Tombol('Cetak uji', Icons.print_outlined, () => _CetakUji(daftar[i].profil)),
+                  Tombol('Ubah', Icons.edit_outlined, () => _MulaiIsi(i, daftar)),
+                  Tombol('Hapus printer', Icons.delete_outline, () => _Hapus(i, daftar)),
+                ],
+              ),
+            IsiKelompok(
+              anak: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: TokenJarak.jarak12,
+                runSpacing: TokenJarak.jarak8,
+                children: [
+                  Tombol(
+                    daftar.isEmpty ? 'Atur printer' : 'Tambah printer',
+                    daftar.isEmpty ? Icons.print_outlined : Icons.add,
+                    () => _MulaiIsi(-1, daftar),
+                    utama: daftar.isEmpty,
+                  ),
+                  if (_pesan != null)
+                    Text(
+                      _pesan!,
+                      style: teks.bodyMedium?.copyWith(color: _pesanGalat ? warna.bahaya : warna.teksSekunder),
+                    ),
+                ],
+              ),
             ),
+          ],
+        ),
+        if (daftar.where((p) => p.struk).map((p) => p.profil).firstOrNull case final struk?)
+          KelompokPengaturan(
+            judul: 'Setelah bayar',
+            anak: [
+              BarisPengaturan(
+                judul: 'Cetak struk otomatis',
+                keterangan: 'Struk langsung keluar begitu pembayaran tersimpan.',
+                kontrol: Switch(
+                  key: const ValueKey('CetakOtomatisCepat'),
+                  value: struk.cetakOtomatis,
+                  onChanged: (nilai) => unawaited(_UbahStruk(struk.copyWith(cetakOtomatis: nilai))),
+                ),
+              ),
+              if (struk.jenis != JenisTransport.CetakSistem)
+                BarisPengaturan(
+                  judul: 'Buka laci untuk bayar tunai',
+                  keterangan: 'Laci tersambung ke printer lewat kabel RJ11.',
+                  kontrol: Switch(
+                    key: const ValueKey('BukaLaciCepat'),
+                    value: struk.bukaLaciTunai,
+                    onChanged: (nilai) => unawaited(_UbahStruk(struk.copyWith(bukaLaciTunai: nilai))),
+                  ),
+                ),
+            ],
           ),
       ],
     );
   }
+
+  /// Saklar cepat "Setelah bayar" (D-367) mengubah profil printer struk yang sama dengan penyunting printer.
+  Future<void> _UbahStruk(ProfilPrinter profil) => ref.read(penyediaPrinter.notifier).SimpanProfil(profil);
 }
 
-/// Satu printer di daftar: sambungan, lencana kegunaan, dan aksinya.
-class _KartuPrinter extends StatelessWidget {
-  const _KartuPrinter({required this.printer, required this.namaStasiun, required this.tombol});
+/// Satu printer di daftar (D-367): satu baris berisi sambungan, kegunaan sebagai label, dan aksinya.
+class _BarisPrinter extends StatelessWidget {
+  const _BarisPrinter({required this.printer, required this.namaStasiun, required this.tombol});
 
   final PrinterPerangkat printer;
   final String Function(String uuid) namaStasiun;
@@ -267,42 +321,35 @@ class _KartuPrinter extends StatelessWidget {
       if (printer.struk) 'Struk kasir',
       for (final uuid in printer.stasiun) 'Tiket ${namaStasiun(uuid)}',
     ];
-    return Container(
-      margin: const EdgeInsets.only(bottom: TokenJarak.jarak12),
-      padding: const EdgeInsets.all(TokenJarak.jarak12),
-      decoration: BoxDecoration(
-        color: warna.permukaan,
-        borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
-        border: Border.all(color: warna.garis, width: TokenJarak.tebalGaris),
-      ),
-      child: Column(
+    return BarisPengaturan(
+      ikon: Icons.print_outlined,
+      judul: 'Printer ${profil.label}',
+      keterangan: printer.struk
+          ? '${profil.cetakOtomatis ? 'Cetak otomatis setelah bayar' : 'Cetak manual'}'
+                '${profil.bukaLaciTunai ? ' | buka laci untuk tunai' : ''}'
+          : null,
+      bawah: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Printer ${profil.label}', style: teks.bodyLarge),
-          const SizedBox(height: TokenJarak.jarak8),
           Wrap(
             spacing: TokenJarak.jarak8,
             runSpacing: TokenJarak.jarak4,
             children: [
               for (final l in lencana)
-                Chip(
-                  label: Text(l),
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: warna.brand.withValues(alpha: 0.1),
-                  side: BorderSide.none,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: warna.brandTint,
+                    borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
+                  ),
+                  child: Text(
+                    l,
+                    style: teks.labelMedium?.copyWith(color: warna.brand, fontWeight: FontWeight.w700),
+                  ),
                 ),
             ],
           ),
-          if (printer.struk)
-            Padding(
-              padding: const EdgeInsets.only(top: TokenJarak.jarak4),
-              child: Text(
-                '${profil.cetakOtomatis ? 'Cetak otomatis setelah bayar' : 'Cetak manual'}'
-                '${profil.bukaLaciTunai ? ' | buka laci untuk tunai' : ''}',
-                style: teks.bodySmall,
-              ),
-            ),
-          const SizedBox(height: TokenJarak.jarak12),
+          const SizedBox(height: TokenJarak.jarak8),
           Wrap(spacing: TokenJarak.jarak8, runSpacing: TokenJarak.jarak8, children: tombol),
         ],
       ),

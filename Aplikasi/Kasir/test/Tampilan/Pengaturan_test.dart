@@ -18,8 +18,9 @@ import '../Pendukung/KatalogUji.dart';
 import '../Pendukung/LingkunganUji.dart';
 import '../Pendukung/PasangAplikasi.dart';
 
-/// D-301: halaman Pengaturan dibagi enam kategori (kiri) dengan isi di kanan dan panel kesiapan perangkat; di HP daftar
-/// kategori tampil dulu lalu isi satu kategori dengan tombol kembali. Info perangkat dibaca dari data lokal.
+/// D-301, D-367: halaman Pengaturan gaya Majoo, kategori berkelompok (kiri) dengan isi berupa baris pengaturan di kanan,
+/// kesiapan perangkat jadi kotak "perlu dicek"; di HP daftar kategori tampil dulu lalu isi satu kategori dengan tombol
+/// kembali. Info perangkat dibaca dari data lokal.
 void main() {
   Future<LingkunganUji> Masuk(WidgetTester tester, Size ukuran) async {
     final u = LingkunganUji.Buat();
@@ -48,61 +49,86 @@ void main() {
     return u;
   }
 
-  testWidgets('layar lebar: enam kategori di kiri, Perangkat terbuka dulu dengan info perangkat dari data lokal', (
+  /// Kategori yang tampil di lingkungan uji: Pembayaran QRIS hanya bila deteksi notifikasi bank didukung perangkat.
+  List<KategoriPengaturan> Tampil(WidgetTester tester) => [
+    for (final k in KategoriPengaturan.values)
+      if (k != KategoriPengaturan.qris || find.byKey(const ValueKey('Kategori-qris')).evaluate().isNotEmpty) k,
+  ];
+
+  testWidgets('layar lebar: dua kolom, kategori berkelompok di kiri, Printer & struk terbuka dulu', (tester) async {
+    final u = await Masuk(tester, const Size(1280, 900));
+
+    for (final kategori in Tampil(tester)) {
+      expect(find.byKey(ValueKey('Kategori-${kategori.name}')), findsOneWidget, reason: kategori.label);
+    }
+    for (final grup in ['SAAT BERJUALAN', 'KASIR', 'PERANGKAT']) {
+      expect(find.text(grup), findsOneWidget, reason: grup);
+    }
+    // Printer belum diatur, data tertunda, dan offline: kotak "perlu dicek" di atas daftar, panel kanan lama tidak ada.
+    expect(find.byKey(const ValueKey('PerluDicek')), findsOneWidget);
+    expect(find.textContaining('hal perlu dicek'), findsOneWidget);
+    expect(find.text('Ringkasan perangkat'), findsNothing);
+    expect(find.text('PRINTER PERANGKAT INI'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Atur printer'), findsOneWidget);
+    // Isi kategori lain belum tampil.
+    expect(find.text('Ukuran tampilan'), findsNothing);
+    expect(find.text('Perbarui data kasir'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('kotak "perlu dicek" membuka Perangkat ini: kesiapan, sinkron, identitas, dan data kasir', (
     tester,
   ) async {
     final u = await Masuk(tester, const Size(1280, 900));
+    await tester.tap(find.byKey(const ValueKey('PerluDicek')));
+    await tester.pump(const Duration(milliseconds: 300));
 
-    for (final kategori in KategoriPengaturan.values) {
-      expect(find.byKey(ValueKey('Kategori-${kategori.name}')), findsOneWidget, reason: kategori.label);
-    }
-    expect(find.text('Perangkat ini'), findsOneWidget);
+    expect(find.text('KESIAPAN'), findsOneWidget);
+    expect(find.text('Tidak tersambung ke server'), findsWidgets);
     expect(find.text('POS-001'), findsWidgets);
     expect(find.text(VersiAplikasi.lengkap), findsOneWidget);
-    expect(find.text('Rina Wulandari'), findsWidgets);
-    expect(find.text('Ganti kasir'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Perbarui data kasir'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Perbarui data kasir'), findsOneWidget);
-    // Panel kanan: daftar periksa kesiapan perangkat dan jalan ke Bantuan.
-    expect(find.text('Ringkasan perangkat'), findsOneWidget);
-    expect(find.text('Hubungi tim Payoung'), findsOneWidget);
-    // Isi kategori lain belum tampil.
-    expect(find.text('Ukuran tampilan'), findsNothing);
-    expect(find.text('Mode latihan'), findsNothing);
     await Lepas(tester, u);
   });
 
   testWidgets('layar lebar: tiap kategori membuka isinya sendiri', (tester) async {
     final u = await Masuk(tester, const Size(1280, 900));
     final isi = <KategoriPengaturan, String>{
-      KategoriPengaturan.printer: 'Uji perangkat',
       KategoriPengaturan.tampilan: 'Ukuran tampilan',
-      KategoriPengaturan.keamanan: 'Mode latihan',
-      KategoriPengaturan.data: 'Status sinkron',
-      KategoriPengaturan.bantuan: 'Log & laporan galat',
+      KategoriPengaturan.pemindai: 'Bunyi & getar saat memindai',
+      KategoriPengaturan.layarPelanggan: 'Layar pelanggan',
+      KategoriPengaturan.kunci: 'Kunci otomatis',
+      KategoriPengaturan.latihan: 'Mode latihan',
+      KategoriPengaturan.uji: 'PRINTER, LACI, DAN PEMINDAI',
+      KategoriPengaturan.bantuan: 'LOG & LAPORAN GALAT',
+      KategoriPengaturan.printer: 'PRINTER PERANGKAT INI',
     };
     for (final MapEntry(key: kategori, value: teks) in isi.entries) {
       await BukaKategoriPengaturan(tester, kategori);
       expect(find.text(teks), findsWidgets, reason: kategori.label);
-      expect(find.text('Perangkat ini'), findsNothing, reason: kategori.label);
+      expect(find.text('KESIAPAN'), findsNothing, reason: kategori.label);
     }
-    // Ukuran tampilan hanya ada di Tampilan & jual.
-    await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
-    expect(find.text('Ukuran tampilan'), findsOneWidget);
-    expect(find.text('Mode latihan'), findsNothing);
+    // Ukuran tampilan hanya ada di Tampilan layar.
+    expect(find.text('Ukuran tampilan'), findsNothing);
+    expect(tester.takeException(), isNull);
     await Lepas(tester, u);
   });
 
-  testWidgets('"Hubungi tim Payoung" di panel kanan membuka kategori Bantuan', (tester) async {
+  testWidgets('Mode latihan menampilkan status Mati di daftar', (tester) async {
     final u = await Masuk(tester, const Size(1280, 900));
-    await tester.tap(find.byKey(const ValueKey('BukaBantuan')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Log & laporan galat'), findsWidgets);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('Kategori-latihan')), matching: find.text('Mati')),
+      findsOneWidget,
+    );
     await Lepas(tester, u);
   });
 
   testWidgets('"Ganti kasir" di Pengaturan mengunci layar ke pilihan kasir tanpa menutup shift', (tester) async {
     final u = await Masuk(tester, const Size(1280, 900));
     final wadah = ProviderScope.containerOf(tester.element(find.byType(LayarPengaturan)));
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.kunci);
     await tester.tap(find.byKey(const ValueKey('GantiKasir')));
     await Tunggu(tester);
     expect(wadah.read(penyediaSesi).kunci, KeadaanKunci.GantiKasir);
@@ -114,10 +140,10 @@ void main() {
   ) async {
     final u = await Masuk(tester, const Size(360, 740));
 
-    for (final kategori in KategoriPengaturan.values) {
+    for (final kategori in Tampil(tester)) {
       expect(find.byKey(ValueKey('Kategori-${kategori.name}')), findsOneWidget, reason: kategori.label);
     }
-    expect(find.text('Perangkat ini'), findsNothing);
+    expect(find.text('PRINTER PERANGKAT INI'), findsNothing);
 
     await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
     expect(find.text('Ukuran tampilan'), findsOneWidget);
@@ -132,7 +158,7 @@ void main() {
 
   group('Ubah PIN (D-301)', () {
     Future<void> Buka(WidgetTester tester) async {
-      await BukaKategoriPengaturan(tester, KategoriPengaturan.keamanan);
+      await BukaKategoriPengaturan(tester, KategoriPengaturan.kunci);
       await tester.tap(find.byKey(const ValueKey('UbahPin')));
       await tester.pump(const Duration(milliseconds: 300));
     }

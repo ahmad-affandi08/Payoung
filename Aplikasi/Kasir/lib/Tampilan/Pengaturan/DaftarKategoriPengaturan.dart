@@ -1,93 +1,152 @@
 import 'package:flutter/material.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
+import 'BarisPengaturan.dart';
 import 'KategoriPengaturan.dart';
 
 /// Lencana status singkat di baris kategori (misal "Siap", "Cek"). Teks selalu tampil, warna hanya penegas.
 typedef LencanaKategori = ({String teks, NadaStatus nada});
 
-/// Daftar kategori Pengaturan (D-301). Di layar lebar menjadi panel di kiri dengan kategori aktif bernada merek; di HP
-/// menjadi daftar penuh (ketuk satu kategori untuk membuka isinya). Baris kategori memakai [ValueKey] `Kategori-{nama}`.
+/// Daftar kategori Pengaturan (D-367, gaya Majoo): kotak "N hal perlu dicek" di atas (hanya bila ada), lalu kategori
+/// dikelompokkan Saat berjualan, Kasir, Perangkat dalam kartu bergaris. Di layar lebar menjadi kolom kiri dengan
+/// kategori aktif bernada merek; di HP menjadi daftar penuh. Baris kategori memakai [ValueKey] `Kategori-{nama}`.
 class DaftarKategoriPengaturan extends StatelessWidget {
   const DaftarKategoriPengaturan({
     super.key,
     required this.aktif,
     required this.saatPilih,
+    required this.tersedia,
     this.lencana = const {},
-    this.ringkasan = const {},
-    this.penuh = false,
+    this.nilai = const {},
+    this.perluDicek = const [],
+    this.saatBukaPerluDicek,
   });
 
   /// Kategori yang sedang dibuka (null di HP saat daftar belum memilih apa pun).
   final KategoriPengaturan? aktif;
   final ValueChanged<KategoriPengaturan> saatPilih;
+
+  /// Kategori yang tampil di perangkat ini (misal Pembayaran QRIS hanya di Android).
+  final List<KategoriPengaturan> tersedia;
   final Map<KategoriPengaturan, LencanaKategori> lencana;
 
-  /// Keterangan baris yang menimpa teks bawaan (misal "POS-001 | v1.0.2").
-  final Map<KategoriPengaturan, String> ringkasan;
+  /// Nilai singkat di kanan baris (misal Mode latihan "Mati").
+  final Map<KategoriPengaturan, String> nilai;
 
-  /// HP: baris lebih tinggi dengan panah di kanan.
-  final bool penuh;
+  /// Judul hal yang perlu dicek (dari kesiapan perangkat). Kosong = kotak tidak tampil.
+  final List<String> perluDicek;
+  final VoidCallback? saatBukaPerluDicek;
 
   @override
   Widget build(BuildContext context) {
     final warna = TokenWarna.AmbilDari(context);
     final teks = Theme.of(context).textTheme;
-    return KotakPanel(
-      anak: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final kategori in KategoriPengaturan.values)
-            Semantics(
-              button: true,
-              selected: kategori == aktif,
-              label: kategori.label,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (perluDicek.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenJarak.jarak16),
+            child: Material(
+              color: warna.peringatan.withValues(alpha: 0.08),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+                side: BorderSide(color: warna.peringatan.withValues(alpha: 0.35)),
+              ),
               child: InkWell(
-                key: ValueKey('Kategori-${kategori.name}'),
-                borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
-                onTap: () => saatPilih(kategori),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: penuh ? 64 : TokenJarak.targetSentuh + 4),
-                  padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8, vertical: TokenJarak.jarak8),
-                  decoration: BoxDecoration(
-                    color: kategori == aktif ? warna.brandTint : null,
-                    borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
-                  ),
+                key: const ValueKey('PerluDicek'),
+                borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+                onTap: saatBukaPerluDicek,
+                child: Padding(
+                  padding: const EdgeInsets.all(TokenJarak.jarak12),
                   child: Row(
                     children: [
-                      Icon(kategori.ikon, color: kategori == aktif ? warna.brand : warna.teksSekunder),
+                      Icon(Icons.error_outline, color: warna.peringatan),
                       const SizedBox(width: TokenJarak.jarak12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              kategori.label,
-                              style: teks.titleSmall?.copyWith(color: kategori == aktif ? warna.brand : null),
+                              '${perluDicek.length} hal perlu dicek',
+                              style: teks.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              ringkasan[kategori] ?? kategori.ringkas,
-                              style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                              perluDicek.join(' | '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                              style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
                             ),
                           ],
                         ),
                       ),
-                      if (lencana[kategori] case final l?) ...[
-                        const SizedBox(width: TokenJarak.jarak8),
-                        Flexible(
-                          flex: 0,
-                          child: LencanaTeks(teks: l.teks, label: '${kategori.label}: ${l.teks}', nada: l.nada),
-                        ),
-                      ],
-                      if (penuh) Icon(Icons.chevron_right, color: warna.teksSekunder),
+                      Icon(Icons.chevron_right, color: warna.teksSekunder),
                     ],
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        for (final grup in GrupPengaturan.values)
+          if (tersedia.any((k) => k.grup == grup))
+            KelompokPengaturan(
+              judul: grup.label,
+              anak: [for (final kategori in tersedia.where((k) => k.grup == grup)) _Baris(kategori, warna, teks)],
+            ),
+      ],
+    );
+  }
+
+  Widget _Baris(KategoriPengaturan kategori, TokenWarna warna, TextTheme teks) {
+    final dipilih = kategori == aktif;
+    return Semantics(
+      button: true,
+      selected: dipilih,
+      label: kategori.label,
+      child: Material(
+        color: dipilih ? warna.brandTint : warna.permukaan,
+        child: InkWell(
+          key: ValueKey('Kategori-${kategori.name}'),
+          onTap: () => saatPilih(kategori),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak12, vertical: TokenJarak.jarak8),
+            decoration: dipilih
+                ? BoxDecoration(
+                    border: Border(left: BorderSide(color: warna.brand, width: 3)),
+                  )
+                : null,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: dipilih ? warna.permukaan : warna.ubin,
+                    borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
+                  ),
+                  child: Icon(kategori.ikon, size: TokenJarak.ikonSedang, color: warna.brand),
+                ),
+                const SizedBox(width: TokenJarak.jarak12),
+                Expanded(
+                  child: Text(
+                    kategori.label,
+                    style: teks.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: dipilih ? warna.brand : warna.teksUtama,
+                    ),
+                  ),
+                ),
+                if (lencana[kategori] case final l?)
+                  LencanaTeks(teks: l.teks, label: '${kategori.label}: ${l.teks}', nada: l.nada)
+                else if (nilai[kategori] case final n?)
+                  Text(n, style: teks.bodyMedium?.copyWith(color: warna.teksSekunder)),
+                const SizedBox(width: TokenJarak.jarak4),
+                Icon(Icons.chevron_right, color: warna.teksSekunder),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -441,7 +441,7 @@ void main() {
     final u = await MasukRuangKerja(tester, ukuran: ukuranTablet);
     await tester.tap(find.text('Pengaturan'));
     await Tunggu(tester);
-    expect(find.text('Perbarui data kasir'), findsOneWidget);
+    expect(find.byKey(const ValueKey('Kategori-tampilan')), findsOneWidget);
     await BukaKategoriPengaturan(tester, KategoriPengaturan.tampilan);
 
     double Skala() => MediaQuery.textScalerOf(tester.element(find.text('Ukuran tampilan'))).scale(100) / 100;
@@ -456,7 +456,7 @@ void main() {
     await Tunggu(tester);
     expect(await BacaPengaturan(tester, u, KunciPengaturan.posisiKeranjang), 'Kiri');
 
-    await BukaKategoriPengaturan(tester, KategoriPengaturan.keamanan);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.kunci);
     await tester.tap(find.text('15 menit'));
     await Tunggu(tester);
     await tester.tap(find.text('10 menit').last);

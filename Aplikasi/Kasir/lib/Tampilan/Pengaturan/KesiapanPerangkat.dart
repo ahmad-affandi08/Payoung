@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
 import '../../Aplikasi/Penyedia.dart';
 import '../LayarStatusSinkron.dart';
+import 'BarisPengaturan.dart';
 
 /// Satu butir daftar periksa kesiapan perangkat: [nada] Sukses = beres, Peringatan = perlu dicek, Netral = belum
 /// diketahui.
@@ -12,7 +12,7 @@ typedef ButirKesiapan = ({String judul, String keterangan, NadaStatus nada});
 /// Server dianggap lambat bila pemeriksaan konfigurasi memakan lebih dari ini (milidetik).
 const int batasResponsLambatMs = 2000;
 
-/// Ringkasan kesiapan perangkat untuk panel kanan Pengaturan dan lencana kategori (D-301). Murni: semua masukan
+/// Ringkasan kesiapan perangkat untuk Pengaturan › Perangkat ini, kotak "perlu dicek", dan lencana kategori (D-301, D-367). Murni: semua masukan
 /// diberikan pemanggil sehingga mudah diuji tanpa basis data.
 List<ButirKesiapan> SusunKesiapanPerangkat({
   required StatusKoneksi koneksi,
@@ -96,66 +96,36 @@ List<ButirKesiapan> SusunKesiapanPerangkat({
   ];
 }
 
-/// Panel kanan Pengaturan (D-301): daftar periksa kesiapan perangkat dengan jalan pintas ke Bantuan.
-class PanelKesiapanPerangkat extends ConsumerWidget {
-  const PanelKesiapanPerangkat({super.key, required this.butir, required this.saatBantuan});
+/// Kelompok Kesiapan di Pengaturan › Perangkat ini (D-367, dulu panel kanan D-301): satu baris per butir daftar
+/// periksa, ikon dan teks status selalu tampil bersama.
+class KelompokKesiapanPerangkat extends StatelessWidget {
+  const KelompokKesiapanPerangkat({super.key, required this.butir});
 
   final List<ButirKesiapan> butir;
-  final VoidCallback saatBantuan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final teks = Theme.of(context).textTheme;
+  Widget build(BuildContext context) {
     final warna = TokenWarna.AmbilDari(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(header: true, child: Text('Ringkasan perangkat', style: teks.titleSmall)),
-        const SizedBox(height: TokenJarak.jarak8),
+    return KelompokPengaturan(
+      judul: 'Kesiapan',
+      anak: [
         for (final b in butir)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: TokenJarak.jarak4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  switch (b.nada) {
-                    NadaStatus.Sukses => Icons.check_circle,
-                    NadaStatus.Peringatan => Icons.error,
-                    _ => Icons.radio_button_unchecked,
-                  },
-                  size: TokenJarak.ikonSedang,
-                  color: switch (b.nada) {
-                    NadaStatus.Sukses => warna.sukses,
-                    NadaStatus.Peringatan => warna.peringatan,
-                    _ => warna.teksSekunder,
-                  },
-                ),
-                const SizedBox(width: TokenJarak.jarak8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(b.judul, style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                      Text(b.keterangan, style: teks.bodySmall?.copyWith(color: warna.teksSekunder)),
-                    ],
-                  ),
-                ),
-              ],
+          BarisPengaturan(
+            judul: b.judul,
+            keterangan: b.keterangan,
+            kontrol: Icon(
+              switch (b.nada) {
+                NadaStatus.Sukses => Icons.check_circle,
+                NadaStatus.Peringatan => Icons.error,
+                _ => Icons.radio_button_unchecked,
+              },
+              color: switch (b.nada) {
+                NadaStatus.Sukses => warna.sukses,
+                NadaStatus.Peringatan => warna.peringatan,
+                _ => warna.teksSekunder,
+              },
             ),
           ),
-        const Divider(height: TokenJarak.jarak24),
-        Text('Butuh bantuan?', style: teks.titleSmall),
-        const SizedBox(height: TokenJarak.jarak8),
-        SizedBox(
-          height: TokenJarak.targetSentuh,
-          child: OutlinedButton.icon(
-            key: const ValueKey('BukaBantuan'),
-            onPressed: saatBantuan,
-            icon: const Icon(Icons.help_outline),
-            label: const Text('Hubungi tim Payoung'),
-          ),
-        ),
       ],
     );
   }
