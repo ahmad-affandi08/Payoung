@@ -39,6 +39,18 @@ class BarisDuaKolom extends BarisStruk {
   final bool tebal;
 }
 
+/// Dua sel dalam satu baris dipisah garis tegak `|` di tengah kertas (D-362), misal nama pemesan | nomor antrian.
+/// [kiri] dipecah per kata di kolom kiri (baris lanjutan tetap bergaris tengah), [kanan] di tengah kolom kanan pada
+/// baris pertama. [tinggi] = huruf tinggi ganda dengan lebar biasa, jadi jumlah kolom tidak berkurang.
+class BarisBersekat extends BarisStruk {
+  const BarisBersekat(this.kiri, this.kanan, {this.tebal = false, this.tinggi = false});
+
+  final String kiri;
+  final String kanan;
+  final bool tebal;
+  final bool tinggi;
+}
+
 /// Garis pemisah selebar kertas.
 class BarisGaris extends BarisStruk {
   const BarisGaris([this.karakter = '-']);

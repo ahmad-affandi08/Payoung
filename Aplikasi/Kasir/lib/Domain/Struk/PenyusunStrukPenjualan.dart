@@ -130,12 +130,12 @@ abstract final class PenyusunStrukPenjualan {
       // v3.51: jenis pesanan FnB dicetak supaya pramusaji/kurir tahu pesanan disajikan atau diantar.
       baris.add(BarisTeks(LayananPenjualan.AmbilLabelKanal(kanal!), tebal: true));
     }
-    // v3.52 (§9.2): nomor antrian besar di struk bayar-dulu supaya pembeli tahu nomor yang dipanggil.
-    if (jual.NomorAntrian case final antrian?) {
-      baris.add(BarisTeks('ANTRIAN $antrian', rata: RataStruk.Tengah, tebal: true, besar: true));
-      if (jual.NamaPemesan case final nama?) {
-        baris.add(BarisTeks(nama, rata: RataStruk.Tengah, tebal: true));
-      }
+    // v3.52 (§9.2), D-362: nama pemesan | nomor antrian di struk bayar-dulu, bergaris tengah dan tinggi ganda supaya
+    // terbaca saat dipanggil tanpa banyak makan kertas. Bisa dimatikan di pengaturan struk (per outlet).
+    if (jual.NomorAntrian case final antrian? when p.tampilkanAntrian) {
+      baris
+        ..add(const BarisGaris())
+        ..add(BarisBersekat((jual.NamaPemesan ?? '').toUpperCase(), antrian, tebal: true, tinggi: true));
     }
     baris.add(const BarisGaris());
 

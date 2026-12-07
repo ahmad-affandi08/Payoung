@@ -9,7 +9,8 @@ namespace App\Domain\Tenant\Data;
  * `Tenant.Pengaturan.Struk`. Teks null/kosong = memakai bawaan aplikasi (nama usaha, kalimat penutup bawaan).
  * Tanda air paket Gratis tidak diatur di sini (fitur paket `struk.tanpa-watermark`). `TampilkanStrukDigital`: QR &
  * tautan struk digital `/s/{kodeStruk}` di bagian bawah struk cetak. `TampilkanUmpanBalik` (F7, CRM-08): struk digital
- * meminta penilaian 1–5 bintang dari pelanggan.
+ * meminta penilaian 1–5 bintang dari pelanggan. `TampilkanAntrian` (D-362): blok nama pemesan | nomor antrian di struk
+ * bayar-dulu outlet FnB.
  */
 final readonly class DataPengaturanStruk
 {
@@ -36,12 +37,13 @@ final readonly class DataPengaturanStruk
         public ?string $teksPenutup = null,
         public bool $tampilkanStrukDigital = true,
         public bool $tampilkanUmpanBalik = true,
+        public bool $tampilkanAntrian = true,
     ) {}
 
     /**
      * Bentuk JSON (penyimpanan, halaman pengaturan, audit).
      *
-     * @return array{TampilkanLogo: bool, NamaDicetak: string|null, TeksKepala: list<string>, TampilkanAlamat: bool, TampilkanTelepon: bool, TampilkanNpwp: bool, TampilkanKasir: bool, TampilkanPelanggan: bool, TampilkanHemat: bool, CatatanKaki: string|null, TeksPenutup: string|null, TampilkanStrukDigital: bool, TampilkanUmpanBalik: bool}
+     * @return array{TampilkanLogo: bool, NamaDicetak: string|null, TeksKepala: list<string>, TampilkanAlamat: bool, TampilkanTelepon: bool, TampilkanNpwp: bool, TampilkanKasir: bool, TampilkanPelanggan: bool, TampilkanAntrian: bool, TampilkanHemat: bool, CatatanKaki: string|null, TeksPenutup: string|null, TampilkanStrukDigital: bool, TampilkanUmpanBalik: bool}
      */
     public function KeLarik(): array
     {
@@ -54,6 +56,7 @@ final readonly class DataPengaturanStruk
             'TampilkanNpwp' => $this->tampilkanNpwp,
             'TampilkanKasir' => $this->tampilkanKasir,
             'TampilkanPelanggan' => $this->tampilkanPelanggan,
+            'TampilkanAntrian' => $this->tampilkanAntrian,
             'TampilkanHemat' => $this->tampilkanHemat,
             'CatatanKaki' => $this->catatanKaki,
             'TeksPenutup' => $this->teksPenutup,

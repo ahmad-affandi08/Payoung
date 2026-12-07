@@ -31,10 +31,12 @@ abstract final class PenyusunPdfStruk {
           children: [
             for (final baris in TataLetakStruk.Susun(dokumen, lebar))
               switch (baris) {
-                BarisCetakTeks(:final teks, tebal: final t, :final besar) => pw.Text(
+                // shortcut: tinggi ganda (D-362) dicetak tebal ukuran biasa di printer sistem, karena PDF Courier tidak
+                // bisa ditinggikan saja tanpa merusak lebar kolom. Cukup untuk cadangan printer thermal.
+                BarisCetakTeks(:final teks, tebal: final t, :final besar, :final tinggi) => pw.Text(
                   teks,
                   style: pw.TextStyle(
-                    font: t || besar ? tebal : biasa,
+                    font: t || besar || tinggi ? tebal : biasa,
                     fontSize: besar ? ukuran * 2 : ukuran,
                     lineSpacing: 0,
                   ),

@@ -60,6 +60,7 @@ const saklar: { kunci: keyof PengaturanStruk & `Tampilkan${string}`; label: stri
     { kunci: 'TampilkanNpwp', label: 'NPWP (hanya untuk outlet PKP)', bagian: 'kepala' },
     { kunci: 'TampilkanKasir', label: 'Nama kasir', bagian: 'isi' },
     { kunci: 'TampilkanPelanggan', label: 'Nama pelanggan', bagian: 'isi' },
+    { kunci: 'TampilkanAntrian', label: 'Nama pemesan dan nomor antrian', bagian: 'isi' },
     { kunci: 'TampilkanHemat', label: 'Total hemat dari diskon dan promo', bagian: 'isi' },
     { kunci: 'TampilkanStrukDigital', label: 'QR struk digital untuk pelanggan', bagian: 'isi' },
     { kunci: 'TampilkanUmpanBalik', label: 'Minta penilaian pelanggan di struk digital', bagian: 'isi' },

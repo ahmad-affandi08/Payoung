@@ -219,6 +219,8 @@ export type PengaturanStruk = {
     TampilkanNpwp: boolean;
     TampilkanKasir: boolean;
     TampilkanPelanggan: boolean;
+    /** D-362: blok nama pemesan | nomor antrian (pesanan bayar dulu di outlet FnB). */
+    TampilkanAntrian: boolean;
     TampilkanHemat: boolean;
     CatatanKaki: string | null;
     TeksPenutup: string | null;

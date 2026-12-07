@@ -26,6 +26,8 @@ final class UbahPengaturanStrukPermintaan extends FormRequest
             // POS-11 (ditambah setelah v1.79): boleh tidak dikirim, bawaan hidup.
             'TampilkanStrukDigital' => ['sometimes', 'boolean'],
             'TampilkanUmpanBalik' => ['sometimes', 'boolean'],
+            // D-362: boleh tidak dikirim, bawaan hidup.
+            'TampilkanAntrian' => ['sometimes', 'boolean'],
             // D-76: saklar & logo khusus satu outlet (kosong = pengaturan tenant). Logo: gambar, maks 1 MB.
             'UuidOutlet' => ['nullable', 'string', 'max:40'],
             'Logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
@@ -81,6 +83,7 @@ final class UbahPengaturanStrukPermintaan extends FormRequest
             teksPenutup: self::Rapikan($this->input('TeksPenutup')),
             tampilkanStrukDigital: $this->boolean('TampilkanStrukDigital', true),
             tampilkanUmpanBalik: $this->boolean('TampilkanUmpanBalik', true),
+            tampilkanAntrian: $this->boolean('TampilkanAntrian', true),
         );
     }
 

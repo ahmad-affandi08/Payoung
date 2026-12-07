@@ -16,6 +16,9 @@ abstract final class PerintahEscPos {
   static const List<int> ukuranNormal = [0x1D, 0x21, 0x00];
   static const List<int> ukuranGanda = [0x1D, 0x21, 0x11];
 
+  /// `GS ! 0x01`: tinggi ganda, lebar biasa (D-362).
+  static const List<int> ukuranTinggi = [0x1D, 0x21, 0x01];
+
   /// `ESC p 0 t1 t2`: pulsa laci kas di pin 2 (50 ms nyala, 500 ms jeda).
   static const List<int> bukaLaci = [0x1B, 0x70, 0x00, 0x19, 0xFA];
 
@@ -52,13 +55,14 @@ abstract final class PengodeEscPos {
     }
     for (final baris in TataLetakStruk.Susun(dokumen, lebar)) {
       switch (baris) {
-        case BarisCetakTeks(:final teks, :final tebal, :final besar):
+        case BarisCetakTeks(:final teks, :final tebal, :final besar, :final tinggi):
+          final ukuran = besar ? PerintahEscPos.ukuranGanda : (tinggi ? PerintahEscPos.ukuranTinggi : null);
           if (tebal) keluaran.add(PerintahEscPos.tebalNyala);
-          if (besar) keluaran.add(PerintahEscPos.ukuranGanda);
+          if (ukuran != null) keluaran.add(ukuran);
           keluaran
             ..add(ascii.encode(teks))
             ..addByte(PerintahEscPos.barisBaru);
-          if (besar) keluaran.add(PerintahEscPos.ukuranNormal);
+          if (ukuran != null) keluaran.add(PerintahEscPos.ukuranNormal);
           if (tebal) keluaran.add(PerintahEscPos.tebalMati);
         case BarisCetakQr(:final data, :final ukuranModul):
           // Raster, bukan perintah QR bawaan `GS ( k`: printer thermal murah tidak mengenal perintah itu dan mencetak

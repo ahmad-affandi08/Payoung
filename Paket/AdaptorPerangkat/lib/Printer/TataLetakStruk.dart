@@ -6,12 +6,15 @@ sealed class BarisCetak {
 }
 
 class BarisCetakTeks extends BarisCetak {
-  const BarisCetakTeks(this.teks, {this.tebal = false, this.besar = false});
+  const BarisCetakTeks(this.teks, {this.tebal = false, this.besar = false, this.tinggi = false});
 
   /// Sudah dirapikan ke ASCII dan dipadatkan ke lebar kolom (setengah kolom bila [besar]).
   final String teks;
   final bool tebal;
   final bool besar;
+
+  /// Tinggi ganda, lebar biasa (D-362): kolom tetap penuh, baris memakan dua tinggi baris.
+  final bool tinggi;
 }
 
 class BarisCetakQr extends BarisCetak {
@@ -51,6 +54,10 @@ abstract final class TataLetakStruk {
     BarisDuaKolom(:final kiri, :final kanan, :final tebal) => [
       for (final t in SusunDuaKolom(RapikanTeks(kiri), RapikanTeks(kanan), kolom)) BarisCetakTeks(t, tebal: tebal),
     ],
+    BarisBersekat(:final kiri, :final kanan, :final tebal, :final tinggi) => [
+      for (final t in SusunBersekat(RapikanTeks(kiri), RapikanTeks(kanan), kolom))
+        BarisCetakTeks(t, tebal: tebal, tinggi: tinggi),
+    ],
     BarisGaris(:final karakter) => [
       BarisCetakTeks((RapikanTeks(karakter).isEmpty ? '-' : RapikanTeks(karakter)[0]) * kolom),
     ],
@@ -78,6 +85,19 @@ abstract final class TataLetakStruk {
       }
     }
     return hasil;
+  }
+
+  /// Kolom kiri = separuh kertas dikurangi satu (spasi pembuka + teks yang dipecah per kata), lalu `|`, lalu [kanan]
+  /// di tengah sisa lebar pada baris pertama. 58 mm: kiri 14 huruf, kanan 16. Spasi ujung kanan dibuang.
+  static List<String> SusunBersekat(String kiri, String kanan, int kolom) {
+    final lebarKiri = kolom ~/ 2 - 1;
+    final lebarKanan = kolom - lebarKiri - 1;
+    final potongan = PecahBaris(kiri, lebarKiri - 1);
+    final kananPas = kanan.length > lebarKanan ? kanan.substring(0, lebarKanan) : kanan;
+    return [
+      for (final (i, p) in (potongan.isEmpty ? const [''] : potongan).indexed)
+        ' ${p.padRight(lebarKiri - 1)}|${i == 0 ? ' ' * ((lebarKanan - kananPas.length) ~/ 2) + kananPas : ''}'.trimRight(),
+    ];
   }
 
   static String Ratakan(String teks, int kolom, RataStruk rata) => switch (rata) {

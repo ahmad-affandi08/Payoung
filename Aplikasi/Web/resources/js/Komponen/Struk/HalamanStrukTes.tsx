@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanPengaturanStruk, { KeIsian, KePengaturan } from '@/Halaman/Kelola/Kasir/Struk';
 import { AturHalamanUji, RenderUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
-import { DuaKolom, PecahBaris, SusunPratinjauStruk } from '@/Komponen/Struk/PratinjauStruk';
+import { DuaKolom, PecahBaris, SusunBersekat, SusunPratinjauStruk } from '@/Komponen/Struk/PratinjauStruk';
 import type { PengaturanStruk, ProfilPratinjauStruk } from '@/Tipe/Kasir';
 
 vi.mock('@inertiajs/react', async () => (await import('@/Komponen/Katalog/TiruanInertia')).TiruanInertia);
@@ -17,6 +17,7 @@ const bawaan: PengaturanStruk = {
     TampilkanNpwp: true,
     TampilkanKasir: true,
     TampilkanPelanggan: true,
+    TampilkanAntrian: true,
     TampilkanHemat: true,
     CatatanKaki: null,
     TeksPenutup: null,
@@ -53,6 +54,24 @@ describe('Pengaturan struk (PRD v1.79)', () => {
         expect(baris).toContain('NPWP 0123456789012345');
         expect(baris.at(-1)).toBe('Dibuat dengan Payoung');
         expect(baris.every((b) => b.length <= 32)).toBe(true);
+    });
+
+    it('D-362: blok nama pemesan | nomor antrian bersekat garis tegak, tinggi ganda, bisa dimatikan', () => {
+        expect(SusunBersekat('BUDI', 'A-042', 32)).toEqual([' BUDI          |     A-042']);
+        expect(SusunBersekat('Budi Santoso Wijaya Kusuma', 'A-042', 32)).toEqual([
+            ' Budi Santoso  |     A-042',
+            ' Wijaya Kusuma |',
+        ]);
+        expect(SusunBersekat('', 'A-042', 48)[0]).toBe(`${' '.repeat(23)}|${' '.repeat(9)}A-042`);
+
+        const nyala = SusunPratinjauStruk(bawaan, profil, '58');
+        const blok = nyala.find((b) => b.teks.includes('A-042'));
+        expect(blok).toMatchObject({ tebal: true, tinggi: true });
+        expect(
+            SusunPratinjauStruk({ ...bawaan, TampilkanAntrian: false }, profil, '58').some((b) =>
+                b.teks.includes('A-042'),
+            ),
+        ).toBe(false);
     });
 
     it('nama di struk yang diisi menggantikan nama outlet sebagai judul (D-75)', () => {

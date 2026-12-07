@@ -211,6 +211,7 @@ describe('F-06 PIN kasir offline & data awal (GET /api/pos/v1/data-awal)', funct
             'TampilkanNpwp' => true,
             'TampilkanKasir' => true,
             'TampilkanPelanggan' => false,
+            'TampilkanAntrian' => true,
             'TampilkanHemat' => true,
             'CatatanKaki' => 'Barang yang sudah dibeli bisa ditukar 7 hari.',
             'TeksPenutup' => null,
@@ -247,13 +248,14 @@ describe('Pengaturan struk per outlet (D-76)', function (): void {
         $isian = [
             'UuidOutlet' => $outletA->Uuid,
             'TampilkanLogo' => true, 'TampilkanAlamat' => true, 'TampilkanTelepon' => true, 'TampilkanNpwp' => true,
-            'TampilkanKasir' => false, 'TampilkanPelanggan' => true, 'TampilkanHemat' => true,
+            'TampilkanKasir' => false, 'TampilkanPelanggan' => true, 'TampilkanHemat' => true, 'TampilkanAntrian' => false,
             'NamaDicetak' => null, 'TeksKepala' => ['@bersama'], 'CatatanKaki' => null, 'TeksPenutup' => null,
         ];
         $this->put('/kelola/kasir/struk', [...$isian, 'Logo' => UploadedFile::fake()->image('logo-a.png', 100, 100)])->assertRedirect();
 
         $struk = $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->json('Struk');
         expect($struk['TampilkanKasir'])->toBeFalse()
+            ->and($struk['TampilkanAntrian'])->toBeFalse()
             ->and($struk['AdaLogo'])->toBeTrue()
             ->and($struk['TeksKepala'])->toBe(['@bersama']);
         $this->withToken($k['Token'])->get('/api/pos/v1/logo-struk')->assertOk();
@@ -261,6 +263,8 @@ describe('Pengaturan struk per outlet (D-76)', function (): void {
         $pengaturan = app(PengaturanStrukTenant::class);
         expect($pengaturan->Ambil($k['Tenant']->Id)->tampilkanKasir)->toBeTrue()
             ->and($pengaturan->Ambil($k['Tenant']->Id, (int) $outletB->Id)->tampilkanKasir)->toBeTrue()
+            // D-362: saklar antrian ikut per outlet.
+            ->and($pengaturan->Ambil($k['Tenant']->Id, (int) $outletB->Id)->tampilkanAntrian)->toBeTrue()
             ->and($pengaturan->AmbilPathLogo($k['Tenant']->Id, (int) $outletB->Id))->toBeNull()
             ->and($pengaturan->Ambil($k['Tenant']->Id, (int) $outletB->Id)->teksKepala)->toBe(['@bersama']);
 

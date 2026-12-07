@@ -687,6 +687,7 @@ class StrukPos {
     this.tampilkanKasir = true,
     this.tampilkanPelanggan = true,
     this.tampilkanHemat = true,
+    this.tampilkanAntrian = true,
     this.catatanKaki,
     this.teksPenutup,
     this.awalanStrukDigital,
@@ -710,6 +711,9 @@ class StrukPos {
   final bool tampilkanKasir;
   final bool tampilkanPelanggan;
   final bool tampilkanHemat;
+
+  /// D-362: blok nama pemesan | nomor antrian. Server lama tidak mengirim = tetap tercetak.
+  final bool tampilkanAntrian;
   final String? catatanKaki;
   final String? teksPenutup;
 
@@ -734,6 +738,7 @@ class StrukPos {
       tampilkanKasir: UraiJson.AmbilBenar(peta['TampilkanKasir'], true),
       tampilkanPelanggan: UraiJson.AmbilBenar(peta['TampilkanPelanggan'], true),
       tampilkanHemat: UraiJson.AmbilBenar(peta['TampilkanHemat'], true),
+      tampilkanAntrian: UraiJson.AmbilBenar(peta['TampilkanAntrian'], true),
       catatanKaki: UraiJson.AmbilTeksAtauNull(peta['CatatanKaki']),
       teksPenutup: UraiJson.AmbilTeksAtauNull(peta['TeksPenutup']),
       awalanStrukDigital: UraiJson.AmbilTeksAtauNull(peta['AwalanStrukDigital']),
@@ -753,6 +758,7 @@ class StrukPos {
     'TampilkanKasir': tampilkanKasir,
     'TampilkanPelanggan': tampilkanPelanggan,
     'TampilkanHemat': tampilkanHemat,
+    'TampilkanAntrian': tampilkanAntrian,
     'CatatanKaki': catatanKaki,
     'TeksPenutup': teksPenutup,
     'AwalanStrukDigital': awalanStrukDigital,

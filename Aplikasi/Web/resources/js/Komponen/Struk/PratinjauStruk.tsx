@@ -8,7 +8,8 @@ export type LebarKertas = keyof typeof KOLOM_KERTAS;
 /** Kalimat penutup bawaan bila pengaturan kosong (sama dengan aplikasi kasir). */
 export const PENUTUP_BAWAAN = 'Terima kasih atas kunjungan Anda';
 
-export type BarisPratinjau = { teks: string; rata: 'kiri' | 'tengah'; tebal?: boolean };
+/** `tinggi`: huruf tinggi ganda lebar biasa (ESC/POS `GS ! 1`), dipakai blok antrian D-362. */
+export type BarisPratinjau = { teks: string; rata: 'kiri' | 'tengah'; tebal?: boolean; tinggi?: boolean };
 
 /** Memotong teks menjadi baris selebar `kolom` karakter, memecah di spasi bila bisa. */
 export function PecahBaris(teks: string, kolom: number): string[] {
@@ -35,6 +36,23 @@ export function DuaKolom(kiri: string, kanan: string, kolom: number): string {
     const potongan = kiri.length > ruang ? kiri.slice(0, ruang) : kiri;
 
     return `${potongan}${' '.repeat(kolom - potongan.length - kanan.length)}${kanan}`;
+}
+
+/**
+ * Dua sel bersekat garis tegak (D-362), sama dengan `TataLetakStruk.SusunBersekat` di aplikasi kasir: kolom kiri
+ * separuh kertas dikurangi satu (spasi pembuka + teks, dipecah per kata), `|`, lalu kanan di tengah sisa lebar.
+ */
+export function SusunBersekat(kiri: string, kanan: string, kolom: number): string[] {
+    const lebarKiri = Math.floor(kolom / 2) - 1;
+    const lebarKanan = kolom - lebarKiri - 1;
+    const potongan = PecahBaris(kiri, lebarKiri - 1);
+    const kananPas = kanan.slice(0, lebarKanan);
+
+    return (potongan.length === 0 ? [''] : potongan).map((p, i) => {
+        const sel = i === 0 ? ' '.repeat(Math.floor((lebarKanan - kananPas.length) / 2)) + kananPas : '';
+
+        return ` ${p.padEnd(lebarKiri - 1)}|${sel}`.trimEnd();
+    });
 }
 
 /**
@@ -80,6 +98,18 @@ export function SusunPratinjauStruk(
     }
     if (pengaturan.TampilkanPelanggan) {
         baris.push(Kiri('Pelanggan: Budi Santoso'));
+    }
+    // D-362: hanya tercetak untuk pesanan bayar dulu di outlet FnB.
+    if (pengaturan.TampilkanAntrian) {
+        baris.push(garis);
+        baris.push(
+            ...SusunBersekat('BUDI', 'A-042', kolom).map((teks): BarisPratinjau => ({
+                teks,
+                rata: 'kiri',
+                tebal: true,
+                tinggi: true,
+            })),
+        );
     }
     baris.push(garis);
     baris.push(Kiri('Kopi Susu Gula Aren'));
@@ -141,7 +171,16 @@ export default function PratinjauStruk({ pengaturan, profil, lebar }: PropsPrati
                 }}
             >
                 {baris.map((b, i) => (
-                    <div key={i} className={b.rata === 'tengah' ? 'text-center' : undefined}>
+                    <div
+                        key={i}
+                        className={b.rata === 'tengah' ? 'text-center' : undefined}
+                        // Tinggi ganda: digambar dua kali lebih tinggi dan memakan dua baris, seperti di printer.
+                        style={
+                            b.tinggi
+                                ? { transform: 'scaleY(2)', transformOrigin: 'top', marginBottom: '1lh' }
+                                : undefined
+                        }
+                    >
                         {b.tebal ? <strong>{b.teks}</strong> : b.teks}
                     </div>
                 ))}

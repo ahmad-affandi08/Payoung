@@ -19,7 +19,7 @@ final class PengaturanStrukTenant
     /** Kunci saklar tampil yang boleh berbeda per outlet (D-76); teks isian tetap satu untuk tenant. */
     public const SAKLAR_OUTLET = [
         'TampilkanLogo', 'TampilkanAlamat', 'TampilkanTelepon', 'TampilkanNpwp',
-        'TampilkanKasir', 'TampilkanPelanggan', 'TampilkanHemat', 'TampilkanStrukDigital', 'TampilkanUmpanBalik',
+        'TampilkanKasir', 'TampilkanPelanggan', 'TampilkanAntrian', 'TampilkanHemat', 'TampilkanStrukDigital', 'TampilkanUmpanBalik',
     ];
 
     /**
@@ -51,6 +51,7 @@ final class PengaturanStrukTenant
             teksPenutup: self::AmbilTeks($struk['TeksPenutup'] ?? null, DataPengaturanStruk::PANJANG_BARIS_MAKSIMAL),
             tampilkanStrukDigital: $saklar('TampilkanStrukDigital'),
             tampilkanUmpanBalik: $saklar('TampilkanUmpanBalik'),
+            tampilkanAntrian: $saklar('TampilkanAntrian'),
         );
     }
 

@@ -47,6 +47,17 @@ void main() {
       expect(byte.sublist(byte.length - PerintahEscPos.potongKertas.length), PerintahEscPos.potongKertas);
     });
 
+    test('D-362 baris tinggi: GS ! 0x01 sebelum teks, kembali normal sesudahnya', () {
+      final byte = PengodeEscPos.Kodekan(
+        const DokumenStruk([BarisBersekat('BUDI', 'A-042', tinggi: true)], potong: false),
+        LebarKertas.Mm58,
+      );
+      final teks = Cari(byte, ascii.encode(' BUDI'));
+      expect(Cari(byte, PerintahEscPos.ukuranTinggi), lessThan(teks));
+      expect(Cari(byte, PerintahEscPos.ukuranNormal), greaterThan(teks));
+      expect(Cari(byte, PerintahEscPos.ukuranGanda), -1);
+    });
+
     test('umpan sebelum potong bisa diatur; 0 = tanpa umpan. Bawaan tidak lagi 4 baris', () {
       expect(PerintahEscPos.potongKertas.sublist(0, 3), [0x1B, 0x64, PerintahEscPos.umpanAkhirBawaan]);
       expect(PerintahEscPos.umpanAkhirBawaan, lessThan(4));
