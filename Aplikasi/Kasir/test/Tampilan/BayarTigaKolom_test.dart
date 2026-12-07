@@ -111,6 +111,23 @@ void main() {
     await Lepas(tester, u);
   });
 
+  testWidgets('D-364: tablet 1240dp (area kerja 960 sampai 1039dp) juga tiga kolom, tanpa overflow', (tester) async {
+    final u = await MasukJual(tester, const Size(1240, 800));
+    await BukaBayar(tester);
+
+    final pesanan = find.byKey(const ValueKey('PanelPesananBayar'));
+    final caraBayar = find.byKey(const ValueKey('PanelCaraBayar'));
+    final rincian = find.byKey(const ValueKey('PanelPembayaranBayar'));
+    expect(caraBayar, findsOneWidget, reason: 'Cara bayar harus di kolom tengah di tablet 10 inci.');
+    expect(tester.getTopLeft(pesanan).dx, lessThan(tester.getTopLeft(caraBayar).dx));
+    expect(tester.getTopLeft(caraBayar).dx, lessThan(tester.getTopLeft(rincian).dx));
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Tunai'));
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Rp 100.000'));
+    expect(find.byKey(const ValueKey('KembalianBayar')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
   testWidgets('D-345: 800dp tetap dua kolom tanpa kolom Cara bayar, ubin metode tetap ChoiceChip', (tester) async {
     final u = await MasukJual(tester, const Size(800, 1280));
     await BukaBayar(tester);

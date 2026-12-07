@@ -5,6 +5,7 @@ import 'package:sistem_desain/SistemDesain.dart';
 import '../Tampilan/GerbangKasir.dart';
 import 'Lingkungan.dart';
 import 'Penyedia.dart';
+import 'PembungkusSkalaTata.dart';
 
 /// Akar widget Aplikasi POS (PRD §17.2). Harus berada di dalam `ProviderScope` (lihat `Persiapan.dart`). Ukuran
 /// tampilan perangkat (Normal/Besar, §17.2.7) diterapkan ke seluruh aplikasi lewat skala teks `MediaQuery`, dikalikan
@@ -17,6 +18,7 @@ class AplikasiKasir extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final skala = ref.watch(penyediaPengaturanPerangkat.select((p) => p.ukuran.skalaTeks));
+    final skalaTata = ref.watch(penyediaPengaturanPerangkat.select((p) => p.ukuran.skalaTata));
     return MaterialApp(
       title: 'Payoung POS',
       debugShowCheckedModeBanner: false,
@@ -24,10 +26,17 @@ class AplikasiKasir extends ConsumerWidget {
       theme: BuatTema(),
       themeMode: ThemeMode.light,
       builder: (context, anak) {
-        final media = MediaQuery.of(context);
-        final berskala = MediaQuery(
-          data: media.copyWith(textScaler: _SkalaGabungan(media.textScaler, skala)),
-          child: anak!,
+        final berskala = PembungkusSkalaTata(
+          skala: skalaTata,
+          child: Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(textScaler: _SkalaGabungan(media.textScaler, skala)),
+                child: anak!,
+              );
+            },
+          ),
         );
         return lingkungan.tampilkanPenanda
             ? Banner(

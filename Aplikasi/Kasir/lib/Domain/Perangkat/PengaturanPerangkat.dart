@@ -1,15 +1,22 @@
 import '../../Data/RepositoriKasir.dart';
 import 'PemindaiKamera.dart';
 
-/// Ukuran tampilan per perangkat (PRD §17.2.7): skala teks Normal 1,0 / Besar 1,15.
+/// Ukuran tampilan per perangkat (PRD §17.2.7): skala teks Normal 1,0 / Besar 1,15. D-365 menambah Kecil dan Sangat
+/// kecil yang mengecilkan seluruh tampilan (`skalaTata`) supaya layar sempit memuat lebih banyak, misalnya tiga kolom
+/// di layar Bayar. Teks Kecil tidak ikut dikecilkan lagi selain lewat skala tata.
 enum UkuranTampilan {
-  Normal('Normal', 1),
-  Besar('Besar', 1.15);
+  SangatKecil('Sangat kecil', 1, 0.75),
+  Kecil('Kecil', 1, 0.85),
+  Normal('Normal', 1, 1),
+  Besar('Besar', 1.15, 1);
 
-  const UkuranTampilan(this.label, this.skalaTeks);
+  const UkuranTampilan(this.label, this.skalaTeks, this.skalaTata);
 
   final String label;
   final num skalaTeks;
+
+  /// Skala seluruh tata letak (1 = ukuran asli, 0,85 = semua elemen 85% dan layar terasa 15% lebih luas).
+  final double skalaTata;
 }
 
 /// Posisi keranjang di layar Jual (kasir kidal, penempatan layar di meja). Dipakai F-07.

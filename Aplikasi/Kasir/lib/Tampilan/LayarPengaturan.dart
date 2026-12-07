@@ -235,7 +235,7 @@ class _LayarPengaturanState extends ConsumerState<LayarPengaturan> {
           Bagian(
             'Ukuran tampilan',
             Icons.format_size,
-            'Besar memperbesar semua teks 15% agar mudah dibaca dari jarak jauh.',
+            'Besar memperbesar teks 15% agar mudah dibaca dari jarak jauh. Kecil dan Sangat kecil mengecilkan seluruh tampilan supaya layar terasa lebih luas, misalnya Bayar jadi tiga kolom di tablet.',
             SegmentedButton<UkuranTampilan>(
               showSelectedIcon: false,
               segments: [for (final u in UkuranTampilan.values) ButtonSegment(value: u, label: Text(u.label))],

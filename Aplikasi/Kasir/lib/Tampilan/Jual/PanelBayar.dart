@@ -140,8 +140,9 @@ class PanelBayar extends ConsumerStatefulWidget {
   /// Lebar area kerja minimal untuk dua kolom (ringkasan | metode, rincian & papan angka).
   static const double lebarDuaKolom = 960;
 
-  /// D-345: tiga kolom (pesanan | cara bayar | rincian) mulai lebar ini.
-  static const double lebarTigaKolom = 1040;
+  /// D-345: tiga kolom (pesanan | cara bayar | rincian) mulai lebar ini. D-364: diturunkan dari 1040 ke 960 supaya
+  /// tablet 10 inci (area kerja 960 sampai 1039dp) juga mendapat kolom Cara bayar di tengah.
+  static const double lebarTigaKolom = 960;
   static const double lebarMaksTigaKolom = 1240;
   static const double lebarMaksDuaKolom = 1120;
   static const double lebarMaksSatuKolom = 720;
