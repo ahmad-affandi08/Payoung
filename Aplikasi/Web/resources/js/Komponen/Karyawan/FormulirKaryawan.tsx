@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
+import BidangHariLibur from '@/Komponen/Karyawan/BidangHariLibur';
 import BidangTarifKehadiran from '@/Komponen/Karyawan/BidangTarifKehadiran';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
@@ -29,6 +30,7 @@ type IsianKaryawan = {
     UuidPengguna: string;
     UuidOutlet: string;
     IkutAbsensi: boolean;
+    HariLibur: number[];
 };
 
 function BuatIsian(k: BarisKaryawan): IsianKaryawan {
@@ -48,13 +50,17 @@ function BuatIsian(k: BarisKaryawan): IsianKaryawan {
         UuidPengguna: k.UuidPengguna ?? '',
         UuidOutlet: k.UuidOutlet ?? '',
         IkutAbsensi: k.IkutAbsensi,
+        HariLibur: k.HariLibur,
     };
 }
 
-/** Isian kosong dikirim sebagai null. */
-function SusunDataKaryawan(isian: IsianKaryawan): Record<string, string | boolean | null> {
+/** Isian teks kosong dikirim sebagai null. Hari libur selalu dikirim (daftar kosong = tanpa libur tetap). */
+function SusunDataKaryawan(isian: IsianKaryawan): Record<string, string | boolean | number[] | null> {
     return Object.fromEntries(
-        Object.entries(isian).map(([k, v]) => [k, typeof v === 'boolean' ? v : v.trim() === '' ? null : v.trim()]),
+        Object.entries(isian).map(([k, v]) => [
+            k,
+            typeof v === 'boolean' || Array.isArray(v) ? v : v.trim() === '' ? null : v.trim(),
+        ]),
     );
 }
 
@@ -203,6 +209,11 @@ function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, 
                 opsi={opsiOutlet.map((o) => ({ Nilai: o.Uuid, Label: o.Nama }))}
                 saatBerubah={(nilai) => Ubah({ UuidOutlet: nilai })}
                 galat={galat.UuidOutlet}
+            />
+            <BidangHariLibur
+                nilai={isian.HariLibur}
+                saatBerubah={(hari) => Ubah({ HariLibur: hari })}
+                galat={galat.HariLibur ?? Object.entries(galat).find(([k]) => k.startsWith('HariLibur.'))?.[1]}
             />
             <div className="flex flex-col gap-1">
                 <KotakCentang

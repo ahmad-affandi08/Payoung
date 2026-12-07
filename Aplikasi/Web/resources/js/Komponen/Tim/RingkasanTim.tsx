@@ -1,6 +1,7 @@
 import { BagianRingkasan, BarisRingkasan, TampilYaTidak } from '@/Komponen/Formulir/Wizard/RingkasanWizard';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
+import { SusunKalimatHariLibur } from '@/Komponen/Karyawan/BidangHariLibur';
 import type { OpsiOutletPengguna, OpsiPeranPengguna } from '@/Tipe/Organisasi';
 
 import type { IsianTim, KunciLangkahTim, LangkahTim } from './LangkahTim';
@@ -94,11 +95,19 @@ export default function RingkasanTim({
                     {dicatatKaryawan && isian.Akses === 'Dashboard' ? (
                         <BarisRingkasan nama="Ikut absensi">{TampilYaTidak(isian.IkutAbsensi ?? true)}</BarisRingkasan>
                     ) : null}
+                    {dicatatKaryawan ? (
+                        <BarisRingkasan nama="Hari libur tetap">
+                            {SusunKalimatHariLibur(isian.HariLibur ?? [])}
+                        </BarisRingkasan>
+                    ) : null}
                 </BagianRingkasan>
             ) : null}
             {langkahOutlet ? (
                 <BagianRingkasan langkah={langkahOutlet} saatUbah={saatUbah}>
                     <BarisRingkasan nama="Outlet utama">{namaOutletUtama ?? 'Semua outlet'}</BarisRingkasan>
+                    <BarisRingkasan nama="Hari libur tetap">
+                        {SusunKalimatHariLibur(isian.HariLibur ?? [])}
+                    </BarisRingkasan>
                 </BagianRingkasan>
             ) : null}
             {langkahGaji ? (

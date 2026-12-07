@@ -40,6 +40,7 @@ function BarisJadwalUji(): BarisJadwal {
         Aktif: true,
         Cuti: { '2026-09-23': { Jenis: 'Sakit', Berbayar: true } },
         TidakBisa: [],
+        HariLibur: [],
         UpahSejam: null,
         Jadwal: {
             ...Object.fromEntries(Hari.map((t) => [t, []])),
@@ -90,6 +91,7 @@ function PropsUji(sambungan: Partial<DataJadwalMingguan> = {}, lain: Partial<Pro
                 BatasJamMingguan: 40,
                 JedaIstirahatMinimalJam: 8,
                 JadwalPerluTerbit: false,
+                LiburMinimalPerMinggu: null,
                 TargetPersenBiayaStaf: null,
             },
             ...sambungan,
@@ -232,6 +234,38 @@ describe('Jadwal kerja (F-18, D-251)', () => {
         expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe('13:00');
         fireEvent.click(screen.getByRole('button', { name: 'Selesai' }));
         expect((screen.getByRole('button', { name: 'Simpan jadwal' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('D-369: sel kosong di hari libur tetap bertuliskan "Libur tetap", kurang libur diperingatkan di nama karyawan', () => {
+        const baris = BarisJadwalUji();
+        const isiSemua = Object.fromEntries(
+            Hari.map((t, i) => [
+                t,
+                [
+                    {
+                        ...(baris.Jadwal['2026-09-21']?.[0] ?? ({} as never)),
+                        Uuid: `01J9JDW00000000000000000${i}A`,
+                        OutletLain: false,
+                    },
+                ],
+            ]),
+        );
+        RenderUji(
+            <HalamanJadwalKerja
+                {...PropsUji({
+                    Baris: [{ ...baris, Cuti: {}, HariLibur: [7], Jadwal: { ...isiSemua, '2026-09-27': [] } }],
+                    Aturan: {
+                        BatasJamMingguan: null,
+                        JedaIstirahatMinimalJam: null,
+                        JadwalPerluTerbit: false,
+                        TargetPersenBiayaStaf: null,
+                        LiburMinimalPerMinggu: 2,
+                    },
+                })}
+            />,
+        );
+        expect(screen.getAllByText('Libur tetap').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Masuk 6 hari, libur kurang dari 2 hari').length).toBeGreaterThan(0);
     });
 
     it('menampilkan nama shift pada jam yang berasal dari shift bernama', () => {
@@ -446,6 +480,7 @@ describe('Jadwal kerja (F-18, D-251)', () => {
                             BatasJamMingguan: 40,
                             JedaIstirahatMinimalJam: 8,
                             JadwalPerluTerbit: false,
+                            LiburMinimalPerMinggu: null,
                             TargetPersenBiayaStaf: '25.00',
                         },
                     },

@@ -80,6 +80,11 @@ final class SimpanKaryawan
             'IdOutlet' => $idOutlet,
         ];
 
+        // D-369: null = tidak diubah. Disimpan urut tanpa ganda, kosong = tanpa libur tetap.
+        if ($data->hariLibur !== null) {
+            $isian['HariLibur'] = self::RapikanHariLibur($data->hariLibur);
+        }
+
         // D-219: kosong = tidak diubah (karyawan baru memakai bawaan kolom: Bulanan/Tetap).
         if ($data->siklusGaji !== null) {
             $isian['SiklusGaji'] = $data->siklusGaji->value;
@@ -164,6 +169,28 @@ final class SimpanKaryawan
                 throw new PelanggaranAturanBisnis('PersenTidakWajar', $pesan, $bidang);
             }
         }
+    }
+
+    /**
+     * @param  list<int>  $hari
+     * @return list<int>|null
+     */
+    private static function RapikanHariLibur(array $hari): ?array
+    {
+        $hari = array_values(array_unique($hari));
+        sort($hari);
+
+        foreach ($hari as $h) {
+            if ($h < 1 || $h > 7) {
+                throw new PelanggaranAturanBisnis('HariLiburTidakValid', 'Pilih hari libur dari Senin sampai Minggu.', 'HariLibur');
+            }
+        }
+
+        if (count($hari) > 6) {
+            throw new PelanggaranAturanBisnis('HariLiburTidakValid', 'Paling banyak 6 hari libur tetap seminggu.', 'HariLibur');
+        }
+
+        return $hari === [] ? null : $hari;
     }
 
     private static function Bersihkan(?string $teks, int $maks): ?string

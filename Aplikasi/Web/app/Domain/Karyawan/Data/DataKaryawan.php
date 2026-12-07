@@ -11,7 +11,8 @@ use App\Domain\Karyawan\Enum\SiklusGaji;
 
 /** Masukan `SimpanKaryawan` (F-18). Teks opsional kosong = null. `ikutAbsensi` null = tidak diubah (karyawan baru: ikut).
  * `siklusGaji`/`dasarGaji` null = tidak diubah (karyawan baru: Bulanan/Tetap), D-219. Satuan tarif: rupiah atau persen
- * dari upah (D-358). */
+ * dari upah (D-358). `hariLibur` hari libur tetap 1 = Senin … 7 = Minggu, null = tidak diubah (karyawan baru: tanpa
+ * libur tetap), D-369. */
 final readonly class DataKaryawan
 {
     public function __construct(
@@ -31,5 +32,7 @@ final readonly class DataKaryawan
         public SatuanTarif $satuanTarifLembur = SatuanTarif::Nominal,
         public SatuanTarif $satuanPotonganTerlambat = SatuanTarif::Nominal,
         public SatuanTarif $satuanPotonganTidakMasuk = SatuanTarif::Nominal,
+        /** @var list<int>|null */
+        public ?array $hariLibur = null,
     ) {}
 }

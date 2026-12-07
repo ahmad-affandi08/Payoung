@@ -5,7 +5,10 @@ import { FormatTanggalPendek, NamaHari } from '@/Fitur/Karyawan/LogikaJadwal';
 import {
     FormatDurasi,
     HitungMenitMinggu,
+    HariKeDariTanggal,
+    HitungHariKerja,
     PeriksaBatasJam,
+    PeriksaLiburMinimal,
     PeriksaSel,
     SusunBlokSel,
     type BlokSel,
@@ -90,6 +93,8 @@ function SelKisi({ baris, tanggal, indeksHari, props, indeksShift, namaShift }: 
         props.jadwal.Aturan.JedaIstirahatMinimalJam,
     );
     const cuti = baris.Cuti[tanggal];
+    // D-369: sel kosong di hari libur tetap karyawan bertuliskan "Libur tetap" (tetap bisa diisi bila memang perlu).
+    const liburTetap = baris.HariLibur.includes(HariKeDariTanggal(tanggal));
     const hanyaOutletLain = blok.length > 0 && blok.every((b) => b.OutletLain);
     const bisaUbah = props.bolehKelola && baris.Aktif && !hanyaOutletLain;
     const isi = (
@@ -132,7 +137,10 @@ function SelKisi({ baris, tanggal, indeksHari, props, indeksShift, namaShift }: 
                     <span>{peringatan.map((p) => p.Teks).join('. ')}</span>
                 </span>
             ) : null}
-            {blok.length === 0 && !cuti ? (
+            {blok.length === 0 && !cuti && liburTetap ? (
+                <span className="m-auto text-keterangan text-teks-sekunder">Libur tetap</span>
+            ) : null}
+            {blok.length === 0 && !cuti && !liburTetap ? (
                 bisaUbah ? (
                     <PlusIcon
                         aria-hidden="true"
@@ -144,7 +152,12 @@ function SelKisi({ baris, tanggal, indeksHari, props, indeksShift, namaShift }: 
             ) : null}
         </>
     );
-    const ringkas = blok.length === 0 ? 'libur' : blok.map((b) => `${b.JamMulai}–${b.JamSelesai}`).join(', ');
+    const ringkas =
+        blok.length === 0
+            ? liburTetap
+                ? 'libur tetap'
+                : 'libur'
+            : blok.map((b) => `${b.JamMulai}–${b.JamSelesai}`).join(', ');
     // Sel kosong bergaris putus tipis (slot yang bisa diisi), sel berisi tanpa garis karena bloknya sudah berwarna.
     // Hari ini cukup diberi rona lembut, bukan garis tebal yang terlihat seperti sel terpilih.
     const kosong = blok.length === 0 && !cuti;
@@ -174,6 +187,10 @@ function SelKisi({ baris, tanggal, indeksHari, props, indeksShift, namaShift }: 
 function KepalaKaryawan({ baris, props }: { baris: BarisJadwal; props: Props }) {
     const menit = HitungMenitMinggu(baris, props.isian, props.jadwal.Hari);
     const batas = PeriksaBatasJam(menit, props.jadwal.Aturan.BatasJamMingguan);
+    const kurangLibur = PeriksaLiburMinimal(
+        HitungHariKerja(baris, props.isian, props.jadwal.Hari),
+        props.jadwal.Aturan.LiburMinimalPerMinggu,
+    );
 
     return (
         <div className="flex min-w-0 flex-col justify-center">
@@ -192,6 +209,12 @@ function KepalaKaryawan({ baris, props }: { baris: BarisJadwal; props: Props }) 
                 {batas ? <TriangleAlertIcon aria-hidden="true" className="size-3 shrink-0 text-peringatan" /> : null}
                 {batas ? batas.Teks : `${FormatDurasi(menit)} seminggu`}
             </p>
+            {kurangLibur ? (
+                <p className="flex items-center gap-1 text-keterangan font-semibold text-teks-utama">
+                    <TriangleAlertIcon aria-hidden="true" className="size-3 shrink-0 text-peringatan" />
+                    {kurangLibur.Teks}
+                </p>
+            ) : null}
         </div>
     );
 }

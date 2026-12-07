@@ -139,7 +139,7 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
 
         return back()->with('Kilat', $hasil['Terisi'] === 0
             ? 'Tidak ada hari kosong yang bisa diisi.'
-            : "{$hasil['Terisi']} jadwal terisi".($hasil['Dilewati'] > 0 ? ", {$hasil['Dilewati']} hari dilewati karena sudah berjadwal atau bertumpuk." : '.'));
+            : "{$hasil['Terisi']} jadwal terisi".($hasil['Dilewati'] > 0 ? ", {$hasil['Dilewati']} hari dilewati karena sudah berjadwal, bertumpuk, atau hari libur tetap." : '.'));
     }
 
     public function SimpanKebutuhan(Request $permintaan, SimpanKebutuhanStaf $simpan): RedirectResponse

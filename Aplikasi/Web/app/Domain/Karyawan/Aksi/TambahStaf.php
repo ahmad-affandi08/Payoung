@@ -68,6 +68,7 @@ final class TambahStaf
                     satuanTarifLembur: $rinciKaryawan->satuanTarifLembur ?? SatuanTarif::Nominal,
                     satuanPotonganTerlambat: $rinciKaryawan->satuanPotonganTerlambat ?? SatuanTarif::Nominal,
                     satuanPotonganTidakMasuk: $rinciKaryawan->satuanPotonganTidakMasuk ?? SatuanTarif::Nominal,
+                    hariLibur: $rinciKaryawan?->hariLibur,
                 ));
             }
 

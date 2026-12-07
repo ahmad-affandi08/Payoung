@@ -32,6 +32,7 @@ use App\Domain\Bersama\Tenant\MilikTenant;
  * @property bool $JadwalPerluTerbit D-361: ubahan jadwal jadi draf dulu dan baru terlihat karyawan setelah diterbitkan
  * @property string|null $TargetPersenBiayaStaf D-361: target biaya staf terhadap penjualan (persen)
  * @property int|null $TransaksiPerStafPerJam D-361: berapa transaksi yang sanggup dilayani satu staf per jam (saran staf)
+ * @property int|null $LiburMinimalPerMinggu D-369: paling sedikit hari libur seminggu (null = tidak dipakai)
  */
 final class AturanKehadiran extends ModelDasar
 {
@@ -62,6 +63,7 @@ final class AturanKehadiran extends ModelDasar
         'JadwalPerluTerbit' => false,
         'TargetPersenBiayaStaf' => null,
         'TransaksiPerStafPerJam' => null,
+        'LiburMinimalPerMinggu' => 1,
     ];
 
     /**
@@ -89,6 +91,7 @@ final class AturanKehadiran extends ModelDasar
             'JadwalPerluTerbit' => 'boolean',
             'TargetPersenBiayaStaf' => 'decimal:2',
             'TransaksiPerStafPerJam' => 'integer',
+            'LiburMinimalPerMinggu' => 'integer',
         ];
     }
 }

@@ -67,6 +67,7 @@ const jadwalKosong: DataJadwalMingguan = {
         JedaIstirahatMinimalJam: null,
         JadwalPerluTerbit: false,
         TargetPersenBiayaStaf: null,
+        LiburMinimalPerMinggu: null,
     },
 };
 

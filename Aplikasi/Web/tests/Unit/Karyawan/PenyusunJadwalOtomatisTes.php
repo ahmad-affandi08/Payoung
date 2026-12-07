@@ -89,3 +89,38 @@ it('hari yang sudah lewat dan kebutuhan lewat tengah malam tidak diisi', functio
 
     expect($hasil)->toBe(['Sel' => [], 'TidakTerpenuhi' => 0]);
 });
+
+it('D-369: hari libur tetap karyawan tidak pernah diisi', function (): void {
+    $hasil = P::Susun(
+        HARI_UJI,
+        HARI_UJI,
+        [['HariKe' => 1, 'JamMulai' => '08:00', 'JamSelesai' => '16:00', 'Minimal' => 2]],
+        [],
+        [KaryawanSusunUji('Ani', ['Libur' => [1]]), KaryawanSusunUji('Budi'), KaryawanSusunUji('Citra', ['Libur' => [1, 7]])],
+        null,
+        null,
+        null,
+    );
+
+    expect(array_column($hasil['Sel'], 'UuidKaryawan'))->toBe(['U-Budi'])->and($hasil['TidakTerpenuhi'])->toBe(1);
+});
+
+it('D-369: libur minimal per minggu membatasi hari kerja, termasuk shift yang sudah ada di outlet lain', function (): void {
+    $kebutuhan = array_map(fn (int $h): array => ['HariKe' => $h, 'JamMulai' => '08:00', 'JamSelesai' => '16:00', 'Minimal' => 1], range(1, 7));
+    $hasil = P::Susun(HARI_UJI, HARI_UJI, $kebutuhan, [], [KaryawanSusunUji('Ani')], null, null, 1);
+
+    // Satu-satunya karyawan masuk 6 hari, hari ketujuh (Minggu) tidak terisi karena wajib libur 1 hari.
+    expect(array_column($hasil['Sel'], 'Tanggal'))->toBe(array_slice(HARI_UJI, 0, 6))->and($hasil['TidakTerpenuhi'])->toBe(1);
+
+    $sudahDiLain = KaryawanSusunUji('Ani', ['Shift' => [
+        '2026-12-07' => [['JamMulai' => '08:00', 'JamSelesai' => '12:00', 'DiOutlet' => false]],
+        '2026-12-08' => [['JamMulai' => '08:00', 'JamSelesai' => '12:00', 'DiOutlet' => false]],
+    ]]);
+    $hasil = P::Susun(HARI_UJI, HARI_UJI, array_slice($kebutuhan, 2), [], [$sudahDiLain], null, null, 2);
+
+    // Sudah masuk 2 hari di outlet lain, libur minimal 2 hari: hanya 3 hari lagi yang boleh diisi.
+    expect(array_column($hasil['Sel'], 'Tanggal'))->toBe(['2026-12-09', '2026-12-10', '2026-12-11'])->and($hasil['TidakTerpenuhi'])->toBe(2);
+
+    // Aturan mati (null): ketujuh hari terisi seperti sebelumnya.
+    expect(P::Susun(HARI_UJI, HARI_UJI, $kebutuhan, [], [KaryawanSusunUji('Ani')], null, null, null)['Sel'])->toHaveCount(7);
+});

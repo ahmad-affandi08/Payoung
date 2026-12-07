@@ -56,7 +56,7 @@ export function SusunLangkahTim({ akses, punyaKaryawan, aturGaji }: KonteksLangk
 
 const kunciSiapa = ['Akses', 'Nama', 'Jabatan'];
 const kunciAkun = ['Email', 'KataSandi', 'Pin', 'NoHp'];
-const kunciPeran = ['Peran', 'SemuaOutlet', 'Outlet', 'JugaKaryawan', 'UuidKaryawan', 'IkutAbsensi'];
+const kunciPeran = ['Peran', 'SemuaOutlet', 'Outlet', 'JugaKaryawan', 'UuidKaryawan', 'IkutAbsensi', 'HariLibur'];
 const kunciGaji = [
     'LevelStaf',
     'SiklusGaji',
@@ -81,7 +81,7 @@ export function PetakanGalatTimKeLangkah(kunci: string, akses: AksesTim): KunciL
         return 'Akun';
     }
 
-    if (kunciPeran.includes(kunci) || kunci.startsWith('Outlet.')) {
+    if (kunciPeran.includes(kunci) || kunci.startsWith('Outlet.') || kunci.startsWith('HariLibur.')) {
         return akses === 'Tanpa' ? 'Outlet' : 'Peran';
     }
 
@@ -156,6 +156,8 @@ export type IsianTim = {
     SatuanTarifLembur?: 'Nominal' | 'Persen';
     SatuanPotonganTerlambat?: 'Nominal' | 'Persen';
     SatuanPotonganTidakMasuk?: 'Nominal' | 'Persen';
+    /** D-369: hari libur tetap (1 = Senin … 7 = Minggu). */
+    HariLibur?: number[];
 };
 
 export type KonteksPeriksaTim = {

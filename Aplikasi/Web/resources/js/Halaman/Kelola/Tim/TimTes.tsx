@@ -46,6 +46,7 @@ const BuatKaryawan = (
     Status: status,
     LabelStatus: status,
     IkutAbsensi: true,
+    HariLibur: [],
     StatusWajah: null,
 });
 const siti: BarisTim = {
@@ -328,10 +329,17 @@ describe('Tambah anggota tim (D-101): wizard bertahap, tiga jenis akses', () => 
         expect(screen.getByText('Outlet utama (opsional)')).toBeTruthy();
         expect(screen.queryByText('Level staf (opsional)')).toBeNull();
 
+        // D-369: hari libur tetap dipilih di langkah yang sama dan ikut terkirim.
+        fireEvent.click(screen.getByRole('button', { name: 'Minggu' }));
+        expect(screen.getByText(/Libur setiap Minggu/)).toBeTruthy();
         fireEvent.click(screen.getByLabelText('Atur gaji & komisi sekarang (opsional)'));
         Lanjut();
         expect(screen.getByLabelText('Level staf (opsional)')).toBeTruthy();
         expect(screen.getByLabelText('Gaji pokok (opsional)')).toBeTruthy();
+        Lanjut();
+        expect(screen.getByText('Minggu')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke tim' }));
+        expect(kirimanForm.at(-1)).toMatchObject({ data: { Akses: 'Tanpa', Nama: 'Rina', HariLibur: [7] } });
     });
 
     it('tanpa izin karyawan: tidak ada jenis "Tanpa akun" dan tidak ada tawaran gaji, tanpa izin akun: hanya "Tanpa akun masuk"', () => {

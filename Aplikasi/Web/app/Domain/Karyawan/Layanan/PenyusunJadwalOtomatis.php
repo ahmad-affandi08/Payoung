@@ -9,7 +9,8 @@ namespace App\Domain\Karyawan\Layanan;
  * kebutuhan (urut jam), staf yang sudah menutupi seluruh rentang dihitung dulu. Kekurangannya diisi satu per satu dengan
  * shift bernama terpendek yang menutupi rentang itu (tanpa shift yang cocok: jam kebutuhan itu sendiri) kepada karyawan
  * yang hari itu belum berjadwal di mana pun, tidak cuti, tidak sedang "tidak bisa" (ketersediaan), tidak melewati batas
- * jam seminggu, dan jedanya dengan shift hari sebelum/sesudahnya cukup. Di antara calon dipilih yang jam minggunya paling
+ * jam seminggu, dan jedanya dengan shift hari sebelum/sesudahnya cukup. Sejak D-369 juga bukan hari libur tetapnya, dan
+ * jumlah hari kerjanya minggu itu masih menyisakan libur minimal per minggu. Di antara calon dipilih yang jam minggunya paling
  * sedikit (adil), lalu nama. Kebutuhan yang melewati tengah malam dilewati, sama dengan hitungan kekurangan staf.
  */
 final class PenyusunJadwalOtomatis
@@ -19,10 +20,11 @@ final class PenyusunJadwalOtomatis
      * @param  list<string>  $tanggalBoleh  tanggal yang boleh diisi (bukan yang sudah lewat)
      * @param  list<array{HariKe: int, JamMulai: string, JamSelesai: string, Minimal: int}>  $kebutuhan
      * @param  list<array{Uuid: string, JamMulai: string, JamSelesai: string}>  $shiftKerja  shift bernama aktif
-     * @param  list<array{Uuid: string, Nama: string, Shift: array<string, list<array{JamMulai: string, JamSelesai: string, DiOutlet: bool}>>, Cuti: list<string>, TidakBisa: array<int, list<array{JamMulai: string|null, JamSelesai: string|null}>>}>  $karyawan
+     * @param  list<array{Uuid: string, Nama: string, Shift: array<string, list<array{JamMulai: string, JamSelesai: string, DiOutlet: bool}>>, Cuti: list<string>, TidakBisa: array<int, list<array{JamMulai: string|null, JamSelesai: string|null}>>, Libur?: list<int>}>  $karyawan
+     * @param  int|null  $liburMinimal  D-369: hari libur paling sedikit seminggu (null = tidak dipakai)
      * @return array{Sel: list<array{UuidKaryawan: string, Tanggal: string, Shift: list<array{JamMulai: string, JamSelesai: string, UuidShift: string|null}>}>, TidakTerpenuhi: int}
      */
-    public static function Susun(array $hari, array $tanggalBoleh, array $kebutuhan, array $shiftKerja, array $karyawan, ?int $batasMenitSeminggu, ?int $jedaMenitMinimal): array
+    public static function Susun(array $hari, array $tanggalBoleh, array $kebutuhan, array $shiftKerja, array $karyawan, ?int $batasMenitSeminggu, ?int $jedaMenitMinimal, ?int $liburMinimal = null): array
     {
         $menit = [];
         // Shift berjalan per karyawan (indeks sama dengan $karyawan), bertambah setiap kali satu shift diberikan.
@@ -81,6 +83,8 @@ final class PenyusunJadwalOtomatis
 
                     foreach ($karyawan as $i => $k) {
                         if (($shift[$i][$tanggal] ?? []) !== [] || in_array($tanggal, $k['Cuti'], true)
+                            || in_array($hariKe, $k['Libur'] ?? [], true)
+                            || ($liburMinimal !== null && self::HitungHariKerja($shift[$i], $hari) + 1 > 7 - $liburMinimal)
                             || ($batasMenitSeminggu !== null && $batasMenitSeminggu < $menit[$i] + $durasi)
                             || self::BentrokKetersediaan($k['TidakBisa'][$hariKe] ?? [], $mulaiT, $selesaiT)
                             || ! self::JedaCukup($shift[$i], $hari, $indeksHari, $mulaiT, $selesaiT, $jedaMenitMinimal)) {
@@ -106,6 +110,17 @@ final class PenyusunJadwalOtomatis
         }
 
         return ['Sel' => $sel, 'TidakTerpenuhi' => $tidakTerpenuhi];
+    }
+
+    /**
+     * Banyaknya tanggal minggu itu yang sudah berisi shift (di outlet mana pun).
+     *
+     * @param  array<string, list<array{JamMulai: string, JamSelesai: string, DiOutlet: bool}>>  $shift
+     * @param  list<string>  $hari
+     */
+    private static function HitungHariKerja(array $shift, array $hari): int
+    {
+        return count(array_filter($hari, fn (string $t): bool => ($shift[$t] ?? []) !== []));
     }
 
     /**

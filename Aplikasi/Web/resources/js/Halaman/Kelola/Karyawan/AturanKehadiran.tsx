@@ -40,6 +40,7 @@ function BuatIsian(a: AturanKehadiran): Isian {
         JadwalPerluTerbit: a.JadwalPerluTerbit,
         TargetPersenBiayaStaf: a.TargetPersenBiayaStaf ?? '',
         TransaksiPerStafPerJam: a.TransaksiPerStafPerJam === null ? '' : String(a.TransaksiPerStafPerJam),
+        LiburMinimalPerMinggu: a.LiburMinimalPerMinggu === null ? '' : String(a.LiburMinimalPerMinggu),
     };
 }
 
@@ -166,6 +167,14 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
                             labelAngka="Istirahat paling sedikit"
                             satuan="jam"
                             {...PropsAturan('JedaIstirahatMinimalJam')}
+                        />
+                        <KartuAturan
+                            kunci="LiburMinimalPerMinggu"
+                            judul="Jamin libur setiap minggu"
+                            keterangan="Karyawan yang masuk terlalu banyak hari seminggu diberi tanda. Susun otomatis tidak melewatinya."
+                            labelAngka="Libur paling sedikit"
+                            satuan="hari"
+                            {...PropsAturan('LiburMinimalPerMinggu')}
                         />
                     </div>
                 </Panel>

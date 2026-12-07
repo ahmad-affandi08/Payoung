@@ -36,6 +36,9 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'SatuanPotonganTidakMasuk' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
             'UuidPengguna' => ['nullable', 'string', 'ulid'],
             'UuidOutlet' => ['nullable', 'string', 'ulid'],
+            // D-369: hari libur tetap, 1 = Senin … 7 = Minggu. Tidak dikirim = tidak diubah, daftar kosong = tanpa libur tetap.
+            'HariLibur' => ['sometimes', 'nullable', 'array', 'max:6'],
+            'HariLibur.*' => ['integer', 'between:1,7', 'distinct'],
             // D-180: kosong = tidak diubah (karyawan baru: bawaan menurut peran).
             'IkutAbsensi' => ['nullable', 'boolean'],
         ];
@@ -55,6 +58,8 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'SatuanTarifLembur.*' => 'Pilih satuan tarif lembur: rupiah atau persen.',
             'SatuanPotonganTerlambat.*' => 'Pilih satuan potongan terlambat: rupiah atau persen.',
             'SatuanPotonganTidakMasuk.*' => 'Pilih satuan potongan tidak masuk: rupiah atau persen.',
+            'HariLibur.max' => 'Paling banyak 6 hari libur tetap seminggu.',
+            'HariLibur.*' => 'Pilih hari libur dari Senin sampai Minggu.',
             'TarifLemburPerJam.regex' => "Tarif lembur {$angka}",
             'PotonganTerlambatPerMenit.regex' => "Potongan terlambat {$angka}",
             'PotonganTidakMasukPerHari.regex' => "Potongan tidak masuk {$angka}",
@@ -92,11 +97,28 @@ final class SimpanKaryawanPermintaan extends FormRequest
             satuanTarifLembur: $this->AmbilSatuan('SatuanTarifLembur'),
             satuanPotonganTerlambat: $this->AmbilSatuan('SatuanPotonganTerlambat'),
             satuanPotonganTidakMasuk: $this->AmbilSatuan('SatuanPotonganTidakMasuk'),
+            hariLibur: $this->AmbilHariLibur(),
         );
     }
 
     private function AmbilSatuan(string $kunci): SatuanTarif
     {
         return $this->filled($kunci) ? SatuanTarif::from((string) $this->input($kunci)) : SatuanTarif::Nominal;
+    }
+
+    /**
+     * D-369: null = tidak dikirim (tidak diubah).
+     *
+     * @return list<int>|null
+     */
+    public function AmbilHariLibur(): ?array
+    {
+        if (! $this->has('HariLibur')) {
+            return null;
+        }
+
+        $daftar = $this->input('HariLibur');
+
+        return is_array($daftar) ? array_values(array_map('intval', $daftar)) : [];
     }
 }

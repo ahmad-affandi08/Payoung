@@ -6,6 +6,7 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
+import BidangHariLibur from '@/Komponen/Karyawan/BidangHariLibur';
 import BidangTarifKehadiran from '@/Komponen/Karyawan/BidangTarifKehadiran';
 import CakupanOutletPeran, { AmbilCakupan, TerapkanCakupanPeran } from '@/Komponen/Kelola/CakupanOutletPeran';
 import CangkangWizard from '@/Komponen/Formulir/Wizard/CangkangWizard';
@@ -57,6 +58,7 @@ type Isian = {
     SatuanTarifLembur: SatuanTarif;
     SatuanPotonganTerlambat: SatuanTarif;
     SatuanPotonganTidakMasuk: SatuanTarif;
+    HariLibur: number[];
 };
 
 const JENIS_AKSES: { nilai: Akses; judul: string; keterangan: string }[] = [
@@ -134,6 +136,7 @@ export default function HalamanTambahTim({
         SatuanTarifLembur: 'Nominal',
         SatuanPotonganTerlambat: 'Nominal',
         SatuanPotonganTidakMasuk: 'Nominal',
+        HariLibur: [],
     });
     const d = formulir.data;
     const galatServer = formulir.errors as Record<string, string | undefined>;
@@ -214,6 +217,8 @@ export default function HalamanTambahTim({
                       ...(data.Akses === 'Dashboard' && punyaKaryawan ? { IkutAbsensi: data.IkutAbsensi } : {}),
                       UuidKaryawan: KaryawanTertaut?.Uuid ?? '',
                   }),
+            // D-369: hari libur tetap hanya untuk orang yang dicatat sebagai karyawan.
+            ...(punyaKaryawan && KaryawanTertaut === null ? { HariLibur: data.HariLibur } : {}),
             ...(aturGaji
                 ? {
                       LevelStaf: data.LevelStaf,
@@ -428,6 +433,13 @@ export default function HalamanTambahTim({
                     ) : null}
                 </div>
             ) : null}
+            {punyaKaryawan && KaryawanTertaut === null ? (
+                <BidangHariLibur
+                    nilai={d.HariLibur}
+                    saatBerubah={(hari) => formulir.setData('HariLibur', hari)}
+                    galat={galat.HariLibur ?? Object.entries(galat).find(([k]) => k.startsWith('HariLibur.'))?.[1]}
+                />
+            ) : null}
             {kotakGaji}
         </>
     );
@@ -441,6 +453,13 @@ export default function HalamanTambahTim({
                 saatBerubah={(nilai) => formulir.setData('UuidOutlet', nilai)}
                 galat={galat.UuidOutlet}
             />
+            {punyaKaryawan && KaryawanTertaut === null ? (
+                <BidangHariLibur
+                    nilai={d.HariLibur}
+                    saatBerubah={(hari) => formulir.setData('HariLibur', hari)}
+                    galat={galat.HariLibur ?? Object.entries(galat).find(([k]) => k.startsWith('HariLibur.'))?.[1]}
+                />
+            ) : null}
             {kotakGaji}
         </>
     );

@@ -25,7 +25,7 @@ final class SimpanAturanKehadiran
     public function __construct(private readonly PencatatAudit $audit) {}
 
     /**
-     * @param  array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null}  $nilai
+     * @param  array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}  $nilai
      */
     public function Jalankan(array $nilai, int $idPengguna): AturanKehadiran
     {
@@ -54,6 +54,7 @@ final class SimpanAturanKehadiran
             'BatasJamMingguan' => [1, 84, 'Batas jam kerja seminggu', 'jam'],
             'JedaIstirahatMinimalJam' => [1, 24, 'Jeda istirahat antar shift', 'jam'],
             'TransaksiPerStafPerJam' => [1, 500, 'Transaksi per staf per jam', 'transaksi'],
+            'LiburMinimalPerMinggu' => [1, 3, 'Libur minimal seminggu', 'hari'],
         ];
 
         foreach ($bolehKosong as $kunci => [$min, $maks, $nama, $satuan]) {

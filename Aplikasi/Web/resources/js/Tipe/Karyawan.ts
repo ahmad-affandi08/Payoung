@@ -34,6 +34,8 @@ export type BarisKaryawan = {
     LabelStatus: string;
     /** D-180: ikut absensi (absen lewat login di halaman Absen). */
     IkutAbsensi: boolean;
+    /** D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu). */
+    HariLibur: number[];
     /** F-18 bagian 4 (D-37): status wajah terdaftar terakhir. */
     StatusWajah: StatusWajahKaryawan | null;
 };
@@ -91,6 +93,8 @@ export type BarisJadwal = {
     /** Hari cuti/izin yang berlaku minggu ini, kunci = tanggal `TTTT-BB-HH`. */
     Cuti: Record<string, { Jenis: JenisCuti; Berbayar: boolean }>;
     TidakBisa: TidakBisaKerja[];
+    /** D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu), diatur pengelola. */
+    HariLibur: number[];
     /** D-361: upah sejam (string desimal) untuk perkiraan biaya staf. Hanya bagi yang boleh mengelola gaji. */
     UpahSejam: string | null;
 };
@@ -161,6 +165,8 @@ export type DataJadwalMingguan = {
         JedaIstirahatMinimalJam: number | null;
         JadwalPerluTerbit: boolean;
         TargetPersenBiayaStaf: string | null;
+        /** D-369: libur paling sedikit seminggu (null = tidak dipakai). */
+        LiburMinimalPerMinggu: number | null;
     };
 };
 
@@ -484,6 +490,8 @@ export type AturanKehadiran = {
     TargetPersenBiayaStaf: string | null;
     /** D-361: transaksi yang sanggup dilayani satu staf per jam, dasar saran jumlah staf. */
     TransaksiPerStafPerJam: number | null;
+    /** D-369: libur paling sedikit seminggu (null = tidak dipakai). */
+    LiburMinimalPerMinggu: number | null;
 };
 
 export type PropsAturanKehadiran = {

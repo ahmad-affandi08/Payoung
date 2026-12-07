@@ -35,6 +35,7 @@ function Props(ubah: Partial<PropsAturanKehadiran> = {}): PropsAturanKehadiran {
             JadwalPerluTerbit: false,
             TargetPersenBiayaStaf: null,
             TransaksiPerStafPerJam: null,
+            LiburMinimalPerMinggu: 1,
         },
         WhatsappAktif: true,
         Izin: { Kelola: true },
@@ -130,6 +131,9 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
             'Contoh: pulang 23.00, paling cepat masuk lagi 07.00 tanpa tanda.',
         );
         expect(SusunContohAturan('TargetPersenBiayaStaf', '25')).toContain('Rp 500.000');
+        expect(SusunContohAturan('LiburMinimalPerMinggu', '1')).toBe(
+            'Contoh: karyawan paling banyak masuk 6 hari seminggu, yang ke-7 diberi tanda.',
+        );
         expect(SusunContohAturan('TransaksiPerStafPerJam', '0')).toBe('');
         expect(SusunContohAturan('TransaksiPerStafPerJam', '')).toBe('');
     });

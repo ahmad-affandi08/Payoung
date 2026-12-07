@@ -39,14 +39,14 @@ final class JadwalMingguan
     /**
      * @return array{
      *     Hari: list<string>,
-     *     Baris: list<array{Uuid: string, Nama: string, Jabatan: string|null, Aktif: bool, Jadwal: array<string, list<array{Uuid: string, JamMulai: string, JamSelesai: string, OutletLain: bool, UuidShift: string|null, Draf: bool, Konfirmasi: string|null, AlasanTolak: string|null}>>, Cuti: array<string, array{Jenis: string, Berbayar: bool}>, TidakBisa: list<array{HariKe: int, JamMulai: string|null, JamSelesai: string|null, Catatan: string|null}>, UpahSejam: string|null}>,
+     *     Baris: list<array{Uuid: string, Nama: string, Jabatan: string|null, Aktif: bool, Jadwal: array<string, list<array{Uuid: string, JamMulai: string, JamSelesai: string, OutletLain: bool, UuidShift: string|null, Draf: bool, Konfirmasi: string|null, AlasanTolak: string|null}>>, Cuti: array<string, array{Jenis: string, Berbayar: bool}>, TidakBisa: list<array{HariKe: int, JamMulai: string|null, JamSelesai: string|null, Catatan: string|null}>, HariLibur: list<int>, UpahSejam: string|null}>,
      *     ShiftKerja: list<array{Uuid: string, Nama: string, JamMulai: string, JamSelesai: string, Aktif: bool, Urutan: int}>,
      *     Kebutuhan: list<array{HariKe: int, JamMulai: string, JamSelesai: string, Minimal: int}>,
      *     Kekurangan: list<array{Tanggal: string, JamMulai: string, JamSelesai: string, Minimal: int, Terjadwal: int, Kurang: int}>,
      *     TukarShift: list<array{Uuid: string, Pemohon: string, Rekan: string, Tanggal: string, JamMulai: string, JamSelesai: string, TukarDengan: string|null, Alasan: string}>,
      *     ShiftTerbuka: list<array{Uuid: string, Tanggal: string, JamMulai: string, JamSelesai: string, Catatan: string|null, Status: string, Label: string, Pengaju: string|null}>,
      *     JumlahDraf: int,
-     *     Aturan: array{BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null}
+     *     Aturan: array{BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, LiburMinimalPerMinggu: int|null}
      * }
      */
     public function Ambil(int $idOutlet, CarbonImmutable $senin, bool $denganUpah = false): array
@@ -101,6 +101,7 @@ final class JadwalMingguan
                 'Jadwal' => $sel,
                 'Cuti' => $cuti[$k->Id] ?? [],
                 'TidakBisa' => array_values(($tidakBisa->get($k->Id) ?? collect())->map(fn (KetersediaanKaryawan $t): array => ['HariKe' => $t->HariKe, 'JamMulai' => $t->JamMulai, 'JamSelesai' => $t->JamSelesai, 'Catatan' => $t->Catatan])->all()),
+                'HariLibur' => $k->HariLibur ?? [],
                 'UpahSejam' => $denganUpah && $k->GajiPokok !== null ? (string) PenghitungTarifKehadiran::AmbilUpahSejam($k)->toScale(2, RoundingMode::HalfUp) : null,
             ];
         }
@@ -118,7 +119,7 @@ final class JadwalMingguan
             'TukarShift' => $this->AmbilTukarShift($idOutlet),
             'ShiftTerbuka' => $this->AmbilShiftTerbuka($idOutlet, $hari),
             'JumlahDraf' => $jadwal->where('IdOutlet', $idOutlet)->where('Draf', true)->count(),
-            'Aturan' => array_intersect_key($this->aturan->Ambil(), array_flip(['BatasJamMingguan', 'JedaIstirahatMinimalJam', 'JadwalPerluTerbit', 'TargetPersenBiayaStaf'])),
+            'Aturan' => array_intersect_key($this->aturan->Ambil(), array_flip(['BatasJamMingguan', 'JedaIstirahatMinimalJam', 'JadwalPerluTerbit', 'TargetPersenBiayaStaf', 'LiburMinimalPerMinggu'])),
         ];
     }
 

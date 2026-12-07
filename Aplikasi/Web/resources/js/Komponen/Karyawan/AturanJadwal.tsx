@@ -10,12 +10,17 @@ import { FormatRupiah } from '@/Pustaka/Format';
 import { BulatkanDesimal, CekDesimalValid, KalikanDesimal } from '@/Pustaka/HitungDesimal';
 
 export type KunciAturanJadwal =
-    'BatasJamMingguan' | 'JedaIstirahatMinimalJam' | 'TargetPersenBiayaStaf' | 'TransaksiPerStafPerJam';
+    | 'BatasJamMingguan'
+    | 'JedaIstirahatMinimalJam'
+    | 'LiburMinimalPerMinggu'
+    | 'TargetPersenBiayaStaf'
+    | 'TransaksiPerStafPerJam';
 
 /** Nilai yang langsung terisi saat aturan dinyalakan (sama dengan bawaan server untuk dua aturan pertama). */
 export const NilaiAwalAturanJadwal: Record<KunciAturanJadwal, string> = {
     BatasJamMingguan: '40',
     JedaIstirahatMinimalJam: '8',
+    LiburMinimalPerMinggu: '1',
     TargetPersenBiayaStaf: '25',
     TransaksiPerStafPerJam: '15',
 };
@@ -36,6 +41,13 @@ export function SusunContohAturan(kunci: KunciAturanJadwal, nilai: string): stri
             const masuk = (23 + Number(nilai)) % 24;
 
             return `Contoh: pulang 23.00, paling cepat masuk lagi ${String(Math.floor(masuk)).padStart(2, '0')}.00 tanpa tanda.`;
+        }
+        case 'LiburMinimalPerMinggu': {
+            const kerja = 7 - Number(nilai);
+
+            return kerja < 1
+                ? ''
+                : `Contoh: karyawan paling banyak masuk ${kerja} hari seminggu, yang ke-${kerja + 1} diberi tanda.`;
         }
         case 'TargetPersenBiayaStaf':
             // Rp 2.000.000 x persen / 100 = Rp 20.000 x persen.

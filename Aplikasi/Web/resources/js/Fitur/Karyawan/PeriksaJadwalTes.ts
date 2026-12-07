@@ -5,10 +5,12 @@ import {
     CariJamKurangStaf,
     FormatDurasi,
     HitungBiayaMenit,
+    HitungHariKerja,
     HitungMenitMinggu,
     HitungPersenBiaya,
     LabelMinggu,
     PeriksaBatasJam,
+    PeriksaLiburMinimal,
     PeriksaSel,
     SusunBlokSel,
     SusunRingkasanHari,
@@ -45,6 +47,7 @@ function Karyawan(jadwal: Record<string, SelJadwal[]>, tambahan: Partial<BarisJa
         Jadwal: { ...Object.fromEntries(Hari.map((t) => [t, []])), ...jadwal },
         Cuti: {},
         TidakBisa: [],
+        HariLibur: [],
         UpahSejam: null,
         ...tambahan,
     };
@@ -63,6 +66,7 @@ function DataUji(baris: BarisJadwal[], aturan: Partial<DataJadwalMingguan['Atura
         Aturan: {
             BatasJamMingguan: 40,
             JedaIstirahatMinimalJam: 8,
+            LiburMinimalPerMinggu: null,
             JadwalPerluTerbit: false,
             TargetPersenBiayaStaf: null,
             ...aturan,
@@ -130,6 +134,22 @@ describe('Periksa jadwal (D-361)', () => {
             'Biasanya tidak bisa 07:00–11:00 (Kuliah)',
         ]);
         expect(PeriksaSel(b, isian, Hari, '2026-12-11', 8)).toEqual([]);
+    });
+
+    it('D-369: shift di hari libur tetap dan libur seminggu kurang dari minimal diperingatkan', () => {
+        const enamHari = Object.fromEntries(Hari.slice(0, 6).map((t) => [t, [Shift('08:00', '16:00')]]));
+        const b = Karyawan(enamHari, { HariLibur: [1, 7] });
+        const isian = BuatIsian([b]);
+
+        expect(PeriksaSel(b, isian, Hari, '2026-12-07', null).map((p) => p.Teks)).toEqual(['Hari libur tetapnya']);
+        expect(PeriksaSel(b, isian, Hari, '2026-12-08', null)).toEqual([]);
+        // Minggu tanpa shift: hari libur tetap yang kosong tidak diperingatkan.
+        expect(PeriksaSel(b, isian, Hari, '2026-12-13', null)).toEqual([]);
+        expect(HitungHariKerja(b, isian, Hari)).toBe(6);
+        expect(PeriksaLiburMinimal(6, 1)).toBeNull();
+        expect(PeriksaLiburMinimal(6, 2)?.Teks).toBe('Masuk 6 hari, libur kurang dari 2 hari');
+        expect(PeriksaLiburMinimal(7, 1)?.Jenis).toBe('KurangLibur');
+        expect(PeriksaLiburMinimal(7, null)).toBeNull();
     });
 
     it('biaya staf = upah sejam × jam, dibulatkan ke sen, dan persen terhadap penjualan', () => {

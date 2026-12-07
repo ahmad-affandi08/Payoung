@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  * Isi massal jadwal (F-18, D-251, izin `karyawan.kelola`): satu shift bernama diterapkan ke banyak karyawan di banyak
  * hari sekaligus pada satu minggu. Hanya hari yang masih kosong yang diisi. Hari yang sudah punya jadwal (di outlet mana
  * pun) atau yang bertumpuk dengan shift hari sebelum/sesudahnya dilewati dan dihitung, bukan membatalkan seluruh isian.
- * Seluruh isian diproses dalam satu transaksi (`SimpanJadwalMingguan::JalankanLonggar`).
+ * Hari libur tetap karyawan (D-369) juga dilewati. Seluruh isian diproses dalam satu transaksi (`SimpanJadwalMingguan::JalankanLonggar`).
  */
 final class IsiMassalJadwal
 {
@@ -48,7 +48,8 @@ final class IsiMassalJadwal
 
         foreach ($karyawan as $k) {
             foreach ($tanggal as $t) {
-                if ($ada->has($k->Id.'|'.$t)) {
+                // D-369: hari libur tetap karyawan tidak diisi (dihitung dilewati), sama seperti hari yang sudah berjadwal.
+                if ($ada->has($k->Id.'|'.$t) || in_array(CarbonImmutable::parse($t, 'UTC')->dayOfWeekIso, $k->HariLibur ?? [], true)) {
                     $dilewati++;
 
                     continue;

@@ -51,6 +51,7 @@ describe('Halaman karyawan (F-18)', () => {
             Status: 'Aktif',
             LabelStatus: 'Aktif',
             IkutAbsensi: true,
+            HariLibur: [],
             StatusWajah: null,
         };
         window.history.replaceState({}, '', '/kelola/karyawan/absensi');

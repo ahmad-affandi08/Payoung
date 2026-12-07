@@ -93,6 +93,7 @@ final class DaftarKaryawan
             'Status' => $k->Status->value,
             'LabelStatus' => $k->Status->AmbilLabel(),
             'IkutAbsensi' => $k->IkutAbsensi,
+            'HariLibur' => $k->HariLibur ?? [],
             'StatusWajah' => $wajah->get($k->Id)?->Status->value,
         ])->all());
     }

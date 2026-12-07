@@ -16,14 +16,14 @@ import type { BarisJadwal, DataJadwalMingguan, PenjualanJadwal, TidakBisaKerja }
 
 /**
  * Pemeriksaan jadwal mingguan di layar (F-18, D-361): jam kerja seminggu, jeda istirahat antar shift, bentrok cuti dan
- * waktu "tidak bisa" karyawan, perkiraan biaya staf, serta jam yang staf terjadwalnya di bawah saran dari penjualan.
+ * waktu "tidak bisa" karyawan, hari libur tetap dan libur minimal per minggu (D-369), perkiraan biaya staf, serta jam yang staf terjadwalnya di bawah saran dari penjualan.
  * Semuanya peringatan (jadwal tetap boleh disimpan), dihitung dari isian yang sedang diketik supaya langsung terlihat.
  * Uang memakai desimal berbasis BigInt, tidak pernah number (CLAUDE.md #7). Server tetap sumber kebenaran.
  */
 
 export type JamShift = { JamMulai: string; JamSelesai: string };
 
-export type JenisPeringatan = 'BatasJam' | 'Jeda' | 'Cuti' | 'TidakBisa';
+export type JenisPeringatan = 'BatasJam' | 'Jeda' | 'Cuti' | 'TidakBisa' | 'Libur' | 'KurangLibur';
 
 export type PeringatanJadwal = { Jenis: JenisPeringatan; Teks: string };
 
@@ -119,6 +119,10 @@ export function PeriksaSel(
 
     const hariKe = HariKeDariTanggal(tanggal);
 
+    if (baris.HariLibur.includes(hariKe)) {
+        hasil.push({ Jenis: 'Libur', Teks: 'Hari libur tetapnya' });
+    }
+
     for (const t of baris.TidakBisa.filter((x) => x.HariKe === hariKe)) {
         const seharian = t.JamMulai === null || t.JamSelesai === null;
         const bentrok =
@@ -157,6 +161,20 @@ export function PeriksaBatasJam(menit: number, batasJam: number | null): Peringa
     }
 
     return { Jenis: 'BatasJam', Teks: `${FormatDurasi(menit)} seminggu, melewati batas ${batasJam} jam` };
+}
+
+/** Banyaknya hari minggu ini yang berisi shift (semua outlet). */
+export function HitungHariKerja(baris: BarisJadwal, isian: Isian, hari: string[]): number {
+    return hari.filter((tanggal) => AmbilShiftHari(baris, isian, tanggal).length > 0).length;
+}
+
+/** D-369: peringatan libur seminggu kurang dari minimal, atau null bila masih cukup (atau aturan mati). */
+export function PeriksaLiburMinimal(hariKerja: number, liburMinimal: number | null): PeringatanJadwal | null {
+    if (liburMinimal === null || hariKerja <= 7 - liburMinimal) {
+        return null;
+    }
+
+    return { Jenis: 'KurangLibur', Teks: `Masuk ${hariKerja} hari, libur kurang dari ${liburMinimal} hari` };
 }
 
 /** Upah sejam × menit ÷ 60, dibulatkan ke sen setengah ke atas. */

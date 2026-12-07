@@ -22,7 +22,8 @@ use Carbon\CarbonImmutable;
  * Susun jadwal otomatis satu outlet satu minggu sebagai draf (F-18, D-361, izin `karyawan.kelola`). Kebutuhan = kebutuhan
  * staf outlet bila sudah diatur, selain itu saran dari penjualan yang dikirim pemanggil. Hanya karyawan aktif
  * berpangkalan di outlet ini, hanya hari ini dan sesudahnya, dan hanya hari yang masih kosong bagi karyawan itu. Hasilnya
- * selalu draf: pengelola memeriksa lalu menerbitkan. Penulisan lewat `SimpanJadwalMingguan::JalankanLonggar`, jadi semua
+ * selalu draf: pengelola memeriksa lalu menerbitkan. Hari libur tetap karyawan dan libur minimal per minggu dipatuhi
+ * (D-369). Penulisan lewat `SimpanJadwalMingguan::JalankanLonggar`, jadi semua
  * aturan bentrok tetap berlaku. Audit `jadwal-kerja.susun-otomatis`.
  */
 final class SusunJadwalOtomatis
@@ -83,7 +84,7 @@ final class SusunJadwalOtomatis
                 $perHari[$t->HariKe][] = ['JamMulai' => $t->JamMulai, 'JamSelesai' => $t->JamSelesai];
             }
 
-            $masukan[] = ['Uuid' => $k->Uuid, 'Nama' => $k->Nama, 'Shift' => $shift, 'Cuti' => array_keys($cuti[$k->Id] ?? []), 'TidakBisa' => $perHari];
+            $masukan[] = ['Uuid' => $k->Uuid, 'Nama' => $k->Nama, 'Shift' => $shift, 'Cuti' => array_keys($cuti[$k->Id] ?? []), 'TidakBisa' => $perHari, 'Libur' => $k->HariLibur ?? []];
         }
 
         $shiftKerja = array_values(ShiftKerja::query()->where('Aktif', true)->get()
@@ -97,6 +98,7 @@ final class SusunJadwalOtomatis
             $masukan,
             $aturan['BatasJamMingguan'] === null ? null : $aturan['BatasJamMingguan'] * 60,
             $aturan['JedaIstirahatMinimalJam'] === null ? null : $aturan['JedaIstirahatMinimalJam'] * 60,
+            $aturan['LiburMinimalPerMinggu'],
         );
         $simpan = $this->simpan->JalankanLonggar(new DataJadwalMingguan($idOutlet, $senin, $hasil['Sel'], $idPengguna, true));
         $this->audit->Catat('jadwal-kerja.susun-otomatis', null, nilaiBaru: ['IdOutlet' => $idOutlet, 'Senin' => $hari[0], 'Terisi' => $simpan['Berubah'], 'TidakTerpenuhi' => $hasil['TidakTerpenuhi']], idPengguna: $idPengguna);

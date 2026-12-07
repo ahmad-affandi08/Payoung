@@ -47,6 +47,9 @@ final class TambahTimPermintaan extends TambahPenggunaPermintaan
             'SatuanTarifLembur' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
             'SatuanPotonganTerlambat' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
             'SatuanPotonganTidakMasuk' => ['nullable', 'string', Rule::enum(SatuanTarif::class)],
+            // D-369: hari libur tetap, 1 = Senin … 7 = Minggu. Tidak dikirim = tidak diubah, daftar kosong = tanpa libur tetap.
+            'HariLibur' => ['sometimes', 'nullable', 'array', 'max:6'],
+            'HariLibur.*' => ['integer', 'between:1,7', 'distinct'],
             // D-180: kosong = bawaan menurut peran; hanya berlaku untuk akses Dashboard (butuh email).
             'IkutAbsensi' => ['nullable', 'boolean'],
         ];
@@ -78,6 +81,8 @@ final class TambahTimPermintaan extends TambahPenggunaPermintaan
             'Akses.required' => 'Pilih apakah ia masuk lewat kasir, dashboard, atau tanpa akun.',
             'Akses.in' => 'Pilih apakah ia masuk lewat kasir, dashboard, atau tanpa akun.',
             'Email.required' => 'Isi email untuk masuk dashboard.',
+            'HariLibur.max' => 'Paling banyak 6 hari libur tetap seminggu.',
+            'HariLibur.*' => 'Pilih hari libur dari Senin sampai Minggu.',
             'GajiPokok.regex' => 'Gaji pokok harus angka dengan pemisah desimal titik (maks. 2 desimal).',
             'TarifLemburPerJam.regex' => 'Tarif lembur harus angka dengan pemisah desimal titik (maks. 2 desimal).',
             'PotonganTerlambatPerMenit.regex' => 'Potongan terlambat harus angka dengan pemisah desimal titik (maks. 2 desimal).',
@@ -130,6 +135,23 @@ final class TambahTimPermintaan extends TambahPenggunaPermintaan
             satuanTarifLembur: SatuanTarif::tryFrom((string) $teks('SatuanTarifLembur')) ?? SatuanTarif::Nominal,
             satuanPotonganTerlambat: SatuanTarif::tryFrom((string) $teks('SatuanPotonganTerlambat')) ?? SatuanTarif::Nominal,
             satuanPotonganTidakMasuk: SatuanTarif::tryFrom((string) $teks('SatuanPotonganTidakMasuk')) ?? SatuanTarif::Nominal,
+            hariLibur: $this->AmbilHariLibur(),
         );
+    }
+
+    /**
+     * D-369: null = tidak dikirim (tidak diubah).
+     *
+     * @return list<int>|null
+     */
+    public function AmbilHariLibur(): ?array
+    {
+        if (! $this->has('HariLibur')) {
+            return null;
+        }
+
+        $daftar = $this->input('HariLibur');
+
+        return is_array($daftar) ? array_values(array_map('intval', $daftar)) : [];
     }
 }
