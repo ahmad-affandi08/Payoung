@@ -435,7 +435,9 @@ describe('Laporan apotek: obat wajib resep & data pendukung SIPNAP', function ()
         expect($samar['NamaPasien'])->toBe('B*** S*** W***')
             ->and($samar['AlamatPasien'])->toBeNull()
             ->and($samar['PasienTersamar'])->toBeTrue()
-            ->and($this->get('/kelola/laporan/apotek/ekspor')->streamedContent())->not->toContain('Budi');
+            // Nama pasien lengkap tidak boleh ada di ekspor, hanya versi tersamarnya. Bukan sekadar 'Budi': kolom Apoteker
+            // dan Kasir berisi nama pengguna acak dari factory yang kadang juga 'Budi …'.
+            ->and($this->get('/kelola/laporan/apotek/ekspor')->streamedContent())->not->toContain('Santoso Wibowo')->toContain('B*** S*** W***');
 
         BantuanOrganisasi::Masuk($this, $k['Kasir'], $k['Tenant']->Id);
         $this->getJson('/kelola/laporan/apotek')->assertForbidden();

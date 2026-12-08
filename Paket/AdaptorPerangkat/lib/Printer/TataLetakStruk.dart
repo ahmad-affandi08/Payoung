@@ -96,7 +96,8 @@ abstract final class TataLetakStruk {
     final kananPas = kanan.length > lebarKanan ? kanan.substring(0, lebarKanan) : kanan;
     return [
       for (final (i, p) in (potongan.isEmpty ? const [''] : potongan).indexed)
-        ' ${p.padRight(lebarKiri - 1)}|${i == 0 ? ' ' * ((lebarKanan - kananPas.length) ~/ 2) + kananPas : ''}'.trimRight(),
+        ' ${p.padRight(lebarKiri - 1)}|${i == 0 ? ' ' * ((lebarKanan - kananPas.length) ~/ 2) + kananPas : ''}'
+            .trimRight(),
     ];
   }
 

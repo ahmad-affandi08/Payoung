@@ -34,7 +34,7 @@ type Props = {
 };
 
 /** Warna blok per shift bernama (urut daftar shift). Jam ketik sendiri memakai warna netral. */
-const warnaShift = ['bg-brand-lembut', 'bg-sukses-lembut', 'bg-info-lembut', 'bg-aksen-lembut'];
+const warnaShift = ['bg-brand-lembut', 'bg-sukses-lembut', 'bg-info-lembut', 'bg-brand-lembut-sorot'];
 
 const NamaHariPendek = (i: number) => (NamaHari[i] ?? '').slice(0, 3);
 

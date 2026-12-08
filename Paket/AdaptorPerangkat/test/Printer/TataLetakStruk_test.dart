@@ -42,20 +42,23 @@ void main() {
       expect(teks[1], '         LUNAS');
     });
 
-    test('D-362 bersekat: nama kiri | nomor di tengah kanan, nama panjang dipecah per kata, kolom penuh walau tinggi', () {
-      final b58 = TataLetakStruk.Susun(
-        const DokumenStruk([BarisBersekat('BUDI SANTOSO WIJAYA', 'A-042', tebal: true, tinggi: true)]),
-        LebarKertas.Mm58,
-      ).cast<BarisCetakTeks>();
-      expect(b58.map((b) => b.teks), [' BUDI SANTOSO  |     A-042', ' WIJAYA        |']);
-      expect(b58.every((b) => b.tinggi && b.tebal && !b.besar), isTrue);
-      expect(b58.first.teks.indexOf('|'), 15);
+    test(
+      'D-362 bersekat: nama kiri | nomor di tengah kanan, nama panjang dipecah per kata, kolom penuh walau tinggi',
+      () {
+        final b58 = TataLetakStruk.Susun(
+          const DokumenStruk([BarisBersekat('BUDI SANTOSO WIJAYA', 'A-042', tebal: true, tinggi: true)]),
+          LebarKertas.Mm58,
+        ).cast<BarisCetakTeks>();
+        expect(b58.map((b) => b.teks), [' BUDI SANTOSO  |     A-042', ' WIJAYA        |']);
+        expect(b58.every((b) => b.tinggi && b.tebal && !b.besar), isTrue);
+        expect(b58.first.teks.indexOf('|'), 15);
 
-      expect(TataLetakStruk.SusunBersekat('', 'A-042', 48), ['${' ' * 23}|         A-042']);
-      expect(TataLetakStruk.SusunBersekat('Rina', '001', 32), [' Rina          |      001']);
-      // Nomor terlalu panjang dipotong ke kolom kanan, tidak pernah melebihi lebar kertas.
-      expect(TataLetakStruk.SusunBersekat('Ani', 'X' * 20, 32).single, hasLength(32));
-    });
+        expect(TataLetakStruk.SusunBersekat('', 'A-042', 48), ['${' ' * 23}|         A-042']);
+        expect(TataLetakStruk.SusunBersekat('Rina', '001', 32), [' Rina          |      001']);
+        // Nomor terlalu panjang dipotong ke kolom kanan, tidak pernah melebihi lebar kertas.
+        expect(TataLetakStruk.SusunBersekat('Ani', 'X' * 20, 32).single, hasLength(32));
+      },
+    );
 
     test('huruf beraksen & tanda kutip pintar dirapikan ke ASCII. Karakter lain jadi "?"', () {
       expect(TataLetakStruk.RapikanTeks('Café “Senja” – 2×'), 'Cafe "Senja" - 2x');

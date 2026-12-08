@@ -535,7 +535,7 @@ describe('OWN-04 persetujuan dokumen jarak jauh (PO & penyesuaian stok)', functi
         // Tanpa izin persetujuan: daftar kosong (bukan galat), aksi 403.
         $kasir = BantuanOrganisasi::TambahAnggota($t['Tenant']->Id, PeranTenantBawaan::Kasir);
         $tokenKasir = TokenPemilikUji($this, $kasir, 'kata-sandi-uji');
-        AmbilPemilikUji($this, $tokenKasir, $t['Tenant']->Uuid, '/persetujuan-dokumen')->assertOk()->assertExactJson(['PesananPembelian' => [], 'PenyesuaianStok' => []]);
+        AmbilPemilikUji($this, $tokenKasir, $t['Tenant']->Uuid, '/persetujuan-dokumen')->assertOk()->assertExactJson(['PesananPembelian' => [], 'PenyesuaianStok' => [], 'ShiftKosong' => [], 'TukarShift' => []]);
         KirimPemilikUji($this, $tokenKasir, $t['Tenant']->Uuid, "/persetujuan-dokumen/pesanan-pembelian/{$poDitolak->Uuid}/setujui")->assertStatus(403)->assertJsonPath('Galat.Kode', 'TanpaIzin');
         KirimPemilikUji($this, $tokenKasir, $t['Tenant']->Uuid, "/persetujuan-dokumen/penyesuaian-stok/{$penyesuaian->Uuid}/setujui")->assertStatus(403);
 

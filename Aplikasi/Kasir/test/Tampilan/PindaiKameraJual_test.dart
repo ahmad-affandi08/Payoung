@@ -11,11 +11,16 @@ import 'package:sistem_desain/SistemDesain.dart';
 
 import '../Pendukung/KatalogUji.dart';
 import '../Pendukung/LingkunganUji.dart';
+import '../Pendukung/MuatFont.dart';
 import '../Pendukung/PasangAplikasi.dart';
 
 /// Pemindai barcode lewat kamera di layar Jual: kamera terus terbuka untuk banyak barang, hasil lewat jalur yang sama
 /// dengan pemindai USB, barang yang tetap terlihat hanya dihitung sekali, dan kasir bisa pindah kamera depan/belakang.
 void main() {
+  // D-368: bilah alat Jual berlabel. Dengan font uji bawaan (Ahem) label melebar sampai kolom cari tergencet; font
+  // merek sungguhan dimuat supaya tata letaknya sama dengan aplikasi.
+  setUpAll(MuatFontMerek);
+
   Future<(LingkunganUji, PemindaiKameraTiruan)> Masuk(
     WidgetTester tester, {
     Size ukuran = const Size(1280, 900),

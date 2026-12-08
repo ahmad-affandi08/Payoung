@@ -14,11 +14,13 @@ use App\Domain\Karyawan\Model\PermintaanTukarShift;
 use App\Domain\Karyawan\Model\ShiftTerbuka;
 use App\Domain\Kasir\Model\Shift;
 use App\Domain\Kasir\Penangan\BeritahuSelisihKasShift;
+use App\Domain\Kasir\Tugas\BeritahuSelisihKasShiftTugas;
 use App\Domain\Organisasi\Enum\JenisNotifikasiPengguna;
 use App\Domain\Organisasi\Model\NotifikasiPengguna;
 use App\Domain\Organisasi\Model\Pengguna;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Penjualan\BantuanPenjualan;
 use Tests\Pendukung\Tenant\BantuanAutentikasi;
@@ -137,4 +139,16 @@ it('shift ditutup dengan selisih kas di luar toleransi dikabarkan seketika sekal
     app(BeritahuSelisihKasShift::class)->handle($tutup('30000.00', '2'));
     BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
     expect($kabar())->toHaveCount(2)->and($kabar()[1]->Judul)->toBe('Kas shift lebih Rp 30.000');
+});
+
+it('D-374 kabar selisih kas hanya mengantrekan tugas untuk penutupan shift berselisih, bukan setiap peristiwa integrasi', function (): void {
+    Queue::fake();
+
+    event(new PeristiwaIntegrasi(1, 'produk.diubah', 10, ['Uuid' => 'X']));
+    event(new PeristiwaIntegrasi(1, 'stok.disesuaikan', 11, ['Uuid' => 'Y']));
+    event(new PeristiwaIntegrasi(1, 'shift.ditutup', 12, ['Uuid' => 'Z']));
+    Queue::assertNotPushed(BeritahuSelisihKasShiftTugas::class);
+
+    event(new PeristiwaIntegrasi(1, 'shift.ditutup', 12, ['Uuid' => 'Z', 'Selisih' => '-25000.00', 'KasSeharusnya' => '100000.00', 'KasAktual' => '75000.00'], 'K1'));
+    Queue::assertPushed(BeritahuSelisihKasShiftTugas::class, fn (BeritahuSelisihKasShiftTugas $t): bool => $t->idTenant === 1 && $t->idShift === 12 && $t->kunci === 'K1');
 });
