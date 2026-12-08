@@ -18,6 +18,7 @@ use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
 use App\Domain\Karyawan\Kueri\JadwalSaya;
 use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
+use App\Domain\Karyawan\Kueri\SlipGajiSaya;
 use App\Domain\Karyawan\Kueri\StatusAbsensiWeb;
 use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Karyawan;
@@ -52,12 +53,12 @@ final class AbsenTautanKontroler extends Kontroler
         private readonly PembacaKirimanAbsensi $pembaca,
     ) {}
 
-    public function Tampilkan(Request $permintaan, string $slugTenant, string $tokenAbsen, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): SymfonyResponse
+    public function Tampilkan(Request $permintaan, string $slugTenant, string $tokenAbsen, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender, SlipGajiSaya $slip): SymfonyResponse
     {
-        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan, int $idTenant): SymfonyResponse => $this->TampilkanHalaman($permintaan, $slugTenant, $tokenAbsen, $karyawan, $idTenant, $status, $penutup, $jadwalSaya, $kalender));
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan, int $idTenant): SymfonyResponse => $this->TampilkanHalaman($permintaan, $slugTenant, $tokenAbsen, $karyawan, $idTenant, $status, $penutup, $jadwalSaya, $kalender, $slip));
     }
 
-    private function TampilkanHalaman(Request $permintaan, string $slugTenant, string $tokenAbsen, Karyawan $karyawan, int $idTenant, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): SymfonyResponse
+    private function TampilkanHalaman(Request $permintaan, string $slugTenant, string $tokenAbsen, Karyawan $karyawan, int $idTenant, StatusAbsensiWeb $status, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender, SlipGajiSaya $slip): SymfonyResponse
     {
         // D-250: catatan yang lupa keluar ditutup dulu sesuai jam selesai jadwal.
         $penutup->TutupYangLewat(CarbonImmutable::now(), $karyawan->Id);
@@ -73,7 +74,20 @@ final class AbsenTautanKontroler extends Kontroler
             // D-372: jadwal pribadi & kalender sama dengan halaman berlogin. Dihitung di dalam konteks tenant tautan.
             'JadwalSaya' => $jadwalSaya->Ambil($karyawan),
             'KalenderJadwal' => $kalender->Ambil($karyawan, $permintaan->string('bulan')->toString() ?: null),
+            // D-376: slip gaji yang sudah dibayar, sama dengan halaman berlogin.
+            'SlipGaji' => $slip->Daftar($karyawan),
         ])->toResponse($permintaan);
+    }
+
+    /** D-376: slip gaji pemegang tautan untuk satu rekap yang sudah dibayar; selain itu 404. */
+    public function Slip(Request $permintaan, string $slugTenant, string $tokenAbsen, string $rekap, SlipGajiSaya $slip): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, function (Karyawan $karyawan) use ($permintaan, $slugTenant, $tokenAbsen, $rekap, $slip): SymfonyResponse {
+            $props = $slip->Ambil($karyawan, $rekap);
+            abort_if($props === null, 404);
+
+            return Inertia::render('Publik/SlipGaji', $props + ['AlamatKembali' => url("/{$slugTenant}/absen/{$tokenAbsen}")])->toResponse($permintaan);
+        });
     }
 
     /** PWA (D-211): manifest per tautan pribadi, supaya halaman Absen bisa dipasang ke layar utama HP. */

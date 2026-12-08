@@ -158,6 +158,7 @@ describe('F-18 gaji mingguan', function (): void {
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         $rekap = RekapGaji::query()->sole();
 
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertRedirect();
         $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])->assertRedirect();
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);

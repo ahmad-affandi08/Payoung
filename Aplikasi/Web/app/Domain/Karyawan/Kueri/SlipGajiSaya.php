@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Karyawan\Kueri;
+
+use App\Domain\Karyawan\Enum\StatusRekapGaji;
+use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Karyawan\Model\RekapGaji;
+use App\Domain\Karyawan\Model\RekapGajiBaris;
+use App\Domain\Tenant\Kueri\ProfilTenant;
+
+/**
+ * Slip gaji milik karyawan sendiri di halaman Absen (F-18, D-376), lewat login maupun tautan pribadi. Hanya rekap yang
+ * sudah **dibayar** (draf dan yang baru disetujui masih bisa berubah). Karyawan hanya melihat barisnya sendiri: total
+ * rekap seluruh usaha tidak ikut dikirim.
+ */
+final class SlipGajiSaya
+{
+    public const JUMLAH_TERAKHIR = 12;
+
+    public function __construct(
+        private readonly DaftarRekapGaji $rekap,
+        private readonly ProfilTenant $profil,
+    ) {}
+
+    /**
+     * @return list<array{UuidRekap: string, LabelPeriode: string, TanggalBayar: string|null, Bersih: string}>
+     */
+    public function Daftar(Karyawan $karyawan): array
+    {
+        $baris = RekapGajiBaris::query()->where('IdKaryawan', $karyawan->Id)->pluck('Bersih', 'IdRekapGaji');
+
+        return array_values(RekapGaji::query()
+            ->whereKey($baris->keys()->all())
+            ->where('Status', StatusRekapGaji::Dibayar->value)
+            ->orderByDesc('TanggalMulai')
+            ->limit(self::JUMLAH_TERAKHIR)
+            ->get()
+            ->map(fn (RekapGaji $r): array => [
+                'UuidRekap' => $r->Uuid,
+                'LabelPeriode' => $r->AmbilLabel(),
+                'TanggalBayar' => $r->TanggalBayar?->toDateString(),
+                'Bersih' => (string) ($baris[$r->Id] ?? '0.00'),
+            ])->all());
+    }
+
+    /**
+     * Props halaman slip satu karyawan, atau null bila rekap tidak ada, belum dibayar, atau tidak memuat karyawan ini.
+     *
+     * @return array{Rekap: array<string, mixed>, Baris: list<array<string, mixed>>, Usaha: array{Nama: string|null, Npwp: string|null}}|null
+     */
+    public function Ambil(Karyawan $karyawan, string $uuidRekap): ?array
+    {
+        $rekap = RekapGaji::query()->where('Uuid', $uuidRekap)->where('Status', StatusRekapGaji::Dibayar->value)->first();
+
+        if ($rekap === null) {
+            return null;
+        }
+
+        $detail = $this->rekap->AmbilDetail($rekap);
+        $baris = array_values(array_filter($detail['Baris'], fn (array $b): bool => $b['UuidKaryawan'] === $karyawan->Uuid));
+
+        if ($baris === []) {
+            return null;
+        }
+
+        $usaha = $this->profil->Ambil($rekap->IdTenant);
+
+        return [
+            'Rekap' => array_intersect_key($detail['Rekap'], array_flip(['Uuid', 'Periode', 'LabelPeriode', 'Status', 'TanggalBayar'])),
+            'Baris' => $baris,
+            'Usaha' => ['Nama' => $usaha['Nama'], 'Npwp' => $usaha['Npwp']],
+        ];
+    }
+}

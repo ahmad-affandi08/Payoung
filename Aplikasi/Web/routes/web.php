@@ -479,6 +479,8 @@ Route::middleware([TolakDomainPengelola::class, ArahkanDomainAplikasi::class, Ba
         ->group(function (): void {
             Route::get('/', [AbsenTautanKontroler::class, 'Tampilkan'])->middleware('throttle:60,1')->name('publik.absen-tautan');
             Route::get('/manifest', [AbsenTautanKontroler::class, 'Manifest'])->middleware('throttle:60,1')->name('publik.absen-tautan.manifest');
+            // D-376: slip gaji pemegang tautan (rekap yang sudah dibayar).
+            Route::get('/slip/{rekap}', [AbsenTautanKontroler::class, 'Slip'])->where('rekap', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:60,1')->name('publik.absen-tautan.slip');
             Route::get('/pekerja-layanan', [AbsenTautanKontroler::class, 'PekerjaLayanan'])->middleware('throttle:60,1')->name('publik.absen-tautan.pekerja-layanan');
             Route::post('/wajah', [AbsenTautanKontroler::class, 'DaftarWajah'])->middleware('throttle:absensi-web')->name('publik.absen-tautan.wajah');
             Route::post('/cek-wajah', [AbsenTautanKontroler::class, 'CekWajah'])->middleware('throttle:cek-wajah')->name('publik.absen-tautan.cek-wajah');

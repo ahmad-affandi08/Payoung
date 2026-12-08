@@ -34,6 +34,9 @@ const karyawan: BarisKaryawan = {
     LabelStatus: 'Aktif',
     IkutAbsensi: true,
     HariLibur: [],
+    TanggalMulaiKerja: null,
+    TanggalBerhentiKerja: null,
+    Tunjangan: null,
     StatusWajah: 'Menunggu',
 };
 

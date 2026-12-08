@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $IdAkunBeban
  * @property int|null $IdJurnal
  * @property int|null $DibuatOleh
+ * @property int|null $DisetujuiOleh D-376: rekap wajib disetujui sebelum dibayar
+ * @property Carbon|null $DisetujuiPada
  * @property int|null $DibayarOleh
  * @property Carbon|null $DibayarPada
  * @property Carbon|null $DibuatPada
@@ -40,6 +42,8 @@ use Illuminate\Support\Carbon;
 final class RekapGaji extends ModelDasar
 {
     use MilikTenant;
+
+    public const JENIS_DOKUMEN = 'RekapGaji';
 
     protected $table = 'RekapGaji';
 
@@ -54,6 +58,8 @@ final class RekapGaji extends ModelDasar
         'IdAkunBeban' => null,
         'IdJurnal' => null,
         'DibuatOleh' => null,
+        'DisetujuiOleh' => null,
+        'DisetujuiPada' => null,
         'DibayarOleh' => null,
         'DibayarPada' => null,
     ];
@@ -63,7 +69,7 @@ final class RekapGaji extends ModelDasar
      */
     protected function casts(): array
     {
-        return ['Status' => StatusRekapGaji::class, 'Siklus' => SiklusGaji::class, 'TanggalMulai' => 'date', 'TanggalSelesai' => 'date', 'TanggalBayar' => 'date', 'DibayarPada' => 'datetime'];
+        return ['Status' => StatusRekapGaji::class, 'Siklus' => SiklusGaji::class, 'TanggalMulai' => 'date', 'TanggalSelesai' => 'date', 'TanggalBayar' => 'date', 'DibayarPada' => 'datetime', 'DisetujuiPada' => 'datetime'];
     }
 
     /** Label untuk manusia: bulanan "September 2026", mingguan "19–25 Oktober 2026". */

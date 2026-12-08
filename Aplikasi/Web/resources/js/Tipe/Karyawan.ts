@@ -36,6 +36,11 @@ export type BarisKaryawan = {
     IkutAbsensi: boolean;
     /** D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu). */
     HariLibur: number[];
+    /** D-376: tanggal mulai/berhenti kerja `TTTT-BB-HH` (dasar prorata gaji). */
+    TanggalMulaiKerja: string | null;
+    TanggalBerhentiKerja: string | null;
+    /** D-376: tunjangan tetap. Null = pelihat tanpa izin gaji (formulir tidak mengirimnya). */
+    Tunjangan: TunjanganKaryawan[] | null;
     /** F-18 bagian 4 (D-37): status wajah terdaftar terakhir. */
     StatusWajah: StatusWajahKaryawan | null;
 };
@@ -335,8 +340,22 @@ export type PropsCuti = {
     Izin: { Kelola: boolean };
 };
 
-/** F-18 bagian 3: rekap gaji bulanan atau mingguan (D-219). Uang = string desimal. */
-export type StatusRekapGaji = 'Draf' | 'Dibayar';
+/** D-376: tunjangan tetap per siklus gaji (ikut prorata) atau per hari masuk. */
+export type DasarTunjangan = 'Tetap' | 'PerHariMasuk';
+
+export type TunjanganKaryawan = { Nama: string; Dasar: DasarTunjangan; Jumlah: string };
+
+/** D-376: salinan tunjangan di baris rekap. `Hari` = hari masuk (per hari) atau hari prorata (null = penuh). */
+export type RincianTunjanganGaji = {
+    Nama: string;
+    Dasar: DasarTunjangan;
+    Nilai: string;
+    Hari: number | null;
+    Jumlah: string;
+};
+
+/** F-18 bagian 3: rekap gaji bulanan atau mingguan (D-219). Uang = string desimal. D-376: disetujui sebelum dibayar. */
+export type StatusRekapGaji = 'Draf' | 'Disetujui' | 'Dibayar';
 
 export type BarisRekapGaji = {
     Uuid: string;
@@ -379,6 +398,10 @@ export type BarisGajiKaryawan = {
     /** D-219: hanya karyawan berupah per hari masuk (GajiPokok = UpahHarian × HariMasuk). */
     UpahHarian: string | null;
     HariMasuk: number | null;
+    /** D-376: hari kalender bekerja bila gaji pokok diprorata (null = penuh). */
+    HariProrata: number | null;
+    Tunjangan: string;
+    RincianTunjangan: RincianTunjanganGaji[];
     Komisi: string;
     Tambahan: string;
     /** D-44: lembur & potongan kehadiran dari absensi vs jadwal; bisa disesuaikan selama draf. */
@@ -404,10 +427,14 @@ export type PropsDetailRekapGaji = {
         AkunKasBank: string | null;
         AkunBeban: string | null;
         Jurnal: { Uuid: string; Nomor: string } | null;
+        DisetujuiOleh: string | null;
+        DisetujuiPada: string | null;
     };
     Baris: BarisGajiKaryawan[];
     OpsiAkunKasBank: OpsiAkunGaji[];
     OpsiAkunBeban: OpsiAkunGaji[];
+    /** D-376: boleh menyetujui / mengembalikan ke draf (`karyawan.gaji.setujui`). */
+    Izin: { Setujui: boolean };
 };
 
 /** F-18 bagian 3: target penjualan bulanan per outlet/karyawan + progres. */
@@ -438,12 +465,16 @@ export type PropsTargetPenjualan = {
     Izin: { Kelola: boolean };
 };
 
-/** v3.35: slip gaji per karyawan (halaman cetak). */
+/** v3.35: slip gaji per karyawan (halaman cetak). D-376: dari halaman Absen hanya ringkasan rekap + jalan kembali. */
 export type PropsSlipGaji = {
-    Rekap: PropsDetailRekapGaji['Rekap'];
+    Rekap: Pick<BarisRekapGaji, 'Uuid' | 'Periode' | 'LabelPeriode' | 'Status' | 'TanggalBayar'>;
     Baris: BarisGajiKaryawan[];
     Usaha: { Nama: string | null; Npwp: string | null };
+    AlamatKembali?: string;
 };
+
+/** D-376: slip gaji milik sendiri di halaman Absen (rekap yang sudah dibayar). */
+export type SlipGajiSaya = { UuidRekap: string; LabelPeriode: string; TanggalBayar: string | null; Bersih: string };
 
 /* F-18 bagian 4 (D-37, K37): kalibrasi ambang kemiripan wajah absensi web. */
 export type KalibrasiWajah = {
@@ -548,6 +579,8 @@ export type PropsAbsenSaya = {
     MingguIni?: MingguIniAbsen;
     /** D-371: kalender jadwal sebulan (berlogin dan tautan pribadi, D-372). */
     KalenderJadwal?: KalenderJadwal;
+    /** D-376: slip gaji yang sudah dibayar. */
+    SlipGaji?: SlipGajiSaya[];
 };
 
 /** Kalender jadwal sebulan di halaman Absen (D-371). `Bulan` `TTTT-BB`, tanggal `TTTT-BB-HH`. */

@@ -507,3 +507,39 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
         expect(screen.getByText('Tukar dengan')).toBeTruthy();
     });
 });
+
+describe('D-376 slip gaji di tab Lainnya', () => {
+    const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
+
+    it('slip yang sudah dibayar tampil dengan nominal dan membuka slip lewat alamat halaman ini (login & tautan pribadi)', () => {
+        const slip = [
+            { UuidRekap: 'R1', LabelPeriode: 'September 2026', TanggalBayar: '2026-09-30', Bersih: '3250000.00' },
+        ];
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} SlipGaji={slip} />);
+        BukaTab('Lainnya');
+        const tautan = screen.getByRole('link', { name: /September 2026/ });
+        expect(tautan.getAttribute('href')).toBe('/kelola/absen/slip/R1');
+        expect(tautan.textContent).toContain('Rp 3.250.000');
+        cleanup();
+
+        RenderUji(
+            <HalamanAbsenTautan
+                {...dasar}
+                Berlogin={false}
+                AlamatDasar="https://dashboard.payoung.id/kedai/absen/TOKEN"
+                Wajah={disetujui}
+                SlipGaji={slip}
+            />,
+        );
+        BukaTab('Lainnya');
+        expect(screen.getByRole('link', { name: /September 2026/ }).getAttribute('href')).toBe(
+            'https://dashboard.payoung.id/kedai/absen/TOKEN/slip/R1',
+        );
+    });
+
+    it('belum ada slip: kalimat kapan slip muncul', () => {
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} SlipGaji={[]} />);
+        BukaTab('Lainnya');
+        expect(screen.getByText('Belum ada slip. Slip muncul di sini setelah gaji dibayar.')).toBeTruthy();
+    });
+});

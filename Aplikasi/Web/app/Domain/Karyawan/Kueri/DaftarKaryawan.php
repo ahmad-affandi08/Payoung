@@ -7,6 +7,7 @@ namespace App\Domain\Karyawan\Kueri;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Karyawan\Model\TunjanganKaryawan;
 use App\Domain\Karyawan\Model\WajahKaryawan;
 use App\Domain\Organisasi\Kueri\DaftarAnggota;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
@@ -66,6 +67,8 @@ final class DaftarKaryawan
             ->orderBy('Id')
             ->get(['IdKaryawan', 'Status'])
             ->keyBy('IdKaryawan');
+        // D-376: tunjangan tetap ikut rahasia gaji (null = tidak boleh melihat gaji, formulir tidak mengirimnya).
+        $tunjangan = $lihatGaji ? TunjanganKaryawan::query()->whereIn('IdKaryawan', $baris->pluck('Id')->all())->orderBy('Urutan')->orderBy('Id')->get()->groupBy('IdKaryawan') : collect();
         $outlet = [];
 
         foreach ($this->outlet->AmbilRingkas() as $o) {
@@ -94,6 +97,9 @@ final class DaftarKaryawan
             'LabelStatus' => $k->Status->AmbilLabel(),
             'IkutAbsensi' => $k->IkutAbsensi,
             'HariLibur' => $k->HariLibur ?? [],
+            'TanggalMulaiKerja' => $k->TanggalMulaiKerja?->toDateString(),
+            'TanggalBerhentiKerja' => $k->TanggalBerhentiKerja?->toDateString(),
+            'Tunjangan' => $lihatGaji ? array_values(($tunjangan[$k->Id] ?? collect())->map(fn (TunjanganKaryawan $t): array => ['Nama' => $t->Nama, 'Dasar' => $t->Dasar->value, 'Jumlah' => (string) $t->Jumlah])->all()) : null,
             'StatusWajah' => $wajah->get($k->Id)?->Status->value,
         ])->all());
     }

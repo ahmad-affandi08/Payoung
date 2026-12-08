@@ -18,6 +18,7 @@ use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
+use App\Domain\Organisasi\Kueri\DaftarAnggota;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,7 @@ final class DaftarRekapGaji
         private readonly JurnalSumber $jurnal,
         private readonly KonteksTenant $konteks,
         private readonly ProfilTenant $profil,
+        private readonly DaftarAnggota $anggota,
     ) {}
 
     /**
@@ -130,6 +132,9 @@ final class DaftarRekapGaji
             'GajiPokok' => $b->GajiPokok,
             'UpahHarian' => $b->UpahHarian,
             'HariMasuk' => $b->HariMasuk,
+            'HariProrata' => $b->HariProrata,
+            'Tunjangan' => $b->Tunjangan,
+            'RincianTunjangan' => $b->RincianTunjangan ?? [],
             'Komisi' => $b->Komisi,
             'Tambahan' => $b->Tambahan,
             'LemburMenit' => $b->LemburMenit,
@@ -152,6 +157,8 @@ final class DaftarRekapGaji
                 'AkunKasBank' => $namaAkun($rekap->IdAkunKasBank),
                 'AkunBeban' => $namaAkun($rekap->IdAkunBeban),
                 'Jurnal' => $jurnal === null ? null : ['Uuid' => $jurnal['Uuid'], 'Nomor' => $jurnal['Nomor']],
+                'DisetujuiOleh' => $rekap->DisetujuiOleh === null ? null : ($this->anggota->AmbilNamaPengguna($rekap->IdTenant, [$rekap->DisetujuiOleh])[$rekap->DisetujuiOleh] ?? null),
+                'DisetujuiPada' => $rekap->DisetujuiPada?->toIso8601String(),
             ],
             'Baris' => array_values($hasil->all()),
         ];

@@ -47,6 +47,9 @@ const BuatKaryawan = (
     LabelStatus: status,
     IkutAbsensi: true,
     HariLibur: [],
+    TanggalMulaiKerja: null,
+    TanggalBerhentiKerja: null,
+    Tunjangan: null,
     StatusWajah: null,
 });
 const siti: BarisTim = {

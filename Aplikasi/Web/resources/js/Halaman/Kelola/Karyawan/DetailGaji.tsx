@@ -20,6 +20,7 @@ import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import { JumlahkanDesimal } from '@/Pustaka/HitungDesimal';
 import { TulisTanggal } from '@/Pustaka/Tanggal';
+import { JenisStatusRekap, KeteranganStatusRekap } from '@/Fitur/Karyawan/StatusRekapGaji';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { BarisGajiKaryawan, OpsiAkunGaji, PropsDetailRekapGaji } from '@/Tipe/Karyawan';
 
@@ -59,6 +60,25 @@ const kolom: KolomTabel<BarisGajiKaryawan>[] = [
                 {b.UpahHarian !== null && b.HariMasuk !== null ? (
                     <span className="text-keterangan text-teks-sekunder">
                         {b.HariMasuk} hari × {FormatRupiah(b.UpahHarian)}
+                    </span>
+                ) : b.HariProrata !== null ? (
+                    <span className="text-keterangan text-teks-sekunder">Prorata {b.HariProrata} hari kerja</span>
+                ) : null}
+            </span>
+        ),
+    },
+    {
+        id: 'Tunjangan',
+        accessorKey: 'Tunjangan',
+        header: 'Tunjangan',
+        enableSorting: false,
+        meta: { label: 'Tunjangan', prioritas: 'rendah', angka: true },
+        cell: ({ row: { original: b } }) => (
+            <span className="flex flex-col items-end">
+                <span>{Rupiah(b.Tunjangan)}</span>
+                {b.RincianTunjangan.length > 0 ? (
+                    <span className="text-keterangan text-teks-sekunder">
+                        {b.RincianTunjangan.map((t) => t.Nama).join(' | ')}
                     </span>
                 ) : null}
             </span>
@@ -137,41 +157,58 @@ const kolom: KolomTabel<BarisGajiKaryawan>[] = [
     },
 ];
 
-type Dialog = { jenis: 'ubah'; baris: BarisGajiKaryawan } | { jenis: 'bayar' } | { jenis: 'hapus' };
+type Dialog =
+    | { jenis: 'ubah'; baris: BarisGajiKaryawan }
+    | { jenis: 'bayar' }
+    | { jenis: 'hapus' }
+    | { jenis: 'setujui' }
+    | { jenis: 'kembalikan' };
 
 /**
- * Rincian rekap gaji (F-18 bagian 3). Draf: ubah tambahan & potongan per karyawan, bayar (jurnal gaji + potong
- * kasbon), atau hapus. Setelah dibayar hanya bisa dilihat dan diekspor. Slip gaji per karyawan bisa dicetak kapan saja
- * (v3.35; draf bertanda DRAF).
+ * Rincian rekap gaji (F-18 bagian 3). Draf: ubah tambahan & potongan per karyawan, setujui (D-376), atau hapus.
+ * Disetujui: terkunci, bayar (jurnal gaji + potong kasbon) atau kembalikan ke draf. Setelah dibayar hanya bisa dilihat
+ * dan diekspor. Slip gaji per karyawan bisa dicetak kapan saja (v3.35; selain yang dibayar bertanda DRAF).
  */
-export default function HalamanDetailRekapGaji({ Rekap, Baris, OpsiAkunKasBank, OpsiAkunBeban }: PropsDetailRekapGaji) {
+export default function HalamanDetailRekapGaji({
+    Rekap,
+    Baris,
+    OpsiAkunKasBank,
+    OpsiAkunBeban,
+    Izin,
+}: PropsDetailRekapGaji) {
     const [dialog, AturDialog] = useState<Dialog | null>(null);
-    const [menghapus, AturMenghapus] = useState(false);
+    const [memproses, AturMemproses] = useState(false);
     const draf = Rekap.Status === 'Draf';
+    const disetujui = Rekap.Status === 'Disetujui';
     const alamat = `${alamatDaftar}/${Rekap.Uuid}`;
     const Tutup = () => AturDialog(null);
+    const opsiKirim = { onStart: () => AturMemproses(true), onFinish: () => AturMemproses(false), onSuccess: Tutup };
 
-    const Hapus = () => {
-        AturMenghapus(true);
-        router.delete(alamat, { onFinish: () => AturMenghapus(false) });
-    };
+    const Hapus = () => router.delete(alamat, opsiKirim);
+    const Setujui = () => router.post(`${alamat}/setujui`, {}, { ...opsiKirim, preserveScroll: true });
+    const Kembalikan = () => router.post(`${alamat}/kembalikan`, {}, { ...opsiKirim, preserveScroll: true });
 
     return (
         <TataLetakAplikasi judul={`Rekap gaji ${Rekap.LabelSiklus.toLowerCase()} ${Rekap.LabelPeriode}`}>
             <AksiHalaman
+                keterangan={KeteranganStatusRekap(Rekap.Status, Izin.Setujui)}
                 langkah={[
-                    ...(draf
+                    ...(draf && Izin.Setujui
                         ? [
                               {
-                                  label: 'Bayar gaji',
-                                  saatKlik: () => AturDialog({ jenis: 'bayar' }),
+                                  label: 'Setujui rekap',
+                                  saatKlik: () => AturDialog({ jenis: 'setujui' }),
                                   nonaktif: Baris.length === 0,
                               },
                           ]
                         : []),
+                    ...(disetujui ? [{ label: 'Bayar gaji', saatKlik: () => AturDialog({ jenis: 'bayar' }) }] : []),
                 ]}
                 lainnya={[
                     ...(Baris.length > 0 ? [{ label: 'Cetak semua slip', href: `${alamat}/slip`, tabBaru: true }] : []),
+                    ...(disetujui && Izin.Setujui
+                        ? [{ label: 'Kembalikan ke draf', saatKlik: () => AturDialog({ jenis: 'kembalikan' }) }]
+                        : []),
                     ...(draf
                         ? [{ label: 'Hapus draf', saatKlik: () => AturDialog({ jenis: 'hapus' }), bahaya: true }]
                         : []),
@@ -184,7 +221,7 @@ export default function HalamanDetailRekapGaji({ Rekap, Baris, OpsiAkunKasBank, 
                 <div className="flex flex-col gap-1">
                     <dt className="text-teks-sekunder">Status</dt>
                     <dd>
-                        <LabelStatus jenis={draf ? 'peringatan' : 'sukses'} teks={Rekap.LabelStatus} />
+                        <LabelStatus jenis={JenisStatusRekap(Rekap.Status)} teks={Rekap.LabelStatus} />
                     </dd>
                 </div>
                 <div className="flex flex-col gap-1">
@@ -199,7 +236,16 @@ export default function HalamanDetailRekapGaji({ Rekap, Baris, OpsiAkunKasBank, 
                     <dt className="text-teks-sekunder">Gaji bersih dibayar</dt>
                     <dd className="font-semibold text-teks-utama">{Rupiah(Rekap.TotalBersih)}</dd>
                 </div>
-                {!draf ? (
+                {Rekap.DisetujuiOleh !== null ? (
+                    <div className="flex flex-col gap-1">
+                        <dt className="text-teks-sekunder">Disetujui oleh</dt>
+                        <dd>
+                            {Rekap.DisetujuiOleh}
+                            {Rekap.DisetujuiPada ? ` | ${FormatTanggal(Rekap.DisetujuiPada.slice(0, 10))}` : ''}
+                        </dd>
+                    </div>
+                ) : null}
+                {Rekap.Status === 'Dibayar' ? (
                     <>
                         <div className="flex flex-col gap-1">
                             <dt className="text-teks-sekunder">Tanggal bayar</dt>
@@ -282,11 +328,38 @@ export default function HalamanDetailRekapGaji({ Rekap, Baris, OpsiAkunKasBank, 
                 <DialogKonfirmasi
                     judul={`Hapus draf rekap gaji ${Rekap.LabelPeriode}?`}
                     labelAksi="Hapus draf"
-                    memproses={menghapus}
+                    memproses={memproses}
                     saatKonfirmasi={Hapus}
                     saatBatal={Tutup}
                 >
                     <p>Tambahan dan potongan yang sudah diisi ikut terhapus. Draf bisa dibuat ulang kapan saja.</p>
+                </DialogKonfirmasi>
+            ) : null}
+            {dialog?.jenis === 'setujui' ? (
+                <DialogKonfirmasi
+                    judul={`Setujui rekap gaji ${Rekap.LabelPeriode}?`}
+                    labelAksi="Setujui rekap"
+                    varian="utama"
+                    memproses={memproses}
+                    saatKonfirmasi={Setujui}
+                    saatBatal={Tutup}
+                >
+                    <p>
+                        {Baris.length} karyawan, gaji bersih {FormatRupiah(Rekap.TotalBersih)}. Setelah disetujui, angka
+                        terkunci dan gaji siap dibayar.
+                    </p>
+                </DialogKonfirmasi>
+            ) : null}
+            {dialog?.jenis === 'kembalikan' ? (
+                <DialogKonfirmasi
+                    judul={`Kembalikan rekap gaji ${Rekap.LabelPeriode} ke draf?`}
+                    labelAksi="Kembalikan ke draf"
+                    varian="utama"
+                    memproses={memproses}
+                    saatKonfirmasi={Kembalikan}
+                    saatBatal={Tutup}
+                >
+                    <p>Rekap bisa diubah lagi, lalu perlu disetujui ulang sebelum dibayar.</p>
                 </DialogKonfirmasi>
             ) : null}
         </TataLetakAplikasi>
@@ -327,7 +400,7 @@ function FormUbahBaris({
     return (
         <DialogFormulir
             judul={`Gaji ${baris.Nama}`}
-            keterangan={`Gaji pokok ${FormatRupiah(baris.GajiPokok)} + komisi ${FormatRupiah(baris.Komisi)}. Sisa kasbon ${FormatRupiah(baris.SisaKasbon)}.`}
+            keterangan={`Gaji pokok ${FormatRupiah(baris.GajiPokok)} + tunjangan ${FormatRupiah(baris.Tunjangan)} + komisi ${FormatRupiah(baris.Komisi)}. Sisa kasbon ${FormatRupiah(baris.SisaKasbon)}.`}
             saatTutup={saatSelesai}
         >
             <form onSubmit={Kirim} className="grid gap-4 sm:grid-cols-2" noValidate>
@@ -346,7 +419,7 @@ function FormUbahBaris({
                     </div>
                 ) : null}
                 <BidangUang
-                    label="Tambahan (lembur, tunjangan)"
+                    label="Tambahan (bonus, insentif)"
                     nilai={formulir.data.Tambahan}
                     saatBerubah={(nilai) => formulir.setData('Tambahan', nilai)}
                     galat={formulir.errors.Tambahan}

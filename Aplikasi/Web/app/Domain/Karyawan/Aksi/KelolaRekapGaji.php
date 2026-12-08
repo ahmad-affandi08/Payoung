@@ -12,20 +12,24 @@ use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
+use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\DasarTunjangan;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use App\Domain\Karyawan\Kueri\DaftarKasbon;
 use App\Domain\Karyawan\Kueri\LaporanKomisi;
 use App\Domain\Karyawan\Kueri\RekapKehadiranPeriode;
+use App\Domain\Karyawan\Layanan\PenghitungGajiProrata;
 use App\Domain\Karyawan\Layanan\PenghitungTarifKehadiran;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
+use App\Domain\Karyawan\Model\TunjanganKaryawan;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +54,11 @@ use Illuminate\Support\Facades\DB;
  *   `PenghitungTarifKehadiran`, D-358; tarif kosong = tidak dihitung). Lembur menambah gaji
  *   kotor; potongan kehadiran dibatasi sampai gaji kotor dan, seperti potongan lain, dikreditkan ke Pendapatan Lain di
  *   J-18.2. Semua nilai bisa disesuaikan pengelola selama draf.
+ * - **Tunjangan tetap & prorata (D-376):** tunjangan per karyawan (`TunjanganKaryawan`) disalin ke baris saat draf dibuat.
+ *   Karyawan bergaji tetap yang mulai atau berhenti kerja di tengah rentang digaji pokok × hari kerja ÷ hari kalender;
+ *   tunjangan `Tetap` ikut prorata, tunjangan `PerHariMasuk` × hari masuk. Karyawan nonaktif yang berhenti di rentang
+ *   itu tetap masuk rekap.
+ * - **Persetujuan (D-376):** rekap dibayar hanya setelah `Disetujui` (`SetujuiRekapGaji`); yang disetujui terkunci.
  * Komisi yang dibatalkan setelah gaji dibayar (retur bulan berikutnya) tidak dipotong otomatis.
  */
 final class KelolaRekapGaji
@@ -64,6 +73,7 @@ final class KelolaRekapGaji
         private readonly DaftarAkunPilihan $akun,
         private readonly PostingJurnal $posting,
         private readonly PencatatAudit $audit,
+        private readonly PencatatRiwayatStatus $riwayat,
     ) {}
 
     public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan): RekapGaji
@@ -88,11 +98,13 @@ final class KelolaRekapGaji
             $komisi = $this->komisi->AmbilBersihPerKaryawan($awal->toDateString(), $akhir->toDateString());
             $karyawan = Karyawan::query()
                 ->where('SiklusGaji', $siklus->value)
-                ->where(fn ($k) => $k->where('Status', StatusKaryawan::Aktif->value)->orWhereIn('Id', array_keys($komisi)))
+                ->where(fn ($k) => $k->where('Status', StatusKaryawan::Aktif->value)->orWhereIn('Id', array_keys($komisi))
+                    ->orWhereBetween('TanggalBerhentiKerja', [$awal->toDateString(), $akhir->toDateString()]))
                 ->orderBy('Nama')
                 ->get();
             $hadir = $this->kehadiran->Hitung($awal->toDateString(), $akhir->toDateString(), $this->HariIni());
-            $hariMasuk = $karyawan->contains(fn (Karyawan $k): bool => $k->DasarGaji === DasarGaji::PerHariMasuk)
+            $tunjangan = TunjanganKaryawan::query()->whereIn('IdKaryawan', $karyawan->pluck('Id')->all())->orderBy('Urutan')->orderBy('Id')->get()->groupBy('IdKaryawan');
+            $hariMasuk = $karyawan->contains(fn (Karyawan $k): bool => $k->DasarGaji === DasarGaji::PerHariMasuk) || $tunjangan->flatten()->contains(fn (TunjanganKaryawan $t): bool => $t->Dasar === DasarTunjangan::PerHariMasuk)
                 ? $this->kehadiran->HitungHariMasuk($awal->toDateString(), $akhir->toDateString())
                 : [];
             $jumlahHari = (int) $awal->diffInDays($akhir) + 1;
@@ -110,23 +122,34 @@ final class KelolaRekapGaji
                 $pokok = Uang::Dari($k->GajiPokok ?? '0');
                 $upahHarian = null;
                 $hari = null;
+                $hariKerja = PenghitungGajiProrata::HitungHariKerja($k->TanggalMulaiKerja, $k->TanggalBerhentiKerja, $awal, $akhir);
+                $masuk = min($hariMasuk[$k->Id] ?? 0, $jumlahHari);
 
                 if ($k->DasarGaji === DasarGaji::PerHariMasuk) {
                     $upahHarian = $pokok;
-                    $hari = min($hariMasuk[$k->Id] ?? 0, $jumlahHari);
+                    $hari = $masuk;
                     $pokok = $upahHarian->Kali($hari);
+                } else {
+                    $pokok = PenghitungGajiProrata::Prorata($pokok, $hariKerja, $jumlahHari);
                 }
+
+                $tunj = PenghitungGajiProrata::HitungTunjangan(
+                    array_values(($tunjangan[$k->Id] ?? collect())->map(fn (TunjanganKaryawan $t): array => ['Nama' => $t->Nama, 'Dasar' => $t->Dasar->value, 'Nilai' => (string) $t->Jumlah])->all()),
+                    $hariKerja,
+                    $jumlahHari,
+                    $masuk,
+                );
 
                 $nilaiKomisi = Uang::Dari($komisi[$k->Id] ?? '0');
                 $h = $hadir[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
                 $lembur = PenghitungTarifKehadiran::HitungLembur($k, $h['LemburMenit']);
 
                 // Berupah harian tetap masuk rekap walau hari masuknya 0 (belum ada absensi): pengelola mengisi hari masuk selama draf.
-                if ($pokok->BernilaiNol() && $nilaiKomisi->BernilaiNol() && $lembur->BernilaiNol() && ($upahHarian === null || $upahHarian->BernilaiNol())) {
+                if ($pokok->BernilaiNol() && $tunj['Total']->BernilaiNol() && $nilaiKomisi->BernilaiNol() && $lembur->BernilaiNol() && ($upahHarian === null || $upahHarian->BernilaiNol())) {
                     continue;
                 }
 
-                $kotor = $pokok->Tambah($nilaiKomisi)->Tambah($lembur);
+                $kotor = $pokok->Tambah($tunj['Total'])->Tambah($nilaiKomisi)->Tambah($lembur);
                 $potTerlambat = PenghitungTarifKehadiran::HitungPotonganTerlambat($k, $h['TerlambatMenit']);
                 $potTidakMasuk = PenghitungTarifKehadiran::HitungPotonganTidakMasuk($k, $h['HariTidakMasuk'], $h['HariBerjadwal']);
                 // Potongan kehadiran tidak boleh membuat gaji minus: terlambat dulu, lalu tidak masuk, sampai sebatas gaji kotor.
@@ -141,6 +164,9 @@ final class KelolaRekapGaji
                     'GajiPokok' => $pokok->KeString(),
                     'UpahHarian' => $upahHarian?->KeString(),
                     'HariMasuk' => $hari,
+                    'HariProrata' => $hariKerja < $jumlahHari ? $hariKerja : null,
+                    'Tunjangan' => $tunj['Total']->KeString(),
+                    'RincianTunjangan' => $tunj['Rincian'] === [] ? null : $tunj['Rincian'],
                     'Komisi' => $nilaiKomisi->KeString(),
                     'Tambahan' => '0.00',
                     'LemburMenit' => $h['LemburMenit'],
@@ -208,6 +234,13 @@ final class KelolaRekapGaji
 
                 $baris->HariMasuk = $hariMasuk;
                 $baris->GajiPokok = Uang::Dari($baris->UpahHarian)->Kali($hariMasuk)->KeString();
+
+                // D-376: tunjangan per hari masuk mengikuti hari masuk yang dikoreksi.
+                if ($baris->RincianTunjangan !== null) {
+                    $tunj = PenghitungGajiProrata::HitungTunjangan($baris->RincianTunjangan, $baris->HariProrata ?? $rekap->HitungJumlahHari(), $rekap->HitungJumlahHari(), $hariMasuk);
+                    $baris->Tunjangan = $tunj['Total']->KeString();
+                    $baris->RincianTunjangan = $tunj['Rincian'];
+                }
             }
 
             $bersih = $baris->HitungKotor()->Kurangi($baris->HitungPotongan());
@@ -310,7 +343,7 @@ final class KelolaRekapGaji
         $akunBeban = $this->akun->CariDariUuid($uuidAkunBeban, [TipeAkun::Beban])['Id'] ?? throw new PelanggaranAturanBisnis('AkunBebanWajib', 'Pilih akun beban gaji.', 'AkunBeban');
 
         return DB::transaction(function () use ($rekap, $tanggal, $akunKas, $akunBeban, $idPengguna): RekapGaji {
-            $rekap = $this->KunciDraf($rekap);
+            $rekap = $this->Kunci($rekap, StatusRekapGaji::Disetujui);
             $baris = RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->get();
 
             if ($baris->isEmpty() || Uang::Dari($rekap->TotalKotor)->BernilaiNol()) {
@@ -354,6 +387,7 @@ final class KelolaRekapGaji
             ));
 
             $this->PotongKasbon($rekap, array_values($baris->all()), $tanggal, $idPengguna);
+            $this->riwayat->Catat(RekapGaji::JENIS_DOKUMEN, $rekap->Id, StatusRekapGaji::Disetujui->value, StatusRekapGaji::Dibayar->value, $idPengguna);
             $rekap->fill([
                 'Status' => StatusRekapGaji::Dibayar,
                 'TanggalBayar' => $tanggal->toDateString(),
@@ -436,13 +470,23 @@ final class KelolaRekapGaji
 
     private function KunciDraf(RekapGaji $rekap): RekapGaji
     {
+        return $this->Kunci($rekap, StatusRekapGaji::Draf);
+    }
+
+    /** Mengunci rekap lalu memastikan statusnya `$wajib` (D-376: ubah hanya draf, bayar hanya yang disetujui). */
+    private function Kunci(RekapGaji $rekap, StatusRekapGaji $wajib): RekapGaji
+    {
         $rekap = RekapGaji::query()->whereKey($rekap->Id)->lockForUpdate()->firstOrFail();
 
-        if ($rekap->Status !== StatusRekapGaji::Draf) {
-            throw new PelanggaranAturanBisnis('RekapSudahDibayar', 'Rekap gaji yang sudah dibayar tidak bisa diubah.');
+        if ($rekap->Status === $wajib) {
+            return $rekap;
         }
 
-        return $rekap;
+        throw match ($rekap->Status) {
+            StatusRekapGaji::Dibayar => new PelanggaranAturanBisnis('RekapSudahDibayar', 'Rekap gaji yang sudah dibayar tidak bisa diubah.'),
+            StatusRekapGaji::Disetujui => new PelanggaranAturanBisnis('RekapSudahDisetujui', 'Rekap gaji sudah disetujui. Kembalikan ke draf dulu untuk mengubahnya.'),
+            StatusRekapGaji::Draf => new PelanggaranAturanBisnis('RekapBelumDisetujui', 'Setujui rekap gaji dulu sebelum dibayar.'),
+        };
     }
 
     private function HitungTotal(RekapGaji $rekap): void

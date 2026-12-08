@@ -129,6 +129,7 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
         // Dewi: kotor 1.500.000, potong kasbon 800.000 + denda 50.000 → bersih 650.000.
         $this->put($alamatDewi, ['Tambahan' => '500000', 'PotonganKasbon' => '800000', 'PotonganLain' => '50000', 'Catatan' => 'Lembur 5 hari. Denda terlambat'])->assertRedirect();
 
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertRedirect();
         $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-21', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])
             ->assertSessionHasErrors(['Tanggal' => 'Tanggal bayar tidak boleh setelah hari ini.']);
         $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $kas->Uuid])
@@ -153,7 +154,7 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
             ->and(SaldoAkunGaji(BantuanJurnal::IdAkunPeran(PeranAkun::PiutangKaryawan)))->toBe('500000.00')
             ->and(SaldoAkunGaji(BantuanJurnal::IdAkunPeran(PeranAkun::PendapatanLain)))->toBe('-50000.00')
             ->and((string) JurnalDetail::query()->selectRaw('CAST(SUM(`Debit`) - SUM(`Kredit`) AS DECIMAL(20,2)) AS s')->value('s'))->toBe('0.00')
-            ->and(LogAudit::query()->where('Peristiwa', 'like', 'rekap-gaji.%')->orderBy('Peristiwa')->pluck('Peristiwa')->all())->toBe(['rekap-gaji.bayar', 'rekap-gaji.buat', 'rekap-gaji.ubah']);
+            ->and(LogAudit::query()->where('Peristiwa', 'like', 'rekap-gaji.%')->orderBy('Peristiwa')->pluck('Peristiwa')->all())->toBe(['rekap-gaji.bayar', 'rekap-gaji.buat', 'rekap-gaji.setujui', 'rekap-gaji.ubah']);
 
         // Setelah dibayar: tidak bisa diubah, dibayar ulang, atau dihapus.
         $this->put($alamatDewi, ['Tambahan' => '0', 'PotonganKasbon' => '0', 'PotonganLain' => '0'])
@@ -241,6 +242,7 @@ describe('F-18 rekap gaji aksi massal', function (): void {
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(RekapGajiBaris::query()->where('IdKaryawan', $maya->Id)->sole()->Tambahan)->toBe('300000.00');
 
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertRedirect();
         $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])->assertRedirect();
         $this->post($alamat, ['Tambahan' => '10000', 'Uuid' => [$maya->Uuid]])->assertSessionHasErrors('Umum');
     });

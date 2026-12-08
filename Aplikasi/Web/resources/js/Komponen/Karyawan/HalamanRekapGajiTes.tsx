@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanRekapGaji from '@/Halaman/Kelola/Karyawan/Gaji';
 import HalamanDetailRekapGaji from '@/Halaman/Kelola/Karyawan/DetailGaji';
-import { AturHalamanUji, kirimanForm, RenderUji } from '@/Komponen/Katalog/TiruanInertia';
+import { AturHalamanUji, kirimanForm, RenderUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
 import { BuatHasilTabel } from '@/Komponen/Persediaan/DataUjiPersediaan';
 import { BukaMenu } from '@/Pengujian/InteraksiRadix';
 import type { BarisGajiKaryawan, BarisRekapGaji, PropsDaftarRekapGaji, PropsDetailRekapGaji } from '@/Tipe/Karyawan';
@@ -34,6 +34,9 @@ const baris: BarisGajiKaryawan = {
     GajiPokok: '1000000.00',
     UpahHarian: null,
     HariMasuk: null,
+    HariProrata: null,
+    Tunjangan: '0.00',
+    RincianTunjangan: [],
     Komisi: '0.00',
     Tambahan: '500000.00',
     LemburMenit: 0,
@@ -58,7 +61,7 @@ const usulanMingguan: PropsDaftarRekapGaji['UsulanMingguan'] = {
     SudahLewat: false,
 };
 
-function PropsDetail(status: BarisRekapGaji['Status'] = 'Draf'): PropsDetailRekapGaji {
+function PropsDetail(status: BarisRekapGaji['Status'] = 'Draf', setujui = true): PropsDetailRekapGaji {
     return {
         Rekap: {
             ...rekap,
@@ -67,6 +70,8 @@ function PropsDetail(status: BarisRekapGaji['Status'] = 'Draf'): PropsDetailReka
             AkunKasBank: null,
             AkunBeban: null,
             Jurnal: status === 'Dibayar' ? { Uuid: 'J1', Nomor: 'JU-2610-0001' } : null,
+            DisetujuiOleh: null,
+            DisetujuiPada: null,
         },
         Baris: [baris],
         OpsiAkunKasBank: [{ Uuid: 'A1', Kode: '1-1100', Nama: '1-1100 Kas Outlet' }],
@@ -74,6 +79,7 @@ function PropsDetail(status: BarisRekapGaji['Status'] = 'Draf'): PropsDetailReka
             { Uuid: 'B0', Kode: '6-0100', Nama: '6-0100 Beban Sewa' },
             { Uuid: 'B1', Kode: '6-1000', Nama: '6-1000 Beban Gaji & Komisi' },
         ],
+        Izin: { Setujui: setujui },
     };
 }
 
@@ -161,6 +167,28 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
         });
     });
 
+    it('D-376 draf: tanpa tombol bayar. Penyetuju melihat Setujui rekap, yang lain diberi tahu menunggu persetujuan', () => {
+        RenderUji(<HalamanDetailRekapGaji {...PropsDetail('Draf')} />);
+        expect(screen.queryByRole('button', { name: 'Bayar gaji' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Setujui rekap' }));
+        expect(screen.getByText(/gaji bersih Rp 3\.650\.000/)).toBeTruthy();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Setujui rekap' }).at(-1) as HTMLElement);
+        expect(tiruanRouter.post).toHaveBeenLastCalledWith('/kelola/karyawan/gaji/R1/setujui', {}, expect.anything());
+        cleanup();
+
+        RenderUji(<HalamanDetailRekapGaji {...PropsDetail('Draf', false)} />);
+        expect(screen.queryByRole('button', { name: 'Setujui rekap' })).toBeNull();
+        expect(screen.getByText(/Menunggu persetujuan Pemilik atau Admin/)).toBeTruthy();
+    });
+
+    it('D-376 disetujui: terkunci (tanpa ubah baris & hapus), bisa dibayar atau dikembalikan ke draf', () => {
+        RenderUji(<HalamanDetailRekapGaji {...PropsDetail('Disetujui')} />);
+        expect(screen.getByRole('button', { name: 'Bayar gaji' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Hapus draf' })).toBeNull();
+        BukaMenu(screen.getAllByRole('button', { name: /Aksi gaji Dewi Junior/ })[0] as HTMLElement);
+        expect(screen.queryByRole('menuitem', { name: 'Ubah tambahan & potongan' })).toBeNull();
+    });
+
     it('draf: ubah baris mengirim nilai tanpa desimal nol. Bayar memilih akun beban gaji 6-1000', () => {
         RenderUji(<HalamanDetailRekapGaji {...PropsDetail()} />);
         BukaMenu(screen.getAllByRole('button', { name: /Aksi gaji Dewi Junior/ })[0] as HTMLElement);
@@ -172,7 +200,7 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
             data: { Tambahan: '500000', PotonganKasbon: '800000', PotonganLain: '50000', Catatan: 'Lembur 5 hari' },
         });
         cleanup();
-        RenderUji(<HalamanDetailRekapGaji {...PropsDetail()} />);
+        RenderUji(<HalamanDetailRekapGaji {...PropsDetail('Disetujui')} />);
         fireEvent.click(screen.getByRole('button', { name: 'Bayar gaji' }));
         fireEvent.click(screen.getByRole('button', { name: 'Bayar dan jurnal' }));
         expect(kirimanForm.at(-1)).toMatchObject({

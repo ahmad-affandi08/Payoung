@@ -11,10 +11,14 @@ use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Karyawan\Aksi\KelolaRekapGaji;
+use App\Domain\Karyawan\Aksi\KembalikanRekapGajiKeDraf;
+use App\Domain\Karyawan\Aksi\SetujuiRekapGaji;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use App\Domain\Karyawan\Kueri\DaftarRekapGaji;
 use App\Domain\Karyawan\Model\RekapGaji;
+use App\Domain\Organisasi\Enum\IzinTenant;
+use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use App\Http\Respons\ResponsTabel;
@@ -58,7 +62,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         return to_route('kelola.karyawan.gaji.detail', ['rekap' => $rekap->Uuid])->with('Kilat', "Draf rekap gaji {$rekap->AmbilLabel()} dibuat.");
     }
 
-    public function Detail(string $rekap, DaftarRekapGaji $daftar, DaftarAkunPilihan $akun): Response
+    public function Detail(string $rekap, DaftarRekapGaji $daftar, DaftarAkunPilihan $akun, AksesPengguna $akses): Response
     {
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
         $pilihan = fn (array $a): array => ['Uuid' => $a['Uuid'], 'Kode' => $a['Kode'], 'Nama' => $a['Kode'].' '.$a['Nama']];
@@ -66,7 +70,23 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         return Inertia::render('Kelola/Karyawan/DetailGaji', $daftar->AmbilDetail($model) + [
             'OpsiAkunKasBank' => array_map($pilihan, $akun->AmbilKasBank()),
             'OpsiAkunBeban' => array_map($pilihan, $akun->Ambil([TipeAkun::Beban])),
+            'Izin' => ['Setujui' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanGajiSetujui)],
         ]);
+    }
+
+    /** D-376: draf → disetujui (four-eyes adaptif D-38). */
+    public function Setujui(string $rekap, SetujuiRekapGaji $setujui): RedirectResponse
+    {
+        $model = $setujui->Jalankan(RekapGaji::query()->where('Uuid', $rekap)->firstOrFail(), $this->Pelaku()->Id);
+
+        return to_route('kelola.karyawan.gaji.detail', ['rekap' => $model->Uuid])->with('Kilat', "Rekap gaji {$model->AmbilLabel()} disetujui dan siap dibayar.");
+    }
+
+    public function KembalikanKeDraf(string $rekap, KembalikanRekapGajiKeDraf $kembalikan): RedirectResponse
+    {
+        $model = $kembalikan->Jalankan(RekapGaji::query()->where('Uuid', $rekap)->firstOrFail(), $this->Pelaku()->Id);
+
+        return to_route('kelola.karyawan.gaji.detail', ['rekap' => $model->Uuid])->with('Kilat', "Rekap gaji {$model->AmbilLabel()} dikembalikan ke draf.");
     }
 
     public function UbahBaris(string $rekap, string $karyawan, Request $permintaan, KelolaRekapGaji $kelola): RedirectResponse
@@ -170,10 +190,11 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
     {
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
         $detail = $daftar->AmbilDetail($model);
-        $kunci = ['Nama', 'Jabatan', 'GajiPokok', 'HariMasuk', 'Komisi', 'Tambahan', 'LemburMenit', 'Lembur', 'Kotor', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'PotonganLain', 'Bersih', 'Catatan'];
+        $kunci = ['Nama', 'Jabatan', 'GajiPokok', 'HariMasuk', 'Tunjangan', 'Komisi', 'Tambahan', 'LemburMenit', 'Lembur', 'Kotor', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'PotonganLain', 'Bersih', 'Catatan'];
         $kolom = [
             new KolomLaporan('Nama'), new KolomLaporan('Jabatan'),
-            new KolomLaporan('Gaji pokok', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Hari masuk', JenisKolom::Teks, 12), new KolomLaporan('Komisi', JenisKolom::Uang, jumlahkan: true),
+            new KolomLaporan('Gaji pokok', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Hari masuk', JenisKolom::Teks, 12),
+            new KolomLaporan('Tunjangan', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Komisi', JenisKolom::Uang, jumlahkan: true),
             new KolomLaporan('Tambahan', JenisKolom::Uang, jumlahkan: true),
             new KolomLaporan('Lembur (menit)', JenisKolom::Bilangan, jumlahkan: true), new KolomLaporan('Lembur', JenisKolom::Uang, jumlahkan: true),
             new KolomLaporan('Kotor', JenisKolom::Uang, jumlahkan: true),

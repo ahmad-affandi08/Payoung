@@ -14,6 +14,7 @@ import { useState } from 'react';
 import GarisWaktuRiwayat from '@/Komponen/Absensi/GarisWaktuRiwayat';
 import KalenderJadwalSaya from '@/Komponen/Absensi/KalenderJadwalSaya';
 import KartuMingguIni from '@/Komponen/Absensi/KartuMingguIni';
+import DaftarSlipGaji from '@/Komponen/Absensi/DaftarSlipGaji';
 import KartuPasangDiHp from '@/Komponen/Absensi/KartuPasangDiHp';
 import PanelAbsen from '@/Komponen/Absensi/PanelAbsen';
 import PanelDaftarWajah from '@/Komponen/Absensi/PanelDaftarWajah';
@@ -332,6 +333,7 @@ export default function TampilanAbsen(props: PropsAbsenSaya) {
                     </div>
                 ) : (
                     <>
+                        <DaftarSlipGaji slip={props.SlipGaji ?? []} alamatDasar={AlamatDasar} />
                         <KartuPasangDiHp keadaan={pasang} />
                         {aksiAkun}
                     </>

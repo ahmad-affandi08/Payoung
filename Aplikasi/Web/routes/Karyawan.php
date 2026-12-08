@@ -50,6 +50,8 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('absen')->group(function 
     Route::post('/jadwal/{jadwal}/konfirmasi', [AbsenSayaKontroler::class, 'KonfirmasiJadwal'])->where('jadwal', $ulid)->middleware('throttle:30,1')->name('kelola.absen.jadwal.konfirmasi');
     Route::post('/shift-kosong/{shiftTerbuka}/ambil', [AbsenSayaKontroler::class, 'AmbilShiftTerbuka'])->where('shiftTerbuka', $ulid)->middleware('throttle:20,1')->name('kelola.absen.shift-kosong.ambil');
     Route::put('/ketersediaan', [AbsenSayaKontroler::class, 'SimpanKetersediaan'])->middleware('throttle:20,1')->name('kelola.absen.ketersediaan');
+    // D-376: slip gaji milik sendiri (rekap yang sudah dibayar).
+    Route::get('/slip/{rekap}', [AbsenSayaKontroler::class, 'Slip'])->where('rekap', $ulid)->middleware('throttle:60,1')->name('kelola.absen.slip');
 });
 
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])->prefix('karyawan')->group(function () use ($izin, $ulid): void {
@@ -115,7 +117,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])
 
 // D-327: gaji dan kasbon memegang uang seluruh usaha (data gaji semua karyawan, pembayaran dari kas/bank), jadi punya izin
 // sendiri `karyawan.gaji.kelola` (bawaan Pemilik, Admin, Akuntan) dan tidak ikut `karyawan.kelola` milik Manajer Outlet.
-Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelola)])->prefix('karyawan')->group(function () use ($ulid): void {
+Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelola)])->prefix('karyawan')->group(function () use ($ulid, $izin): void {
     Route::get('/kasbon', [KasbonKontroler::class, 'Daftar'])->name('kelola.karyawan.kasbon');
     Route::post('/kasbon', [KasbonKontroler::class, 'Simpan'])->middleware(['throttle:60,1', TolakKirimGanda::class])->name('kelola.karyawan.kasbon.simpan');
     Route::post('/kasbon/{kasbon}/pelunasan', [KasbonKontroler::class, 'Lunasi'])->where('kasbon', $ulid)->name('kelola.karyawan.kasbon.pelunasan');
@@ -128,5 +130,8 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelo
     Route::put('/gaji/{rekap}/baris/{karyawan}', [RekapGajiKontroler::class, 'UbahBaris'])->where(['rekap' => $ulid, 'karyawan' => $ulid])->name('kelola.karyawan.gaji.baris');
     Route::post('/gaji/{rekap}/tambahan-massal', [RekapGajiKontroler::class, 'TambahanMassal'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.tambahan-massal');
     Route::post('/gaji/{rekap}/bayar', [RekapGajiKontroler::class, 'Bayar'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.bayar');
+    // D-376: rekap disetujui sebelum dibayar, izin sendiri `karyawan.gaji.setujui` (bawaan Pemilik & Admin).
+    Route::post('/gaji/{rekap}/setujui', [RekapGajiKontroler::class, 'Setujui'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.setujui');
+    Route::post('/gaji/{rekap}/kembalikan', [RekapGajiKontroler::class, 'KembalikanKeDraf'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.kembalikan');
     Route::delete('/gaji/{rekap}', [RekapGajiKontroler::class, 'Hapus'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.hapus');
 });

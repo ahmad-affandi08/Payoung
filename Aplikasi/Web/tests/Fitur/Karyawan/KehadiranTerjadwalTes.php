@@ -196,6 +196,7 @@ describe('rekap gaji: lembur, potongan terlambat & tidak masuk', function (): vo
         $this->put($alamat, ['Tambahan' => '0', 'PotonganKasbon' => '0', 'PotonganLain' => '0', 'PotonganTidakMasuk' => '9999999'])
             ->assertSessionHasErrors(['PotonganLain' => 'Potongan melebihi gaji kotor. Kurangi potongan.']);
 
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertRedirect();
         $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])->assertRedirect();
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         // Kotor: 3.000.000 + 2.000.000 (lembur Dewi disetel 0). Potongan kehadiran Dewi 15.000 + 100.000 = 115.000.

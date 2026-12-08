@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Permintaan\Kelola\Karyawan;
 
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Karyawan\Aksi\SimpanKaryawan;
 use App\Domain\Karyawan\Data\DataKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\DasarTunjangan;
 use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use Illuminate\Foundation\Http\FormRequest;
@@ -39,6 +41,13 @@ final class SimpanKaryawanPermintaan extends FormRequest
             // D-369: hari libur tetap, 1 = Senin … 7 = Minggu. Tidak dikirim = tidak diubah, daftar kosong = tanpa libur tetap.
             'HariLibur' => ['sometimes', 'nullable', 'array', 'max:6'],
             'HariLibur.*' => ['integer', 'between:1,7', 'distinct'],
+            // D-376: tunjangan tetap (diganti utuh bila dikirim) dan tanggal mulai/berhenti kerja (dasar prorata).
+            'Tunjangan' => ['sometimes', 'nullable', 'array', 'max:'.SimpanKaryawan::MAKS_TUNJANGAN],
+            'Tunjangan.*.Nama' => ['required', 'string', 'max:80'],
+            'Tunjangan.*.Dasar' => ['required', 'string', Rule::enum(DasarTunjangan::class)],
+            'Tunjangan.*.Jumlah' => ['required', 'string', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
+            'TanggalMulaiKerja' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'TanggalBerhentiKerja' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             // D-180: kosong = tidak diubah (karyawan baru: bawaan menurut peran).
             'IkutAbsensi' => ['nullable', 'boolean'],
         ];
@@ -58,6 +67,12 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'SatuanTarifLembur.*' => 'Pilih satuan tarif lembur: rupiah atau persen.',
             'SatuanPotonganTerlambat.*' => 'Pilih satuan potongan terlambat: rupiah atau persen.',
             'SatuanPotonganTidakMasuk.*' => 'Pilih satuan potongan tidak masuk: rupiah atau persen.',
+            'Tunjangan.max' => 'Paling banyak '.SimpanKaryawan::MAKS_TUNJANGAN.' tunjangan per karyawan.',
+            'Tunjangan.*.Nama.*' => 'Isi nama tunjangan, paling panjang 80 karakter.',
+            'Tunjangan.*.Dasar.*' => 'Pilih dasar tunjangan: per siklus gaji atau per hari masuk.',
+            'Tunjangan.*.Jumlah.*' => "Jumlah tunjangan {$angka}",
+            'TanggalMulaiKerja.*' => 'Isi tanggal mulai kerja yang valid.',
+            'TanggalBerhentiKerja.*' => 'Isi tanggal berhenti kerja yang valid.',
             'HariLibur.max' => 'Paling banyak 6 hari libur tetap seminggu.',
             'HariLibur.*' => 'Pilih hari libur dari Senin sampai Minggu.',
             'TarifLemburPerJam.regex' => "Tarif lembur {$angka}",
@@ -98,7 +113,28 @@ final class SimpanKaryawanPermintaan extends FormRequest
             satuanPotonganTerlambat: $this->AmbilSatuan('SatuanPotonganTerlambat'),
             satuanPotonganTidakMasuk: $this->AmbilSatuan('SatuanPotonganTidakMasuk'),
             hariLibur: $this->AmbilHariLibur(),
+            tunjangan: $this->AmbilTunjangan(),
+            tanggalKerja: $this->has('TanggalMulaiKerja') || $this->has('TanggalBerhentiKerja')
+                ? ['Mulai' => $teks('TanggalMulaiKerja'), 'Berhenti' => $teks('TanggalBerhentiKerja')]
+                : null,
         );
+    }
+
+    /**
+     * D-376: null = tidak dikirim (tidak diubah), daftar kosong = hapus semua tunjangan.
+     *
+     * @return list<array{Nama: string, Dasar: DasarTunjangan, Jumlah: Uang}>|null
+     */
+    public function AmbilTunjangan(): ?array
+    {
+        if (! $this->has('Tunjangan')) {
+            return null;
+        }
+
+        /** @var list<array{Nama: string, Dasar: string, Jumlah: string}> $daftar */
+        $daftar = array_values((array) ($this->validated('Tunjangan') ?? []));
+
+        return array_map(fn (array $t): array => ['Nama' => $t['Nama'], 'Dasar' => DasarTunjangan::from($t['Dasar']), 'Jumlah' => Uang::Dari($t['Jumlah'])], $daftar);
     }
 
     private function AmbilSatuan(string $kunci): SatuanTarif

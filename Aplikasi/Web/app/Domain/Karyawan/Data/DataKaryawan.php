@@ -6,13 +6,15 @@ namespace App\Domain\Karyawan\Data;
 
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\DasarTunjangan;
 use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 
 /** Masukan `SimpanKaryawan` (F-18). Teks opsional kosong = null. `ikutAbsensi` null = tidak diubah (karyawan baru: ikut).
  * `siklusGaji`/`dasarGaji` null = tidak diubah (karyawan baru: Bulanan/Tetap), D-219. Satuan tarif: rupiah atau persen
  * dari upah (D-358). `hariLibur` hari libur tetap 1 = Senin … 7 = Minggu, null = tidak diubah (karyawan baru: tanpa
- * libur tetap), D-369. */
+ * libur tetap), D-369. `tunjangan` daftar tunjangan tetap pengganti utuh, `tanggalKerja` mulai/berhenti kerja
+ * `TTTT-BB-HH` (kosong = tanpa batas); keduanya null = tidak diubah, D-376. */
 final readonly class DataKaryawan
 {
     public function __construct(
@@ -34,5 +36,9 @@ final readonly class DataKaryawan
         public SatuanTarif $satuanPotonganTidakMasuk = SatuanTarif::Nominal,
         /** @var list<int>|null */
         public ?array $hariLibur = null,
+        /** @var list<array{Nama: string, Dasar: DasarTunjangan, Jumlah: Uang}>|null */
+        public ?array $tunjangan = null,
+        /** @var array{Mulai: string|null, Berhenti: string|null}|null */
+        public ?array $tanggalKerja = null,
     ) {}
 }

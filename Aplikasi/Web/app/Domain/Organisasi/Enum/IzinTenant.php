@@ -89,6 +89,9 @@ enum IzinTenant: string
     // D-327: rekap gaji, pembayaran gaji, dan kasbon karyawan (uang keluar dari kas/bank dan data gaji seluruh usaha).
     // Terpisah dari karyawan.kelola supaya Manajer Outlet yang mengelola jadwal dan absensi tidak ikut memegang gaji.
     case KaryawanGajiKelola = 'karyawan.gaji.kelola';
+
+    // D-376: menyetujui rekap gaji sebelum dibayar (bawaan Pemilik & Admin; Akuntan menyusun, bukan menyetujui).
+    case KaryawanGajiSetujui = 'karyawan.gaji.setujui';
     // v2.00 mode Pelayan: mencatat pesanan meja & mengirim ke dapur tanpa berjualan/menerima pembayaran.
     case PesananMejaCatat = 'pesanan.meja.catat';
     // D-310: mengatur stasiun dapur/bar/checker tiap kategori dan menu langsung dari kasir (bawaan Kasir, Supervisor, Manajer).
@@ -195,6 +198,7 @@ enum IzinTenant: string
             self::KaryawanLihat => 'Melihat karyawan, jadwal kerja, dan rekap absensi',
             self::KaryawanKelola => 'Mengelola data karyawan dan jadwal kerja',
             self::KaryawanGajiKelola => 'Melihat dan membayar rekap gaji serta mengelola kasbon karyawan semua outlet',
+            self::KaryawanGajiSetujui => 'Menyetujui rekap gaji sebelum dibayar',
             self::PesananMejaCatat => 'Mencatat pesanan meja & mengirim ke dapur tanpa menerima pembayaran (Pelayan)',
             self::DapurRuteAtur => 'Mengatur stasiun dapur, bar, atau checker tiap kategori dan menu dari kasir',
             self::TindakanTinjau => 'Menandai transaksi yang perlu dicek sebagai sudah dicek (Kotak Tindakan)',
@@ -232,7 +236,7 @@ enum IzinTenant: string
             self::LanggananKelola, self::DataKelola => 'Langganan',
             self::BantuanTiketLihat, self::BantuanTiketKelola, self::DukunganAksesKelola => 'Bantuan',
             self::PelangganLihat, self::PelangganKelola, self::PelangganDepositKelola, self::PelangganSesiKelola => 'Pelanggan',
-            self::KaryawanLihat, self::KaryawanKelola, self::KaryawanGajiKelola => 'Karyawan',
+            self::KaryawanLihat, self::KaryawanKelola, self::KaryawanGajiKelola, self::KaryawanGajiSetujui => 'Karyawan',
             self::ApotekObatKerasJual, self::ApotekResepLihat => 'Apotek',
         };
     }

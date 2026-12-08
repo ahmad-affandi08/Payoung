@@ -55,6 +55,7 @@ export const IzinTenant = {
     KaryawanLihat: 'karyawan.lihat',
     KaryawanKelola: 'karyawan.kelola',
     KaryawanGajiKelola: 'karyawan.gaji.kelola',
+    KaryawanGajiSetujui: 'karyawan.gaji.setujui',
     // F-08 v2.06: gerbang pembayaran QRIS dinamis milik tenant (akun merchant sendiri).
     PembayaranGerbangAtur: 'pembayaran.gerbang.atur',
     // X7 Open API v1: token API publik (khusus Owner).

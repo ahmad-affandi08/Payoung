@@ -5,12 +5,21 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
 import BidangHariLibur from '@/Komponen/Karyawan/BidangHariLibur';
+import BidangTunjangan from '@/Komponen/Karyawan/BidangTunjangan';
+import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import BidangTarifKehadiran from '@/Komponen/Karyawan/BidangTarifKehadiran';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
-import type { BarisKaryawan, DasarGaji, OpsiUuidNama, SatuanTarif, SiklusGaji } from '@/Tipe/Karyawan';
+import type {
+    BarisKaryawan,
+    DasarGaji,
+    OpsiUuidNama,
+    SatuanTarif,
+    SiklusGaji,
+    TunjanganKaryawan,
+} from '@/Tipe/Karyawan';
 
 export const AlamatKaryawan = '/kelola/karyawan';
 
@@ -31,6 +40,10 @@ type IsianKaryawan = {
     UuidOutlet: string;
     IkutAbsensi: boolean;
     HariLibur: number[];
+    TanggalMulaiKerja: string;
+    TanggalBerhentiKerja: string;
+    /** Null = pelihat tanpa izin gaji: tidak dikirim, jadi tidak terhapus. */
+    Tunjangan: TunjanganKaryawan[] | null;
 };
 
 function BuatIsian(k: BarisKaryawan): IsianKaryawan {
@@ -51,17 +64,30 @@ function BuatIsian(k: BarisKaryawan): IsianKaryawan {
         UuidOutlet: k.UuidOutlet ?? '',
         IkutAbsensi: k.IkutAbsensi,
         HariLibur: k.HariLibur,
+        TanggalMulaiKerja: k.TanggalMulaiKerja ?? '',
+        TanggalBerhentiKerja: k.TanggalBerhentiKerja ?? '',
+        Tunjangan: k.Tunjangan?.map((t) => ({ ...t, Jumlah: t.Jumlah.replace(/\.00$/, '') })) ?? null,
     };
 }
 
-/** Isian teks kosong dikirim sebagai null. Hari libur selalu dikirim (daftar kosong = tanpa libur tetap). */
-function SusunDataKaryawan(isian: IsianKaryawan): Record<string, string | boolean | number[] | null> {
-    return Object.fromEntries(
-        Object.entries(isian).map(([k, v]) => [
+/**
+ * Isian teks kosong dikirim sebagai null. Hari libur selalu dikirim (daftar kosong = tanpa libur tetap). Tunjangan hanya
+ * dikirim bila pelihat boleh melihat gaji (D-376), supaya yang tidak boleh melihat tidak menghapusnya.
+ */
+export function SusunDataKaryawan(isian: IsianKaryawan): Record<string, unknown> {
+    const { Tunjangan, ...lain } = isian;
+    const data: Record<string, unknown> = Object.fromEntries(
+        Object.entries(lain).map(([k, v]) => [
             k,
             typeof v === 'boolean' || Array.isArray(v) ? v : v.trim() === '' ? null : v.trim(),
         ]),
     );
+
+    if (Tunjangan !== null) {
+        data.Tunjangan = Tunjangan.map((t) => ({ Nama: t.Nama.trim(), Dasar: t.Dasar, Jumlah: t.Jumlah.trim() }));
+    }
+
+    return data;
 }
 
 type PropsIsiFormulirKaryawan = {
@@ -92,7 +118,7 @@ function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, 
             onSuccess: () => saatSelesai?.(),
         };
 
-        router.put(`${AlamatKaryawan}/${karyawan.Uuid}`, SusunDataKaryawan(isian), opsi);
+        router.put(`${AlamatKaryawan}/${karyawan.Uuid}`, SusunDataKaryawan(isian) as never, opsi);
     };
 
     return (
@@ -162,6 +188,30 @@ function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, 
                       }
                     : {})}
             />
+            {isian.Tunjangan !== null ? (
+                <BidangTunjangan
+                    nilai={isian.Tunjangan}
+                    siklusGaji={isian.SiklusGaji}
+                    saatBerubah={(daftar) => Ubah({ Tunjangan: daftar })}
+                    galat={galat}
+                />
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2">
+                <PemilihTanggal
+                    label="Mulai kerja (opsional)"
+                    nilai={isian.TanggalMulaiKerja}
+                    saatBerubah={(nilai) => Ubah({ TanggalMulaiKerja: nilai })}
+                    galat={galat.TanggalMulaiKerja}
+                    keterangan="Gaji bulan pertama dihitung prorata dari tanggal ini."
+                />
+                <PemilihTanggal
+                    label="Berhenti kerja (opsional)"
+                    nilai={isian.TanggalBerhentiKerja}
+                    saatBerubah={(nilai) => Ubah({ TanggalBerhentiKerja: nilai })}
+                    galat={galat.TanggalBerhentiKerja}
+                    keterangan="Terisi otomatis saat karyawan dinonaktifkan."
+                />
+            </div>
             <BidangTarifKehadiran
                 jenis="Lembur"
                 satuan={isian.SatuanTarifLembur}

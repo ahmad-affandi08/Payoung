@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  * @property SatuanTarif $SatuanTarifLembur D-358: tiga tarif di atas dalam rupiah (`Nominal`) atau persen dari upah (`Persen`)
  * @property SatuanTarif $SatuanPotonganTerlambat
  * @property SatuanTarif $SatuanPotonganTidakMasuk
+ * @property Carbon|null $TanggalMulaiKerja D-376: dasar prorata gaji pokok & tunjangan tetap (null = dianggap sudah bekerja)
+ * @property Carbon|null $TanggalBerhentiKerja
  * @property list<int>|null $HariLibur D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu), diatur pengelola
  * @property StatusKaryawan $Status
  * @property bool $IkutAbsensi D-180: ikut absensi (Kasir, Pelayan, dst. ya; Manajer, Supervisor, Pemilik bawaannya tidak)
@@ -50,7 +52,7 @@ final class Karyawan extends ModelDasar
     protected $table = 'Karyawan';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'SatuanTarifLembur' => 'Nominal', 'SatuanPotonganTerlambat' => 'Nominal', 'SatuanPotonganTidakMasuk' => 'Nominal', 'IkutAbsensi' => true, 'HariLibur' => null, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
+    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'SatuanTarifLembur' => 'Nominal', 'SatuanPotonganTerlambat' => 'Nominal', 'SatuanPotonganTidakMasuk' => 'Nominal', 'IkutAbsensi' => true, 'HariLibur' => null, 'TanggalMulaiKerja' => null, 'TanggalBerhentiKerja' => null, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
 
     /** @var list<string> */
     protected $hidden = ['TokenAbsen', 'HashTokenAbsen'];
@@ -73,6 +75,8 @@ final class Karyawan extends ModelDasar
             'SatuanPotonganTidakMasuk' => SatuanTarif::class,
             'IkutAbsensi' => 'boolean',
             'HariLibur' => 'array',
+            'TanggalMulaiKerja' => 'date',
+            'TanggalBerhentiKerja' => 'date',
             'TokenAbsen' => 'encrypted',
             'TokenAbsenDibuatPada' => 'datetime',
         ];

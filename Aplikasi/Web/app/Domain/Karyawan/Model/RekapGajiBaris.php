@@ -10,7 +10,7 @@ use App\Domain\Bersama\Tenant\MilikTenant;
 use Illuminate\Support\Carbon;
 
 /**
- * Satu karyawan di rekap gaji (F-18 bagian 3). Kotor = GajiPokok + Komisi + Tambahan + Lembur. Bersih = Kotor −
+ * Satu karyawan di rekap gaji (F-18 bagian 3). Kotor = GajiPokok + Tunjangan + Komisi + Tambahan + Lembur. Bersih = Kotor −
  * PotonganKasbon − PotonganLain − PotonganTerlambat − PotonganTidakMasuk. Lembur & potongan kehadiran (F-18 bagian 5, D-44)
  * dihitung dari absensi vs jadwal saat draf dibuat dan bisa disesuaikan pengelola selama draf.
  *
@@ -20,6 +20,9 @@ use Illuminate\Support\Carbon;
  * @property int $IdKaryawan
  * @property string $GajiPokok
  * @property string $Komisi
+ * @property string $Tunjangan D-376: Σ tunjangan tetap (salinan `RincianTunjangan` saat draf dibuat)
+ * @property list<array{Nama: string, Dasar: string, Nilai: string, Hari: int|null, Jumlah: string}>|null $RincianTunjangan
+ * @property int|null $HariProrata D-376: hari kalender bekerja bila gaji pokok diprorata, null = penuh
  * @property string $Tambahan
  * @property string $PotonganKasbon
  * @property string $PotonganLain
@@ -45,11 +48,19 @@ final class RekapGajiBaris extends ModelDasar
     protected bool $pakaiUuid = false;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00'];
+    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00', 'Tunjangan' => '0.00', 'RincianTunjangan' => null, 'HariProrata' => null];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['RincianTunjangan' => 'array'];
+    }
 
     public function HitungKotor(): Uang
     {
-        return Uang::Dari($this->GajiPokok)->Tambah(Uang::Dari($this->Komisi))->Tambah(Uang::Dari($this->Tambahan))->Tambah(Uang::Dari($this->Lembur));
+        return Uang::Dari($this->GajiPokok)->Tambah(Uang::Dari($this->Tunjangan))->Tambah(Uang::Dari($this->Komisi))->Tambah(Uang::Dari($this->Tambahan))->Tambah(Uang::Dari($this->Lembur));
     }
 
     public function HitungPotongan(): Uang

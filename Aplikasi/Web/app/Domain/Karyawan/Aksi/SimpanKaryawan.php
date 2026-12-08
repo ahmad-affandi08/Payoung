@@ -10,15 +10,18 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Data\DataKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\DasarTunjangan;
 use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Karyawan\Model\TunjanganKaryawan;
 use App\Domain\Organisasi\Kueri\DaftarAnggota;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Tambah/ubah karyawan (F-18, izin `karyawan.kelola`). Akun tertaut harus anggota aktif tenant dan hanya boleh
- * tertaut ke satu karyawan (`PenggunaSudahTertaut`); outlet utama opsional. Audit `karyawan.tambah|ubah`.
+ * tertaut ke satu karyawan (`PenggunaSudahTertaut`); outlet utama opsional. Tunjangan tetap (maks 10, diganti utuh)
+ * dan tanggal mulai/berhenti kerja dasar prorata rekap gaji (D-376). Audit `karyawan.tambah|ubah`.
  */
 final class SimpanKaryawan
 {
@@ -85,6 +88,20 @@ final class SimpanKaryawan
             $isian['HariLibur'] = self::RapikanHariLibur($data->hariLibur);
         }
 
+        // D-376: tanggal mulai/berhenti kerja, null = tidak diubah.
+        if ($data->tanggalKerja !== null) {
+            [$mulai, $berhenti] = [$data->tanggalKerja['Mulai'], $data->tanggalKerja['Berhenti']];
+
+            if ($mulai !== null && $berhenti !== null && $berhenti < $mulai) {
+                throw new PelanggaranAturanBisnis('TanggalKerjaTidakValid', 'Tanggal berhenti kerja tidak boleh sebelum tanggal mulai kerja.', 'TanggalBerhentiKerja');
+            }
+
+            $isian['TanggalMulaiKerja'] = $mulai;
+            $isian['TanggalBerhentiKerja'] = $berhenti;
+        }
+
+        $tunjangan = $data->tunjangan === null ? null : self::RapikanTunjangan($data->tunjangan);
+
         // D-219: kosong = tidak diubah (karyawan baru memakai bawaan kolom: Bulanan/Tetap).
         if ($data->siklusGaji !== null) {
             $isian['SiklusGaji'] = $data->siklusGaji->value;
@@ -116,14 +133,15 @@ final class SimpanKaryawan
 
         $idSendiri = $karyawan?->Id;
 
-        return DB::transaction(function () use ($isian, $karyawan, $data, $idPengguna, $idSendiri): Karyawan {
+        return DB::transaction(function () use ($isian, $karyawan, $data, $idPengguna, $idSendiri, $tunjangan): Karyawan {
             if ($idPengguna !== null && Karyawan::query()->where('IdPengguna', $idPengguna)->when($idSendiri !== null, fn ($k) => $k->whereKeyNot($idSendiri))->lockForUpdate()->exists()) {
                 throw new PelanggaranAturanBisnis('PenggunaSudahTertaut', 'Akun ini sudah tertaut ke karyawan lain.', 'UuidPengguna');
             }
 
             if ($karyawan === null) {
                 $baru = Karyawan::query()->create([...$isian, 'DibuatOleh' => $data->idPengguna]);
-                $this->audit->Catat('karyawan.tambah', $baru, nilaiBaru: self::UntukAudit($isian), idPengguna: $data->idPengguna);
+                self::GantiTunjangan($baru->Id, $tunjangan);
+                $this->audit->Catat('karyawan.tambah', $baru, nilaiBaru: self::UntukAudit($isian + ($tunjangan === null ? [] : ['Tunjangan' => count($tunjangan)])), idPengguna: $data->idPengguna);
 
                 return $baru;
             }
@@ -131,6 +149,13 @@ final class SimpanKaryawan
             $terkunci = Karyawan::query()->whereKey($karyawan->Id)->lockForUpdate()->firstOrFail();
             $lama = $terkunci->only(array_keys($isian));
             $terkunci->fill($isian)->save();
+
+            if ($tunjangan !== null) {
+                $lama['Tunjangan'] = TunjanganKaryawan::query()->where('IdKaryawan', $terkunci->Id)->count();
+                $isian['Tunjangan'] = count($tunjangan);
+                self::GantiTunjangan($terkunci->Id, $tunjangan);
+            }
+
             $this->audit->Catat('karyawan.ubah', $terkunci, self::UntukAudit($lama), self::UntukAudit($isian), idPengguna: $data->idPengguna);
 
             return $terkunci;
@@ -168,6 +193,53 @@ final class SimpanKaryawan
             if ($satuan === SatuanTarif::Persen && $nilai !== null && $nilai->Bandingkan(Uang::Dari($maks)) > 0) {
                 throw new PelanggaranAturanBisnis('PersenTidakWajar', $pesan, $bidang);
             }
+        }
+    }
+
+    public const MAKS_TUNJANGAN = 10;
+
+    /**
+     * @param  list<array{Nama: string, Dasar: DasarTunjangan, Jumlah: Uang}>  $tunjangan
+     * @return list<array{Nama: string, Dasar: DasarTunjangan, Jumlah: Uang}>
+     */
+    private static function RapikanTunjangan(array $tunjangan): array
+    {
+        if (count($tunjangan) > self::MAKS_TUNJANGAN) {
+            throw new PelanggaranAturanBisnis('TunjanganTerlaluBanyak', 'Paling banyak '.self::MAKS_TUNJANGAN.' tunjangan per karyawan.', 'Tunjangan');
+        }
+
+        $hasil = [];
+
+        foreach ($tunjangan as $i => $t) {
+            $nama = trim($t['Nama']);
+
+            if ($nama === '' || mb_strlen($nama) > 80) {
+                throw new PelanggaranAturanBisnis('NamaTunjanganTidakValid', 'Isi nama tunjangan, paling panjang 80 karakter.', "Tunjangan.{$i}.Nama");
+            }
+
+            if ($t['Jumlah']->BernilaiNegatif() || $t['Jumlah']->BernilaiNol()) {
+                throw new PelanggaranAturanBisnis('JumlahTunjanganTidakValid', 'Jumlah tunjangan harus lebih dari 0.', "Tunjangan.{$i}.Jumlah");
+            }
+
+            $hasil[] = ['Nama' => $nama, 'Dasar' => $t['Dasar'], 'Jumlah' => $t['Jumlah']];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @param  list<array{Nama: string, Dasar: DasarTunjangan, Jumlah: Uang}>|null  $tunjangan
+     */
+    private static function GantiTunjangan(int $idKaryawan, ?array $tunjangan): void
+    {
+        if ($tunjangan === null) {
+            return;
+        }
+
+        TunjanganKaryawan::query()->where('IdKaryawan', $idKaryawan)->delete();
+
+        foreach ($tunjangan as $urutan => $t) {
+            TunjanganKaryawan::query()->create(['IdKaryawan' => $idKaryawan, 'Nama' => $t['Nama'], 'Dasar' => $t['Dasar'], 'Jumlah' => $t['Jumlah']->KeString(), 'Urutan' => $urutan]);
         }
     }
 

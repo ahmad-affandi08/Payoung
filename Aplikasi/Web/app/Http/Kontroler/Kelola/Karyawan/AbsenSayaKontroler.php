@@ -16,6 +16,7 @@ use App\Domain\Karyawan\Kueri\AbsenSaya;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
 use App\Domain\Karyawan\Kueri\JadwalSaya;
 use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
+use App\Domain\Karyawan\Kueri\SlipGajiSaya;
 use App\Domain\Karyawan\Kueri\StatusAbsensiWeb;
 use App\Domain\Karyawan\Layanan\PenutupAbsensiOtomatis;
 use App\Domain\Karyawan\Model\Karyawan;
@@ -40,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final class AbsenSayaKontroler extends DasarKelolaKontroler
 {
-    public function Tampilkan(Request $permintaan, AbsenSaya $saya, StatusAbsensiWeb $status, NamaTampilUsaha $nama, AksesPengguna $akses, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender): Response
+    public function Tampilkan(Request $permintaan, AbsenSaya $saya, StatusAbsensiWeb $status, NamaTampilUsaha $nama, AksesPengguna $akses, PenutupAbsensiOtomatis $penutup, JadwalSaya $jadwalSaya, KalenderJadwalSaya $kalender, SlipGajiSaya $slip): Response
     {
         $karyawan = $this->CariKaryawan($saya);
         // D-250: catatan yang lupa keluar ditutup dulu, supaya halaman tidak menampilkan "Sedang bekerja" berhari-hari.
@@ -60,7 +61,18 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
             'JadwalSaya' => $jadwalSaya->Ambil($karyawan),
             // D-371: kalender jadwal sebulan; `?bulan=TTTT-BB` dibaca ulang sendiri saat karyawan pindah bulan.
             'KalenderJadwal' => fn (): array => $kalender->Ambil($karyawan, $permintaan->string('bulan')->toString() ?: null),
+            // D-376: slip gaji yang sudah dibayar, milik karyawan ini saja.
+            'SlipGaji' => $slip->Daftar($karyawan),
         ]);
+    }
+
+    /** D-376: slip gaji karyawan ini untuk satu rekap yang sudah dibayar; selain itu 404. */
+    public function Slip(string $rekap, AbsenSaya $saya, SlipGajiSaya $slip): Response
+    {
+        $props = $slip->Ambil($this->CariKaryawan($saya), $rekap);
+        abort_if($props === null, 404);
+
+        return Inertia::render('Kelola/Absen/Slip', $props + ['AlamatKembali' => '/kelola/absen']);
     }
 
     /** PWA (D-211): manifest halaman Absen berlogin, supaya bisa dipasang ke layar utama HP. */

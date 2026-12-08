@@ -556,6 +556,8 @@ final class KamusPeristiwaAudit
         'rekap-gaji.bayar' => 'Rekap gaji dibayar',
         'rekap-gaji.buat' => 'Rekap gaji dibuat',
         'rekap-gaji.hapus' => 'Rekap gaji dihapus',
+        'rekap-gaji.kembalikan' => 'Rekap gaji dikembalikan ke draf',
+        'rekap-gaji.setujui' => 'Rekap gaji disetujui',
         'rekap-gaji.ubah' => 'Rekap gaji diubah',
 
         'reservasi.buat' => 'Reservasi dibuat',

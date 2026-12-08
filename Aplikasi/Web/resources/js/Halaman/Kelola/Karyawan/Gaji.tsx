@@ -6,6 +6,7 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import TabelData from '@/Komponen/TabelData/TabelData';
+import { JenisStatusRekap } from '@/Fitur/Karyawan/StatusRekapGaji';
 import type { DefinisiSaring, KolomTabel } from '@/Komponen/TabelData/Tipe';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
 import { DialogFooter } from '@/Komponen/Ui/dialog';
@@ -41,10 +42,7 @@ const kolom: KolomTabel<BarisRekapGaji>[] = [
         enableSorting: false,
         meta: { label: 'Status', prioritas: 'penting' },
         cell: ({ row }) => (
-            <LabelStatus
-                jenis={row.original.Status === 'Dibayar' ? 'sukses' : 'peringatan'}
-                teks={row.original.LabelStatus}
-            />
+            <LabelStatus jenis={JenisStatusRekap(row.original.Status)} teks={row.original.LabelStatus} />
         ),
     },
     {

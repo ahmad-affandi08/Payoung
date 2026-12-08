@@ -13,6 +13,9 @@ const Maya: BarisGajiKaryawan = {
     GajiPokok: '3250000.00',
     UpahHarian: null,
     HariMasuk: null,
+    HariProrata: null,
+    Tunjangan: '0.00',
+    RincianTunjangan: [],
     Komisi: '1475250.00',
     Tambahan: '0.00',
     LemburMenit: 0,
@@ -29,26 +32,14 @@ const Maya: BarisGajiKaryawan = {
     SisaKasbon: '700000.00',
 };
 
-function BuatProps(status: 'Draf' | 'Dibayar', baris: BarisGajiKaryawan[]): PropsSlipGaji {
+function BuatProps(status: 'Draf' | 'Disetujui' | 'Dibayar', baris: BarisGajiKaryawan[]): PropsSlipGaji {
     return {
         Rekap: {
             Uuid: '01J9RKP0000000000000000001',
             Periode: '2026-10',
             LabelPeriode: 'Oktober 2026',
-            Siklus: 'Bulanan',
-            LabelSiklus: 'Bulanan',
-            TanggalMulai: '2026-10-01',
-            TanggalSelesai: '2026-10-31',
-            JumlahHari: 31,
             Status: status,
-            LabelStatus: status,
-            TotalKotor: '0.00',
-            TotalPotongan: '0.00',
-            TotalBersih: '0.00',
             TanggalBayar: status === 'Dibayar' ? '2026-10-31' : null,
-            AkunKasBank: null,
-            AkunBeban: null,
-            Jurnal: null,
         },
         Baris: baris,
         Usaha: { Nama: 'Salon Cantik Nusantara', Npwp: null },
@@ -82,5 +73,28 @@ describe('Slip gaji (F-18, v3.35)', () => {
         expect(screen.getAllByRole('article')).toHaveLength(2);
         expect(screen.getAllByText('Draf, belum dibayar')).toHaveLength(2);
         expect(screen.getByText('Slip gaji 2 karyawan')).toBeTruthy();
+    });
+
+    it('D-376: tunjangan dirinci (harian × hari, prorata), gaji pokok prorata berlabel, disetujui tetap bertanda belum dibayar, jalan kembali ke Absen', () => {
+        const baris: BarisGajiKaryawan = {
+            ...Maya,
+            HariProrata: 21,
+            Tunjangan: '260000.00',
+            RincianTunjangan: [
+                { Nama: 'Tunjangan jabatan', Dasar: 'Tetap', Nilai: '310000.00', Hari: 21, Jumlah: '210000.00' },
+                { Nama: 'Uang makan', Dasar: 'PerHariMasuk', Nilai: '25000.00', Hari: 2, Jumlah: '50000.00' },
+            ],
+        };
+        render(<HalamanSlipGaji {...BuatProps('Disetujui', [baris])} AlamatKembali="/kelola/absen" />);
+        const slip = screen.getByRole('article', { name: `Slip gaji ${Maya.Nama}` });
+
+        expect(within(slip).getByText('Gaji pokok (prorata 21 hari)')).toBeTruthy();
+        expect(within(slip).getByText('Tunjangan jabatan (prorata 21 hari)')).toBeTruthy();
+        expect(within(slip).getByText('Uang makan (2 hari × Rp 25.000)')).toBeTruthy();
+        expect(within(slip).getByText('Rp 210.000')).toBeTruthy();
+        expect(within(slip).getByText('Disetujui, belum dibayar')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Kembali ke halaman Absen' }).getAttribute('href')).toBe(
+            '/kelola/absen',
+        );
     });
 });
