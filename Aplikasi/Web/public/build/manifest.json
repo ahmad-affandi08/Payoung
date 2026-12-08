@@ -3021,7 +3021,7 @@
     "isDynamicEntry": true
   },
   "resources/js/Aplikasi.tsx": {
-    "file": "assets/Aplikasi-DG4sPiW-.js",
+    "file": "assets/Aplikasi-zX81LOUh.js",
     "name": "Aplikasi",
     "src": "resources/js/Aplikasi.tsx",
     "isEntry": true,
@@ -6794,7 +6794,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembayaran/Gerbang.tsx": {
-    "file": "assets/Gerbang-BUtzCeZ6.js",
+    "file": "assets/Gerbang-CIQpyncD.js",
     "name": "Gerbang",
     "src": "resources/js/Halaman/Kelola/Pembayaran/Gerbang.tsx",
     "isDynamicEntry": true,
@@ -7859,7 +7859,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penjualan/Detail.tsx": {
-    "file": "assets/Detail-CiPfCwdT.js",
+    "file": "assets/Detail-CemRM0QM.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Penjualan/Detail.tsx",
     "isDynamicEntry": true,
@@ -8434,7 +8434,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Detail.tsx": {
-    "file": "assets/Detail-IA8cn1aj.js",
+    "file": "assets/Detail-CRmmCOt1.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Detail.tsx",
     "isDynamicEntry": true,
@@ -10612,7 +10612,7 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Halaman/Ubah.tsx": {
-    "file": "assets/Ubah-B9hi1Zk-.js",
+    "file": "assets/Ubah-Bczm_vxz.js",
     "name": "Ubah",
     "src": "resources/js/Halaman/Pengelola/Situs/Halaman/Ubah.tsx",
     "isDynamicEntry": true,
@@ -11524,7 +11524,7 @@
     ]
   },
   "resources/js/Pengelola.tsx": {
-    "file": "assets/Pengelola-Dkx5jVo-.js",
+    "file": "assets/Pengelola-Crc-hk6r.js",
     "name": "Pengelola",
     "src": "resources/js/Pengelola.tsx",
     "isEntry": true,

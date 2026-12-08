@@ -135,7 +135,7 @@ export default function HalamanGerbangPembayaran({
                 <Pemberitahuan jenis="info" judul="Hubungkan QRIS dalam 4 langkah">
                     <ol className="mt-1 grid list-decimal gap-1 pl-5" aria-label="Langkah menghubungkan QRIS">
                         {LangkahQris(Gerbang).map((langkah) => (
-                            <li key={langkah.Teks} className={langkah.Selesai ? 'text-teks-sekunder line-through' : ''}>
+                            <li key={langkah.Teks} className={langkah.Selesai ? 'line-through opacity-70' : ''}>
                                 {langkah.Teks}
                                 {langkah.Selesai ? ' (selesai)' : ''}
                             </li>

@@ -65,7 +65,7 @@ export default function PemantauPosting({ uuid, status }: { uuid: string; status
                 Halaman ini diperbarui otomatis. Anda boleh meninggalkan halaman ini. Proses tetap berjalan.
             </p>
             {kueri.isError ? (
-                <p className="mt-1 font-semibold text-peringatan">
+                <p className="mt-1 font-semibold">
                     Status belum bisa dibaca. Proses tetap berjalan di server. Kami coba lagi otomatis.
                 </p>
             ) : null}

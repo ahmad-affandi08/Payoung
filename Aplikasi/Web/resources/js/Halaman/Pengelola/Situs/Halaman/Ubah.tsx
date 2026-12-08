@@ -51,7 +51,7 @@ import {
     DropdownMenuTrigger,
 } from '@/Komponen/Ui/dropdown-menu';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
-import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
+import Pemberitahuan, { KelasTautanBilahStatus } from '@/Komponen/Umpan/Pemberitahuan';
 import TataLetakPengelola from '@/TataLetak/TataLetakPengelola';
 
 import { AmbilStatusHalaman, type RingkasHalamanSitus } from './Daftar';
@@ -572,7 +572,7 @@ export default function HalamanUbahHalamanSitus({
                             Blok {terhapus} dihapus.{' '}
                             <button
                                 type="button"
-                                className="font-semibold text-brand underline"
+                                className={KelasTautanBilahStatus}
                                 onClick={() => {
                                     riwayat.urungkan();
                                     AturTerhapus(null);
@@ -582,7 +582,7 @@ export default function HalamanUbahHalamanSitus({
                             </button>{' '}
                             <button
                                 type="button"
-                                className="text-teks-sekunder underline"
+                                className="underline underline-offset-2"
                                 onClick={() => AturTerhapus(null)}
                             >
                                 Tutup

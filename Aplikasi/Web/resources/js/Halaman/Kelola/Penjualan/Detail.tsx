@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import DaftarAlasanTinjauan from '@/Komponen/Penjualan/DaftarAlasanTinjauan';
 import LencanaPenjualan from '@/Komponen/Penjualan/LencanaPenjualan';
+import Panel from '@/Komponen/Kelola/Panel';
 import PanelFakturPajak from '@/Komponen/Penjualan/PanelFakturPajak';
 import TabelData from '@/Komponen/TabelData/TabelData';
 import type { KolomTabel } from '@/Komponen/TabelData/Tipe';
@@ -307,8 +308,14 @@ export default function HalamanDetailPenjualan({
             ) : null}
 
             {Void ? (
+                // Bilah status hanya untuk satu kalimat (D-193); rinciannya di panel terang supaya terbaca (D-378).
                 <Pemberitahuan jenis="bahaya" judul="Penjualan ini dibatalkan (void)">
-                    <dl className="grid gap-2 sm:grid-cols-2">
+                    {FormatRupiah(Void.RefundTunai)} tunai dikembalikan dari laci.
+                </Pemberitahuan>
+            ) : null}
+            {Void ? (
+                <Panel judul="Rincian void">
+                    <dl className="grid gap-4 sm:grid-cols-2">
                         <Nilai label="Waktu void">
                             {FormatTanggalWaktu(Void.DivoidPada)} ({FormatDurasi(Void.JedaDetik)} setelah bayar)
                         </Nilai>
@@ -318,7 +325,7 @@ export default function HalamanDetailPenjualan({
                         <Nilai label="Tunai dikembalikan dari laci">{FormatRupiah(Void.RefundTunai)}</Nilai>
                         <Nilai label="Refund non-tunai (manual)">{FormatRupiah(Void.RefundNonTunai)}</Nilai>
                     </dl>
-                </Pemberitahuan>
+                </Panel>
             ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
