@@ -11,6 +11,7 @@ use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Akuntansi\Layanan\PenyediaAkunPeran;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
@@ -18,13 +19,18 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Enum\DasarGaji;
 use App\Domain\Karyawan\Enum\DasarTunjangan;
+use App\Domain\Karyawan\Enum\ProgramBpjs;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
+use App\Domain\Karyawan\Enum\TingkatRisikoJkk;
+use App\Domain\Karyawan\Kueri\AturanGajiTenant;
 use App\Domain\Karyawan\Kueri\DaftarKasbon;
 use App\Domain\Karyawan\Kueri\LaporanKomisi;
 use App\Domain\Karyawan\Kueri\RekapKehadiranPeriode;
+use App\Domain\Karyawan\Kueri\TarifBpjsBerlaku;
 use App\Domain\Karyawan\Layanan\PenghitungGajiProrata;
+use App\Domain\Karyawan\Layanan\PenghitungIuranBpjs;
 use App\Domain\Karyawan\Layanan\PenghitungTarifKehadiran;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
@@ -58,6 +64,11 @@ use Illuminate\Support\Facades\DB;
  *   Karyawan bergaji tetap yang mulai atau berhenti kerja di tengah rentang digaji pokok × hari kerja ÷ hari kalender;
  *   tunjangan `Tetap` ikut prorata, tunjangan `PerHariMasuk` × hari masuk. Karyawan nonaktif yang berhenti di rentang
  *   itu tetap masuk rekap.
+ * - **Iuran BPJS (D-380, hanya rekap bulanan):** bila dinyalakan di Aturan gaji, karyawan yang ikut dihitung iurannya
+ *   dari upah sebulan (gaji pokok tetap tanpa prorata, atau upah harian × hari masuk, ditambah tunjangan tetap) dengan
+ *   tarif `TarifBpjsBerlaku` pada awal periode. Bagian pekerja memotong gaji bersih lebih dulu dari kasbon; bila gaji
+ *   tidak cukup, kekurangannya ditanggung usaha (`DitanggungUsaha` di rincian). Bagian usaha jadi beban. J-18.2: Dr
+ *   Beban BPJS Σ bagian usaha, Cr Utang BPJS Σ seluruh iuran.
  * - **Persetujuan (D-376):** rekap dibayar hanya setelah `Disetujui` (`SetujuiRekapGaji`); yang disetujui terkunci.
  * Komisi yang dibatalkan setelah gaji dibayar (retur bulan berikutnya) tidak dipotong otomatis.
  */
@@ -74,6 +85,9 @@ final class KelolaRekapGaji
         private readonly PostingJurnal $posting,
         private readonly PencatatAudit $audit,
         private readonly PencatatRiwayatStatus $riwayat,
+        private readonly AturanGajiTenant $aturanGaji,
+        private readonly TarifBpjsBerlaku $tarifBpjs,
+        private readonly PenyediaAkunPeran $akunPeran,
     ) {}
 
     public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan): RekapGaji
@@ -108,6 +122,7 @@ final class KelolaRekapGaji
                 ? $this->kehadiran->HitungHariMasuk($awal->toDateString(), $akhir->toDateString())
                 : [];
             $jumlahHari = (int) $awal->diffInDays($akhir) + 1;
+            $bpjs = $siklus === SiklusGaji::Bulanan ? $this->SiapkanBpjs($awal->toDateString()) : null;
             $sisaKasbon = $this->HitungSisaKasbon(array_values(array_map('intval', $karyawan->pluck('Id')->all())));
             $rekap = RekapGaji::query()->create([
                 'Periode' => $periode,
@@ -156,6 +171,15 @@ final class KelolaRekapGaji
                 $potTerlambat = $potTerlambat->Bandingkan($kotor) > 0 ? $kotor : $potTerlambat;
                 $potTidakMasuk = $potTerlambat->Tambah($potTidakMasuk)->Bandingkan($kotor) > 0 ? $kotor->Kurangi($potTerlambat) : $potTidakMasuk;
                 $sisaKotor = $kotor->Kurangi($potTerlambat)->Kurangi($potTidakMasuk);
+                // D-380: iuran BPJS bagian pekerja dipotong sebelum kasbon; tunjangan tetap dihitung penuh (tanpa prorata).
+                $iuran = ['Pekerja' => Uang::Nol(), 'PemberiKerja' => Uang::Nol(), 'Rincian' => null];
+
+                if ($bpjs !== null) {
+                    $upahBpjs = ($k->DasarGaji === DasarGaji::PerHariMasuk ? $pokok : Uang::Dari($k->GajiPokok ?? '0'))->Tambah(self::JumlahTunjanganTetap($tunj['Rincian']));
+                    $iuran = self::BatasiIuran(PenghitungIuranBpjs::Hitung($upahBpjs, $bpjs['Tarif'], self::ProgramBpjsKaryawan($bpjs['Aturan'], $k)), $sisaKotor);
+                    $sisaKotor = $sisaKotor->Kurangi($iuran['Pekerja']);
+                }
+
                 $sisa = $sisaKasbon[$k->Id] ?? Uang::Nol();
                 $potong = $sisa->Bandingkan($sisaKotor) > 0 ? $sisaKotor : $sisa;
                 RekapGajiBaris::query()->create([
@@ -177,6 +201,9 @@ final class KelolaRekapGaji
                     'PotonganTidakMasuk' => $potTidakMasuk->KeString(),
                     'PotonganKasbon' => $potong->KeString(),
                     'PotonganLain' => '0.00',
+                    'BpjsPekerja' => $iuran['Pekerja']->KeString(),
+                    'BpjsPemberiKerja' => $iuran['PemberiKerja']->KeString(),
+                    'RincianBpjs' => $iuran['Rincian'],
                     'Bersih' => $sisaKotor->Kurangi($potong)->KeString(),
                 ]);
             }
@@ -243,6 +270,7 @@ final class KelolaRekapGaji
                 }
             }
 
+            $this->HitungUlangBpjs($rekap, $baris, $hariMasuk !== null);
             $bersih = $baris->HitungKotor()->Kurangi($baris->HitungPotongan());
 
             if ($bersih->BernilaiNegatif()) {
@@ -351,21 +379,30 @@ final class KelolaRekapGaji
             }
 
             $outlet = Karyawan::query()->whereKey($baris->pluck('IdKaryawan')->all())->pluck('IdOutlet', 'Id');
-            /** @var array<int, array{Kotor: Uang, Kasbon: Uang, Lain: Uang, Bersih: Uang}> $perOutlet kunci 0 = tanpa outlet */
+            /** @var array<int, array{Kotor: Uang, Kasbon: Uang, Lain: Uang, Bersih: Uang, BpjsUsaha: Uang, BpjsSemua: Uang}> $perOutlet kunci 0 = tanpa outlet */
             $perOutlet = [];
 
             foreach ($baris as $b) {
                 $kunci = (int) ($outlet[$b->IdKaryawan] ?? 0);
-                $nilai = $perOutlet[$kunci] ?? ['Kotor' => Uang::Nol(), 'Kasbon' => Uang::Nol(), 'Lain' => Uang::Nol(), 'Bersih' => Uang::Nol()];
+                $nilai = $perOutlet[$kunci] ?? ['Kotor' => Uang::Nol(), 'Kasbon' => Uang::Nol(), 'Lain' => Uang::Nol(), 'Bersih' => Uang::Nol(), 'BpjsUsaha' => Uang::Nol(), 'BpjsSemua' => Uang::Nol()];
                 $perOutlet[$kunci] = [
                     'Kotor' => $nilai['Kotor']->Tambah($b->HitungKotor()),
                     'Kasbon' => $nilai['Kasbon']->Tambah(Uang::Dari($b->PotonganKasbon)),
                     'Lain' => $nilai['Lain']->Tambah(Uang::Dari($b->PotonganLain))->Tambah(Uang::Dari($b->PotonganTerlambat))->Tambah(Uang::Dari($b->PotonganTidakMasuk)),
                     'Bersih' => $nilai['Bersih']->Tambah(Uang::Dari($b->Bersih)),
+                    'BpjsUsaha' => $nilai['BpjsUsaha']->Tambah(Uang::Dari($b->BpjsPemberiKerja)),
+                    'BpjsSemua' => $nilai['BpjsSemua']->Tambah(Uang::Dari($b->BpjsPekerja))->Tambah(Uang::Dari($b->BpjsPemberiKerja)),
                 ];
             }
 
             $barisJurnal = [];
+            $adaBpjs = array_filter($perOutlet, fn (array $n): bool => ! $n['BpjsSemua']->BernilaiNol()) !== [];
+
+            // D-380: akun BPJS dibuat saat pertama dipakai bagi tenant yang menerapkan template sebelum peran ini ada.
+            if ($adaBpjs) {
+                $this->akunPeran->Pastikan(PeranAkun::UtangBpjs, '2-1250', 'Utang Iuran BPJS');
+                $this->akunPeran->Pastikan(PeranAkun::BebanBpjs, '6-1100', 'Beban BPJS Ditanggung Usaha');
+            }
 
             foreach ($perOutlet as $kunci => $n) {
                 $idOutlet = $kunci === 0 ? null : $kunci;
@@ -373,6 +410,11 @@ final class KelolaRekapGaji
                 $barisJurnal[] = DataBarisJurnal::Kredit(PeranAkun::PiutangKaryawan, $n['Kasbon'], $idOutlet, 'Potongan kasbon');
                 $barisJurnal[] = DataBarisJurnal::Kredit(PeranAkun::PendapatanLain, $n['Lain'], $idOutlet, 'Potongan lain & kehadiran gaji');
                 $barisJurnal[] = new DataBarisJurnal(peran: null, idAkun: $akunKas, idOutlet: $idOutlet, debit: Uang::Nol(), kredit: $n['Bersih'], memo: 'Gaji dibayar');
+
+                if ($adaBpjs) {
+                    $barisJurnal[] = DataBarisJurnal::Debit(PeranAkun::BebanBpjs, $n['BpjsUsaha'], $idOutlet, 'Iuran BPJS bagian usaha');
+                    $barisJurnal[] = DataBarisJurnal::Kredit(PeranAkun::UtangBpjs, $n['BpjsSemua'], $idOutlet, 'Iuran BPJS belum disetor');
+                }
             }
 
             $hasil = $this->posting->Jalankan(new DataJurnal(
@@ -517,6 +559,126 @@ final class KelolaRekapGaji
         }
 
         return $hasil;
+    }
+
+    /**
+     * D-380: aturan & tarif BPJS untuk rekap bulanan yang mulai [tanggal], atau null bila kedua saklar mati.
+     *
+     * @return array{Aturan: array{BpjsKesehatanAktif: bool, BpjsKetenagakerjaanAktif: bool, IkutJht: bool, IkutJp: bool, TingkatRisikoJkk: string}, Tarif: array<string, array{PersenPemberiKerja: string, PersenPekerja: string, BatasUpah: string|null}>}|null
+     */
+    private function SiapkanBpjs(string $tanggal): ?array
+    {
+        $aturan = $this->aturanGaji->Ambil();
+
+        if (! $aturan['BpjsKesehatanAktif'] && ! $aturan['BpjsKetenagakerjaanAktif']) {
+            return null;
+        }
+
+        return ['Aturan' => $aturan, 'Tarif' => $this->tarifBpjs->Ambil($tanggal, TingkatRisikoJkk::from($aturan['TingkatRisikoJkk']))];
+    }
+
+    /**
+     * @param  array{BpjsKesehatanAktif: bool, BpjsKetenagakerjaanAktif: bool, IkutJht: bool, IkutJp: bool, TingkatRisikoJkk: string}  $aturan
+     * @return list<ProgramBpjs>
+     */
+    private static function ProgramBpjsKaryawan(array $aturan, Karyawan $k): array
+    {
+        $program = [];
+
+        if ($aturan['BpjsKesehatanAktif'] && $k->IkutBpjsKesehatan) {
+            $program[] = ProgramBpjs::Kesehatan;
+        }
+
+        if ($aturan['BpjsKetenagakerjaanAktif'] && $k->IkutBpjsKetenagakerjaan) {
+            array_push($program, ProgramBpjs::Jkk, ProgramBpjs::Jkm, ...($aturan['IkutJht'] ? [ProgramBpjs::Jht] : []), ...($aturan['IkutJp'] ? [ProgramBpjs::Jp] : []));
+        }
+
+        return $program;
+    }
+
+    /**
+     * Σ nilai tunjangan `Tetap` sebulan penuh (dasar upah BPJS = gaji pokok + tunjangan tetap).
+     *
+     * @param  list<array{Nama: string, Dasar: string, Nilai: string, Hari: int|null, Jumlah: string}>|null  $rincian
+     */
+    private static function JumlahTunjanganTetap(?array $rincian): Uang
+    {
+        $jumlah = Uang::Nol();
+
+        foreach ($rincian ?? [] as $t) {
+            if ($t['Dasar'] === DasarTunjangan::Tetap->value) {
+                $jumlah = $jumlah->Tambah(Uang::Dari($t['Nilai']));
+            }
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Bagian pekerja tidak boleh membuat gaji minus: yang tidak tertutup [tersedia] dipindah ke bagian usaha dan dicatat
+     * sebagai baris `DitanggungUsaha` (total iuran ke BPJS tetap sama).
+     *
+     * @param  array{Pekerja: Uang, PemberiKerja: Uang, Rincian: list<array<string, string>>}  $iuran
+     * @return array{Pekerja: Uang, PemberiKerja: Uang, Rincian: list<array<string, string>>|null}
+     */
+    private static function BatasiIuran(array $iuran, Uang $tersedia): array
+    {
+        $rincian = array_values(array_filter($iuran['Rincian'], fn (array $r): bool => $r['Program'] !== 'DitanggungUsaha'));
+
+        if ($rincian === []) {
+            return ['Pekerja' => Uang::Nol(), 'PemberiKerja' => Uang::Nol(), 'Rincian' => null];
+        }
+
+        $pekerja = $iuran['Pekerja'];
+        $pemberi = $iuran['PemberiKerja'];
+        $tersedia = $tersedia->BernilaiNegatif() ? Uang::Nol() : $tersedia;
+
+        if ($pekerja->Bandingkan($tersedia) > 0) {
+            $kurang = $pekerja->Kurangi($tersedia);
+            $pekerja = $tersedia;
+            $pemberi = $pemberi->Tambah($kurang);
+            $rincian[] = ['Program' => 'DitanggungUsaha', 'DasarUpah' => '0.00', 'PersenPekerja' => '0', 'PersenPemberiKerja' => '0', 'Pekerja' => Uang::Nol()->Kurangi($kurang)->KeString(), 'PemberiKerja' => $kurang->KeString()];
+        }
+
+        return ['Pekerja' => $pekerja, 'PemberiKerja' => $pemberi, 'Rincian' => $rincian];
+    }
+
+    /**
+     * Draf diubah: iuran BPJS dihitung ulang dari upah baru bila [upahBerubah] (hari masuk upah harian dikoreksi), lalu
+     * batas gaji tidak minus diterapkan lagi atas potongan lain yang berlaku sekarang.
+     */
+    private function HitungUlangBpjs(RekapGaji $rekap, RekapGajiBaris $baris, bool $upahBerubah): void
+    {
+        $rincian = $baris->RincianBpjs ?? [];
+
+        if ($upahBerubah && $rekap->Siklus === SiklusGaji::Bulanan) {
+            // Program diambil dari aturan & data karyawan sekarang, karena baris yang upahnya 0 saat draf dibuat belum
+            // punya rincian sama sekali.
+            $bpjs = $this->SiapkanBpjs($rekap->TanggalMulai->toDateString());
+            $karyawan = Karyawan::query()->find($baris->IdKaryawan);
+            $program = $bpjs === null || ! $karyawan instanceof Karyawan ? [] : self::ProgramBpjsKaryawan($bpjs['Aturan'], $karyawan);
+            $upah = Uang::Dari($baris->GajiPokok)->Tambah(self::JumlahTunjanganTetap($baris->RincianTunjangan));
+            $iuran = PenghitungIuranBpjs::Hitung($upah, $bpjs['Tarif'] ?? [], $program);
+        } elseif ($rincian !== []) {
+            $iuran = ['Pekerja' => Uang::Nol(), 'PemberiKerja' => Uang::Nol(), 'Rincian' => []];
+
+            foreach ($rincian as $r) {
+                if (ProgramBpjs::tryFrom((string) $r['Program']) !== null) {
+                    $iuran['Pekerja'] = $iuran['Pekerja']->Tambah(Uang::Dari((string) $r['Pekerja']));
+                    $iuran['PemberiKerja'] = $iuran['PemberiKerja']->Tambah(Uang::Dari((string) $r['PemberiKerja']));
+                    $iuran['Rincian'][] = array_map('strval', $r);
+                }
+            }
+        } else {
+            return;
+        }
+
+        $potonganLain = Uang::Dari($baris->PotonganKasbon)->Tambah(Uang::Dari($baris->PotonganLain))
+            ->Tambah(Uang::Dari($baris->PotonganTerlambat))->Tambah(Uang::Dari($baris->PotonganTidakMasuk));
+        $hasil = self::BatasiIuran($iuran, $baris->HitungKotor()->Kurangi($potonganLain));
+        $baris->BpjsPekerja = $hasil['Pekerja']->KeString();
+        $baris->BpjsPemberiKerja = $hasil['PemberiKerja']->KeString();
+        $baris->RincianBpjs = $hasil['Rincian'];
     }
 
     private function HariIni(): CarbonImmutable

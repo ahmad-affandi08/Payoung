@@ -98,6 +98,8 @@ final class DaftarKaryawan
             'IkutAbsensi' => $k->IkutAbsensi,
             'HariLibur' => $k->HariLibur ?? [],
             'TanggalMulaiKerja' => $k->TanggalMulaiKerja?->toDateString(),
+            'IkutBpjsKesehatan' => $k->IkutBpjsKesehatan,
+            'IkutBpjsKetenagakerjaan' => $k->IkutBpjsKetenagakerjaan,
             'TanggalBerhentiKerja' => $k->TanggalBerhentiKerja?->toDateString(),
             'Tunjangan' => $lihatGaji ? array_values(($tunjangan[$k->Id] ?? collect())->map(fn (TunjanganKaryawan $t): array => ['Nama' => $t->Nama, 'Dasar' => $t->Dasar->value, 'Jumlah' => (string) $t->Jumlah])->all()) : null,
             'StatusWajah' => $wajah->get($k->Id)?->Status->value,

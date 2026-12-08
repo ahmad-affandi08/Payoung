@@ -77,6 +77,12 @@ enum PeranAkun: string
     // F-21 (D-166): PPh yang dipotong pelanggan saat membayar invoice (mis. PPh 23); kredit pajak di sisi kita.
     case PphDibayarDimuka = 'PphDibayarDimuka';
 
+    // D-380 (F-18 rekap gaji tahap 2a): iuran BPJS (bagian karyawan yang dipotong + bagian usaha) yang belum disetor, dan
+    // bagian iuran yang ditanggung usaha sebagai beban.
+    case UtangBpjs = 'UtangBpjs';
+
+    case BebanBpjs = 'BebanBpjs';
+
     /**
      * Kunci lama sebelum istilah kamus §13.7.1 ditetapkan (DesainF01 H1). Versi template yang sudah terbit tidak boleh
      * diubah (BR-P03.4), jadi kunci lama di dalamnya tetap dibaca lewat alias ini, bukan ditulis ulang.
@@ -127,12 +133,12 @@ enum PeranAkun: string
             self::KliringBelanjaLaci => TipeAkun::Aset,
             self::HutangUsaha, self::HutangBelumDifakturkan, self::HutangKonsinyasi, self::PpnKeluaran,
             self::HutangPbjt, self::UangMukaPelanggan, self::DepositPelanggan, self::SaldoGiftCard,
-            self::PendapatanDiterimaDimuka, self::HutangGiro, self::KliringTukarBarang => TipeAkun::Kewajiban,
+            self::PendapatanDiterimaDimuka, self::HutangGiro, self::KliringTukarBarang, self::UtangBpjs => TipeAkun::Kewajiban,
             self::EkuitasSaldoAwal, self::LabaDitahan => TipeAkun::Ekuitas,
             self::Penjualan, self::DiskonPenjualan, self::ReturPenjualan, self::PendapatanJasa,
             self::PendapatanBiayaLayanan, self::PendapatanPengiriman, self::PendapatanLain => TipeAkun::Pendapatan,
             self::Hpp, self::SelisihHpp, self::SusutPersediaan, self::OverheadProduksiDibebankan => TipeAkun::Hpp,
-            self::BebanBiayaPembayaran, self::BebanSelisihKas, self::BebanPenyusutan, self::BebanPiutangTakTertagih => TipeAkun::Beban,
+            self::BebanBiayaPembayaran, self::BebanSelisihKas, self::BebanPenyusutan, self::BebanPiutangTakTertagih, self::BebanBpjs => TipeAkun::Beban,
         };
     }
 
@@ -237,6 +243,8 @@ enum PeranAkun: string
             self::HutangGiro => 'Hutang giro (giro keluar belum cair)',
             self::BebanPiutangTakTertagih => 'Beban piutang tak tertagih (hapus-buku piutang)',
             self::PphDibayarDimuka => 'PPh dibayar dimuka (dipotong pelanggan)',
+            self::UtangBpjs => 'Utang iuran BPJS (belum disetor)',
+            self::BebanBpjs => 'Beban BPJS ditanggung usaha',
         };
     }
 }

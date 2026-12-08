@@ -175,6 +175,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -343,6 +350,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -430,7 +444,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Sembako",
@@ -754,6 +770,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -936,6 +959,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -1023,7 +1053,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Kopi",
@@ -1346,6 +1378,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -1528,6 +1567,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -1615,7 +1661,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Makanan",
@@ -1936,6 +1984,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -2118,6 +2173,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -2205,7 +2267,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Makanan utama",
@@ -2516,6 +2580,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -2698,6 +2769,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -2785,7 +2863,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Roti manis",
@@ -3093,6 +3173,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -3261,6 +3348,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -3348,7 +3442,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Atasan",
@@ -3650,6 +3746,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -3818,6 +3921,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -3905,7 +4015,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Ponsel",
@@ -4209,6 +4321,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -4377,6 +4496,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -4464,7 +4590,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Semen & pasir",
@@ -4778,6 +4906,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -4946,6 +5081,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -5033,7 +5175,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Sembako",
@@ -5339,6 +5483,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -5507,6 +5658,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -5594,7 +5752,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Potong rambut",
@@ -5894,6 +6054,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -6062,6 +6229,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -6149,7 +6323,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Kiloan",
@@ -6448,6 +6624,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -6616,6 +6799,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -6703,7 +6893,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Fotokopi & cetak",
@@ -7004,6 +7196,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -7172,6 +7371,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -7259,7 +7465,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Obat bebas",
@@ -7585,6 +7793,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -7753,6 +7968,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -7840,7 +8062,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Jasa Servis",
@@ -8140,6 +8364,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -8308,6 +8539,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -8395,7 +8633,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Sayur",
@@ -8713,6 +8953,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -8881,6 +9128,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -8968,7 +9222,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Membership",
@@ -9286,6 +9542,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -9454,6 +9717,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -9541,7 +9811,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Cuci motor",
@@ -9851,6 +10123,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -10019,6 +10298,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -10106,7 +10392,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Makanan kucing",
@@ -10428,6 +10716,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -10596,6 +10891,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -10683,7 +10985,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Buket",
@@ -10999,6 +11303,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -11167,6 +11478,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -11254,7 +11572,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Konsultasi",
@@ -11536,6 +11856,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -11704,6 +12031,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -11791,7 +12125,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Pekerjaan sipil",
@@ -12079,6 +12415,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "2-1250",
+                        "Nama": "Utang Iuran BPJS",
+                        "Tipe": "Kewajiban",
+                        "SaldoNormal": "Kredit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "2-1300",
                         "Nama": "PPN Keluaran",
                         "Tipe": "Kewajiban",
@@ -12247,6 +12590,13 @@
                         "Kontra": false
                     },
                     {
+                        "Kode": "6-1100",
+                        "Nama": "Beban BPJS Ditanggung Usaha",
+                        "Tipe": "Beban",
+                        "SaldoNormal": "Debit",
+                        "Kontra": false
+                    },
+                    {
                         "Kode": "6-2000",
                         "Nama": "Beban Sewa, Listrik, Air, Internet",
                         "Tipe": "Beban",
@@ -12334,7 +12684,9 @@
                     "KliringBelanjaLaci": "1-1490",
                     "HutangGiro": "2-1180",
                     "BebanPiutangTakTertagih": "6-5100",
-                    "PphDibayarDimuka": "1-1750"
+                    "PphDibayarDimuka": "1-1750",
+                    "UtangBpjs": "2-1250",
+                    "BebanBpjs": "6-1100"
                 },
                 "Kategori": [
                     "Bahan baku",

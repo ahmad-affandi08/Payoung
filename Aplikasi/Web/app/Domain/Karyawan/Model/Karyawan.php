@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property SatuanTarif $SatuanPotonganTidakMasuk
  * @property Carbon|null $TanggalMulaiKerja D-376: dasar prorata gaji pokok & tunjangan tetap (null = dianggap sudah bekerja)
  * @property Carbon|null $TanggalBerhentiKerja
+ * @property bool $IkutBpjsKesehatan D-380: ikut iuran BPJS (berlaku hanya bila saklar usaha di Aturan gaji menyala)
+ * @property bool $IkutBpjsKetenagakerjaan
  * @property list<int>|null $HariLibur D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu), diatur pengelola
  * @property StatusKaryawan $Status
  * @property bool $IkutAbsensi D-180: ikut absensi (Kasir, Pelayan, dst. ya; Manajer, Supervisor, Pemilik bawaannya tidak)
@@ -52,7 +54,7 @@ final class Karyawan extends ModelDasar
     protected $table = 'Karyawan';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'SatuanTarifLembur' => 'Nominal', 'SatuanPotonganTerlambat' => 'Nominal', 'SatuanPotonganTidakMasuk' => 'Nominal', 'IkutAbsensi' => true, 'HariLibur' => null, 'TanggalMulaiKerja' => null, 'TanggalBerhentiKerja' => null, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
+    protected $attributes = ['Status' => 'Aktif', 'SiklusGaji' => 'Bulanan', 'DasarGaji' => 'Tetap', 'SatuanTarifLembur' => 'Nominal', 'SatuanPotonganTerlambat' => 'Nominal', 'SatuanPotonganTidakMasuk' => 'Nominal', 'IkutAbsensi' => true, 'HariLibur' => null, 'TanggalMulaiKerja' => null, 'TanggalBerhentiKerja' => null, 'IkutBpjsKesehatan' => true, 'IkutBpjsKetenagakerjaan' => true, 'TokenAbsen' => null, 'HashTokenAbsen' => null, 'TokenAbsenDibuatPada' => null];
 
     /** @var list<string> */
     protected $hidden = ['TokenAbsen', 'HashTokenAbsen'];
@@ -77,6 +79,8 @@ final class Karyawan extends ModelDasar
             'HariLibur' => 'array',
             'TanggalMulaiKerja' => 'date',
             'TanggalBerhentiKerja' => 'date',
+            'IkutBpjsKesehatan' => 'boolean',
+            'IkutBpjsKetenagakerjaan' => 'boolean',
             'TokenAbsen' => 'encrypted',
             'TokenAbsenDibuatPada' => 'datetime',
         ];

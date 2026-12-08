@@ -102,6 +102,15 @@ final class SimpanKaryawan
 
         $tunjangan = $data->tunjangan === null ? null : self::RapikanTunjangan($data->tunjangan);
 
+        // D-380: null = tidak diubah (karyawan baru: ikut, berlaku hanya bila BPJS dinyalakan di Aturan gaji).
+        if ($data->ikutBpjsKesehatan !== null) {
+            $isian['IkutBpjsKesehatan'] = $data->ikutBpjsKesehatan;
+        }
+
+        if ($data->ikutBpjsKetenagakerjaan !== null) {
+            $isian['IkutBpjsKetenagakerjaan'] = $data->ikutBpjsKetenagakerjaan;
+        }
+
         // D-219: kosong = tidak diubah (karyawan baru memakai bawaan kolom: Bulanan/Tetap).
         if ($data->siklusGaji !== null) {
             $isian['SiklusGaji'] = $data->siklusGaji->value;

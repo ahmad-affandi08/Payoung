@@ -50,6 +50,8 @@ const BuatKaryawan = (
     TanggalMulaiKerja: null,
     TanggalBerhentiKerja: null,
     Tunjangan: null,
+    IkutBpjsKesehatan: true,
+    IkutBpjsKetenagakerjaan: true,
     StatusWajah: null,
 });
 const siti: BarisTim = {

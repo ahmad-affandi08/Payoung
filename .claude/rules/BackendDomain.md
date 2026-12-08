@@ -13,7 +13,7 @@ paths:
 - Antar domain hanya lewat Aksi/Layanan publik atau Peristiwa. Jangan query tabel milik domain lain, jangan import Model domain lain di Kueri.
 - Perubahan status dokumen hanya lewat enum status dengan `BisaBerubahKe()`, dicatat di `RiwayatStatusDokumen`.
 - Uang: `Uang`, jumlah: `Kuantitas` (brick/math). Dilarang `float`, `floatval`, `round()` untuk uang.
-- Tarif pajak dari `TarifPajak` (bertanggal berlaku) lewat `KalkulatorPajak`. Dilarang angka tarif di kode.
+- Tarif pajak dari `TarifPajak` (bertanggal berlaku) lewat `KalkulatorPajak`. Dilarang angka tarif di kode. Sama untuk iuran BPJS: dari `TarifBpjs` lewat `TarifBpjsBerlaku`, angkanya hanya di `database/Data/TarifBpjsAwal.json` (D-380).
 - Penangan stok & jurnal: sinkron, di transaksi yang sama. Penangan lain: `ShouldQueue` + `afterCommit`, membawa `IdTenant`.
 - Nama class per jenis: `{Objek}{Jenis}` → `PenjualanKontroler`, `PenjualanKebijakan`, `SimpanProdukPermintaan`, `ProdukRespons`, `KirimStrukWaTugas`. Peristiwa: `PenjualanSelesai`. Penangan: `KurangiStokPenjualan`.
 - Setiap aksi penting mencatat `LogAudit` (siapa, apa, nilai lama/baru, perangkat).

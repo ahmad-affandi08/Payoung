@@ -32,6 +32,7 @@ final class PasangRilisPerintah extends Command
         ['Perintah' => 'template:terapkan', 'Kering' => true],
         ['Perintah' => 'bantuan:siapkan-bawaan', 'Kering' => false],
         ['Perintah' => 'kasir:siapkan-kategori-biaya', 'Kering' => false],
+        ['Perintah' => 'karyawan:siapkan-tarif-bpjs', 'Kering' => false],
     ];
 
     public const LANGKAH_DATA_LISENSI = [
@@ -41,6 +42,7 @@ final class PasangRilisPerintah extends Command
         ['Perintah' => 'panduan-awal:siapkan-bawaan', 'Kering' => false],
         ['Perintah' => 'lisensi:siapkan-data', 'Kering' => false],
         ['Perintah' => 'kasir:siapkan-kategori-biaya', 'Kering' => false],
+        ['Perintah' => 'karyawan:siapkan-tarif-bpjs', 'Kering' => false],
     ];
 
     protected $signature = 'rilis:pasang

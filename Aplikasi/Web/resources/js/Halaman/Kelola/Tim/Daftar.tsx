@@ -184,6 +184,7 @@ export default function HalamanDaftarTim({
     OpsiPengguna,
     BatasPengguna,
     UuidSaya,
+    BpjsAktif,
     Izin,
 }: PropsDaftarTim) {
     const [pilihan, AturPilihan] = useState<Pilihan>(null);
@@ -360,6 +361,7 @@ export default function HalamanDaftarTim({
                     karyawan={pilihan.orang.Karyawan}
                     opsiPengguna={OpsiPengguna}
                     opsiOutlet={OpsiOutlet}
+                    {...(BpjsAktif ? { bpjsAktif: BpjsAktif } : {})}
                     saatTutup={() => AturPilihan(null)}
                 />
             ) : null}

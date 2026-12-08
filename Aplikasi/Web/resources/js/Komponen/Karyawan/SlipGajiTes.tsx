@@ -16,6 +16,9 @@ const Maya: BarisGajiKaryawan = {
     HariProrata: null,
     Tunjangan: '0.00',
     RincianTunjangan: [],
+    BpjsPekerja: '0.00',
+    BpjsPemberiKerja: '0.00',
+    RincianBpjs: [],
     Komisi: '1475250.00',
     Tambahan: '0.00',
     LemburMenit: 0,
@@ -96,5 +99,55 @@ describe('Slip gaji (F-18, v3.35)', () => {
         expect(screen.getByRole('link', { name: 'Kembali ke halaman Absen' }).getAttribute('href')).toBe(
             '/kelola/absen',
         );
+    });
+
+    it('D-380: iuran BPJS bagian karyawan dirinci per program, bagian usaha disebut di bawah', () => {
+        const baris: BarisGajiKaryawan = {
+            ...Maya,
+            BpjsPekerja: '100000.00',
+            BpjsPemberiKerja: '341440.00',
+            RincianBpjs: [
+                {
+                    Program: 'Kesehatan',
+                    DasarUpah: '3100000.00',
+                    PersenPekerja: '1.000000',
+                    PersenPemberiKerja: '4.000000',
+                    Pekerja: '31000.00',
+                    PemberiKerja: '124000.00',
+                },
+                {
+                    Program: 'Jht',
+                    DasarUpah: '3100000.00',
+                    PersenPekerja: '2.000000',
+                    PersenPemberiKerja: '3.700000',
+                    Pekerja: '62000.00',
+                    PemberiKerja: '114700.00',
+                },
+                {
+                    Program: 'Jkm',
+                    DasarUpah: '3100000.00',
+                    PersenPekerja: '0.000000',
+                    PersenPemberiKerja: '0.300000',
+                    Pekerja: '0.00',
+                    PemberiKerja: '9300.00',
+                },
+                {
+                    Program: 'DitanggungUsaha',
+                    DasarUpah: '0.00',
+                    PersenPekerja: '0',
+                    PersenPemberiKerja: '0',
+                    Pekerja: '-24000.00',
+                    PemberiKerja: '24000.00',
+                },
+            ],
+        };
+        render(<HalamanSlipGaji {...BuatProps('Dibayar', [baris])} />);
+        const slip = screen.getByRole('article', { name: `Slip gaji ${Maya.Nama}` });
+
+        expect(within(slip).getByText('BPJS Kesehatan (1%)')).toBeTruthy();
+        expect(within(slip).getByText('JHT (2%)')).toBeTruthy();
+        expect(within(slip).queryByText(/JKM/)).toBeNull();
+        expect(within(slip).getByText('Kekurangan BPJS ditanggung usaha')).toBeTruthy();
+        expect(within(slip).getByText(/Iuran BPJS yang dibayar usaha untuk Anda: Rp 341\.440/)).toBeTruthy();
     });
 });

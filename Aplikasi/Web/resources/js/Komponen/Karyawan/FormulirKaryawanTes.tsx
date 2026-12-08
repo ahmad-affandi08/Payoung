@@ -33,6 +33,8 @@ const karyawan: BarisKaryawan = {
     TanggalMulaiKerja: '2026-10-11',
     TanggalBerhentiKerja: null,
     Tunjangan: [{ Nama: 'Tunjangan jabatan', Dasar: 'Tetap', Jumlah: '310000.00' }],
+    IkutBpjsKesehatan: true,
+    IkutBpjsKetenagakerjaan: true,
     StatusWajah: null,
 };
 
@@ -80,5 +82,25 @@ describe('Formulir karyawan: tunjangan & tanggal kerja (D-376)', () => {
         expect(screen.queryByRole('button', { name: 'Tambah tunjangan' })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Simpan karyawan' }));
         expect(DataTerkirim()).not.toHaveProperty('Tunjangan');
+    });
+
+    it('D-380: pilihan ikut BPJS hanya tampil untuk saklar usaha yang menyala dan ikut terkirim', () => {
+        Render(karyawan);
+        expect(screen.queryByText('Ikut BPJS Kesehatan')).toBeNull();
+        cleanup();
+
+        RenderUji(
+            <FormulirKaryawan
+                karyawan={karyawan}
+                opsiPengguna={[]}
+                opsiOutlet={[]}
+                saatTutup={() => undefined}
+                bpjsAktif={{ Kesehatan: true, Ketenagakerjaan: false }}
+            />,
+        );
+        expect(screen.queryByText('Ikut BPJS Ketenagakerjaan')).toBeNull();
+        fireEvent.click(screen.getByLabelText('Ikut BPJS Kesehatan'));
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan karyawan' }));
+        expect(DataTerkirim()).toMatchObject({ IkutBpjsKesehatan: false, IkutBpjsKetenagakerjaan: true });
     });
 });

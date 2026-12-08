@@ -56,6 +56,8 @@ export type PropsDaftarTim = {
     OpsiPengguna: OpsiUuidNama[];
     BatasPengguna: Batas;
     UuidSaya: string;
+    /** D-380: saklar BPJS usaha; pilihan ikut BPJS per karyawan hanya tampil bila menyala. */
+    BpjsAktif?: { Kesehatan: boolean; Ketenagakerjaan: boolean };
     Izin: IzinTim;
 };
 

@@ -37,6 +37,8 @@ const karyawan: BarisKaryawan = {
     TanggalMulaiKerja: null,
     TanggalBerhentiKerja: null,
     Tunjangan: null,
+    IkutBpjsKesehatan: true,
+    IkutBpjsKetenagakerjaan: true,
     StatusWajah: 'Menunggu',
 };
 

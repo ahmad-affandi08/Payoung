@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 
 import Tombol from '@/Komponen/Formulir/Tombol';
 import JudulHalaman from '@/Komponen/Umpan/JudulHalaman';
+import { FormatPersen, LabelProgramBpjs } from '@/Fitur/Karyawan/LabelBpjs';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import type { BarisGajiKaryawan, PropsSlipGaji, RincianTunjanganGaji } from '@/Tipe/Karyawan';
@@ -106,6 +107,24 @@ function Slip({ baris, props }: { baris: BarisGajiKaryawan; props: PropsSlipGaji
                         {CekAda(baris.PotonganLain) ? (
                             <BarisNilai label="Potongan lain" nilai={baris.PotonganLain} kurang />
                         ) : null}
+                        {baris.RincianBpjs.filter((r) => r.Program !== 'DitanggungUsaha' && CekAda(r.Pekerja)).map(
+                            (r) => (
+                                <BarisNilai
+                                    key={r.Program}
+                                    label={`${LabelProgramBpjs[r.Program]} (${FormatPersen(r.PersenPekerja)})`}
+                                    nilai={r.Pekerja}
+                                    kurang
+                                />
+                            ),
+                        )}
+                        {baris.RincianBpjs.some((r) => r.Program === 'DitanggungUsaha') ? (
+                            <BarisNilai
+                                label="Kekurangan BPJS ditanggung usaha"
+                                nilai={
+                                    baris.RincianBpjs.find((r) => r.Program === 'DitanggungUsaha')?.PemberiKerja ?? '0'
+                                }
+                            />
+                        ) : null}
                     </dl>
                 </section>
             </div>
@@ -115,6 +134,11 @@ function Slip({ baris, props }: { baris: BarisGajiKaryawan; props: PropsSlipGaji
                 <span className="tabular-nums">{FormatRupiah(baris.Bersih)}</span>
             </div>
 
+            {CekAda(baris.BpjsPemberiKerja) ? (
+                <p className="text-teks-sekunder">
+                    Iuran BPJS yang dibayar usaha untuk Anda: {FormatRupiah(baris.BpjsPemberiKerja)}
+                </p>
+            ) : null}
             {baris.Catatan ? <p className="text-teks-sekunder">Catatan: {baris.Catatan}</p> : null}
             {CekAda(baris.SisaKasbon) ? (
                 <p className="text-teks-sekunder">Sisa kasbon saat slip dicetak: {FormatRupiah(baris.SisaKasbon)}</p>

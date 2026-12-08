@@ -6,6 +6,7 @@ use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Http\Kontroler\Kelola\Karyawan\AbsenHpKaryawanKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\AbsenSayaKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\AbsensiKontroler;
+use App\Http\Kontroler\Kelola\Karyawan\AturanGajiKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\AturanKehadiranKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\CutiKaryawanKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\JadwalKerjaKontroler;
@@ -138,6 +139,9 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelo
     Route::put('/gaji/{rekap}/baris/{karyawan}', [RekapGajiKontroler::class, 'UbahBaris'])->where(['rekap' => $ulid, 'karyawan' => $ulid])->name('kelola.karyawan.gaji.baris');
     Route::post('/gaji/{rekap}/tambahan-massal', [RekapGajiKontroler::class, 'TambahanMassal'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.tambahan-massal');
     Route::post('/gaji/{rekap}/bayar', [RekapGajiKontroler::class, 'Bayar'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.bayar');
+    // D-380: aturan gaji (iuran BPJS opsional per usaha).
+    Route::get('/aturan-gaji', [AturanGajiKontroler::class, 'Tampil'])->name('kelola.karyawan.aturan-gaji');
+    Route::put('/aturan-gaji', [AturanGajiKontroler::class, 'Simpan'])->name('kelola.karyawan.aturan-gaji.simpan');
     // D-376: rekap disetujui sebelum dibayar, izin sendiri `karyawan.gaji.setujui` (bawaan Pemilik & Admin).
     Route::post('/gaji/{rekap}/setujui', [RekapGajiKontroler::class, 'Setujui'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.setujui');
     Route::post('/gaji/{rekap}/kembalikan', [RekapGajiKontroler::class, 'KembalikanKeDraf'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.kembalikan');

@@ -9,6 +9,7 @@ use App\Domain\Karyawan\Aksi\SimpanKaryawan;
 use App\Domain\Karyawan\Aksi\TambahStaf;
 use App\Domain\Karyawan\Aksi\UbahStatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
+use App\Domain\Karyawan\Kueri\AturanGajiTenant;
 use App\Domain\Karyawan\Kueri\DaftarTim;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Organisasi\Aksi\UbahStatusAnggota;
@@ -59,6 +60,8 @@ final class TimKontroler extends DasarKelolaKontroler
             'OpsiPengguna' => $kelolaKaryawan ? array_map(fn (array $a): array => ['Uuid' => $a['Uuid'], 'Nama' => $a['Nama']], $anggota->AmbilPilihanAktif($idTenant)) : [],
             'BatasPengguna' => $batasPaket->AmbilRingkasan($idTenant, 'BatasPengguna', $pemakaian->HitungPengguna($idTenant)),
             'UuidSaya' => $this->Pelaku()->Uuid,
+            // D-380: pilihan ikut BPJS per karyawan hanya tampil bila saklar usaha menyala.
+            'BpjsAktif' => (fn (array $a): array => ['Kesehatan' => $a['BpjsKesehatanAktif'], 'Ketenagakerjaan' => $a['BpjsKetenagakerjaanAktif']])(app(AturanGajiTenant::class)->Ambil()),
             'Izin' => [
                 'Tambah' => $boleh(IzinTenant::PenggunaUndang) || $kelolaKaryawan,
                 'Undang' => $boleh(IzinTenant::PenggunaUndang),

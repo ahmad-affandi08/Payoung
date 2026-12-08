@@ -1,0 +1,16 @@
+{
+    "_Keterangan": "D-380: tarif iuran BPJS (persen dari upah sebulan) bagian pemberi kerja & pekerja, batas atas upah (null = tanpa batas), dan tanggal berlaku. Diterapkan oleh `php artisan karyawan:siapkan-tarif-bpjs` (bagian `rilis:pasang`): baris baru ditambah, baris yang sudah ada tidak diubah. Perubahan tarif = baris baru dengan BerlakuMulai baru, bukan menyunting baris lama. Batas upah JP disesuaikan BPJS Ketenagakerjaan tiap Maret.",
+    "Tarif": [
+        { "Program": "Kesehatan", "TingkatRisiko": null, "PersenPemberiKerja": "4", "PersenPekerja": "1", "BatasUpah": "12000000", "BerlakuMulai": "2020-07-01", "DasarHukum": "Perpres 64/2020 Pasal 32 (batas upah Rp12.000.000)" },
+        { "Program": "Jht", "TingkatRisiko": null, "PersenPemberiKerja": "3.7", "PersenPekerja": "2", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 46/2015" },
+        { "Program": "Jp", "TingkatRisiko": null, "PersenPemberiKerja": "2", "PersenPekerja": "1", "BatasUpah": "10042300", "BerlakuMulai": "2024-03-01", "DasarHukum": "PP 45/2015, penyesuaian batas upah JP Maret 2024" },
+        { "Program": "Jp", "TingkatRisiko": null, "PersenPemberiKerja": "2", "PersenPekerja": "1", "BatasUpah": "10547400", "BerlakuMulai": "2025-03-01", "DasarHukum": "PP 45/2015, penyesuaian batas upah JP Maret 2025" },
+        { "Program": "Jp", "TingkatRisiko": null, "PersenPemberiKerja": "2", "PersenPekerja": "1", "BatasUpah": "11086300", "BerlakuMulai": "2026-03-01", "DasarHukum": "PP 45/2015, SE BPJS Ketenagakerjaan B/1226/022026" },
+        { "Program": "Jkm", "TingkatRisiko": null, "PersenPemberiKerja": "0.3", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" },
+        { "Program": "Jkk", "TingkatRisiko": "SangatRendah", "PersenPemberiKerja": "0.24", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" },
+        { "Program": "Jkk", "TingkatRisiko": "Rendah", "PersenPemberiKerja": "0.54", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" },
+        { "Program": "Jkk", "TingkatRisiko": "Sedang", "PersenPemberiKerja": "0.89", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" },
+        { "Program": "Jkk", "TingkatRisiko": "Tinggi", "PersenPemberiKerja": "1.27", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" },
+        { "Program": "Jkk", "TingkatRisiko": "SangatTinggi", "PersenPemberiKerja": "1.74", "PersenPekerja": "0", "BatasUpah": null, "BerlakuMulai": "2015-07-01", "DasarHukum": "PP 44/2015" }
+    ]
+}

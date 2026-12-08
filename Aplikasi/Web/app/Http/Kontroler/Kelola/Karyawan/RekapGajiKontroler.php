@@ -190,7 +190,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
     {
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
         $detail = $daftar->AmbilDetail($model);
-        $kunci = ['Nama', 'Jabatan', 'GajiPokok', 'HariMasuk', 'Tunjangan', 'Komisi', 'Tambahan', 'LemburMenit', 'Lembur', 'Kotor', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'PotonganLain', 'Bersih', 'Catatan'];
+        $kunci = ['Nama', 'Jabatan', 'GajiPokok', 'HariMasuk', 'Tunjangan', 'Komisi', 'Tambahan', 'LemburMenit', 'Lembur', 'Kotor', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'PotonganLain', 'BpjsPekerja', 'Bersih', 'BpjsPemberiKerja', 'Catatan'];
         $kolom = [
             new KolomLaporan('Nama'), new KolomLaporan('Jabatan'),
             new KolomLaporan('Gaji pokok', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Hari masuk', JenisKolom::Teks, 12),
@@ -201,7 +201,10 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
             new KolomLaporan('Terlambat (menit)', JenisKolom::Bilangan, jumlahkan: true), new KolomLaporan('Potongan terlambat', JenisKolom::Uang, jumlahkan: true),
             new KolomLaporan('Tidak masuk (hari)', JenisKolom::Bilangan, jumlahkan: true), new KolomLaporan('Potongan tidak masuk', JenisKolom::Uang, jumlahkan: true),
             new KolomLaporan('Potongan kasbon', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Potongan lain', JenisKolom::Uang, jumlahkan: true),
-            new KolomLaporan('Bersih', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Catatan', JenisKolom::Teks, 30),
+            new KolomLaporan('BPJS dipotong', JenisKolom::Uang, jumlahkan: true),
+            new KolomLaporan('Bersih', JenisKolom::Uang, jumlahkan: true),
+            new KolomLaporan('BPJS ditanggung usaha', JenisKolom::Uang, jumlahkan: true),
+            new KolomLaporan('Catatan', JenisKolom::Teks, 30),
         ];
         $isi = array_map(fn (array $b): array => array_map(fn (string $k): string => (string) ($b[$k] ?? ''), $kunci), $detail['Baris']);
 

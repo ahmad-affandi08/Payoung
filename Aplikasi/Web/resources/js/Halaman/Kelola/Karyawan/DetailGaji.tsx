@@ -147,6 +147,22 @@ const kolom: KolomTabel<BarisGajiKaryawan>[] = [
         meta: { label: 'Potongan lain', prioritas: 'rendah', angka: true },
         cell: ({ row }) => Rupiah(row.original.PotonganLain),
     },
+    // D-380: iuran BPJS bagian karyawan; kolom hanya berisi bila BPJS dinyalakan di Aturan gaji.
+    {
+        id: 'BpjsPekerja',
+        accessorKey: 'BpjsPekerja',
+        header: 'BPJS dipotong',
+        enableSorting: false,
+        meta: { label: 'BPJS dipotong', prioritas: 'rendah', angka: true },
+        cell: ({ row: { original: b } }) => (
+            <span className="flex flex-col items-end">
+                <span>{Rupiah(b.BpjsPekerja)}</span>
+                {b.RincianBpjs.length > 0 ? (
+                    <span className="text-keterangan text-teks-sekunder">Usaha {FormatRupiah(b.BpjsPemberiKerja)}</span>
+                ) : null}
+            </span>
+        ),
+    },
     {
         id: 'Bersih',
         accessorKey: 'Bersih',
@@ -181,6 +197,7 @@ export default function HalamanDetailRekapGaji({
     const draf = Rekap.Status === 'Draf';
     const disetujui = Rekap.Status === 'Disetujui';
     const alamat = `${alamatDaftar}/${Rekap.Uuid}`;
+    const bpjsUsaha = JumlahkanDesimal(Baris.map((b) => b.BpjsPemberiKerja));
     const Tutup = () => AturDialog(null);
     const opsiKirim = { onStart: () => AturMemproses(true), onFinish: () => AturMemproses(false), onSuccess: Tutup };
 
@@ -236,6 +253,12 @@ export default function HalamanDetailRekapGaji({
                     <dt className="text-teks-sekunder">Gaji bersih dibayar</dt>
                     <dd className="font-semibold text-teks-utama">{Rupiah(Rekap.TotalBersih)}</dd>
                 </div>
+                {!/^0+(\.0+)?$/.test(bpjsUsaha) ? (
+                    <div className="flex flex-col gap-1">
+                        <dt className="text-teks-sekunder">BPJS ditanggung usaha</dt>
+                        <dd className="text-teks-utama">{Rupiah(bpjsUsaha)}</dd>
+                    </div>
+                ) : null}
                 {Rekap.DisetujuiOleh !== null ? (
                     <div className="flex flex-col gap-1">
                         <dt className="text-teks-sekunder">Disetujui oleh</dt>

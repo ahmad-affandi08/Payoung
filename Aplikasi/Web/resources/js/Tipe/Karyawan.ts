@@ -41,6 +41,9 @@ export type BarisKaryawan = {
     TanggalBerhentiKerja: string | null;
     /** D-376: tunjangan tetap. Null = pelihat tanpa izin gaji (formulir tidak mengirimnya). */
     Tunjangan: TunjanganKaryawan[] | null;
+    /** D-380: ikut iuran BPJS (berlaku hanya bila saklar usaha di Aturan gaji menyala). */
+    IkutBpjsKesehatan: boolean;
+    IkutBpjsKetenagakerjaan: boolean;
     /** F-18 bagian 4 (D-37): status wajah terdaftar terakhir. */
     StatusWajah: StatusWajahKaryawan | null;
 };
@@ -354,6 +357,41 @@ export type RincianTunjanganGaji = {
     Jumlah: string;
 };
 
+/** D-380: iuran BPJS satu program di baris rekap. `DitanggungUsaha` = bagian pekerja yang tidak tertutup gaji. */
+export type ProgramBpjs = 'Kesehatan' | 'Jht' | 'Jp' | 'Jkk' | 'Jkm' | 'DitanggungUsaha';
+
+export type RincianBpjsGaji = {
+    Program: ProgramBpjs;
+    DasarUpah: string;
+    PersenPekerja: string;
+    PersenPemberiKerja: string;
+    Pekerja: string;
+    PemberiKerja: string;
+};
+
+/** D-380: aturan gaji usaha (iuran BPJS opsional). */
+export type TingkatRisikoJkk = 'SangatRendah' | 'Rendah' | 'Sedang' | 'Tinggi' | 'SangatTinggi';
+
+export type AturanGaji = {
+    BpjsKesehatanAktif: boolean;
+    BpjsKetenagakerjaanAktif: boolean;
+    IkutJht: boolean;
+    IkutJp: boolean;
+    TingkatRisikoJkk: TingkatRisikoJkk;
+};
+
+export type TarifBpjsProgram = { PersenPemberiKerja: string; PersenPekerja: string; BatasUpah: string | null };
+
+export type PropsAturanGaji = {
+    Aturan: AturanGaji;
+    OpsiRisiko: { Nilai: TingkatRisikoJkk; Label: string }[];
+    /** Tarif yang berlaku hari ini per tingkat risiko JKK (program lain sama di semua tingkat). */
+    Tarif: {
+        Risiko: TingkatRisikoJkk;
+        Tarif: Partial<Record<Exclude<ProgramBpjs, 'DitanggungUsaha'>, TarifBpjsProgram>>;
+    }[];
+};
+
 /** F-18 bagian 3: rekap gaji bulanan atau mingguan (D-219). Uang = string desimal. D-376: disetujui sebelum dibayar. */
 export type StatusRekapGaji = 'Draf' | 'Disetujui' | 'Dibayar';
 
@@ -402,6 +440,10 @@ export type BarisGajiKaryawan = {
     HariProrata: number | null;
     Tunjangan: string;
     RincianTunjangan: RincianTunjanganGaji[];
+    /** D-380: iuran BPJS bagian pekerja (dipotong) dan bagian usaha (beban). */
+    BpjsPekerja: string;
+    BpjsPemberiKerja: string;
+    RincianBpjs: RincianBpjsGaji[];
     Komisi: string;
     Tambahan: string;
     /** D-44: lembur & potongan kehadiran dari absensi vs jadwal; bisa disesuaikan selama draf. */

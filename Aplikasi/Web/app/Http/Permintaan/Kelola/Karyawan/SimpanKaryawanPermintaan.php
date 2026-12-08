@@ -47,6 +47,9 @@ final class SimpanKaryawanPermintaan extends FormRequest
             'Tunjangan.*.Dasar' => ['required', 'string', Rule::enum(DasarTunjangan::class)],
             'Tunjangan.*.Jumlah' => ['required', 'string', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             'TanggalMulaiKerja' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            // D-380: kosong = tidak diubah.
+            'IkutBpjsKesehatan' => ['nullable', 'boolean'],
+            'IkutBpjsKetenagakerjaan' => ['nullable', 'boolean'],
             'TanggalBerhentiKerja' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             // D-180: kosong = tidak diubah (karyawan baru: bawaan menurut peran).
             'IkutAbsensi' => ['nullable', 'boolean'],
@@ -114,6 +117,8 @@ final class SimpanKaryawanPermintaan extends FormRequest
             satuanPotonganTidakMasuk: $this->AmbilSatuan('SatuanPotonganTidakMasuk'),
             hariLibur: $this->AmbilHariLibur(),
             tunjangan: $this->AmbilTunjangan(),
+            ikutBpjsKesehatan: $this->filled('IkutBpjsKesehatan') ? $this->boolean('IkutBpjsKesehatan') : null,
+            ikutBpjsKetenagakerjaan: $this->filled('IkutBpjsKetenagakerjaan') ? $this->boolean('IkutBpjsKetenagakerjaan') : null,
             tanggalKerja: $this->has('TanggalMulaiKerja') || $this->has('TanggalBerhentiKerja')
                 ? ['Mulai' => $teks('TanggalMulaiKerja'), 'Berhenti' => $teks('TanggalBerhentiKerja')]
                 : null,

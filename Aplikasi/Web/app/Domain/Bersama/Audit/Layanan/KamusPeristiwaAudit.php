@@ -62,6 +62,7 @@ final class KamusPeristiwaAudit
         'aset-tetap.catat' => 'Aset tetap dicatat',
         'aset-tetap.lepas' => 'Aset tetap dilepas',
 
+        'aturan-gaji.simpan' => 'Aturan gaji (BPJS) disimpan',
         'aturan-kehadiran.simpan' => 'Aturan kehadiran disimpan',
 
         'aturan-komisi.tambah' => 'Aturan komisi ditambahkan',

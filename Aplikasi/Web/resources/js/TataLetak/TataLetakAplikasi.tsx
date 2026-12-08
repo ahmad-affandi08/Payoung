@@ -563,6 +563,14 @@ const menuKaryawan: ItemMenu[] = [
         izin: IzinTenant.KaryawanGajiKelola,
         kelompok: 'Gaji & insentif',
     },
+    // D-380: iuran BPJS opsional per usaha (bawaan mati), dipakai rekap gaji bulanan.
+    {
+        label: 'Aturan gaji',
+        href: '/kelola/karyawan/aturan-gaji',
+        izin: IzinTenant.KaryawanGajiKelola,
+        lanjutan: true,
+        kelompok: 'Gaji & insentif',
+    },
     // D-253: izin tiap peran, bertetangga dengan Daftar tim dan Log audit.
     { label: 'Peran & izin', href: '/kelola/peran', izin: IzinTenant.PenggunaLihat },
     // D-27 (disesuaikan v6.49): log audit menjawab "siapa melakukan apa", jadi bertetangga dengan daftar tim.

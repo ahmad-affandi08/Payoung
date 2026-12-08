@@ -40,5 +40,8 @@ final readonly class DataKaryawan
         public ?array $tunjangan = null,
         /** @var array{Mulai: string|null, Berhenti: string|null}|null */
         public ?array $tanggalKerja = null,
+        /** D-380: ikut BPJS Kesehatan / Ketenagakerjaan; null = tidak diubah (karyawan baru: ikut). */
+        public ?bool $ikutBpjsKesehatan = null,
+        public ?bool $ikutBpjsKetenagakerjaan = null,
     ) {}
 }

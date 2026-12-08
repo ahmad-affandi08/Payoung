@@ -44,6 +44,8 @@ type IsianKaryawan = {
     TanggalBerhentiKerja: string;
     /** Null = pelihat tanpa izin gaji: tidak dikirim, jadi tidak terhapus. */
     Tunjangan: TunjanganKaryawan[] | null;
+    IkutBpjsKesehatan: boolean;
+    IkutBpjsKetenagakerjaan: boolean;
 };
 
 function BuatIsian(k: BarisKaryawan): IsianKaryawan {
@@ -67,6 +69,8 @@ function BuatIsian(k: BarisKaryawan): IsianKaryawan {
         TanggalMulaiKerja: k.TanggalMulaiKerja ?? '',
         TanggalBerhentiKerja: k.TanggalBerhentiKerja ?? '',
         Tunjangan: k.Tunjangan?.map((t) => ({ ...t, Jumlah: t.Jumlah.replace(/\.00$/, '') })) ?? null,
+        IkutBpjsKesehatan: k.IkutBpjsKesehatan,
+        IkutBpjsKetenagakerjaan: k.IkutBpjsKetenagakerjaan,
     };
 }
 
@@ -97,10 +101,19 @@ type PropsIsiFormulirKaryawan = {
     /** Dipanggil setelah tersimpan (panel ubah menutup diri). */
     saatSelesai?: () => void;
     saatBatal: () => void;
+    /** D-380: saklar BPJS usaha (Aturan gaji). Pilihan ikut BPJS hanya tampil untuk saklar yang menyala. */
+    bpjsAktif?: { Kesehatan: boolean; Ketenagakerjaan: boolean } | undefined;
 };
 
 /** Isian formulir ubah karyawan (F-18). Karyawan baru ditambahkan lewat halaman Tambah anggota tim (D-101). */
-function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, saatBatal }: PropsIsiFormulirKaryawan) {
+function IsiFormulirKaryawan({
+    karyawan,
+    opsiPengguna,
+    opsiOutlet,
+    saatSelesai,
+    saatBatal,
+    bpjsAktif,
+}: PropsIsiFormulirKaryawan) {
     const { props } = usePage<PropsBersamaAplikasi>();
     const galat = props.errors;
     const [isian, AturIsian] = useState<IsianKaryawan>(() => BuatIsian(karyawan));
@@ -195,6 +208,28 @@ function IsiFormulirKaryawan({ karyawan, opsiPengguna, opsiOutlet, saatSelesai, 
                     saatBerubah={(daftar) => Ubah({ Tunjangan: daftar })}
                     galat={galat}
                 />
+            ) : null}
+            {bpjsAktif?.Kesehatan || bpjsAktif?.Ketenagakerjaan ? (
+                <fieldset className="flex flex-col gap-1">
+                    <legend className="text-label font-semibold text-teks-utama">Iuran BPJS</legend>
+                    {bpjsAktif.Kesehatan ? (
+                        <KotakCentang
+                            label="Ikut BPJS Kesehatan"
+                            nilai={isian.IkutBpjsKesehatan}
+                            saatBerubah={(nilai) => Ubah({ IkutBpjsKesehatan: nilai })}
+                        />
+                    ) : null}
+                    {bpjsAktif.Ketenagakerjaan ? (
+                        <KotakCentang
+                            label="Ikut BPJS Ketenagakerjaan"
+                            nilai={isian.IkutBpjsKetenagakerjaan}
+                            saatBerubah={(nilai) => Ubah({ IkutBpjsKetenagakerjaan: nilai })}
+                        />
+                    ) : null}
+                    <p className="text-keterangan text-teks-sekunder">
+                        Matikan untuk karyawan yang belum didaftarkan. Iurannya tidak dihitung di rekap gaji.
+                    </p>
+                </fieldset>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
                 <PemilihTanggal
@@ -297,11 +332,13 @@ export default function FormulirKaryawan({
     opsiPengguna,
     opsiOutlet,
     saatTutup,
+    bpjsAktif,
 }: {
     karyawan: BarisKaryawan;
     opsiPengguna: OpsiUuidNama[];
     opsiOutlet: OpsiUuidNama[];
     saatTutup: () => void;
+    bpjsAktif?: { Kesehatan: boolean; Ketenagakerjaan: boolean };
 }) {
     const { props } = usePage<PropsBersamaAplikasi>();
 
@@ -318,6 +355,7 @@ export default function FormulirKaryawan({
                 opsiOutlet={opsiOutlet}
                 saatSelesai={saatTutup}
                 saatBatal={saatTutup}
+                bpjsAktif={bpjsAktif}
             />
         </DialogFormulir>
     );

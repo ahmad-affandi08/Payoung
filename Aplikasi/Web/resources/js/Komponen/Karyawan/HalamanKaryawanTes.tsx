@@ -55,6 +55,8 @@ describe('Halaman karyawan (F-18)', () => {
             TanggalMulaiKerja: null,
             TanggalBerhentiKerja: null,
             Tunjangan: null,
+            IkutBpjsKesehatan: true,
+            IkutBpjsKetenagakerjaan: true,
             StatusWajah: null,
         };
         window.history.replaceState({}, '', '/kelola/karyawan/absensi');

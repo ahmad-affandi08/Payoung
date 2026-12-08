@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string $Komisi
  * @property string $Tunjangan D-376: Σ tunjangan tetap (salinan `RincianTunjangan` saat draf dibuat)
  * @property list<array{Nama: string, Dasar: string, Nilai: string, Hari: int|null, Jumlah: string}>|null $RincianTunjangan
+ * @property string $BpjsPekerja D-380: iuran BPJS bagian pekerja (memotong gaji bersih)
+ * @property string $BpjsPemberiKerja D-380: iuran BPJS bagian usaha (beban, di luar gaji kotor)
+ * @property list<array<string, string>>|null $RincianBpjs
  * @property int|null $HariProrata D-376: hari kalender bekerja bila gaji pokok diprorata, null = penuh
  * @property string $Tambahan
  * @property string $PotonganKasbon
@@ -48,14 +51,14 @@ final class RekapGajiBaris extends ModelDasar
     protected bool $pakaiUuid = false;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00', 'Tunjangan' => '0.00', 'RincianTunjangan' => null, 'HariProrata' => null];
+    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00', 'Tunjangan' => '0.00', 'RincianTunjangan' => null, 'HariProrata' => null, 'BpjsPekerja' => '0.00', 'BpjsPemberiKerja' => '0.00', 'RincianBpjs' => null];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['RincianTunjangan' => 'array'];
+        return ['RincianTunjangan' => 'array', 'RincianBpjs' => 'array'];
     }
 
     public function HitungKotor(): Uang
@@ -66,6 +69,6 @@ final class RekapGajiBaris extends ModelDasar
     public function HitungPotongan(): Uang
     {
         return Uang::Dari($this->PotonganKasbon)->Tambah(Uang::Dari($this->PotonganLain))
-            ->Tambah(Uang::Dari($this->PotonganTerlambat))->Tambah(Uang::Dari($this->PotonganTidakMasuk));
+            ->Tambah(Uang::Dari($this->PotonganTerlambat))->Tambah(Uang::Dari($this->PotonganTidakMasuk))->Tambah(Uang::Dari($this->BpjsPekerja));
     }
 }
