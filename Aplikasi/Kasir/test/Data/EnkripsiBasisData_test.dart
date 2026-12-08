@@ -49,6 +49,19 @@ void main() {
     await expectLater(BacaPengaturan(EnkripsiBasisData.BuatKunci()), throwsA(anything));
   });
 
+  test('sandi dikunci chacha20: berkas dari versi aplikasi sebelumnya (sandi bawaan pustaka) tetap terbaca', () async {
+    final kunci = EnkripsiBasisData.BuatKunci();
+    // Cara versi lama membuat basis data: hanya PRAGMA key, sandi mengikuti bawaan pustaka.
+    final lama = sqlite3.open(berkas.path)
+      ..execute("PRAGMA key = '$kunci'")
+      ..execute('CREATE TABLE "Pengaturan" ("Kunci" TEXT NOT NULL, "Nilai" TEXT NOT NULL, PRIMARY KEY ("Kunci"))')
+      ..execute("INSERT INTO Pengaturan VALUES ('NamaOutlet', 'Kedai Kopi Senja')");
+    expect(lama.select('PRAGMA cipher').single.values.single, EnkripsiBasisData.sandi);
+    lama.close();
+
+    expect(await BacaPengaturan(kunci), 'Kedai Kopi Senja');
+  });
+
   test('berkas lama polos dienkripsi di tempat. Outbox & pengaturan tetap utuh', () async {
     final polos = BasisDataKasir(NativeDatabase(berkas));
     final repositori = RepositoriKasir(polos);

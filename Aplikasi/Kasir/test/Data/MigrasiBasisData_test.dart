@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show OrderingTerm, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
+import 'package:kasir/Data/RepositoriKasir.dart';
 
 /// Skema lokal versi 1 (F-06) persis seperti yang terpasang di perangkat sebelum F-07c.
 const List<String> skemaVersi1 = [
@@ -177,6 +178,39 @@ void main() {
         .insert(NomorUrutPenjualanCompanion.insert(KodePerangkat: 'POS-001', Tanggal: '260924', Terakhir: 1));
     expect((await db.select(db.nomorUrutPenjualan).get()).single.Terakhir, 1);
   });
+
+  test(
+    'update aplikasi: pengaturan perangkat (printer, rute dapur, tampilan) bertahan dari skema 1 sampai terbaru',
+    () async {
+      final pengaturan = {
+        KunciPengaturan.profilPrinter:
+            '{"Jenis":"BluetoothKlasik","Alamat":"66:22:11:AA:BB:CC","Port":9100,"Lebar":"Mm58"}',
+        KunciPengaturan.printerDapur: '{"DAPUR1":{"SamaDenganStruk":true},"#checker":{"SamaDenganStruk":true}}',
+        KunciPengaturan.ruteDapur: '{"Stasiun":[]}',
+        KunciPengaturan.ukuranTampilan: 'Besar',
+        KunciPengaturan.posisiKeranjang: 'Kiri',
+        KunciPengaturan.menitKunciOtomatis: '60',
+        'UuidPerangkat': 'PRG1',
+      };
+      final db = BasisDataKasir(
+        NativeDatabase.memory(
+          setup: (mentah) {
+            for (final sql in skemaVersi1) {
+              mentah.execute(sql);
+            }
+            for (final e in pengaturan.entries) {
+              mentah.execute('INSERT INTO Pengaturan (Kunci, Nilai) VALUES (?, ?)', [e.key, e.value]);
+            }
+            mentah.userVersion = 1;
+          },
+        ),
+      );
+      addTearDown(db.close);
+
+      final hasil = {for (final p in await db.select(db.pengaturan).get()) p.Kunci: p.Nilai};
+      expect(hasil, pengaturan, reason: 'Migrasi skema hanya boleh mereset KursorKatalog, bukan pengaturan perangkat.');
+    },
+  );
 
   test('basis data baru langsung skema terbaru (18)', () async {
     final db = BasisDataKasir(NativeDatabase.memory());

@@ -306,6 +306,37 @@ void main() {
     await Lepas(tester, u);
   });
 
+  testWidgets('D-377 Checker selalu bisa dipilih, dan printer fisik yang sama dilebur jadi satu kartu satu lebar', (
+    tester,
+  ) async {
+    final u = await Masuk(
+      tester,
+      const Size(1280, 900),
+      meja: true,
+      printer: const ProfilPrinter(alamat: '192.168.1.50'),
+    );
+    await Ketuk(tester, NavPengaturan().last);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.printer);
+    await GulirKe(tester, find.widgetWithText(OutlinedButton, 'Tambah printer'));
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah printer'));
+    // Back-office belum punya stasiun checker, tetapi Checker tetap ditawarkan.
+    await Ketuk(tester, find.widgetWithText(FilterChip, 'Checker'));
+    // Printer yang sama dengan printer struk (alamat sama), dipilih 58 mm.
+    await tester.enterText(find.widgetWithText(TextField, 'Alamat IP printer'), '192.168.1.50');
+    await Ketuk(tester, find.text('58 mm'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Simpan printer'));
+    await GulirKe(tester, find.text('Printer LAN/Wi-Fi 192.168.1.50:9100 | 58 mm'));
+
+    expect(find.text('Printer LAN/Wi-Fi 192.168.1.50:9100 | 58 mm'), findsOneWidget, reason: 'Satu kartu saja.');
+    expect(find.text('Struk kasir'), findsOneWidget);
+    expect(find.text('Tiket Checker'), findsOneWidget);
+    final tersimpan = await tester.runAsync(() => PrinterDapur.MuatSemua(u.repositori));
+    expect(tersimpan![PrinterDapur.kunciChecker]?.samaDenganStruk, isTrue);
+    expect((await tester.runAsync(() => ProfilPrinter.Muat(u.repositori)))?.lebar, LebarKertas.Mm58);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
   testWidgets('D-67 printer harus punya kegunaan: tanpa struk dan tanpa stasiun tidak bisa disimpan', (tester) async {
     final u = await Masuk(tester, const Size(1280, 900), meja: true);
     await Ketuk(tester, NavPengaturan().last);

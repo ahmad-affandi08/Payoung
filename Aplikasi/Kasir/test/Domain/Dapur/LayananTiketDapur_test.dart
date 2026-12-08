@@ -200,6 +200,46 @@ void main() {
     expect(u.printer.kiriman, hasLength(1));
   });
 
+  test(
+    'D-377 checker perangkat: tanpa stasiun checker di back-office, printer berkegunaan Checker mencetak salinan',
+    () async {
+      await Siapkan();
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        bar: const PrinterDapur.Struk(),
+        PrinterDapur.kunciChecker: const PrinterDapur.Sendiri(ProfilPrinter(alamat: '192.168.1.70')),
+      });
+      final pesanan = await KirimPesanan();
+
+      final hasil = await layanan.Cetak(pesanan: pesanan, uuidBaris: Semua(pesanan), katalog: katalog, waktu: u.jam);
+
+      expect(hasil.map((h) => (h.stasiun.nama, h.galat)), [('Bar', null), ('Checker', null)]);
+      final salinan = u.printer.AmbilTeks(1);
+      expect(salinan, contains('SALINAN CHECKER'));
+      expect(salinan, contains('[Bar]'));
+      expect(salinan, contains('[Dapur]'), reason: 'stasiun tanpa printer tetap ikut di salinan');
+      expect(salinan, contains('1 x Croissant'));
+    },
+  );
+
+  test(
+    'D-377 printer fisik sama tersimpan dua kali: tiket dapur memakai lebar kertas yang tampil (printer struk 58 mm)',
+    () async {
+      await Siapkan();
+      // Data lama: stasiun Dapur memakai salinan profil printer struk yang sama tetapi 80 mm.
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        dapur: const PrinterDapur.Sendiri(ProfilPrinter(alamat: '192.168.1.50', lebar: LebarKertas.Mm80)),
+      });
+      final pesanan = await KirimPesanan();
+
+      await layanan.Cetak(pesanan: pesanan, uuidBaris: Semua(pesanan), katalog: katalog, waktu: u.jam);
+
+      final tiket = u.printer.AmbilTeks(0);
+      expect(tiket, contains('TIKET DAPUR'));
+      expect(tiket, contains('-' * LebarKertas.Mm58.kolom));
+      expect(tiket, isNot(contains('-' * (LebarKertas.Mm58.kolom + 1))));
+    },
+  );
+
   test('tanpa printer dapur di perangkat ini: tidak ada tiket yang dicetak', () async {
     await Siapkan();
     final pesanan = await KirimPesanan();

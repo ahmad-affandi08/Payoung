@@ -9,6 +9,7 @@ import '../../Data/RepositoriKasir.dart';
 import '../../Data/RepositoriPenjualan.dart';
 import '../Katalog/KatalogLokal.dart';
 import '../Penjualan/LayananPenjualan.dart';
+import '../Struk/DaftarPrinter.dart';
 import '../Struk/LayananStruk.dart';
 import '../Struk/PenyusunDokumenKasir.dart';
 import '../Struk/ProfilPrinter.dart';
@@ -157,6 +158,10 @@ class PrinterDapur {
 
   bool get samaDenganStruk => profil == null;
 
+  /// D-377: checker milik perangkat ini (tanpa stasiun checker di back-office): salinan semua tiket dengan judul
+  /// "Checker", disimpan di peta printer dengan kunci ini.
+  static const kunciChecker = '#checker';
+
   Map<String, Object?> KeJson() => profil == null ? {'SamaDenganStruk': true} : profil!.KeJson();
 
   static PrinterDapur? DariJson(Object? json) {
@@ -290,7 +295,11 @@ class LayananTiketDapur {
     String? namaKasir,
     bool cetakUlang = false,
   }) async {
-    final printer = await PrinterDapur.MuatSemua(repositori);
+    // D-377: printer fisik yang sama dipakai dengan profil yang tampil di Pengaturan (satu kartu = satu lebar kertas).
+    // Data lama bisa menyimpan salinan profil berbeda untuk printer yang sama, misal dapur 80 mm di printer struk 58 mm.
+    final printer = DaftarPrinter.Susun(
+      DaftarPrinter.Gabung(await struk.AmbilProfil(), await PrinterDapur.MuatSemua(repositori)),
+    ).dapur;
     if (printer.isEmpty) {
       return const [];
     }
@@ -340,7 +349,10 @@ class LayananTiketDapur {
     if (kelompokSalinan.isNotEmpty) {
       final urut = kelompokSalinan.entries.toList()
         ..sort((a, b) => (urutStasiun[a.key] ?? 1 << 20).compareTo(urutStasiun[b.key] ?? 1 << 20));
-      for (final checker in rute.salinan.where((s) => printer.containsKey(s.uuid))) {
+      final checkerPerangkat = printer.containsKey(PrinterDapur.kunciChecker)
+          ? const [StasiunDapurLokal(PrinterDapur.kunciChecker, 'Checker', salinan: true)]
+          : const <StasiunDapurLokal>[];
+      for (final checker in [...rute.salinan.where((s) => printer.containsKey(s.uuid)), ...checkerPerangkat]) {
         final dokumen = PenyusunDokumenKasir.SusunTiketDapur(
           namaStasiun: checker.nama,
           pesanan: pesanan,

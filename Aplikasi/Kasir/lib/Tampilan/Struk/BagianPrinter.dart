@@ -97,12 +97,26 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
       return;
     }
     final indeks = _mengubah ?? -1;
-    final baru = PrinterPerangkat(profil: profil, struk: _struk, stasiun: _stasiun);
+    // D-377: printer fisik yang sama tidak boleh tersimpan dua kali (dua kartu, dua lebar kertas). Kartu lain dengan
+    // sambungan sama dilebur ke printer ini: kegunaannya ikut, lebar kertas mengikuti isian sekarang.
+    final kunci = PrinterPerangkat(profil: profil).kunci;
+    final kembar = [
+      for (var i = 0; i < daftar.length; i++)
+        if (i != indeks && daftar[i].kunci == kunci) daftar[i],
+    ];
+    final baru = PrinterPerangkat(
+      profil: profil,
+      struk: _struk || kembar.any((p) => p.struk),
+      stasiun: {..._stasiun, for (final p in kembar) ...p.stasiun},
+    );
     // Satu printer struk per perangkat dan satu printer per stasiun: yang dipilih sekarang menggantikan yang lama.
     final lain = [
       for (var i = 0; i < daftar.length; i++)
-        if (i != indeks)
-          daftar[i].copyWith(struk: _struk ? false : daftar[i].struk, stasiun: daftar[i].stasiun.difference(_stasiun)),
+        if (i != indeks && daftar[i].kunci != kunci)
+          daftar[i].copyWith(
+            struk: baru.struk ? false : daftar[i].struk,
+            stasiun: daftar[i].stasiun.difference(baru.stasiun),
+          ),
     ];
     // Printer yang kehilangan semua kegunaannya hilang dari daftar (tidak ada yang akan dicetak di sana).
     final hasil = [...lain.where((p) => p.struk || p.stasiun.isNotEmpty), baru];
@@ -131,6 +145,9 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
   }
 
   String _NamaStasiun(String uuid) {
+    if (uuid == PrinterDapur.kunciChecker) {
+      return 'Checker';
+    }
     final s = _rute.CariStasiun(uuid);
 
     return s == null ? 'Stasiun' : (s.salinan ? '${s.nama} (checker)' : s.nama);
@@ -161,12 +178,17 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
           spacing: TokenJarak.jarak8,
           runSpacing: TokenJarak.jarak8,
           children: [
-            for (final s in _rute.stasiun)
+            for (final (uuid, label) in [
+              for (final s in _rute.stasiun) (s.uuid, s.salinan ? '${s.nama} (checker)' : s.nama),
+              // D-377: checker selalu bisa dipilih walau back-office belum membuat stasiun checker.
+              if (_rute.salinan.isEmpty) (PrinterDapur.kunciChecker, 'Checker'),
+            ])
               FilterChip(
-                label: Text(s.salinan ? '${s.nama} (checker)' : s.nama),
-                selected: _stasiun.contains(s.uuid),
+                key: ValueKey('KegunaanStasiun-$uuid'),
+                label: Text(label),
+                selected: _stasiun.contains(uuid),
                 onSelected: (pilih) => setState(() {
-                  _stasiun = pilih ? {..._stasiun, s.uuid} : ({..._stasiun}..remove(s.uuid));
+                  _stasiun = pilih ? {..._stasiun, uuid} : ({..._stasiun}..remove(uuid));
                   _galatKegunaan = null;
                 }),
               ),

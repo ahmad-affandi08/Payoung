@@ -12,6 +12,10 @@ import '../PenyimpanRahasia.dart';
 /// masih polos dienkripsi di tempat saat aplikasi dibuka pertama kali setelah pembaruan, tanpa memindahkan baris apa
 /// pun, sehingga outbox yang belum terkirim tetap utuh (§17.2, aturan Flutter).
 class EnkripsiBasisData {
+  /// Sandi enkripsi yang dipakai sejak K-7 (bawaan sqlite3mc). Dikunci eksplisit supaya pembaruan pustaka yang mengganti
+  /// sandi bawaan tidak membuat basis data lama (pengaturan printer, outbox) tak terbaca setelah update aplikasi.
+  static const String sandi = 'chacha20';
+
   /// Header berkas SQLite yang tidak terenkripsi.
   static const String headerPolos = 'SQLite format 3\u0000';
 
@@ -83,6 +87,7 @@ class EnkripsiBasisData {
     final db = sqlite3.open(berkas.path);
     try {
       PastikanPustakaEnkripsi(db);
+      db.execute("PRAGMA cipher = '$sandi'");
       db.execute("PRAGMA rekey = '${_Kutip(kunci)}'");
     } finally {
       db.close();
@@ -93,6 +98,7 @@ class EnkripsiBasisData {
   /// database"), bukan di kueri pertama aplikasi.
   static void PasangKunci(Database db, String kunci) {
     PastikanPustakaEnkripsi(db);
+    db.execute("PRAGMA cipher = '$sandi'");
     db.execute("PRAGMA key = '${_Kutip(kunci)}'");
     db.select('SELECT count(*) FROM sqlite_master');
   }
