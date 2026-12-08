@@ -45,7 +45,11 @@ describe('PeranAkun: istilah kamus & alias kunci lama (P-03, BR-P03.4, DesainF01
             // D-256: penampung uang laci untuk belanja stok (aset, bukan akun kendali supaya saldo keliru bisa dibersihkan lewat Jurnal umum).
             ->and(PeranAkun::KliringBelanjaLaci->AmbilTipeAkun())->toBe(TipeAkun::Aset)
             ->and(PeranAkun::KliringBelanjaLaci->CekAkunKendali())->toBeFalse()
-            ->and(PeranAkun::cases())->toHaveCount(45);
+            // D-380: iuran BPJS. Utang bukan akun kendali supaya setoran ke BPJS bisa dicatat lewat kategori kas.
+            ->and(PeranAkun::UtangBpjs->AmbilTipeAkun())->toBe(TipeAkun::Kewajiban)
+            ->and(PeranAkun::UtangBpjs->CekAkunKendali())->toBeFalse()
+            ->and(PeranAkun::BebanBpjs->AmbilTipeAkun())->toBe(TipeAkun::Beban)
+            ->and(PeranAkun::cases())->toHaveCount(47);
     });
 
     it('DariKunci membaca kunci baru, kunci lama dari versi terbit, dan menolak kunci asing', function (): void {
