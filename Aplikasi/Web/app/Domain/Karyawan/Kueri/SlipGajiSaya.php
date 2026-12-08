@@ -11,7 +11,8 @@ use App\Domain\Karyawan\Model\RekapGajiBaris;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 
 /**
- * Slip gaji milik karyawan sendiri di halaman Absen (F-18, D-376), lewat login maupun tautan pribadi. Hanya rekap yang
+ * Slip gaji milik karyawan sendiri di halaman Absen (F-18, D-376), lewat login maupun tautan pribadi, dan di menu akun
+ * "Slip gaji" bagi karyawan berakun yang tidak ikut absensi (D-379). Hanya rekap yang
  * sudah **dibayar** (draf dan yang baru disetujui masih bisa berubah). Karyawan hanya melihat barisnya sendiri: total
  * rekap seluruh usaha tidak ikut dikirim.
  */
@@ -23,6 +24,15 @@ final class SlipGajiSaya
         private readonly DaftarRekapGaji $rekap,
         private readonly ProfilTenant $profil,
     ) {}
+
+    /**
+     * D-379: karyawan yang tertaut ke akun [idPengguna], apa pun status absensinya (Manajer, Supervisor, atau karyawan
+     * yang tidak ikut absensi). Dasar menu akun "Slip gaji" dan halaman `/kelola/slip-gaji`.
+     */
+    public function CariMilikPengguna(int $idPengguna): ?Karyawan
+    {
+        return Karyawan::query()->where('IdPengguna', $idPengguna)->first();
+    }
 
     /**
      * @return list<array{UuidRekap: string, LabelPeriode: string, TanggalBayar: string|null, Bersih: string}>

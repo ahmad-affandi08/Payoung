@@ -157,7 +157,7 @@ export default function LembarSlipGaji(props: PropsSlipGaji) {
             <Head title={satu ? `Slip gaji ${satu.Nama} ${props.Rekap.Periode}` : `Slip gaji ${props.Rekap.Periode}`} />
             {props.AlamatKembali ? (
                 <Link href={props.AlamatKembali} className="text-label font-semibold text-brand underline print:hidden">
-                    Kembali ke halaman Absen
+                    {props.LabelKembali ?? 'Kembali ke halaman Absen'}
                 </Link>
             ) : null}
             <div className="flex flex-wrap items-center gap-3 print:hidden">

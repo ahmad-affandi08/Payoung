@@ -136,6 +136,21 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Absen' })).toBeNull();
     });
 
+    it('menu akun menautkan ke Slip gaji bagi akun yang tertaut ke data karyawan (D-379)', () => {
+        propsHalaman = { ...BuatProps({}, [], true), SlipSaya: true };
+        const { unmount: Lepas } = render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
+        fireEvent.keyDown(screen.getByRole('button', { name: /Menu akun/ }), { key: 'Enter' });
+        expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Slip gaji' }).getAttribute('href')).toBe(
+            '/kelola/slip-gaji',
+        );
+        Lepas();
+
+        propsHalaman = { ...BuatProps({}, [], true), SlipSaya: false };
+        render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
+        fireEvent.keyDown(screen.getByRole('button', { name: /Menu akun/ }), { key: 'Enter' });
+        expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Slip gaji' })).toBeNull();
+    });
+
     it('tanpa tenant aktif, menu tenant disembunyikan', () => {
         propsHalaman = BuatProps(null, []);
         render(<TataLetakAplikasi judul="Keamanan akun">isi</TataLetakAplikasi>);

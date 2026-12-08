@@ -333,7 +333,7 @@ export default function TampilanAbsen(props: PropsAbsenSaya) {
                     </div>
                 ) : (
                     <>
-                        <DaftarSlipGaji slip={props.SlipGaji ?? []} alamatDasar={AlamatDasar} />
+                        <DaftarSlipGaji slip={props.SlipGaji ?? []} alamatSlip={`${AlamatDasar}/slip`} />
                         <KartuPasangDiHp keadaan={pasang} />
                         {aksiAkun}
                     </>

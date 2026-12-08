@@ -471,6 +471,8 @@ export type PropsSlipGaji = {
     Baris: BarisGajiKaryawan[];
     Usaha: { Nama: string | null; Npwp: string | null };
     AlamatKembali?: string;
+    /** D-379: teks tautan kembali (bawaan "Kembali ke halaman Absen"). */
+    LabelKembali?: string;
 };
 
 /** D-376: slip gaji milik sendiri di halaman Absen (rekap yang sudah dibayar). */

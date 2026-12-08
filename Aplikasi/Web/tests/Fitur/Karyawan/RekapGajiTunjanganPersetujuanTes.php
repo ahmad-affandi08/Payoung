@@ -270,3 +270,54 @@ describe('D-376 slip gaji di halaman Absen', function (): void {
         $this->get("/{$slug}/absen/{$token}/slip/{$oktober->Uuid}")->assertNotFound();
     });
 });
+
+describe('D-379 slip gaji dari menu akun', function (): void {
+    it('Manajer yang tidak ikut absensi melihat slip dibayar miliknya di /kelola/slip-gaji. Akun tanpa data karyawan tidak', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Kedai Slip Manajer');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $akun = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::ManajerOutlet);
+        $admin = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Admin);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $dimas = Karyawan::query()->create(['Nama' => 'Dimas Manajer', 'IdOutlet' => $k['Outlet']->Id, 'IdPengguna' => $akun->Id, 'IkutAbsensi' => false]);
+        $sari = Karyawan::query()->create(['Nama' => 'Sari Kasir', 'IdOutlet' => $k['Outlet']->Id]);
+        $buatRekap = function (string $periode, StatusRekapGaji $status, array $karyawan): RekapGaji {
+            $awal = CarbonImmutable::parse("{$periode}-01");
+            $rekap = RekapGaji::query()->create(['Periode' => $periode, 'Siklus' => SiklusGaji::Bulanan, 'TanggalMulai' => $awal->toDateString(), 'TanggalSelesai' => $awal->endOfMonth()->toDateString(), 'Status' => $status, 'TotalKotor' => '9000000', 'TotalBersih' => '9000000', 'TanggalBayar' => $status === StatusRekapGaji::Dibayar ? $awal->endOfMonth()->toDateString() : null]);
+
+            foreach ($karyawan as $x) {
+                RekapGajiBaris::query()->create(['IdRekapGaji' => $rekap->Id, 'IdKaryawan' => $x->Id, 'GajiPokok' => '6000000', 'Komisi' => '0', 'Tambahan' => '0', 'PotonganKasbon' => '0', 'PotonganLain' => '0', 'Bersih' => '6000000']);
+            }
+
+            return $rekap;
+        };
+        $september = $buatRekap('2026-09', StatusRekapGaji::Dibayar, [$dimas, $sari]);
+        $agustusSari = $buatRekap('2026-08', StatusRekapGaji::Dibayar, [$sari]);
+        $oktober = $buatRekap('2026-10', StatusRekapGaji::Disetujui, [$dimas]);
+
+        BantuanOrganisasi::Masuk($this, $akun, $k['Tenant']->Id);
+        // Tidak ikut absensi: halaman Absen tidak ada, tetapi slip gaji tetap bisa dilihat.
+        $this->get('/kelola/absen')->assertNotFound();
+        $this->get('/kelola/slip-gaji')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+            ->component('Kelola/SlipGaji/Saya')
+            ->where('SlipSaya', true)
+            ->where('NamaKaryawan', 'Dimas Manajer')
+            ->has('Slip', 1)
+            ->where('Slip.0.UuidRekap', $september->Uuid)
+            ->where('Slip.0.Bersih', '6000000.00'));
+        $this->get("/kelola/slip-gaji/{$september->Uuid}")->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+            ->component('Kelola/Absen/Slip')
+            ->has('Baris', 1)
+            ->where('Baris.0.Nama', 'Dimas Manajer')
+            ->missing('Rekap.TotalBersih')
+            ->where('AlamatKembali', '/kelola/slip-gaji')
+            ->where('LabelKembali', 'Kembali ke slip gaji saya'));
+        // Belum dibayar, atau slip orang lain = 404.
+        $this->get("/kelola/slip-gaji/{$oktober->Uuid}")->assertNotFound();
+        $this->get("/kelola/slip-gaji/{$agustusSari->Uuid}")->assertNotFound();
+
+        // Akun tanpa data karyawan: tanpa menu dan halamannya 404.
+        BantuanOrganisasi::Masuk($this, $admin, $k['Tenant']->Id);
+        $this->get('/kelola/karyawan/gaji')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h->where('SlipSaya', false));
+        $this->get('/kelola/slip-gaji')->assertNotFound();
+    });
+});

@@ -9,7 +9,8 @@ import type { SlipGajiSaya } from '@/Tipe/Karyawan';
  * Slip gaji milik karyawan di tab Lainnya halaman Absen (D-376): rekap yang sudah dibayar, terbaru di atas. Tiap baris
  * membuka slip yang bisa dicetak atau disimpan PDF. Belum ada slip = kalimat apa yang akan muncul.
  */
-export default function DaftarSlipGaji({ slip, alamatDasar }: { slip: SlipGajiSaya[]; alamatDasar: string }) {
+/** [alamatSlip] = awalan alamat slip; tiap baris membuka `{alamatSlip}/{UuidRekap}`. */
+export default function DaftarSlipGaji({ slip, alamatSlip }: { slip: SlipGajiSaya[]; alamatSlip: string }) {
     return (
         <section
             aria-labelledby="judul-slip-gaji"
@@ -25,7 +26,7 @@ export default function DaftarSlipGaji({ slip, alamatDasar }: { slip: SlipGajiSa
                     {slip.map((s) => (
                         <li key={s.UuidRekap}>
                             <Link
-                                href={`${alamatDasar}/slip/${s.UuidRekap}`}
+                                href={`${alamatSlip}/${s.UuidRekap}`}
                                 className="flex min-h-11 items-center gap-3 py-2 text-left"
                             >
                                 <ReceiptTextIcon aria-hidden className="size-5 shrink-0 text-brand" />

@@ -8,6 +8,7 @@ import {
     CopyIcon,
     CreditCardIcon,
     LogOutIcon,
+    ReceiptTextIcon,
     ShieldCheckIcon,
     SparklesIcon,
 } from 'lucide-react';
@@ -280,6 +281,8 @@ type PropsMenuAkun = {
     tautanKeamanan?: string;
     /** Akun ini wajib absen (D-180): tampilkan pintasan ke halaman Absen dari halaman mana pun. */
     bisaAbsen?: boolean;
+    /** Akun ini tertaut ke data karyawan (D-379): tampilkan slip gaji miliknya sendiri. */
+    bisaSlipGaji?: boolean;
 };
 
 /**
@@ -294,6 +297,7 @@ export function MenuAkun({
     bolehKelolaLangganan = true,
     tautanKeamanan = '/kelola/keamanan',
     bisaAbsen = false,
+    bisaSlipGaji = false,
 }: PropsMenuAkun) {
     const [sudahSalin, AturSudahSalin] = useState(false);
 
@@ -466,6 +470,14 @@ export function MenuAkun({
                         <Link href="/kelola/absen">
                             <ClockIcon aria-hidden="true" />
                             Absen
+                        </Link>
+                    </DropdownMenuItem>
+                ) : null}
+                {bisaSlipGaji ? (
+                    <DropdownMenuItem asChild className="text-label cursor-pointer">
+                        <Link href="/kelola/slip-gaji">
+                            <ReceiptTextIcon aria-hidden="true" />
+                            Slip gaji
                         </Link>
                     </DropdownMenuItem>
                 ) : null}

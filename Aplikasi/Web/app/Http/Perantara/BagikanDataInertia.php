@@ -9,6 +9,7 @@ use App\Domain\Dukungan\Enum\JenisAksesDukungan;
 use App\Domain\Dukungan\Layanan\KonteksAksesDukungan;
 use App\Domain\Integrasi\Whatsapp\KetersediaanWhatsapp;
 use App\Domain\Karyawan\Kueri\AbsenSaya;
+use App\Domain\Karyawan\Kueri\SlipGajiSaya;
 use App\Domain\Lisensi\Enum\EdisiAplikasi;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
@@ -162,6 +163,11 @@ final class BagikanDataInertia extends Middleware
             'AbsenSaya' => function () use ($pengguna): bool {
                 return $pengguna instanceof Pengguna && app(KonteksTenant::class)->Ambil() !== null
                     && app(AbsenSaya::class)->CekTersedia($pengguna->Id);
+            },
+            // D-379: menu akun "Slip gaji" bagi akun yang tertaut ke data karyawan (termasuk yang tidak ikut absensi).
+            'SlipSaya' => function () use ($pengguna): bool {
+                return $pengguna instanceof Pengguna && app(KonteksTenant::class)->Ambil() !== null
+                    && app(SlipGajiSaya::class)->CariMilikPengguna($pengguna->Id) !== null;
             },
             // D-23: fitur di luar paket tetap tampil di menu; klik = dialog naik paket / add-on (hanya UX).
             'FiturPaket' => function () use ($pengguna): ?array {

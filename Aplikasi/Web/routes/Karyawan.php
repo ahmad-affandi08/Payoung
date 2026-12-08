@@ -14,6 +14,7 @@ use App\Http\Kontroler\Kelola\Karyawan\KasbonKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\KomisiKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\RekapGajiKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\ShiftKerjaKontroler;
+use App\Http\Kontroler\Kelola\Karyawan\SlipGajiSayaKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\TargetPenjualanKontroler;
 use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\SiapkanAuditTenant;
@@ -52,6 +53,13 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('absen')->group(function 
     Route::put('/ketersediaan', [AbsenSayaKontroler::class, 'SimpanKetersediaan'])->middleware('throttle:20,1')->name('kelola.absen.ketersediaan');
     // D-376: slip gaji milik sendiri (rekap yang sudah dibayar).
     Route::get('/slip/{rekap}', [AbsenSayaKontroler::class, 'Slip'])->where('rekap', $ulid)->middleware('throttle:60,1')->name('kelola.absen.slip');
+});
+
+// D-379: slip gaji milik sendiri dari menu akun, untuk karyawan berakun yang tidak ikut absensi. Tanpa izin back-office:
+// syaratnya akun tertaut ke data karyawan (dicek kontroler; selain itu 404).
+Route::middleware([SiapkanAuditTenant::class])->prefix('slip-gaji')->group(function () use ($ulid): void {
+    Route::get('/', [SlipGajiSayaKontroler::class, 'Daftar'])->middleware('throttle:60,1')->name('kelola.slip-gaji');
+    Route::get('/{rekap}', [SlipGajiSayaKontroler::class, 'Detail'])->where('rekap', $ulid)->middleware('throttle:60,1')->name('kelola.slip-gaji.detail');
 });
 
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])->prefix('karyawan')->group(function () use ($izin, $ulid): void {
