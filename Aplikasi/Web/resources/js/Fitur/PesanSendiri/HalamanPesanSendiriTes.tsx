@@ -179,7 +179,7 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         vi.unstubAllGlobals();
     });
 
-    it('menampilkan menu per kategori dengan harga Rupiah dari server', () => {
+    it('D-373 menu satu halaman: bagian per kategori, tab menggulir (tidak menyaring), harga Rupiah dari server', () => {
         PasangFetch();
         RenderUji(<HalamanPesanSendiri {...props} />);
 
@@ -187,13 +187,37 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         expect(screen.getByText('Rp 25.000')).toBeTruthy();
         // Produk tanpa foto tetap punya penanda: inisial dua kata pertama (`Es Kopi …` → `EK`).
         expect(screen.getByText('EK')).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Minuman' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Makanan' })).toBeTruthy();
+        expect(screen.getByRole('list', { name: 'Menu Makanan' }).textContent).toContain('Nasi Goreng');
         fireEvent.click(screen.getByRole('button', { name: 'Makanan' }));
-        expect(screen.queryByText('Es Kopi Susu Gula Aren Ukuran Besar')).toBeNull();
-        expect(screen.getByText('Nasi Goreng Kampung Spesial Telur Mata Sapi')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Makanan' }).getAttribute('aria-pressed')).toBe('true');
+        // Tab hanya menggulir: menu kategori lain tetap ada di halaman.
+        expect(screen.getByText('Es Kopi Susu Gula Aren Ukuran Besar')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Makanan' }).getAttribute('aria-current')).toBe('true');
+        expect(screen.getByRole('button', { name: 'Minuman' }).getAttribute('aria-current')).toBeNull();
     });
 
-    it('kepala meja (D-239): logo tenant, nama meja berukuran terbesar, dan cara bayar. Tanpa logo jadi inisial', () => {
+    it('D-373 cari menu: kata boleh tidak berurutan, hasil kosong menawarkan semua menu, Favorit tampil di atas', () => {
+        PasangFetch();
+        const favorit = {
+            ...props,
+            Menu: { ...props.Menu, Produk: props.Menu.Produk.map((p) => ({ ...p, Favorit: p.Uuid === 'NASI' })) },
+        };
+        RenderUji(<HalamanPesanSendiri {...favorit} />);
+
+        expect(screen.getByRole('list', { name: 'Menu favorit' }).textContent).toContain('Nasi Goreng');
+        expect(screen.getByRole('button', { name: 'Favorit' })).toBeTruthy();
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Cari menu' }), { target: { value: 'goreng nasi' } });
+        expect(screen.getByText('1 menu ditemukan')).toBeTruthy();
+        expect(screen.queryByText('Es Kopi Susu Gula Aren Ukuran Besar')).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'Kategori menu' })).toBeNull();
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Cari menu' }), { target: { value: 'pizza' } });
+        expect(screen.getByText('Menu "pizza" tidak ada')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Lihat semua menu' }));
+        expect(screen.getByText('Es Kopi Susu Gula Aren Ukuran Besar')).toBeTruthy();
+    });
+
+    it('kepala meja (D-239, D-373): logo tenant, kartu meja, dan cara bayar. Tanpa logo jadi inisial', () => {
         PasangFetch();
         const dengan = {
             ...props,
@@ -204,25 +228,41 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         expect(screen.getByRole('img', { name: `Logo ${NAMA_TOKO_UJI}` }).getAttribute('src')).toBe(
             '/kopi-senja/logo?outlet=O1',
         );
-        expect(screen.getByRole('heading', { name: 'Meja 7' }).className).toContain('text-sorotan-besar-hp');
-        expect(screen.getByText('Pesan dari HP')).toBeTruthy();
+        // D-373: nomor meja di kartu putih di bawah kepala pendek, cara bayar satu label.
+        expect(screen.getByRole('region', { name: 'Meja' }).textContent).toContain('Meja 7');
+        expect(screen.getByText('Solo Baru')).toBeTruthy();
         expect(screen.getByText('Bayar di kasir')).toBeTruthy();
-        expect(screen.queryByText('Bayar QRIS')).toBeNull();
+        expect(screen.queryByText('Kasir / QRIS')).toBeNull();
         Lepas();
 
         RenderUji(<HalamanPesanSendiri {...props} Pembayaran={{ Qris: true }} />);
         expect(screen.queryByRole('img', { name: /Logo/ })).toBeNull();
-        expect(screen.getByText('Bayar QRIS')).toBeTruthy();
+        expect(screen.getByText('Kasir / QRIS')).toBeTruthy();
     });
 
-    it('kartu menu menandai jumlah di keranjang dan menyebut jumlah pilihan menu', () => {
+    it('D-373 baris menu: Tambah berganti pengatur jumlah (menu tanpa pilihan), menu berpilihan menyebut jumlahnya', () => {
         PasangFetch();
         RenderUji(<HalamanPesanSendiri {...props} />);
 
-        expect(screen.getByText(`${String(props.Menu.Produk.length)} pilihan`)).toBeTruthy();
-        expect(screen.queryByText(/di keranjang$/)).toBeNull();
+        expect(screen.getByText('2 menu')).toBeTruthy();
+        expect(screen.queryByRole('group', { name: 'Jumlah Nasi Goreng Kampung Spesial Telur Mata Sapi' })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
-        expect(screen.getByText('1 di keranjang')).toBeTruthy();
+        expect(
+            screen.getByRole('group', { name: 'Jumlah Nasi Goreng Kampung Spesial Telur Mata Sapi' }).textContent,
+        ).toBe('1');
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
+        expect(screen.getByRole('button', { name: /Lihat pesanan \| 2 item/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Kurangi Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Kurangi Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
+        expect(screen.queryByRole('button', { name: /Lihat pesanan/ })).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }).textContent,
+        ).toBe('Tambah');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Kopi Susu Gula Aren Ukuran Besar' }));
+        fireEvent.click(screen.getByLabelText('Normal'));
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke pesanan' }));
+        expect(screen.getByText('1 di pesanan')).toBeTruthy();
     });
 
     it('QR tidak dikenal, pesan sendiri belum aktif, dan menu kosong', () => {
@@ -243,12 +283,12 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         RenderUji(<HalamanPesanSendiri {...props} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Kopi Susu Gula Aren Ukuran Besar' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke pesanan' }));
         expect(screen.getByText('Pilih Level Gula dulu.')).toBeTruthy();
 
         fireEvent.click(screen.getByLabelText('Sedikit gula'));
-        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
-        expect(screen.getByRole('button', { name: /Lihat keranjang \| 1 item/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke pesanan' }));
+        expect(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ })).toBeTruthy();
     });
 
     it('keranjang: subtotal dari server, kirim pesanan dengan Uuid ULID, lalu status menunggu konfirmasi', async () => {
@@ -268,10 +308,10 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
             1,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: /Lihat keranjang \| 2 item/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 2 item/ }));
         fireEvent.change(screen.getByLabelText('Nama pemesan (opsional)'), { target: { value: 'Bu Ratna' } });
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Kirim pesanan' }));
+            fireEvent.click(screen.getByRole('button', { name: /^Kirim pesanan/ }));
             await Promise.resolve();
         });
 
@@ -302,6 +342,10 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         await waitFor(() => expect(screen.getByText('Ditolak')).toBeTruthy());
         fireEvent.click(screen.getByRole('button', { name: 'Lihat status' }));
         await waitFor(() => expect(screen.getByText('Alasan: Nasi goreng sedang habis')).toBeTruthy());
+        // D-373: perjalanan pesanan berhenti di langkah ditolak.
+        expect(screen.getByRole('list', { name: 'Perjalanan pesanan' }).textContent).toContain(
+            'Ditolak kasir (berhenti)',
+        );
         expect(screen.getByRole('button', { name: 'Pesan lagi' })).toBeTruthy();
 
         act(() => {
@@ -408,11 +452,11 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         expect(screen.getByText('Mulai Rp 8.000')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Es Teh Manis Melati' }));
         expect((screen.getByRole('radio', { name: /Raksasa/ }) as HTMLInputElement).disabled).toBe(true);
-        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke pesanan' }));
         expect(screen.getByText('Pilih ukuran dulu.')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('radio', { name: /Jumbo/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah ke pesanan' }));
         await waitFor(() => expect(screen.getByText('Rp 80.850')).toBeTruthy());
         await waitFor(() =>
             expect(panggilan.filter((p) => p.url === `${alamat}/hitung`).map((p) => p.badan)).toEqual([
@@ -421,14 +465,14 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         );
         await waitFor(() => expect(screen.getByText('Rp 80.850')).toBeTruthy());
 
-        fireEvent.click(screen.getByRole('button', { name: /Lihat keranjang \| 1 item/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ }));
         expect(screen.getByText('Es Teh Manis Melati — Jumbo')).toBeTruthy();
         expect(screen.getByText('Biaya layanan')).toBeTruthy();
         expect(screen.getByText('PBJT Makanan & Minuman 10%')).toBeTruthy();
         expect(screen.getByText('Perkiraan total')).toBeTruthy();
 
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Kirim pesanan' }));
+            fireEvent.click(screen.getByRole('button', { name: /^Kirim pesanan/ }));
             await Promise.resolve();
         });
         const kiriman = panggilan.find((p) => p.url === `${alamat}/pesan`)?.badan as Record<string, unknown>;
@@ -442,10 +486,11 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         RenderUji(<HalamanPesanSendiri {...props} Pembayaran={{ Qris: true }} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
-        fireEvent.click(screen.getByRole('button', { name: /Lihat keranjang \| 1 item/ }));
-        expect(screen.getByRole('button', { name: 'Kirim pesanan, bayar di kasir' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ }));
+        // D-373: cara bayar berupa pilihan, QRIS terpilih bawaan bila tersedia, satu tombol kirim.
+        expect((screen.getByRole('radio', { name: /Bayar QRIS sekarang/ }) as HTMLInputElement).checked).toBe(true);
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Bayar sekarang dengan QRIS' }));
+            fireEvent.click(screen.getByRole('button', { name: /^Pesan dan bayar QRIS/ }));
             await Promise.resolve();
         });
 
@@ -466,9 +511,9 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         RenderUji(<HalamanPesanSendiri {...props} Pembayaran={{ Qris: true }} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
-        fireEvent.click(screen.getByRole('button', { name: /Lihat keranjang \| 1 item/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ }));
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Bayar sekarang dengan QRIS' }));
+            fireEvent.click(screen.getByRole('button', { name: /^Pesan dan bayar QRIS/ }));
             await Promise.resolve();
         });
 
@@ -477,15 +522,15 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         expect(screen.getByRole('button', { name: 'Kembali ke menu' })).toBeTruthy();
     });
 
-    it('tanpa QRIS: tombol QRIS tidak tampil dan label kirim tetap "Kirim pesanan"', () => {
+    it('tanpa QRIS: pilihan cara bayar tidak tampil dan tombol tetap "Kirim pesanan"', () => {
         PasangFetch();
         RenderUji(<HalamanPesanSendiri {...props} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
-        fireEvent.click(screen.getByRole('button', { name: /Lihat keranjang \| 1 item/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ }));
 
-        expect(screen.queryByRole('button', { name: 'Bayar sekarang dengan QRIS' })).toBeNull();
-        expect(screen.getByRole('button', { name: 'Kirim pesanan' })).toBeTruthy();
+        expect(screen.queryByRole('radio', { name: /Bayar QRIS sekarang/ })).toBeNull();
+        expect(screen.getByRole('button', { name: /^Kirim pesanan/ })).toBeTruthy();
     });
 
     it('BR-17.2: menu disegarkan berkala. Produk yang ditandai habis hilang dari daftar', async () => {
