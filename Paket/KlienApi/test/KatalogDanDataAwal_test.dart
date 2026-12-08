@@ -281,6 +281,30 @@ void main() {
       expect(data.perangkat!.nomorUrutPenjualan, isEmpty);
     });
 
+    test('D-374 TokoOnline.TerimaPesanan: dipetakan bila ada, server lama tanpa kunci ikut TokoOnline.Aktif', () {
+      final baru = DataAwal.DariJson({
+        ...DataAwalF06(),
+        'TokoOnline': {'Aktif': false, 'TerimaPesanan': true},
+      });
+      expect(baru.tokoOnlineAktif, isFalse);
+      expect(baru.terimaPesananOnline, isTrue);
+      expect(
+        DataAwal.DariJson({
+          ...DataAwalF06(),
+          'TokoOnline': {'Aktif': true},
+        }).terimaPesananOnline,
+        isTrue,
+      );
+      expect(
+        DataAwal.DariJson({
+          ...DataAwalF06(),
+          'TokoOnline': {'Aktif': false},
+        }).terimaPesananOnline,
+        isFalse,
+      );
+      expect(DataAwal.DariJson(DataAwalF06()).terimaPesananOnline, isFalse);
+    });
+
     test('PRD v1.46: Outlet.ZonaWaktu & Perangkat.NomorUrutPenjualan dipetakan. Entri tidak valid diabaikan', () {
       final data = DataAwal.DariJson({
         ...DataAwalF06(),

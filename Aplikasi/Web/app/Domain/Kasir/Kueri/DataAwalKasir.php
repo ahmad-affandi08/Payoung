@@ -142,7 +142,12 @@ final class DataAwalKasir
             'Deposit' => $this->deposit->KeLarik(),
             'Laundry' => $this->AmbilLaundry($perangkat->IdTenant),
             // F-17: kasir hanya menampilkan menu Pesanan toko online bila outlet ini memang melayaninya.
-            'TokoOnline' => ['Aktif' => $this->statusTokoOnline->CekAktif($outlet?->idOutlet)],
+            // D-374 (aditif): `TerimaPesanan` = kasir memantau pesanan online (toko online, kios, atau QR meja aktif),
+            // karena pesanan bayar QRIS dari meja/kios masuk lewat jalur pesanan online. Server lama tanpa kunci = Aktif.
+            'TokoOnline' => [
+                'Aktif' => $this->statusTokoOnline->CekAktif($outlet?->idOutlet),
+                'TerimaPesanan' => $this->statusTokoOnline->CekMenerimaPesanan($outlet?->idOutlet),
+            ],
             // D-48 (aditif): sektor outlet ini (template + jenis usaha tambahan); kasir menyaring fitur khusus sektor.
             'KodeSektor' => $outlet === null ? [] : $this->sektorOutlet->AmbilKodeUntukOutlet($perangkat->IdTenant, $outlet->idOutlet),
             // D-299 (aditif): layanan WhatsApp aktif di konsol dan termuat di paket tenant. Bila false, kasir menyembunyikan

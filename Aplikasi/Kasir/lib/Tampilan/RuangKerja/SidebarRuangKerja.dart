@@ -33,7 +33,11 @@ class SidebarRuangKerja extends StatelessWidget {
     required this.lebarPenuh,
     required this.saatPilih,
     required this.saatUbahLebar,
+    this.lencana = const {},
   });
+
+  /// D-374: angka kecil di ikon menu (misal pesanan QR meja yang menunggu di menu Meja); tujuan tanpa angka = kosong.
+  final Map<TujuanRuangKerja, int> lencana;
 
   /// Item yang tampil (sudah disaring izin & modul) dan indeks item aktif di dalamnya.
   final List<ItemNavigasi> item;
@@ -132,6 +136,7 @@ class SidebarRuangKerja extends StatelessWidget {
       label: item[i].label,
       aktif: aktif,
       susunan: susunan,
+      lencana: lencana[item[i].tujuan] ?? 0,
       saatKetuk: () => saatPilih(item[i].tujuan),
     );
   }
@@ -147,7 +152,11 @@ class _BarisSidebar extends StatelessWidget {
     required this.susunan,
     required this.saatKetuk,
     this.tanpaLabelBawah = false,
+    this.lencana = 0,
   });
+
+  /// Angka di pojok ikon (0 = tidak tampil); dibacakan bersama label menu.
+  final int lencana;
 
   /// Kunci item (dipakai test); dipasang di `Material` penanda, bukan di widget baris.
   final Key kunci;
@@ -178,7 +187,10 @@ class _BarisSidebar extends StatelessWidget {
     final teks = Theme.of(context).textTheme;
     final warnaIsi = aktif ? warna.brandGelap : warna.permukaan.withValues(alpha: TemaNavigasiRuangKerja.opasitasPasif);
     final tebal = aktif ? FontWeight.w700 : FontWeight.w500;
-    final ikonWidget = Icon(ikon, color: warnaIsi, size: TokenJarak.ikonBesar);
+    final ikonWidget = LencanaNavigasi(
+      jumlah: lencana,
+      child: Icon(ikon, color: warnaIsi, size: TokenJarak.ikonBesar),
+    );
 
     final Widget isi;
     final double tinggi;
@@ -233,7 +245,7 @@ class _BarisSidebar extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: aktif,
-        label: label,
+        label: lencana > 0 ? '$label, $lencana menunggu' : label,
         onTap: saatKetuk,
         excludeSemantics: true,
         child: Material(
@@ -256,5 +268,28 @@ class _BarisSidebar extends StatelessWidget {
     // Tertutup: hanya ikon yang terlihat, nama menu muncul saat ditahan atau disorot. Tombol lebar/ciut selalu
     // bertooltip karena di susunan LabelDiBawah ia hanya berupa ikon.
     return susunan == SusunanSidebar.IkonSaja || tanpaLabelBawah ? Tooltip(message: label, child: baris) : baris;
+  }
+}
+
+/// D-374: angka merah di pojok ikon navigasi (rel samping & bilah bawah HP). 0 = ikon apa adanya; lebih dari 99 = "99+".
+class LencanaNavigasi extends StatelessWidget {
+  const LencanaNavigasi({super.key, required this.jumlah, required this.child});
+
+  final int jumlah;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (jumlah <= 0) {
+      return child;
+    }
+    final warna = TokenWarna.AmbilDari(context);
+    return Badge(
+      key: const ValueKey('LencanaNavigasi'),
+      label: Text(jumlah > 99 ? '99+' : '$jumlah'),
+      backgroundColor: warna.bahaya,
+      textColor: warna.permukaan,
+      child: child,
+    );
   }
 }

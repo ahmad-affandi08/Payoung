@@ -475,6 +475,7 @@ class DataAwal {
     this.deposit = const DepositPos(),
     this.laundry = const LaundryPos(),
     this.tokoOnlineAktif = false,
+    this.terimaPesananOnline = false,
     this.kodeSektor = const [],
     this.whatsappTersedia = false,
   });
@@ -556,6 +557,10 @@ class DataAwal {
   /// Server lama tanpa kunci `TokoOnline` = tidak aktif.
   final bool tokoOnlineAktif;
 
+  /// D-374: kasir memantau pesanan online outlet ini (toko online, kios, atau QR meja aktif): pesanan bayar QRIS dari
+  /// meja/kios masuk lewat jalur pesanan online. Server lama tanpa kunci `TerimaPesanan` = sama dengan [tokoOnlineAktif].
+  final bool terimaPesananOnline;
+
   /// D-48: kode sektor outlet ini (template sektor + jenis usaha tambahan, misal `RTL-GEN`, `SVC-WRK`); kasir menyaring
   /// fitur khusus sektor (Servis, Reservasi) darinya. Server lama / kosong = sektor belum diketahui, semua tampil.
   final List<String> kodeSektor;
@@ -601,6 +606,9 @@ class DataAwal {
       deposit: DepositPos.DariJson(json['Deposit']),
       laundry: LaundryPos.DariJson(json['Laundry']),
       tokoOnlineAktif: UraiJson.AmbilBenar(UraiJson.AmbilPeta(json['TokoOnline'])['Aktif']),
+      terimaPesananOnline: UraiJson.AmbilPeta(json['TokoOnline']).containsKey('TerimaPesanan')
+          ? UraiJson.AmbilBenar(UraiJson.AmbilPeta(json['TokoOnline'])['TerimaPesanan'])
+          : UraiJson.AmbilBenar(UraiJson.AmbilPeta(json['TokoOnline'])['Aktif']),
       kodeSektor: UraiJson.AmbilDaftarTeks(json['KodeSektor']),
       whatsappTersedia: UraiJson.AmbilBenar(UraiJson.AmbilPeta(json['Whatsapp'])['Tersedia']),
     );

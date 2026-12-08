@@ -144,6 +144,7 @@ class KonteksPenjualan {
     this.deposit = const DepositPos(),
     this.laundry = const LaundryPos(),
     this.tokoOnlineAktif = false,
+    this.terimaPesananOnline = false,
     this.whatsappTersedia = false,
     this.kodeSektor = const [],
     this.jenisPesanan = const [],
@@ -196,6 +197,9 @@ class KonteksPenjualan {
 
   /// F-17: toko online melayani outlet ini, jadi menu Pesanan toko online ditampilkan.
   final bool tokoOnlineAktif;
+
+  /// D-374: kasir memantau pesanan online (toko online, kios, atau QR meja aktif di outlet ini).
+  final bool terimaPesananOnline;
 
   /// D-299: layanan WhatsApp aktif di konsol dan termuat di paket tenant. False = semua tombol, isian, dan teks WhatsApp
   /// disembunyikan (nilai terakhir dari server tersimpan untuk offline; belum pernah dimuat = false).
@@ -315,6 +319,11 @@ class KonteksPenjualan {
       deposit: await MuatDeposit(repositori),
       laundry: await MuatLaundry(repositori),
       tokoOnlineAktif: await repositori.AmbilPengaturan(KunciPengaturan.tokoOnlineAktif) == '1',
+      // Data awal lama (sebelum D-374) belum menyimpan kunci ini: ikut status toko online.
+      terimaPesananOnline: switch (await repositori.AmbilPengaturan(KunciPengaturan.terimaPesananOnline)) {
+        null => await repositori.AmbilPengaturan(KunciPengaturan.tokoOnlineAktif) == '1',
+        final nilai => nilai == '1',
+      },
       whatsappTersedia: await repositori.AmbilPengaturan(KunciPengaturan.whatsappTersedia) == '1',
       kodeSektor: await MuatKodeSektor(repositori),
       minimumCharge: MinimumChargePos.DariJson(

@@ -1,3 +1,4 @@
 PindaiBerhasil.wav dan PindaiGagal.wav dibuat sendiri (nada sinus 22,05 kHz mono 16 bit), bebas dipakai tanpa lisensi pihak ketiga.
 PindaiBerhasil: 2400 Hz, 90 ms (beep pendek seperti pemindai kasir). PindaiGagal: dua nada 520 Hz, 130 ms, jeda 70 ms.
 PembayaranBerhasil.mp3: bunyi tanda pembayaran tersimpan.
+PesananBaru.wav dibuat sendiri (D-374, nada sinus 44,1 kHz mono 16 bit): dua kali dua nada naik 880 Hz → 1318,5 Hz, tanda pesanan baru dari meja, kios, atau toko online. Bebas dipakai tanpa lisensi pihak ketiga.

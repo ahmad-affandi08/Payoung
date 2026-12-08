@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir/Tampilan/Jual/SuaraPembayaranBerhasil.dart';
 import 'package:kasir/Tampilan/Jual/UmpanBalikPindai.dart';
+import 'package:kasir/Tampilan/RuangKerja/BunyiPesananBaru.dart';
 import 'package:kasir/Aplikasi/AplikasiKasir.dart';
 import 'package:kasir/Aplikasi/Lingkungan.dart';
 import 'package:kasir/Aplikasi/Penyedia.dart';
@@ -41,6 +42,8 @@ Future<void> PasangAplikasi(
   SumberNotifikasiBank? notifikasiBank,
   UmpanBalikPindai? umpanBalikPindai,
   SuaraPembayaranBerhasil? suaraPembayaran,
+  // D-374: bunyi pesanan baru tiruan (bawaan: mencatat tanpa memutar).
+  BunyiPesananBaru? bunyiPesananBaru,
   LogLokal? logLokal,
   PenentuLokasi penentuLokasi = const PenentuLokasiTidakAda(),
   // POS-23: pemasang pembaruan tiruan (bawaan: tanpa pemasang sendiri, seperti Android/iOS).
@@ -73,6 +76,7 @@ Future<void> PasangAplikasi(
         penyediaUmpanBalikPindai.overrideWithValue(umpanBalikPindai ?? const UmpanBalikSenyap()),
         // Bunyi pembayaran tidak pernah menyentuh plugin pemutar di test (bawaan: tiruan yang mencatat panggilan).
         penyediaSuaraPembayaran.overrideWithValue(suaraPembayaran ?? SuaraPembayaranTiruan()),
+        penyediaBunyiPesananBaru.overrideWithValue(bunyiPesananBaru ?? BunyiPesananBaruTiruan()),
         penyediaLogLokal.overrideWithValue(logLokal),
         // Modul Salesman bagian 2: lokasi tidak pernah memanggil plugin platform di test.
         penyediaPenentuLokasi.overrideWithValue(penentuLokasi),
@@ -158,6 +162,14 @@ class SuaraPembayaranTiruan implements SuaraPembayaranBerhasil {
 
   @override
   Future<void> Mainkan() async => jumlahMainkan++;
+}
+
+/// D-374: bunyi pesanan baru tiruan, mencatat berapa kali tanda pesanan baru diminta.
+class BunyiPesananBaruTiruan implements BunyiPesananBaru {
+  int jumlahPutar = 0;
+
+  @override
+  Future<void> Putar() async => jumlahPutar++;
 }
 
 /// Penjaga layar tiruan: mencatat apakah layar sedang diminta tetap menyala.

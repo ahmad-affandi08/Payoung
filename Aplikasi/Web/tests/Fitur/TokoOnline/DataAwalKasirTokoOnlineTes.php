@@ -35,4 +35,24 @@ describe('BR-17.3 data awal kasir membawa status toko online', function (): void
         $k['Outlet']->forceFill(['TokoOnlineAktif' => false])->save();
         $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->assertJsonPath('TokoOnline.Aktif', false);
     });
+
+    it('D-374 TerimaPesanan: toko online mati tetapi QR meja atau kios hidup tetap dipantau kasir, semuanya mati = false', function (): void {
+        $k = BantuanTokoOnline::Siapkan($this);
+        $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->assertJsonPath('TokoOnline.TerimaPesanan', true);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        PengaturanTokoOnline::query()->update(['Aktif' => false]);
+        $k['Outlet']->forceFill(['PesanSendiriAktif' => true, 'KiosAktif' => false])->save();
+        $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()
+            ->assertJsonPath('TokoOnline.Aktif', false)
+            ->assertJsonPath('TokoOnline.TerimaPesanan', true);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $k['Outlet']->forceFill(['PesanSendiriAktif' => false, 'KiosAktif' => true])->save();
+        $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->assertJsonPath('TokoOnline.TerimaPesanan', true);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $k['Outlet']->forceFill(['PesanSendiriAktif' => false, 'KiosAktif' => false])->save();
+        $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->assertJsonPath('TokoOnline.TerimaPesanan', false);
+    });
 });

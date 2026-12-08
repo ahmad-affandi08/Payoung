@@ -89,6 +89,12 @@ final class OutletPenjualan
         return Outlet::query()->whereKey($idOutlet)->value('TokoOnlineAktif') === true;
     }
 
+    /** D-374: sakelar pesan dari HP outlet: kios layar sentuh atau QR meja (keduanya bisa bayar QRIS lewat pesanan online). */
+    public function CekPesanSendiriAtauKiosAktif(int $idOutlet): bool
+    {
+        return Outlet::query()->whereKey($idOutlet)->where(fn ($k) => $k->where('PesanSendiriAktif', true)->orWhere('KiosAktif', true))->exists();
+    }
+
     /**
      * F-09 retur: lokasi stok jenis `Rusak` pertama outlet (aktif didahulukan, lalu Id terkecil), null bila tidak ada.
      */

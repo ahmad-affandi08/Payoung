@@ -320,6 +320,114 @@ void main() {
     'Baris': baris,
   };
 
+  for (final (nama, ukuran) in [('360', ukuranHp), ('1280', ukuranDesktop)]) {
+    testWidgets('D-374 pesanan QR baru diumumkan di layar Jual ($nama dp): bunyi sekali, lencana di menu Meja, Lihat', (
+      tester,
+    ) async {
+      final u = LingkunganUji.Buat();
+      final bunyi = BunyiPesananBaruTiruan();
+      await tester.runAsync(() async {
+        await u.SiapkanAktif();
+        await u.SiapkanKatalog();
+        await u.shift.BukaShift(kasir: await u.Staf('Rina Wulandari'), kasAwal: Uang.DariBulat(500000));
+      });
+      u.server.penangan = PenanganServer(
+        pesanSendiri: [
+          {
+            'Uuid': '01K5QR00000000000000000001',
+            'Nomor': 'QR/SLB/260924-0001',
+            'UuidMeja': '01K5MEJA0000000000000D0101',
+            'NamaMeja': 'D-01',
+            'NamaPemesan': 'Bu Ani',
+            'Catatan': null,
+            'DibuatPada': '2026-09-24T01:00:00Z',
+            'Subtotal': '15000.00',
+            'Baris': [
+              {
+                'Uuid': '01K5QRBAR1S000000000000001',
+                'UuidProduk': UuidUji.americano,
+                'UuidProdukSatuan': UuidUji.psAmericano,
+                'NamaProduk': 'Americano Panas',
+                'Jumlah': '1',
+                'HargaSatuan': '15000.00',
+                'HargaPilihan': '0.00',
+                'Pilihan': <Object?>[],
+                'Catatan': null,
+              },
+            ],
+          },
+        ],
+      );
+      await PasangAplikasi(tester, u, ukuran: ukuran, bunyiPesananBaru: bunyi);
+      await Tunggu(tester, const Duration(milliseconds: 600));
+      await PilihKasir(tester, 'Rina Wulandari');
+      await tester.pump();
+      await KetikPin(tester, KasusPin(0)['Pin']! as String);
+      await Tunggu(tester);
+      // Kasir tetap di layar Jual: pesanan QR ditarik di latar dan diumumkan di sini.
+      await Tunggu(tester, const Duration(seconds: 8));
+
+      expect(find.text('Pesanan baru dari Meja D-01 | Bu Ani'), findsOneWidget);
+      expect(bunyi.jumlahPutar, 1);
+      expect(find.byKey(const ValueKey('LencanaNavigasi')), findsWidgets);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('LencanaNavigasi')), matching: find.text('1')),
+        findsWidgets,
+      );
+
+      // Tarikan berikutnya: pesanan yang sama tidak diumumkan lagi.
+      await Tunggu(tester, const Duration(seconds: 8));
+      expect(bunyi.jumlahPutar, 1);
+
+      await Tunggu(tester, const Duration(seconds: 8));
+      expect(find.text('Pesanan QR menunggu konfirmasi (1)'), findsNothing);
+      // Pesanan tetap menunggu di layar Meja sampai diterima atau ditolak.
+      await Ketuk(tester, find.text('Meja').first);
+      await Tunggu(tester);
+      expect(find.text('Pesanan QR menunggu konfirmasi (1)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await Lepas(tester, u);
+    });
+  }
+
+  testWidgets('D-374 tombol Lihat di pemberitahuan pesanan QR membuka layar Meja (1280 dp)', (tester) async {
+    final u = LingkunganUji.Buat();
+    await tester.runAsync(() async {
+      await u.SiapkanAktif();
+      await u.SiapkanKatalog();
+      await u.shift.BukaShift(kasir: await u.Staf('Rina Wulandari'), kasAwal: Uang.DariBulat(500000));
+    });
+    u.server.penangan = PenanganServer(
+      pesanSendiri: [
+        {
+          'Uuid': '01K5QR00000000000000000002',
+          'Nomor': 'QR/SLB/260924-0002',
+          'UuidMeja': '01K5MEJA0000000000000D0101',
+          'NamaMeja': 'D-01',
+          'NamaPemesan': null,
+          'Catatan': null,
+          'DibuatPada': '2026-09-24T01:00:00Z',
+          'Subtotal': '15000.00',
+          'Baris': <Object?>[],
+        },
+      ],
+    );
+    await PasangAplikasi(tester, u, ukuran: ukuranDesktop);
+    await Tunggu(tester, const Duration(milliseconds: 600));
+    await PilihKasir(tester, 'Rina Wulandari');
+    await tester.pump();
+    await KetikPin(tester, KasusPin(0)['Pin']! as String);
+    await Tunggu(tester);
+    await Tunggu(tester, const Duration(seconds: 8));
+
+    expect(find.text('Pesanan baru dari Meja D-01'), findsOneWidget);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Lihat'));
+    await Tunggu(tester);
+    expect(find.byType(LayarMeja), findsOneWidget);
+    expect(find.text('Pesanan QR menunggu konfirmasi (1)'), findsOneWidget);
+    await Lepas(tester, u);
+  });
+
   testWidgets('F-17 pesanan QR menunggu konfirmasi → terima & kirim ke dapur (800 dp)', (tester) async {
     final u = LingkunganUji.Buat();
     await tester.runAsync(() async {

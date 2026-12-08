@@ -44,6 +44,7 @@ abstract final class KunciPengaturan {
 
   /// F-17: `1` bila toko online melayani outlet perangkat ini (menu Pesanan toko online di kasir).
   static const String tokoOnlineAktif = 'TokoOnlineAktif';
+  static const String terimaPesananOnline = 'TerimaPesananOnline';
 
   /// D-299: `1` bila layanan WhatsApp aktif di konsol dan termuat di paket tenant. Selain itu semua tombol, isian, dan
   /// teks WhatsApp disembunyikan. Belum pernah dimuat = tersembunyi.
@@ -292,6 +293,7 @@ class RepositoriKasir {
     await SimpanPengaturan(KunciPengaturan.deposit, jsonEncode(data.deposit.KeJson()));
     await SimpanPengaturan(KunciPengaturan.laundry, jsonEncode(data.laundry.KeJson()));
     await SimpanPengaturan(KunciPengaturan.tokoOnlineAktif, data.tokoOnlineAktif ? '1' : '0');
+    await SimpanPengaturan(KunciPengaturan.terimaPesananOnline, data.terimaPesananOnline ? '1' : '0');
     await SimpanPengaturan(KunciPengaturan.kodeSektor, jsonEncode(data.kodeSektor));
     await SimpanPengaturan(KunciPengaturan.whatsappTersedia, data.whatsappTersedia ? '1' : '0');
     final outlet = data.outlet;

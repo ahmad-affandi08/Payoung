@@ -45,6 +45,7 @@ import 'ItemNavigasi.dart';
 import 'LayarKunci.dart';
 import 'BannerModeLatihan.dart';
 import 'BannerPengumuman.dart';
+import 'BunyiPesananBaru.dart';
 import 'BannerPerluTindakan.dart';
 import 'PanelKuotaTransaksiHabis.dart';
 import 'PanelWajibPembaruan.dart';
@@ -163,6 +164,10 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
   bool _menarikPesanan = false;
   bool _menarikPesananOnline = false;
   RingkasPesananOnlinePos? _ringkasOnline;
+
+  /// D-374: pesanan QR meja yang sudah diumumkan (bunyi + pemberitahuan) di ruang kerja ini, supaya tiap pesanan
+  /// hanya diumumkan sekali walau tetap menunggu di beberapa tarikan berikutnya.
+  final Set<String> _pesanSendiriDiumumkan = {};
   late final PenjagaLayarMenyala _penjagaLayar;
 
   bool get _terkunci => widget.kunci != KeadaanKunci.Bebas;
@@ -241,8 +246,15 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
       // Offline/galat server: coba lagi nanti.
     }
     try {
-      // F-17: pesanan QR meja yang menunggu konfirmasi.
+      // F-17: pesanan QR meja yang menunggu konfirmasi. D-374: yang baru diumumkan di layar mana pun kasir berada.
       await ref.read(penyediaPesanSendiri.notifier).Tarik();
+      final baru = [
+        for (final p in ref.read(penyediaPesanSendiri))
+          if (_pesanSendiriDiumumkan.add(p.uuid)) p,
+      ];
+      if (baru.isNotEmpty && mounted) {
+        _UmumkanPesananMeja(baru);
+      }
     } on Object {
       // Offline/galat server: daftar terakhir tetap tampil.
     } finally {
@@ -257,7 +269,7 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
         _menarikPesananOnline ||
         _terkunci ||
         _salesman ||
-        ref.read(penyediaKonteksPenjualan).value?.tokoOnlineAktif != true) {
+        ref.read(penyediaKonteksPenjualan).value?.terimaPesananOnline != true) {
       return;
     }
     _menarikPesananOnline = true;
@@ -269,6 +281,7 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
       final pertama = _ringkasOnline == null;
       setState(() => _ringkasOnline = ringkas);
       if (!pertama && ringkas.baru > 0) {
+        unawaited(ref.read(penyediaBunyiPesananBaru).Putar());
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
             content: Text(ringkas.baru == 1 ? 'Ada pesanan online baru.' : 'Ada ${ringkas.baru} pesanan online baru.'),
@@ -282,6 +295,26 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
     } finally {
       _menarikPesananOnline = false;
     }
+  }
+
+  /// D-374: bunyi + pemberitahuan pesanan QR meja baru, dengan tombol Lihat ke layar Meja (tempat pesanan diterima atau
+  /// ditolak). Satu pesanan menyebut meja dan pemesannya, beberapa pesanan menyebut jumlahnya.
+  void _UmumkanPesananMeja(List<PesananSendiriPos> baru) {
+    unawaited(ref.read(penyediaBunyiPesananBaru).Putar());
+    final pertama = baru.first;
+    final teks = baru.length == 1
+        ? [
+            'Pesanan baru dari ${pertama.namaMeja == null ? 'meja' : 'Meja ${pertama.namaMeja}'}',
+            ?pertama.namaPemesan,
+          ].join(' | ')
+        : 'Ada ${baru.length} pesanan baru dari meja';
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(teks),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(label: 'Lihat', onPressed: () => _Buka(TujuanRuangKerja.Meja)),
+      ),
+    );
   }
 
   /// Hitung ulang waktu diam dari nol (setiap sentuhan, gulir, gerak tetikus, atau tombol). Audit kemudahan pakai
@@ -404,7 +437,7 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
       saatAmbilPreOrder: _SektorCocok(KonteksPenjualan.sektorPreOrder)
           ? () => _BukaPanelPenjualan(const _PanelPenjualan(ambilPreOrder: true))
           : null,
-      saatPesananOnline: ref.watch(penyediaKonteksPenjualan).value?.tokoOnlineAktif == true
+      saatPesananOnline: ref.watch(penyediaKonteksPenjualan).value?.terimaPesananOnline == true
           ? () => _BukaPanelPenjualan(const _PanelPenjualan(pesananOnline: true))
           : null,
       // D-48: reservasi hanya untuk usaha jasa (SVC), servis hanya untuk bengkel (SVC-WRK).
@@ -535,9 +568,16 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
     ];
   }
 
+  /// D-374: angka di menu navigasi, misalnya pesanan QR meja yang menunggu diterima di menu Meja.
+  Map<TujuanRuangKerja, int> get _lencana {
+    final meja = ref.watch(penyediaPesanSendiri).length;
+    return {if (meja > 0) TujuanRuangKerja.Meja: meja};
+  }
+
   Widget _BangunRel(List<ItemNavigasi> item, int indeks, {required bool lebarPenuh}) => SidebarRuangKerja(
     item: item,
     indeks: indeks,
+    lencana: _lencana,
     diciutkan: _relDiciutkan,
     lebarPenuh: lebarPenuh,
     saatPilih: _Buka,
@@ -827,8 +867,8 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
                 destinations: [
                   for (final i in item)
                     NavigationDestination(
-                      icon: Icon(i.ikon),
-                      selectedIcon: Icon(i.ikonAktif),
+                      icon: LencanaNavigasi(jumlah: _lencana[i.tujuan] ?? 0, child: Icon(i.ikon)),
+                      selectedIcon: LencanaNavigasi(jumlah: _lencana[i.tujuan] ?? 0, child: Icon(i.ikonAktif)),
                       label: i.labelRingkas ?? i.label,
                       tooltip: i.label,
                     ),
