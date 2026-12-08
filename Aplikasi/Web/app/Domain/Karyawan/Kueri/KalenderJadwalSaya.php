@@ -54,7 +54,7 @@ final class KalenderJadwalSaya
      */
     public function Ambil(Karyawan $karyawan, ?string $bulan): array
     {
-        $hariIni = $this->tanggalBisnis->HitungKalender($karyawan->IdOutlet ?? 0)->toDateString();
+        $hariIni = $this->tanggalBisnis->HitungKalender($karyawan->IdOutlet)->toDateString();
         $bulanIni = CarbonImmutable::parse($hariIni, 'UTC')->startOfMonth();
         $min = $bulanIni->subMonths(self::BULAN_KE_BELAKANG);
         $maks = $bulanIni->addMonths(self::BULAN_KE_DEPAN);

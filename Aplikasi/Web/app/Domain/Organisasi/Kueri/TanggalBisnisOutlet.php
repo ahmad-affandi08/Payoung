@@ -49,12 +49,15 @@ final class TanggalBisnisOutlet
     /**
      * Tanggal kalender di zona waktu outlet (tanpa `JamTutupBuku`). Dipakai absensi karyawan (D-230): jadwal kerja dan
      * tanggal di ponsel karyawan memakai tanggal kalender, jadi absen pukul 13.02 tanggal 27 tercatat tanggal 27.
+     * Tanpa outlet (karyawan tanpa outlet utama) = zona waktu usaha, sama dengan [Hitung].
      */
-    public function HitungKalender(int $idOutlet, ?CarbonInterface $waktu = null): CarbonImmutable
+    public function HitungKalender(?int $idOutlet, ?CarbonInterface $waktu = null): CarbonImmutable
     {
-        return CarbonImmutable::instance($waktu ?? CarbonImmutable::now())
-            ->setTimezone($this->AmbilOutlet($idOutlet)->ZonaWaktu)
-            ->startOfDay();
+        $zona = $idOutlet === null
+            ? $this->profilTenant->Ambil($this->konteks->Wajib())['ZonaWaktu']
+            : $this->AmbilOutlet($idOutlet)->ZonaWaktu;
+
+        return CarbonImmutable::instance($waktu ?? CarbonImmutable::now())->setTimezone($zona)->startOfDay();
     }
 
     /**

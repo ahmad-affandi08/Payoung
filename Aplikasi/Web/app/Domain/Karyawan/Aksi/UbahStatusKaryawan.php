@@ -42,7 +42,7 @@ final class UbahStatusKaryawan
 
             if ($status === StatusKaryawan::Nonaktif) {
                 $this->hapusWajah->HapusSemua($karyawan);
-                $karyawan->TanggalBerhentiKerja ??= Carbon::parse($this->tanggal->HitungKalender($karyawan->IdOutlet ?? 0)->toDateString());
+                $karyawan->TanggalBerhentiKerja ??= Carbon::parse($this->tanggal->HitungKalender($karyawan->IdOutlet)->toDateString());
             } else {
                 $karyawan->TanggalBerhentiKerja = null;
             }

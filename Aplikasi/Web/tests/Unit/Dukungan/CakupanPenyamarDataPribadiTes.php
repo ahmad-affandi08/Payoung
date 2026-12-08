@@ -25,6 +25,7 @@ function KunciPribadiDikecualikan(): array
         'TeleponOutlet' => 'Telepon usaha (outlet) pada pratinjau struk, bukan nomor pelanggan.',
         'AlamatModelWajah' => 'URL berkas model pengenalan wajah, bukan data orang.',
         'AlamatKode' => 'URL/penampung kode, bukan alamat orang.',
+        'AlamatKembali' => 'URL kembali ke halaman Absen dari slip gaji (D-376), bukan alamat orang.',
         'NikTersamar' => 'Sudah tersamar dari sumbernya.',
         'NpwpTersamar' => 'Sudah tersamar dari sumbernya.',
         'NoHpTersamar' => 'Sudah tersamar dari sumbernya.',

@@ -45,8 +45,7 @@ final class JadwalSaya
      */
     public function Ambil(Karyawan $karyawan): array
     {
-        $idOutletAcuan = $karyawan->IdOutlet ?? 0;
-        $mulai = $this->tanggalBisnis->HitungKalender($idOutletAcuan)->toDateString();
+        $mulai = $this->tanggalBisnis->HitungKalender($karyawan->IdOutlet)->toDateString();
         $sampai = CarbonImmutable::parse($mulai, 'UTC')->addDays(self::HARI_KE_DEPAN - 1)->toDateString();
         $milik = JadwalKerja::query()->terbit()->where('IdKaryawan', $karyawan->Id)->whereBetween('Tanggal', [$mulai, $sampai])->orderBy('Tanggal')->orderBy('JamMulai')->get();
         $idOutlet = $milik->pluck('IdOutlet')->unique()->values()->all();
