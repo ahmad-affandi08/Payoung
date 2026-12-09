@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Kasir\Layanan;
 
+use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Sinkron\Data\DataKonteksSinkron;
 use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
@@ -15,7 +16,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Item outbox `MutasiKas.Catat` (F-06): `{UuidShift, Jenis, UuidKategori?, Jumlah, Catatan?, UuidPencatat,
- * DicatatPada, UuidPenyetuju?, Bukti?}`. `Bukti` = foto bukti JPEG base64 (K-18), null/tanpa = tanpa foto.
+ * DicatatPada, UuidPenyetuju?, Bukti?, Barang?}`. `Bukti` = foto bukti JPEG base64 (K-18), null/tanpa = tanpa foto.
+ * `Barang` (D-381) = `[{UuidProduk, UuidProdukSatuan?, Jumlah, Total}]` barang belanjaan dari uang laci, tanpa = tidak ada.
  */
 final class PenanganSinkronMutasiKas implements PenanganItemSinkron
 {
@@ -38,6 +40,11 @@ final class PenanganSinkronMutasiKas implements PenanganItemSinkron
             'DicatatPada' => ['required', 'string', 'regex:'.ValidasiItemSinkron::POLA_WAKTU, 'date'],
             'UuidPenyetuju' => ['nullable', 'string', 'ulid'],
             'Bukti' => ['sometimes', 'nullable', 'string', 'max:'.((int) config('kasir.UkuranMaksimalBuktiKasKb') * 1400)],
+            'Barang' => ['sometimes', 'nullable', 'array', 'max:50'],
+            'Barang.*.UuidProduk' => ['required', 'string', 'ulid'],
+            'Barang.*.UuidProdukSatuan' => ['nullable', 'string', 'ulid'],
+            'Barang.*.Jumlah' => ['required', 'string', 'regex:/^\d{1,14}(\.\d{1,4})?$/'],
+            'Barang.*.Total' => ['required', 'string', 'regex:'.ValidasiItemSinkron::POLA_UANG],
         ]);
 
         $catatan = isset($valid['Catatan']) ? trim((string) $valid['Catatan']) : '';
@@ -54,6 +61,12 @@ final class PenanganSinkronMutasiKas implements PenanganItemSinkron
             dicatatPada: ValidasiItemSinkron::AmbilWaktu((string) $valid['DicatatPada']),
             uuidPenyetuju: isset($valid['UuidPenyetuju']) ? strtoupper((string) $valid['UuidPenyetuju']) : null,
             bukti: isset($valid['Bukti']) && $valid['Bukti'] !== '' ? (string) $valid['Bukti'] : null,
+            barang: array_values(array_map(fn (array $b): array => [
+                'UuidProduk' => strtoupper((string) $b['UuidProduk']),
+                'UuidProdukSatuan' => isset($b['UuidProdukSatuan']) ? strtoupper((string) $b['UuidProdukSatuan']) : null,
+                'Jumlah' => Kuantitas::Dari((string) $b['Jumlah']),
+                'Total' => Uang::Dari((string) $b['Total']),
+            ], is_array($valid['Barang'] ?? null) ? $valid['Barang'] : [])),
         ));
     }
 }

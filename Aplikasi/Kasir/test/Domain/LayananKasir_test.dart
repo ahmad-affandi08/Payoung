@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:inti/Inti.dart';
+import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
 import 'package:kasir/Data/PenyimpanRahasia.dart';
 import 'package:kasir/Data/RepositoriKasir.dart';
 import 'package:kasir/Domain/GalatKasir.dart';
@@ -209,6 +211,52 @@ void main() {
         '50000.00',
       );
     });
+
+    test(
+      'D-381 biaya parkir/bensin dari uang laci jadi kas keluar biaya tersendiri, satu simpan, total kas tetap',
+      () async {
+        await u.SiapkanAktif();
+        const laci = '01K5KATEGORI0000000BELANJA1';
+        const esBatu = '01K5KATEGORI00000000000001';
+        await u.db
+            .into(u.db.kategoriKas)
+            .insert(
+              const KategoriKasCompanion(
+                Uuid: Value(laci),
+                Nama: Value('Belanja stok dari uang laci'),
+                Jenis: Value('Keluar'),
+              ),
+            );
+        final rina = await u.Staf('Rina Wulandari');
+        final shift = await u.shift.BukaShift(kasir: rina, kasAwal: Uang.Dari('500000'));
+        Future<void> Catat(String kategori, String jumlah, List<BiayaBelanjaLaci> biaya) => u.shift.CatatMutasi(
+          shift: shift,
+          jenis: JenisMutasi.keluar,
+          jumlah: Uang.Dari(jumlah),
+          pencatat: rina,
+          uuidKategori: kategori,
+          biaya: biaya,
+        );
+        BiayaBelanjaLaci Biaya(String kategori, String jumlah) =>
+            BiayaBelanjaLaci(uuidKategori: kategori, namaKategori: 'Biaya', jumlah: Uang.Dari(jumlah));
+
+        await expectLater(Catat(esBatu, '100000', [Biaya(esBatu, '5000')]), GalatDengan('BarangTidakValid'));
+        await expectLater(Catat(laci, '100000', [Biaya(laci, '5000')]), GalatDengan('BiayaTidakValid'));
+        await expectLater(Catat(laci, '100000', [Biaya(esBatu, '100000')]), GalatDengan('BiayaMenghabiskanUang'));
+        await expectLater(Catat(laci, '100000', [Biaya(esBatu, '100000.01')]), GalatDengan('BarangMelebihiUang'));
+
+        await Catat(laci, '100000', [Biaya(esBatu, '15000'), Biaya(esBatu, '5000')]);
+
+        final mutasi = await u.repositori.AmbilMutasi(shift.Uuid);
+        expect(
+          mutasi.map((m) => (m.UuidKategori, m.Jumlah)),
+          unorderedEquals([(laci, '80000.00'), (esBatu, '15000.00'), (esBatu, '5000.00')]),
+        );
+        expect(LayananShift.HitungKasNonPenjualan(shift, mutasi).KeString(), '400000.00');
+        final outbox = await u.repositori.AmbilOutboxSiapKirim(50, u.jam);
+        expect(outbox.where((o) => o.Jenis == 'MutasiKas.Catat'), hasLength(3));
+      },
+    );
 
     test(
       'BR-06.2 shift bukan bersama: kasir lain ditolak, supervisor boleh. Shift bersama: kasir lain boleh',

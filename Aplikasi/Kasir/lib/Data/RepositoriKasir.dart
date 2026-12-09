@@ -484,10 +484,13 @@ class RepositoriKasir {
   });
 
   /// Simpan mutasi kas + entri outbox `MutasiKas.Catat` dalam satu transaksi.
-  Future<void> SimpanMutasiBaru(MutasiKasCompanion mutasi, ItemOutbox item, DateTime sekarang) =>
+  /// Satu atau beberapa mutasi kas (D-381: belanja uang laci + biayanya) dalam satu transaksi.
+  Future<void> SimpanMutasiBaru(List<(MutasiKasCompanion, ItemOutbox)> bagian, DateTime sekarang) =>
       db.transaction(() async {
-        await db.into(db.mutasiKas).insert(mutasi);
-        await TambahOutbox(item, sekarang);
+        for (final (mutasi, item) in bagian) {
+          await db.into(db.mutasiKas).insert(mutasi);
+          await TambahOutbox(item, sekarang);
+        }
       });
 
   /// Cetak struk bagian 4: log buka laci manual hanya berupa entri outbox `Laci.Buka` (tidak ada tabel lokal).

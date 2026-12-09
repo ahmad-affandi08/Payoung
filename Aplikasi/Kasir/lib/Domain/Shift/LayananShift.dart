@@ -30,6 +30,43 @@ class BarisPecahan {
   Uang AmbilTotal() => Uang.DariBulat(nominal).Kali(Decimal.fromInt(jumlah));
 }
 
+/// D-381: satu barang belanjaan dari uang laci, dicatat kasir bersama kas keluar "Belanja stok dari uang laci". Kasir mengisi
+/// [total] persis dari nota; server menghitung harga per satuannya. [uuidProdukSatuan] null = satuan dasar produk.
+class BarisBelanjaLaci {
+  const BarisBelanjaLaci({
+    required this.uuidProduk,
+    required this.namaProduk,
+    required this.uuidProdukSatuan,
+    required this.namaSatuan,
+    required this.jumlah,
+    required this.total,
+  });
+
+  final String uuidProduk;
+  final String namaProduk;
+  final String? uuidProdukSatuan;
+  final String namaSatuan;
+  final Kuantitas jumlah;
+  final Uang total;
+
+  Map<String, Object?> KeJson() => {
+    'UuidProduk': uuidProduk,
+    'UuidProdukSatuan': ?uuidProdukSatuan,
+    'Jumlah': jumlah.KeString(),
+    'Total': total.KeString(),
+  };
+}
+
+/// D-381: biaya perjalanan belanja (parkir, bensin) yang dibayar dari uang laci yang sama. Dicatat sebagai kas keluar
+/// tersendiri berkategori biaya, jadi masuk beban, bukan stok.
+class BiayaBelanjaLaci {
+  const BiayaBelanjaLaci({required this.uuidKategori, required this.namaKategori, required this.jumlah});
+
+  final String uuidKategori;
+  final String namaKategori;
+  final Uang jumlah;
+}
+
 /// Buka shift & kas masuk/keluar/setoran di perangkat (F-06), berlaku offline (BR-06.3). Aturan sama dengan server
 /// agar kasir langsung tahu bila ditolak: BR-06.1 satu shift terbuka per perangkat, kas awal ≥ 0 & sama dengan hitungan
 /// pecahan, kategori wajib untuk masuk/keluar, BR-06.2 hanya pemilik shift/supervisor di shift bukan bersama, BR-06.4
@@ -210,6 +247,22 @@ class LayananShift {
   Future<bool> CekButuhPersetujuan(String jenis, Uang jumlah) async =>
       jenis == JenisMutasi.keluar && jumlah.Bandingkan(await AmbilBatasKasKeluar()) > 0;
 
+  /// D-381: kategori bawaan kas keluar uang laci untuk belanja stok (nama dari `SiapkanKategoriBiayaBawaan` server).
+  /// shortcut: dikenali dari nama karena data awal kasir belum membawa akun kategori, perlu penanda dari server bila nama
+  /// kategori bawaan boleh diganti. Server tetap memeriksa akunnya, jadi kategori lain tidak pernah mencatat barang.
+  static const Set<String> namaKategoriBelanjaLaci = {'Belanja stok dari uang laci', 'Belanja bahan dari uang laci'};
+
+  static const int batasBarangBelanja = 50;
+
+  static bool CekKategoriBelanjaLaci(BarisKategoriKas? kategori) =>
+      kategori != null && kategori.Jenis == JenisMutasi.keluar && namaKategoriBelanjaLaci.contains(kategori.Nama);
+
+  static Uang HitungTotalBarang(List<BarisBelanjaLaci> barang) =>
+      barang.fold(Uang.Nol(), (total, b) => total.Tambah(b.total));
+
+  static Uang HitungTotalBiaya(List<BiayaBelanjaLaci> biaya) =>
+      biaya.fold(Uang.Nol(), (total, b) => total.Tambah(b.jumlah));
+
   Future<BarisMutasiKas> CatatMutasi({
     required BarisShift shift,
     required String jenis,
@@ -219,6 +272,8 @@ class LayananShift {
     String? catatan,
     StafLokal? penyetuju,
     Uint8List? bukti,
+    List<BarisBelanjaLaci> barang = const [],
+    List<BiayaBelanjaLaci> biaya = const [],
   }) async {
     if (jumlah.Bandingkan(Uang.Nol()) <= 0) {
       throw const GalatKasir('JumlahTidakValid', 'Jumlah kas harus lebih dari Rp 0.');
@@ -255,6 +310,45 @@ class LayananShift {
       throw GalatKasir('PenyetujuTidakBerwenang', '${penyetuju.nama} tidak punya izin menyetujui kas keluar.');
     }
 
+    // D-381: `jumlah` = seluruh uang yang keluar dari laci. Biaya (parkir, bensin) dipecah jadi kas keluar sendiri,
+    // sisanya kas keluar belanja yang membawa barangnya.
+    final kategoriBiaya = <BarisKategoriKas>[];
+    if (barang.isNotEmpty || biaya.isNotEmpty) {
+      if (!CekKategoriBelanjaLaci(kategori)) {
+        throw const GalatKasir(
+          'BarangTidakValid',
+          'Barang dan biaya hanya bisa dicatat pada kas keluar belanja stok dari uang laci.',
+        );
+      }
+      if (barang.length > batasBarangBelanja || biaya.length > batasBarangBelanja) {
+        throw const GalatKasir('BarangTerlaluBanyak', 'Paling banyak $batasBarangBelanja barang sekali catat.');
+      }
+      for (final b in biaya) {
+        final k = await repositori.CariKategori(b.uuidKategori);
+        if (k == null || k.Jenis != JenisMutasi.keluar || namaKategoriBelanjaLaci.contains(k.Nama)) {
+          throw GalatKasir('BiayaTidakValid', 'Kategori biaya ${b.namaKategori} tidak bisa dipakai.');
+        }
+        if (b.jumlah.Bandingkan(Uang.Nol()) <= 0) {
+          throw GalatKasir('BiayaTidakValid', 'Isi jumlah biaya ${b.namaKategori}.');
+        }
+        kategoriBiaya.add(k);
+      }
+      final totalBarang = HitungTotalBarang(barang);
+      final totalBiaya = HitungTotalBiaya(biaya);
+      if (totalBarang.Tambah(totalBiaya).Bandingkan(jumlah) > 0) {
+        throw GalatKasir(
+          'BarangMelebihiUang',
+          'Total barang dan biaya ${totalBarang.Tambah(totalBiaya).FormatRupiah()} melebihi uang yang keluar ${jumlah.FormatRupiah()}.',
+        );
+      }
+      if (biaya.isNotEmpty && totalBiaya.Bandingkan(jumlah) >= 0) {
+        throw const GalatKasir(
+          'BiayaMenghabiskanUang',
+          'Semua uang terpakai untuk biaya. Catat dengan kategori biayanya saja, misalnya Parkir.',
+        );
+      }
+    }
+
     if (bukti != null && jenis == JenisMutasi.setoran) {
       throw const GalatKasir('BuktiTidakValid', 'Setoran tidak memakai foto bukti.');
     }
@@ -267,15 +361,68 @@ class LayananShift {
     final catatanRapi = catatan?.trim();
     final teksCatatan = catatanRapi == null || catatanRapi.isEmpty ? null : catatanRapi;
 
-    await repositori.SimpanMutasiBaru(
+    final jumlahBelanja = jumlah.Kurangi(HitungTotalBiaya(biaya));
+    // Penyetuju menyetujui seluruh uang yang keluar, jadi ikut di setiap bagiannya.
+    final bagian = <(MutasiKasCompanion, ItemOutbox)>[
+      (
+        MutasiKasCompanion.insert(
+          Uuid: uuid,
+          UuidShift: shift.Uuid,
+          Jenis: jenis,
+          UuidKategori: Value(kategori?.Uuid),
+          NamaKategori: Value(kategori?.Nama),
+          Jumlah: jumlahBelanja.KeString(),
+          Catatan: Value(teksCatatan),
+          DicatatOleh: pencatat.uuid,
+          DicatatPada: sekarang,
+          DisetujuiOleh: Value(penyetuju?.uuid),
+        ),
+        ItemOutbox(
+          jenis: 'MutasiKas.Catat',
+          uuid: uuid,
+          data: {
+            'UuidShift': shift.Uuid,
+            'Jenis': jenis,
+            'UuidKategori': kategori?.Uuid,
+            'Jumlah': jumlahBelanja.KeString(),
+            'Catatan': teksCatatan,
+            'UuidPencatat': pencatat.uuid,
+            'DicatatPada': sekarang.toIso8601String(),
+            'UuidPenyetuju': penyetuju?.uuid,
+            'Bukti': ?(bukti == null ? null : base64Encode(bukti)),
+            if (barang.isNotEmpty) 'Barang': [for (final b in barang) b.KeJson()],
+          },
+        ),
+      ),
+      for (final (i, b) in biaya.indexed)
+        _BagianBiaya(shift, kategoriBiaya[i], b.jumlah, pencatat, penyetuju, teksCatatan, sekarang),
+    ];
+    await repositori.SimpanMutasiBaru(bagian, sekarang);
+
+    return (await repositori.AmbilMutasi(shift.Uuid)).firstWhere((m) => m.Uuid == uuid);
+  }
+
+  /// D-381: satu biaya belanja uang laci sebagai kas keluar berkategori biaya (tanpa barang & bukti).
+  (MutasiKasCompanion, ItemOutbox) _BagianBiaya(
+    BarisShift shift,
+    BarisKategoriKas kategori,
+    Uang jumlah,
+    StafLokal pencatat,
+    StafLokal? penyetuju,
+    String? catatan,
+    DateTime sekarang,
+  ) {
+    final uuid = _ulid.Buat();
+    final teks = catatan ?? 'Bagian dari belanja uang laci';
+    return (
       MutasiKasCompanion.insert(
         Uuid: uuid,
         UuidShift: shift.Uuid,
-        Jenis: jenis,
-        UuidKategori: Value(kategori?.Uuid),
-        NamaKategori: Value(kategori?.Nama),
+        Jenis: JenisMutasi.keluar,
+        UuidKategori: Value(kategori.Uuid),
+        NamaKategori: Value(kategori.Nama),
         Jumlah: jumlah.KeString(),
-        Catatan: Value(teksCatatan),
+        Catatan: Value(teks),
         DicatatOleh: pencatat.uuid,
         DicatatPada: sekarang,
         DisetujuiOleh: Value(penyetuju?.uuid),
@@ -285,20 +432,16 @@ class LayananShift {
         uuid: uuid,
         data: {
           'UuidShift': shift.Uuid,
-          'Jenis': jenis,
-          'UuidKategori': kategori?.Uuid,
+          'Jenis': JenisMutasi.keluar,
+          'UuidKategori': kategori.Uuid,
           'Jumlah': jumlah.KeString(),
-          'Catatan': teksCatatan,
+          'Catatan': teks,
           'UuidPencatat': pencatat.uuid,
           'DicatatPada': sekarang.toIso8601String(),
           'UuidPenyetuju': penyetuju?.uuid,
-          'Bukti': ?(bukti == null ? null : base64Encode(bukti)),
         },
       ),
-      sekarang,
     );
-
-    return (await repositori.AmbilMutasi(shift.Uuid)).firstWhere((m) => m.Uuid == uuid);
   }
 
   /// Ringkasan kas non-penjualan shift (kas awal + masuk − keluar − setoran); penjualan tunai ditambah F-07.

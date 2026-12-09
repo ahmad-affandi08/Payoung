@@ -13,6 +13,7 @@ import '../Domain/GalatKasir.dart';
 import '../Domain/Sesi/LayananPersetujuanJarakJauh.dart';
 import '../Domain/Sesi/StafLokal.dart';
 import '../Domain/Shift/LayananShift.dart';
+import 'BagianBarangBelanjaLaci.dart';
 import 'Komponen/MasukanUang.dart';
 
 /// F-06 langkah 4: catat kas masuk/keluar/setoran non-penjualan. Kas keluar di atas batas meminta PIN supervisor
@@ -51,6 +52,8 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
   String? _galat;
   String? _galatKategori;
   Uint8List? _bukti;
+  List<BarisBelanjaLaci> _barang = const [];
+  List<BiayaBelanjaLaci> _biaya = const [];
 
   Future<void> _AmbilBukti() async {
     final foto = await ref.read(penyediaKameraBukti).Ambil();
@@ -75,17 +78,34 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
     return _uuidKategori ?? (daftar.length == 1 ? daftar.single.Uuid : null);
   }
 
+  /// D-381: kategori terpilih adalah kas keluar belanja stok dari uang laci (bagian barang tampil).
+  bool _CekBelanjaLaci() {
+    final uuid = _AmbilKategori();
+    final daftar = widget.jenis == JenisMutasi.setoran
+        ? const <BarisKategoriKas>[]
+        : (ref.read(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[]);
+    return LayananShift.CekKategoriBelanjaLaci(daftar.where((k) => k.Uuid == uuid).firstOrNull);
+  }
+
   Future<void> _Simpan() async {
     final layanan = ref.read(penyediaLayananShift);
     final jumlah = MasukanUang.AmbilNilai(_jumlah);
     final uuidKategori = _AmbilKategori();
     final kurangKategori = widget.jenis != JenisMutasi.setoran && uuidKategori == null;
-    if (jumlah == null || jumlah.Bandingkan(Uang.Nol()) <= 0 || kurangKategori) {
+    final belanjaLaci = _CekBelanjaLaci();
+    final barang = belanjaLaci ? _barang : const <BarisBelanjaLaci>[];
+    final biaya = belanjaLaci ? _biaya : const <BiayaBelanjaLaci>[];
+    final totalBiaya = LayananShift.HitungTotalBiaya(biaya);
+    final totalBarang = LayananShift.HitungTotalBarang(barang).Tambah(totalBiaya);
+    final barangLebih = jumlah != null && totalBarang.Bandingkan(jumlah) > 0;
+    if (jumlah == null || jumlah.Bandingkan(Uang.Nol()) <= 0 || kurangKategori || barangLebih) {
       setState(() {
         _galat = jumlah == null
             ? 'Isi jumlah kas.'
             : jumlah.Bandingkan(Uang.Nol()) <= 0
             ? 'Jumlah kas harus lebih dari Rp 0.'
+            : barangLebih
+            ? '${biaya.isEmpty ? 'Total barang' : 'Total barang dan biaya'} ${totalBarang.FormatRupiah()} melebihi uang yang keluar.'
             : null;
         _galatKategori = kurangKategori ? 'Pilih kategori kas terlebih dahulu.' : null;
       });
@@ -124,6 +144,8 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
         catatan: _catatan.text,
         penyetuju: penyetuju,
         bukti: _bukti,
+        barang: barang,
+        biaya: biaya,
       );
       final sesi = ref.read(penyediaSesi.notifier);
       if (mounted) {
@@ -134,7 +156,9 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
           UmpanAksi.Berhasil(
             akar,
             '${LembarMutasiKas.AmbilJudul(widget.jenis)} ${jumlah.FormatRupiah()} tercatat'
-            '${penyetuju == null ? '' : ', disetujui ${penyetuju.nama}'}. Dikirim otomatis ke server.',
+            '${penyetuju == null ? '' : ', disetujui ${penyetuju.nama}'}'
+            '${barang.isEmpty ? '' : ', ${barang.length} barang masuk stok'}'
+            '${biaya.isEmpty ? '' : ', biaya ${totalBiaya.FormatRupiah()}'}. Dikirim otomatis ke server.',
           );
         }
       }
@@ -185,6 +209,30 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
             ),
           const SizedBox(height: 12),
           MasukanUang(pengendali: _jumlah, label: 'Jumlah', galat: _galat, autofocus: true),
+          if (widget.jenis == JenisMutasi.keluar && _CekBelanjaLaci()) ...[
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: _jumlah,
+              builder: (_, _) => BagianBarangBelanjaLaci(
+                barang: _barang,
+                biaya: _biaya,
+                kategoriBiaya: [
+                  for (final k in ref.watch(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[])
+                    if (!LayananShift.namaKategoriBelanjaLaci.contains(k.Nama)) k,
+                ],
+                uangKeluar: MasukanUang.AmbilNilai(_jumlah),
+                nonaktif: _sibuk,
+                saatBerubah: (daftar) => setState(() {
+                  _barang = daftar;
+                  _galat = null;
+                }),
+                saatBiayaBerubah: (daftar) => setState(() {
+                  _biaya = daftar;
+                  _galat = null;
+                }),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _catatan,

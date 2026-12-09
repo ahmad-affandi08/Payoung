@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Kasir\Aksi;
 
 use App\Domain\Akuntansi\Aksi\PostingJurnal;
+use App\Domain\Akuntansi\Enum\PeranAkun;
+use App\Domain\Akuntansi\Layanan\PenentuAkun;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Uang;
@@ -22,6 +24,7 @@ use App\Domain\Organisasi\Data\DataAnggotaOutlet;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AnggotaOutlet;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
+use App\Domain\Pembelian\Aksi\CatatBelanjaStokDariLaciPos;
 use App\Domain\Tenant\Kueri\PengaturanKasirTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -56,6 +59,8 @@ final class CatatMutasiKas
         private readonly PengaturanKasirTenant $pengaturan,
         private readonly PenyusunJurnalMutasiKas $penyusun,
         private readonly PostingJurnal $postingJurnal,
+        private readonly PenentuAkun $penentuAkun,
+        private readonly CatatBelanjaStokDariLaciPos $belanjaLaci,
         private readonly PencatatAudit $audit,
         private readonly PenyimpanBuktiKas $bukti,
     ) {}
@@ -158,26 +163,58 @@ final class CatatMutasiKas
             $izinBerubah === [] ? null : 'IzinBerubah: '.implode('; ', $izinBerubah),
         ]));
 
-        $mutasi = MutasiKas::query()->create([
-            'Uuid' => $data->uuid,
-            'IdShift' => $shift->Id,
-            'Jenis' => $data->jenis,
-            'IdKategoriKas' => $kategori?->Id,
-            'Jumlah' => $data->jumlah->KeString(),
-            'Catatan' => $data->catatan,
-            'PathLampiran' => $pathBukti,
-            'DicatatOleh' => $pencatat->id,
-            'DicatatPada' => $data->dicatatPada,
-            'TanggalBisnis' => $this->tanggalBisnis->Hitung($shift->IdOutlet, $data->dicatatPada)->toDateString(),
-            'DisetujuiOleh' => $penyetuju?->id,
-            'DiterimaPada' => CarbonImmutable::now(),
-            'PerluTinjauan' => $tinjauan !== [],
-            'AlasanTinjauan' => $tinjauan === [] ? null : implode('; ', $tinjauan),
-        ]);
+        $buat = function (array $tinjauan) use ($data, $shift, $kategori, $pathBukti, $pencatat, $penyetuju): MutasiKas {
+            $mutasi = MutasiKas::query()->create([
+                'Uuid' => $data->uuid,
+                'IdShift' => $shift->Id,
+                'Jenis' => $data->jenis,
+                'IdKategoriKas' => $kategori?->Id,
+                'Jumlah' => $data->jumlah->KeString(),
+                'Catatan' => $data->catatan,
+                'PathLampiran' => $pathBukti,
+                'DicatatOleh' => $pencatat->id,
+                'DicatatPada' => $data->dicatatPada,
+                'TanggalBisnis' => $this->tanggalBisnis->Hitung($shift->IdOutlet, $data->dicatatPada)->toDateString(),
+                'DisetujuiOleh' => $penyetuju?->id,
+                'DiterimaPada' => CarbonImmutable::now(),
+                'PerluTinjauan' => $tinjauan !== [],
+                'AlasanTinjauan' => $tinjauan === [] ? null : implode('; ', $tinjauan),
+            ]);
+            $jurnal = $this->postingJurnal->Jalankan($this->penyusun->Susun($mutasi, $kategori, $shift->IdOutlet, $shift->Uuid));
+            $mutasi->IdJurnal = $jurnal->idJurnal;
+            $mutasi->save();
 
-        $jurnal = $this->postingJurnal->Jalankan($this->penyusun->Susun($mutasi, $kategori, $shift->IdOutlet, $shift->Uuid));
-        $mutasi->IdJurnal = $jurnal->idJurnal;
-        $mutasi->save();
+            return $mutasi;
+        };
+
+        // D-381: barang belanjaan dari uang laci yang dicatat kasir, dicoba bersama kas keluarnya dalam satu savepoint
+        // (belanja butuh saldo penampung dari jurnal kas keluar). Ditolak = savepoint dibatalkan dan kas keluar dicatat
+        // ulang dengan tinjauan sejak awal (mutasi kas append-only), karena uangnya memang sudah keluar.
+        $mutasi = null;
+        $alasanBarang = $data->barang === [] ? null : $this->PeriksaKategoriBelanja($data, $kategori, $shift->IdOutlet);
+
+        if ($data->barang !== [] && $alasanBarang === null) {
+            try {
+                $mutasi = DB::transaction(function () use ($buat, $tinjauan, $data, $shift, $pencatat): MutasiKas {
+                    $mutasi = $buat($tinjauan);
+                    $this->belanjaLaci->Jalankan(
+                        $shift->IdOutlet,
+                        $data->idPerangkat,
+                        CarbonImmutable::parse($mutasi->TanggalBisnis->toDateString()),
+                        $data->jumlah,
+                        $data->barang,
+                        $pencatat->nama,
+                        $pencatat->id,
+                    );
+
+                    return $mutasi;
+                });
+            } catch (PelanggaranAturanBisnis $galat) {
+                $alasanBarang = "BelanjaStokBelumDicatat: {$galat->getMessage()} Catat barangnya lewat Belanja stok dengan pembayaran \"Pakai uang laci kasir\".";
+            }
+        }
+
+        $mutasi ??= $buat($alasanBarang === null ? $tinjauan : [...$tinjauan, $alasanBarang]);
 
         $this->audit->Catat('kas.mutasi.catat', $mutasi, nilaiBaru: [
             'Jenis' => $data->jenis->value,
@@ -185,9 +222,20 @@ final class CatatMutasiKas
             'Kategori' => $kategori?->Nama,
             'DisetujuiOleh' => $penyetuju?->nama,
             'AdaBukti' => $pathBukti !== null,
+            ...($data->barang === [] ? [] : ['JumlahBarang' => count($data->barang)]),
         ], idPengguna: $pencatat->id);
 
         return StatusItemSinkron::Diterima;
+    }
+
+    /** D-381: barang hanya dicatat pada kas keluar berkategori belanja uang laci; null = boleh, selain itu alasan tinjauan. */
+    private function PeriksaKategoriBelanja(DataMutasiKas $data, ?KategoriKas $kategori, int $idOutlet): ?string
+    {
+        $penampung = $this->penentuAkun->CariIdAkun(PeranAkun::KliringBelanjaLaci, $idOutlet);
+
+        return $data->jenis !== JenisMutasiKas::Keluar || $kategori === null || $penampung === null || $kategori->IdAkun !== $penampung
+            ? 'BelanjaStokBelumDicatat: barang hanya dicatat pada kas keluar belanja stok dari uang laci'
+            : null;
     }
 
     private function AmbilKategori(DataMutasiKas $data): ?KategoriKas
