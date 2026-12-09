@@ -55,6 +55,10 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
   List<BarisBelanjaLaci> _barang = const [];
   List<BiayaBelanjaLaci> _biaya = const [];
 
+  /// D-387: jumlah kas keluar belanja uang laci mengikuti total barang + biaya sampai kasir mengetik jumlahnya sendiri
+  /// (misal ada barang yang baru dicatat nanti di back-office).
+  bool _jumlahDiketik = false;
+
   Future<void> _AmbilBukti() async {
     final foto = await ref.read(penyediaKameraBukti).Ambil();
     if (foto != null && mounted) {
@@ -85,6 +89,15 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
         ? const <BarisKategoriKas>[]
         : (ref.read(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[]);
     return LayananShift.CekKategoriBelanjaLaci(daftar.where((k) => k.Uuid == uuid).firstOrNull);
+  }
+
+  /// D-387: kasir sudah mengisi barang (jumlah × harga) dan biaya, jadi uang yang keluar dari laci terisi sendiri.
+  void _IsiJumlahDariBarang() {
+    if (_jumlahDiketik) {
+      return;
+    }
+    final total = LayananShift.HitungTotalBarang(_barang).Tambah(LayananShift.HitungTotalBiaya(_biaya));
+    MasukanUang.Isi(_jumlah, total.Bandingkan(Uang.Nol()) > 0 ? total : null);
   }
 
   Future<void> _Simpan() async {
@@ -185,6 +198,7 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
   Widget build(BuildContext context) {
     final kategori = widget.jenis == JenisMutasi.setoran ? null : ref.watch(penyediaKategori(widget.jenis));
     final bisaFoto = widget.jenis != JenisMutasi.setoran && ref.watch(penyediaKameraBukti).CekTersedia();
+    final belanjaLaci = widget.jenis == JenisMutasi.keluar && _CekBelanjaLaci();
     return Padding(
       padding: const EdgeInsets.all(TokenJarak.jarak24),
       child: Column(
@@ -208,8 +222,17 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
                     ),
             ),
           const SizedBox(height: 12),
-          MasukanUang(pengendali: _jumlah, label: 'Jumlah', galat: _galat, autofocus: true),
-          if (widget.jenis == JenisMutasi.keluar && _CekBelanjaLaci()) ...[
+          MasukanUang(
+            pengendali: _jumlah,
+            label: belanjaLaci ? 'Uang keluar dari laci' : 'Jumlah',
+            galat: _galat,
+            autofocus: true,
+            keterangan: belanjaLaci && !_jumlahDiketik && (_barang.isNotEmpty || _biaya.isNotEmpty)
+                ? 'Terisi otomatis dari total barang dan biaya. Ubah bila uang yang keluar lebih besar.'
+                : null,
+            saatBerubah: (teks) => setState(() => _jumlahDiketik = teks.trim().isNotEmpty),
+          ),
+          if (belanjaLaci) ...[
             const SizedBox(height: 12),
             ListenableBuilder(
               listenable: _jumlah,
@@ -225,10 +248,12 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
                 saatBerubah: (daftar) => setState(() {
                   _barang = daftar;
                   _galat = null;
+                  _IsiJumlahDariBarang();
                 }),
                 saatBiayaBerubah: (daftar) => setState(() {
                   _biaya = daftar;
                   _galat = null;
+                  _IsiJumlahDariBarang();
                 }),
               ),
             ),

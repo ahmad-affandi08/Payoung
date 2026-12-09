@@ -13,6 +13,7 @@ class MasukanUang extends StatelessWidget {
     this.galat,
     this.saatBerubah,
     this.autofocus = false,
+    this.keterangan,
   });
 
   final TextEditingController pengendali;
@@ -20,6 +21,9 @@ class MasukanUang extends StatelessWidget {
   final String? galat;
   final ValueChanged<String>? saatBerubah;
   final bool autofocus;
+
+  /// Teks bantu di bawah isian (misal asal nilai yang terisi otomatis).
+  final String? keterangan;
 
   static const int digitMaksimal = 13;
 
@@ -108,6 +112,8 @@ class MasukanUang extends StatelessWidget {
       labelText: label,
       prefixText: 'Rp ',
       errorText: galat,
+      helperText: keterangan,
+      helperMaxLines: 2,
       border: const OutlineInputBorder(),
     ),
   );

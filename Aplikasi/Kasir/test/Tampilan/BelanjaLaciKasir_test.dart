@@ -23,6 +23,77 @@ void main() {
     await Tunggu(tester);
   }
 
+  Future<LingkunganUji> BukaKasKeluarBelanjaLaci(WidgetTester tester, Size ukuran) async {
+    final u = LingkunganUji.Buat();
+    await tester.runAsync(() async {
+      await u.SiapkanAktif();
+      await u.shift.BukaShift(kasir: await u.Staf('Rina Wulandari'), kasAwal: Uang.DariBulat(500000));
+    });
+    u.server.penangan = (p) async {
+      if (p.url.path.endsWith('/data-awal')) {
+        final data = DataAwalUji();
+        data['KategoriKas'] = [
+          ...data['KategoriKas']! as List,
+          {'Uuid': '01K5KATEGORI0000000BELANJA1', 'Nama': 'Belanja stok dari uang laci', 'Jenis': 'Keluar'},
+          {'Uuid': '01K5KATEGORI00000000PARK1R', 'Nama': 'Parkir', 'Jenis': 'Keluar'},
+        ];
+        return JsonUji(data);
+      }
+      if (p.url.path.endsWith('/katalog')) {
+        return JsonUji(KatalogUji());
+      }
+      throw http.ClientException('offline');
+    };
+    await PasangAplikasi(tester, u, ukuran: ukuran);
+    await Tunggu(tester, const Duration(milliseconds: 600));
+    await PilihKasir(tester, 'Rina Wulandari');
+    await tester.pump();
+    await KetikPin(tester, KasusPin(0)['Pin']! as String);
+    await Tunggu(tester);
+    await Ketuk(tester, find.text('Kas').last);
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Kas keluar'));
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'));
+    return u;
+  }
+
+  testWidgets('D-387 barang diisi dulu: uang keluar dari laci terisi otomatis dari total barang + biaya (360 dp)', (
+    tester,
+  ) async {
+    final u = await BukaKasKeluarBelanjaLaci(tester, const Size(360, 740));
+    await Ketuk(tester, find.text('Tambah barang'));
+    await tester.enterText(find.byKey(const ValueKey('CariBarangBelanja')), 'GA-01');
+    await Tunggu(tester);
+    await Ketuk(tester, find.text('Gula Aren Cair'));
+    await tester.enterText(find.byKey(const ValueKey('JumlahBarangBelanja')), '3');
+    await tester.enterText(find.widgetWithText(TextField, 'Total harga di nota'), '80000');
+    await Ketuk(tester, find.text('Tambahkan'));
+
+    final uang = find.widgetWithText(TextField, 'Uang keluar dari laci');
+    expect(tester.widget<TextField>(uang).controller!.text, '80.000');
+    expect(find.textContaining('Terisi otomatis dari total barang dan biaya'), findsOneWidget);
+    expect(find.text('Barang Rp 80.000'), findsOneWidget, reason: 'Sisa Rp 0 tidak ditulis.');
+
+    await Ketuk(tester, find.text('Tambah biaya'));
+    await Ketuk(
+      tester,
+      find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(ChoiceChip, 'Parkir')),
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Jumlah biaya'), '5000');
+    await Ketuk(tester, find.text('Tambahkan'));
+    expect(tester.widget<TextField>(uang).controller!.text, '85.000');
+
+    await Ketuk(tester, find.text('Simpan kas keluar'));
+    await Tunggu(tester, const Duration(milliseconds: 400));
+    final outbox = await tester.runAsync(() => u.db.select(u.db.outbox).get());
+    final kas = [
+      for (final o in outbox!.where((o) => o.Jenis == 'MutasiKas.Catat')) jsonDecode(o.Data) as Map<String, dynamic>,
+    ];
+    expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI0000000BELANJA1')['Jumlah'], '80000.00');
+    expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI00000000PARK1R')['Jumlah'], '5000.00');
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
   for (final ukuran in const [Size(1280, 900), Size(800, 1000), Size(360, 740)]) {
     testWidgets('kas keluar belanja laci + barang masuk outbox yang sama (${ukuran.width.toInt()} dp)', (tester) async {
       final u = LingkunganUji.Buat();
@@ -57,7 +128,7 @@ void main() {
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Kas keluar'));
       await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'));
       expect(find.byKey(const ValueKey('BarangBelanjaLaci')), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Jumlah'), '50000');
+      await tester.enterText(find.widgetWithText(TextField, 'Uang keluar dari laci'), '50000');
 
       // Tambah barang: produk menu (resep) tidak ditawarkan, bahan baku ditemukan lewat SKU.
       await Ketuk(tester, find.text('Tambah barang'));
@@ -78,7 +149,7 @@ void main() {
       await Ketuk(tester, find.text('Simpan kas keluar'));
       expect(find.textContaining('melebihi uang yang keluar'), findsWidgets);
 
-      await tester.enterText(find.widgetWithText(TextField, 'Jumlah'), '100000');
+      await tester.enterText(find.widgetWithText(TextField, 'Uang keluar dari laci'), '100000');
       await Tunggu(tester);
       expect(find.text('Barang Rp 80.000 | Sisa uang Rp 20.000'), findsOneWidget);
 

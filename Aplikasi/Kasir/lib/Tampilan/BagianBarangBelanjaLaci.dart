@@ -150,7 +150,7 @@ class BagianBarangBelanjaLaci extends StatelessWidget {
               [
                 if (barang.isNotEmpty) 'Barang ${totalBarang.FormatRupiah()}',
                 if (biaya.isNotEmpty) 'Biaya ${totalBiaya.FormatRupiah()}',
-                if (sisa != null && !lebih) 'Sisa uang ${sisa.FormatRupiah()}',
+                if (sisa != null && !lebih && sisa.Bandingkan(Uang.Nol()) > 0) 'Sisa uang ${sisa.FormatRupiah()}',
                 if (lebih) 'Melebihi uang yang keluar',
               ].join(' | '),
               key: const ValueKey('RingkasanBarangBelanja'),
