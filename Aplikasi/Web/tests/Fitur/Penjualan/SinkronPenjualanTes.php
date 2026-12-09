@@ -15,6 +15,7 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Model\Produk;
+use App\Domain\Katalog\Model\ProdukSatuan;
 use App\Domain\Katalog\PaketProduk\Aksi\SimpanKomponenPaket;
 use App\Domain\Katalog\PaketProduk\Data\DataKomponenPaket;
 use App\Domain\Katalog\Pilihan\Model\Pilihan;
@@ -518,6 +519,25 @@ describe('F-07b aturan penolakan', function (): void {
         $penjualan = Penjualan::query()->where('Uuid', $itemLama['Uuid'])->sole();
         expect($penjualan->PerluTinjauan)->toBeTrue()
             ->and($penjualan->AlasanTinjauan)->toContain('TarifPajakLama')->toContain('berlaku sekarang: 12.000000%')
+            ->and(PemeriksaInvarian::PeriksaSemua($k['Tenant']->Id))->toBe([]);
+    });
+
+    it('D-386 satuan jual yang diganti di back-office setelah item masuk keranjang (Pcs → Porsi) tidak menolak: diterima dalam satuan dasar + PerluTinjauan SatuanBerubah', function (): void {
+        $k = BantuanPenjualan::Siapkan($this);
+        $burger = BantuanPenjualan::BuatProdukBerstok($k['Gudang'], $k['Pemilik']->Id, 'Burger Beef', '10', '12000', '21000.00');
+        $satuanLama = ProdukSatuan::query()->where('IdProduk', $burger->Id)->sole();
+        $kasirLama = new ProdukSatuan(['Uuid' => BantuanKasir::Uuid()]);
+        $item = BantuanPenjualan::Item($k, ['Baris' => [['Produk' => $burger, 'Satuan' => $kasirLama, 'Jumlah' => '1', 'Harga' => '21000.00']]]);
+
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$item]))->toBe([['Diterima', null]]);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $penjualan = Penjualan::query()->where('Uuid', $item['Uuid'])->sole();
+        $detail = PenjualanDetail::query()->where('IdPenjualan', $penjualan->Id)->sole();
+        expect($penjualan->PerluTinjauan)->toBeTrue()
+            ->and($penjualan->AlasanTinjauan)->toContain('SatuanBerubah')->toContain('Burger Beef')
+            ->and($detail->IdSatuan)->toBe($satuanLama->IdSatuan)
+            ->and(SaldoStokPenjualan($burger->Id, $k['Gudang']->Id))->toBe('9.0000')
             ->and(PemeriksaInvarian::PeriksaSemua($k['Tenant']->Id))->toBe([]);
     });
 

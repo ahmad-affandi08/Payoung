@@ -278,6 +278,43 @@ describe('F-03 SimpanProduk lewat form', function (): void {
             ->and(LogAudit::query()->where('Peristiwa', 'produk.ubah')->sole()->NilaiLama['Satuan'])->toHaveCount(2);
     });
 
+    it('D-386 satuan diganti di baris yang sama dengan isi sama (Pcs → Porsi) mempertahankan Uuid, harga, dan barcode. Isi berbeda tetap dibuat baru', function (): void {
+        $t = BantuanKatalog::SiapkanTenantProduk();
+        $porsi = BantuanKatalog::BuatSatuan('Porsi', 'porsi');
+        $dus = BantuanKatalog::BuatSatuan('Dus', 'dus');
+        $pak = BantuanKatalog::BuatSatuan('Pak', 'pak');
+        $masuk = fn () => BantuanKatalog::MasukSebagai($this, $t['Tenant']->Id);
+        $form = BantuanKatalog::IsiFormProduk($t['Pcs'], $t['KelompokPajak'], ['Nama' => 'Burger Beef', 'Satuan' => [
+            BantuanKatalog::IsiSatuanForm($t['Pcs'], '1', ['BRG-001'], [['JumlahMinimum' => '1', 'Harga' => '21000']]),
+            BantuanKatalog::IsiSatuanForm($dus, '12', [], [['JumlahMinimum' => '1', 'Harga' => '240000']]),
+        ]]);
+        $masuk()->post('/kelola/produk', $form)->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
+        $produk = Produk::query()->where('Uuid', $form['Uuid'])->sole();
+        $dasar = ProdukSatuan::query()->where('IdProduk', $produk->Id)->where('IdSatuan', $t['Pcs']->Id)->sole();
+        $barisDus = ProdukSatuan::query()->where('IdProduk', $produk->Id)->where('IdSatuan', $dus->Id)->sole();
+
+        // Pcs → Porsi (isi tetap 1) dan Dus isi 12 → Pak isi 6, sekalian menambah satuan Pcs baru isi 2.
+        $masuk()->put("/kelola/produk/{$produk->Uuid}", array_replace($form, [
+            'UuidSatuanDasar' => $porsi->Uuid,
+            'Satuan' => [
+                BantuanKatalog::IsiSatuanForm($porsi, '1', ['BRG-001'], [], $dasar->Uuid),
+                BantuanKatalog::IsiSatuanForm($pak, '6', [], [], $barisDus->Uuid),
+                BantuanKatalog::IsiSatuanForm($t['Pcs'], '2'),
+            ],
+        ]))->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
+        $dasarBaru = ProdukSatuan::query()->whereKey($dasar->Id)->sole();
+        expect($dasarBaru->Uuid)->toBe($dasar->Uuid)
+            ->and($dasarBaru->IdSatuan)->toBe($porsi->Id)
+            ->and(ProdukHarga::query()->where('IdProdukSatuan', $dasar->Id)->sole()->Harga)->toBe('21000.00')
+            ->and(ProdukBarcode::query()->where('Barcode', 'BRG-001')->sole()->IdProdukSatuan)->toBe($dasar->Id)
+            ->and(ProdukSatuan::query()->whereKey($barisDus->Id)->exists())->toBeFalse('Isi berbeda = satuan baru.')
+            ->and(ProdukSatuan::query()->where('IdProduk', $produk->Id)->where('IdSatuan', $t['Pcs']->Id)->sole()->KonversiKeDasar)->toBe('2.0000')
+            ->and(PenghapusanKatalog::query()->where('Entitas', EntitasKatalog::ProdukSatuan->value)->pluck('UuidEntitas')->all())->toBe([$barisDus->Uuid]);
+    });
+
     it('harga awal satuan baru butuh izin produk.harga.ubah: Manajer Outlet ditolak IzinHargaDiperlukan, tanpa harga boleh', function (): void {
         $t = BantuanKatalog::SiapkanTenantProduk();
         $denganHarga = BantuanKatalog::IsiFormProduk($t['Pcs'], $t['KelompokPajak'], ['Satuan' => [BantuanKatalog::IsiSatuanForm($t['Pcs'], '1', [], [['JumlahMinimum' => '1', 'Harga' => '15000']])]]);

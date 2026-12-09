@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
  * Menyelaraskan satuan produk dan barcodenya dengan isi form/impor (F-03 `SimpanProduk`, BR-03.1):
  * - tepat satu satuan dasar (konversi 1), konversi lain > 0, satuan unik, satu bawaan jual & beli (otomatis dasar);
  * - satuan yang dibuang: harga dihapus lewat Tim 2, barcode & satuan dihapus dengan jejak `PenghapusanKatalog`;
+ * - D-386: satuan diganti di baris yang sama dengan isi sama = baris (Uuid, harga, barcode) dipertahankan;
  * - barcode diganti per satuan, unik per tenant; harga awal hanya untuk satuan baru (butuh izin ubah harga).
  * `Periksa()` dulu (tanpa menulis), lalu `Terapkan()` setelah baris produk tersimpan.
  */
@@ -128,7 +129,12 @@ final class PenyelarasSatuanProduk
         $bidangHarga = [];
         $barcodeSisa = ProdukBarcode::query()->where('IdProduk', $produk->Id)->get()->keyBy(fn (ProdukBarcode $b): string => mb_strtolower($b->Barcode));
 
-        foreach ($rencana as $i => $r) {
+        // D-386: baris dipertahankan diperbarui lebih dulu (satuannya bisa berganti), baru baris baru dibuat, supaya
+        // satuan yang dilepas baris lama sudah bebas di indeks unik (IdProduk, IdSatuan).
+        $urut = $rencana;
+        uasort($urut, fn (array $a, array $b): int => ($a['Id'] === null) <=> ($b['Id'] === null));
+
+        foreach ($urut as $i => $r) {
             $baris = $r['Id'] === null ? new ProdukSatuan(['IdProduk' => $produk->Id]) : $ada->get($r['Id']);
 
             if (! $baris instanceof ProdukSatuan) {
@@ -192,8 +198,22 @@ final class PenyelarasSatuanProduk
 
         $baris = $ada->get($data->idProdukSatuan);
 
-        // Satuan tenant diganti pada baris yang sama = satuan lama dibuang, satuan baru dibuat.
-        return ! $baris instanceof ProdukSatuan || $baris->IdSatuan !== $data->idSatuan;
+        if (! $baris instanceof ProdukSatuan) {
+            return true;
+        }
+
+        if ($baris->IdSatuan === $data->idSatuan) {
+            return false;
+        }
+
+        // D-386: satuan diganti pada baris yang sama dengan isi yang sama (Pcs → Porsi) = baris dipertahankan, hanya
+        // satuannya diperbarui. Uuid-nya tetap, jadi penjualan kasir yang masih memakai katalog lama tetap dikenali,
+        // dan harga & barcodenya tidak hilang. Isi berbeda (Box isi 12 → Pak isi 6) atau satuan tujuan masih dipakai
+        // baris lain produk ini (tukar satuan) tetap dibuang & dibuat baru.
+        $isiSama = Kuantitas::Dari((string) $baris->KonversiKeDasar)->SamaDengan($data->konversiKeDasar);
+        $tujuanDipakaiBarisLain = $ada->contains(fn (ProdukSatuan $lain): bool => $lain->Id !== $baris->Id && $lain->IdSatuan === $data->idSatuan);
+
+        return ! $isiSama || $tujuanDipakaiBarisLain;
     }
 
     /**

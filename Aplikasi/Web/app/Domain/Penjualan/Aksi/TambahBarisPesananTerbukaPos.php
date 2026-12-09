@@ -70,16 +70,16 @@ final class TambahBarisPesananTerbukaPos
                     throw new PelanggaranAturanBisnis('ProdukTidakBisaDijual', "Produk {$p->nama} berjenis {$p->jenis->AmbilLabel()} tidak bisa dipesan.", "Baris.{$indeks}.UuidProduk");
                 }
 
-                if ($b->uuidProdukSatuan !== null && ! isset($p->satuan[$b->uuidProdukSatuan])) {
-                    throw new PelanggaranAturanBisnis('SatuanTidakDikenal', "Satuan jual {$p->nama} tidak ditemukan.", "Baris.{$indeks}.UuidProdukSatuan");
-                }
+                // D-386: satuan yang diganti di back-office setelah item dipesan tidak menolak pesanan (dapur tetap
+                // menerimanya); baris disimpan dalam satuan dasar, penjualannya ditinjau saat dibayar (`SatuanBerubah`).
+                $uuidSatuan = $b->uuidProdukSatuan !== null && isset($p->satuan[$b->uuidProdukSatuan]) ? $b->uuidProdukSatuan : null;
 
                 $dibuat[] = PesananTerbukaDetail::query()->create([
                     'Uuid' => $b->uuid,
                     'IdPesananTerbuka' => $pesanan->Id,
                     'IdProduk' => $p->id,
                     'UuidProduk' => $p->uuid,
-                    'UuidProdukSatuan' => $b->uuidProdukSatuan,
+                    'UuidProdukSatuan' => $uuidSatuan,
                     'NamaProduk' => $p->nama,
                     'Jumlah' => $b->jumlah,
                     'HargaSatuan' => $b->hargaSatuan,

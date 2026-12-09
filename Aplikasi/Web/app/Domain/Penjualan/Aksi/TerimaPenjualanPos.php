@@ -111,8 +111,8 @@ use InvalidArgumentException;
  * Urutan pemeriksaan: (1) Uuid sama → `Duplikat` bila Nomor & TotalAkhir sama, selain itu `UuidSudahDipakai` (juga
  * saat dua kiriman bersamaan bertabrakan di indeks unik: dibaca ulang lalu dibandingkan); (2) shift milik perangkat ini
  * (`ShiftTidakDitemukan`); (3) kasir anggota tenant (`KasirTidakDitemukan`); (4) nomor BR-07.1
- * `INV/{KodeOutlet}/{YYMMDD}/{KodePerangkat}-{SEQ≥4}`, unik per tenant (`NomorTidakValid`/`NomorSudahDipakai`); (5) produk (`ProdukTidakDikenal`/`ProdukTidakBisaDijual`/`PelacakanBelumDidukung`/
- * `SatuanTidakDikenal`); (6) tarif pajak snapshot = `TarifPajak` terbit yang berlaku (`TarifPajakTidakSah`; tarif yang baru berakhir ≤ 30 hari = diterima + `TarifPajakLama`); (9) metode
+ * `INV/{KodeOutlet}/{YYMMDD}/{KodePerangkat}-{SEQ≥4}`, unik per tenant (`NomorTidakValid`/`NomorSudahDipakai`); (5) produk (`ProdukTidakDikenal`/`ProdukTidakBisaDijual`/`PelacakanBelumDidukung`);
+ * (6) tarif pajak snapshot = `TarifPajak` terbit yang berlaku (`TarifPajakTidakSah`; tarif yang baru berakhir ≤ 30 hari = diterima + `TarifPajakLama`); (9) metode
  * bayar (`MetodeBayarTidakDikenal`/`MetodeBayarBelumDidukung`/X8 `MetodeBayarBedaKanal`); (8) hitung ulang `MesinKalkulasi` = `Ringkasan`
  * (`HitunganTidakCocok`); (7) BR-07.3 diskon (`PenyetujuTidakBerwenang`); (9) pembayaran (`PembayaranTidakValid`/
  * `PembayaranKurang`).
@@ -120,7 +120,8 @@ use InvalidArgumentException;
  * Keadaan yang bisa berubah setelah transaksi offline tidak menolak (§18.3, PRD v1.46 "Tindak lanjut tinjauan"):
  * penjualan diterima dan ditandai `PerluTinjauan` dengan alasan `StokTidakCukup` (mutasi tetap dicatat), F-05g
  * `BatchTidakCukup` (bagian yang tidak tertutup batch tidak mengurangi stok) dan `BatchKedaluwarsa` (batch FEFO sudah lewat tanggalnya),
- * `PilihanTidakDikenal` (bahan pilihan yang dihapus tidak dikurangi), `ProdukDihapus` (produk dihapus, hanya mungkin
+ * `PilihanTidakDikenal` (bahan pilihan yang dihapus tidak dikurangi), D-386 `SatuanBerubah` (satuan jual sudah tidak ada,
+ * baris dicatat dalam satuan dasar), `ProdukDihapus` (produk dihapus, hanya mungkin
  * bila belum pernah dipakai, BR-03.2), `IzinBerubah` (kasir/penyetuju masih anggota tenant tetapi tidak lagi di outlet
  * atau tanpa izin berjualan), `DiskonMelebihiBatas` (BR-07.3 dilanggar menurut batas yang berlaku saat diterima),
  * `PengaturanBerbeda`/`PajakBerbeda` (snapshot pengaturan & pajak berbeda dari pengaturan server),
@@ -296,7 +297,11 @@ final class TerimaPenjualanPos
         }
 
         // (5) Produk & satuan, (6) tarif pajak, (9) metode bayar.
-        $produk = $this->AmbilProduk($data);
+        [$produk, $satuanBerubah] = $this->AmbilProduk($data);
+
+        if ($satuanBerubah !== []) {
+            $tinjauan['SatuanBerubah'] = 'SatuanBerubah: '.implode(', ', $satuanBerubah).', satuan diganti di back-office setelah item masuk keranjang, jumlah dicatat dalam satuan dasar';
+        }
         // Apotek bagian 3: racikan (resep sementara per baris) divalidasi sebelum apa pun disimpan.
         $racikan = $this->racikan->Siapkan($data, $produk);
         $paketSesi = $this->AmbilPaketSesi($data, $produk);
@@ -781,10 +786,15 @@ final class TerimaPenjualanPos
     }
 
     /**
-     * @return array<string, DataProdukPenjualan> kunci = Uuid produk
+     * D-386: satuan jual yang tidak ada lagi (diganti/dihapus di back-office setelah item masuk keranjang offline) tidak
+     * menolak penjualan yang uangnya sudah diterima: baris dicatat dalam satuan dasar dan dikembalikan sebagai tinjauan.
+     *
+     * @return array{0: array<string, DataProdukPenjualan>, 1: list<string>} kunci = Uuid produk; daftar satuan berubah
      */
     private function AmbilProduk(DataPenjualanPos $data): array
     {
+        $satuanBerubah = [];
+
         $produk = $this->komposisi->AmbilProduk(array_values(array_map(fn (DataBarisPenjualanPos $b): string => $b->uuidProduk, $data->baris)));
 
         foreach ($data->baris as $indeks => $baris) {
@@ -800,11 +810,23 @@ final class TerimaPenjualanPos
             }
 
             if ($baris->uuidProdukSatuan !== null && ! isset($p->satuan[$baris->uuidProdukSatuan])) {
-                throw new PelanggaranAturanBisnis('SatuanTidakDikenal', "Satuan jual {$p->nama} tidak ditemukan.", "Baris.{$indeks}.UuidProdukSatuan");
+                $satuanBerubah[$p->uuid] = "satuan {$p->nama} sudah tidak ada";
             }
         }
 
-        return $produk;
+        return [$produk, array_values($satuanBerubah)];
+    }
+
+    /**
+     * Satuan & konversi baris; satuan yang tidak ada lagi (D-386) atau tanpa satuan = satuan dasar.
+     *
+     * @return array{0: int, 1: string}
+     */
+    private static function AmbilSatuanBaris(DataProdukPenjualan $p, DataBarisPenjualanPos $baris): array
+    {
+        $satuan = $baris->uuidProdukSatuan === null ? null : ($p->satuan[$baris->uuidProdukSatuan] ?? null);
+
+        return $satuan === null ? [$p->idSatuanDasar, '1'] : [$satuan['IdSatuan'], $satuan['KonversiKeDasar']];
     }
 
     /**
@@ -831,7 +853,7 @@ final class TerimaPenjualanPos
                 throw new PelanggaranAturanBisnis('PaketSesiTanpaPelanggan', "Paket {$p->nama} wajib dijual ke pelanggan terdaftar.", 'UuidPelanggan');
             }
 
-            $konversi = $baris->uuidProdukSatuan === null ? '1' : $p->satuan[$baris->uuidProdukSatuan]['KonversiKeDasar'];
+            $konversi = self::AmbilSatuanBaris($p, $baris)[1];
             $jumlah = $baris->jumlah->Kali($konversi)->KeDesimal();
 
             if (! $jumlah->getFractionalPart()->isZero() || ! $jumlah->isPositive()) {
@@ -1288,9 +1310,7 @@ final class TerimaPenjualanPos
 
         foreach ($data->baris as $indeks => $baris) {
             $p = $produk[$baris->uuidProduk];
-            [$idSatuan, $konversi] = $baris->uuidProdukSatuan === null
-                ? [$p->idSatuanDasar, '1']
-                : [$p->satuan[$baris->uuidProdukSatuan]['IdSatuan'], $p->satuan[$baris->uuidProdukSatuan]['KonversiKeDasar']];
+            [$idSatuan, $konversi] = self::AmbilSatuanBaris($p, $baris);
             $kode = $baris->kodePajak ?? array_keys($pajakDokumen);
             $h = $hasil->baris[$indeks];
 
