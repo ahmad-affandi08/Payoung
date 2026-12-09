@@ -1226,15 +1226,34 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     });
   }
 
-  /// Mode meja: item baru disimpan ke pesanan (tanpa dikirim ke dapur), lalu kunci bayar online diambil agar perangkat
-  /// lain tidak membayar pesanan yang sama. Offline tetap bisa bayar.
+  /// Mode meja: item baru disimpan ke pesanan lalu kunci bayar online diambil agar perangkat lain tidak membayar
+  /// pesanan yang sama. Offline tetap bisa bayar. D-384: item baru dan item tersimpan yang belum dikirim (kecuali
+  /// kursus yang sengaja ditahan) ikut dikirim ke dapur & tiketnya dicetak; tanpa itu item yang langsung dibayar
+  /// tidak pernah sampai ke dapur. Mode latihan tidak mengirim ke dapur.
   Future<void> _BukaBayarPesanan(KonteksPesananMeja konteks) async {
     final layanan = ref.read(penyediaLayananPesananMeja);
     final draf = ref.read(penyediaKeranjang);
+    final kirimDapur = !ref.read(penyediaModeLatihan);
     try {
-      if (!draf.CekKosong) {
-        await layanan.SimpanBaris(uuidPesanan: konteks.uuid, draf: draf.baris, kasir: widget.kasir, kirimDapur: false);
+      final sebelum = await ref.read(penyediaRepositoriPesananMeja).CariPesanan(konteks.uuid);
+      final dikirim = kirimDapur
+          ? {
+              ...draf.baris.map((b) => b.uuid),
+              ...?sebelum?.AmbilBarisAktif().where((b) => !b.dikirimKeDapur && b.kursus == null).map((b) => b.uuid),
+            }
+          : const <String>{};
+      if (!draf.CekKosong || dikirim.isNotEmpty) {
+        final pesanan = await layanan.SimpanBaris(
+          uuidPesanan: konteks.uuid,
+          draf: draf.baris,
+          kasir: widget.kasir,
+          kirimDapur: kirimDapur,
+        );
         ref.read(penyediaKeranjang.notifier).Ganti(draf.Salin(baris: const []));
+        if (dikirim.isNotEmpty) {
+          unawaited(ref.read(penyediaSesi.notifier).Sinkronkan());
+          unawaited(_CetakTiketSebelumBayar(pesanan, dikirim));
+        }
       }
       await layanan.KunciBayar(konteks.uuid);
     } on GalatKasir catch (galat) {
@@ -1256,6 +1275,26 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       _pesan = null;
       _panel = _JenisPanel.Bayar;
     });
+  }
+
+  /// D-384: tiket dapur item yang dikirim saat Bayar dibuka; gagal cetak tidak menghalangi pembayaran.
+  Future<void> _CetakTiketSebelumBayar(PesananMeja pesanan, Set<String> uuidBaris) async {
+    final tiket = await ref
+        .read(penyediaLayananTiketDapur)
+        .Cetak(
+          pesanan: pesanan,
+          uuidBaris: uuidBaris,
+          katalog: ref.read(penyediaKatalog).value ?? KatalogLokal.kosong,
+          waktu: ref.read(penyediaJam)(),
+          namaKasir: widget.kasir.nama,
+        );
+    final gagal = tiket.where((t) => t.galat != null).toList();
+    if (gagal.isNotEmpty && mounted) {
+      _TampilPesan(
+        'Item baru terkirim ke dapur, tetapi tiket ${gagal.map((t) => t.stasiun.nama).join(', ')} gagal dicetak: '
+        '${gagal.first.galat} Periksa printer dapur di Pengaturan.',
+      );
+    }
   }
 
   /// Lepas kunci bayar pesanan meja (panel Bayar ditutup tanpa bayar). Setelah dibayar server melepasnya sendiri.

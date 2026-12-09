@@ -224,6 +224,28 @@ void main() {
     await Lepas(tester, u);
   });
 
+  testWidgets('D-384 item baru yang langsung dibayar tanpa Kirim ke dapur tetap dikirim ke dapur (1280dp)', (
+    tester,
+  ) async {
+    final u = await MasukKasir(tester, ukuranDesktop);
+    await Ketuk(tester, find.text('Meja'));
+    await Ketuk(tester, find.text('T-01'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
+    await Ketuk(tester, Ubin('Americano Panas'));
+
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Bayar'));
+    final tambah = (await AmbilOutbox(tester, u)).firstWhere((o) => o.jenis == 'PesananTerbuka.Tambah');
+    expect(tambah.data['KirimDapur'], true, reason: 'Tanpa ini es teh yang dibayar tidak pernah sampai ke dapur.');
+    expect((tambah.data['Baris']! as List<Object?>), hasLength(1));
+
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Tunai'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Uang pas'));
+    await Tunggu(tester);
+    expect(find.text('Pembayaran berhasil'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
   for (final (nama, ukuran) in [('360', ukuranHp), ('800', ukuranTablet), ('1280', ukuranDesktop)]) {
     testWidgets('K-12 status meja di $nama dp: tandai minta bill dari menu pesanan, meja kotor berlabel', (
       tester,
