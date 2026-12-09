@@ -183,6 +183,8 @@ export type BarisIsianBebas = {
     Jumlah: string;
     Harga: string;
     Diskon: string;
+    /** D-388: total di nota yang diketik; harga & diskon diturunkan darinya. Kosong = total dihitung dari harga. */
+    Total?: string;
     NomorBatch: string;
     TanggalKedaluwarsa: string;
     NomorSeri: string[];

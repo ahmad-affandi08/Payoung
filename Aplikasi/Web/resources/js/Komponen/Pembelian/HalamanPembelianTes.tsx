@@ -736,6 +736,52 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         );
     });
 
+    it('D-388 faktur: total faktur per baris diketik, harga per satuan dihitung sendiri', () => {
+        RenderUji(
+            <HalamanFormFaktur
+                OpsiPemasok={[Pemasok]}
+                UuidPemasok={Pemasok.Uuid}
+                TerminHari={30}
+                UuidPenerimaanAwal={Uuid}
+                Penerimaan={[
+                    {
+                        Uuid,
+                        Nomor: 'GR/UTAMA/2609/0001',
+                        Tanggal: '2026-09-22',
+                        NamaOutlet: 'Outlet Utama',
+                        Ongkir: '0.00',
+                        Pkp: true,
+                        TerminHari: 30,
+                        Baris: [
+                            {
+                                Id: 31,
+                                NamaProduk: 'Minyak Goreng Sawit 2 L',
+                                SimbolSatuan: 'pcs',
+                                Jumlah: '10.0000',
+                                JumlahDasar: '10.0000',
+                                JumlahDiretur: '0.0000',
+                                Konversi: '1',
+                                Harga: '38500.00',
+                                Diskon: '0.00',
+                                Subtotal: '385000.00',
+                            },
+                        ],
+                    },
+                ]}
+                HariIni="2026-09-24"
+                Lampiran={{ Ekstensi: ['pdf'], UkuranMaksimalKb: 5120 }}
+            />,
+        );
+        UbahNilai(screen.getByRole('textbox', { name: 'Total faktur Minyak Goreng Sawit 2 L' }), '380.000');
+        expect(
+            screen.getByRole<HTMLInputElement>('textbox', { name: 'Harga faktur Minyak Goreng Sawit 2 L' }).value,
+        ).toBe('38.000');
+        expect(screen.getByText('Beda dari penerimaan')).toBeTruthy();
+        expect(
+            screen.getByText('Isi harga per satuan atau total di faktur. Yang lain dihitung otomatis.'),
+        ).toBeTruthy();
+    });
+
     it('pembayaran: faktur awal terisi sisa, melebihi sisa ditolak lokal', () => {
         RenderUji(
             <HalamanFormPembayaran

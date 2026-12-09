@@ -129,6 +129,28 @@ export function CekDesimalBulat(teks: string): boolean {
 }
 
 /**
+ * D-388: kebalikan [HitungNilaiBaris]: harga modal per satuan dari nilai total di nota, total ÷ jumlah dibulatkan HalfUp
+ * ke 6 desimal (skala HPP). Null bila jumlah bukan angka positif atau nilai tidak valid.
+ */
+export function HitungHppDariNilai(jumlah: string, nilai: string): string | null {
+    if (!CekDesimalValid(jumlah) || !CekDesimalValid(nilai)) {
+        return null;
+    }
+
+    const j = BacaDesimal(MutlakDesimal(jumlah));
+    const n = BacaDesimal(nilai);
+
+    if (j.nilai === 0n || n.nilai < 0n) {
+        return null;
+    }
+
+    return TulisDesimal(
+        BagiHalfUp(n.nilai * 10n ** BigInt(j.skala + SkalaHpp), j.nilai * 10n ** BigInt(n.skala)),
+        SkalaHpp,
+    );
+}
+
+/**
  * Nilai satu baris stok awal: `Nilai(q, c) = (|q| × c)` dibulatkan HalfUp ke 2 desimal (DesainF05a C.3,
  * `AritmetikaHpp::Nilai`). Null bila jumlah atau HPP belum valid (masih diketik).
  */

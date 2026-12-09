@@ -313,6 +313,28 @@ describe('Kelola/Persediaan/StokAwal/Form (F-05a)', () => {
         expect(data).not.toHaveProperty('Uuid');
     });
 
+    it('D-388 nilai total dari nota: harga modal per satuan dihitung sendiri dan ikut jumlah/nomor seri baru', () => {
+        RenderUji(<HalamanFormStokAwal {...PropsUbah()} />);
+
+        UbahNilai(screen.getByRole('textbox', { name: 'Nilai total Susu UHT Full Cream 1 L' }), '15.000');
+        UbahNilai(screen.getByRole('textbox', { name: 'Jumlah Susu UHT Full Cream 1 L' }), '10');
+        UbahNilai(screen.getByRole('textbox', { name: 'Nilai total Mesin Espresso Mini' }), '4.000.000');
+        UbahNilai(screen.getByRole('textbox', { name: 'Nomor seri Mesin Espresso Mini' }), 'SN-001\nSN-002');
+        expect(
+            screen.getByText('Isi harga modal per satuan atau nilai total di nota. Yang lain dihitung otomatis.'),
+        ).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+        const [, data] = tiruanRouter.put.mock.calls[0] as [string, Record<string, unknown>];
+        expect(data).toMatchObject({
+            Baris: [
+                { Jumlah: '10', HppSatuan: '1234.5678' },
+                { Jumlah: '10', HppSatuan: '1500.000000' },
+                { Jumlah: '2', HppSatuan: '2000000.000000' },
+            ],
+        });
+    });
+
     it('ubah: nomor seri menentukan jumlah. Hapus baris mengurangi total', () => {
         RenderUji(<HalamanFormStokAwal {...PropsUbah()} />);
 

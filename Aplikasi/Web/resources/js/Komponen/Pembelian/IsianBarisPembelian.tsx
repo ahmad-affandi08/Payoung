@@ -13,7 +13,7 @@ import PemilihProdukStok from '@/Komponen/Persediaan/PemilihProdukStok';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import { Button } from '@/Komponen/Ui/button';
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/Komponen/Ui/table';
-import { FormatRupiah, RingkasDesimal } from '@/Pustaka/Format';
+import { RingkasDesimal } from '@/Pustaka/Format';
 import type { BarisIsianBebas, ProdukPembelian } from '@/Tipe/Pembelian';
 
 import {
@@ -21,6 +21,7 @@ import {
     AmbilSimbol,
     BuatBarisDariProduk,
     BuatUrlCariProdukPembelian,
+    HitungHargaDariTotal,
     HitungSubtotal,
     PeriksaBaris,
 } from './AturanPembelian';
@@ -46,7 +47,8 @@ const kelasKepala = 'px-2 text-label text-teks-sekunder';
 /**
  * Tabel isian barang pembelian (PO, penerimaan tanpa PO, belanja stok; F-04 fase 1): cari produk berstok, pilih
  * satuan pembelian (konversi ke satuan dasar), jumlah, harga per satuan, diskon; batch/kedaluwarsa & nomor seri bila
- * `pelacakan`. Subtotal = perkiraan; server menghitung ulang.
+ * `pelacakan`. D-388: kolom Total bisa diketik dari nota, harga per satuan dihitung otomatis (dan sebaliknya); server
+ * tetap menghitung ulang dari harga & diskon.
  */
 export default function IsianBarisPembelian({
     judul,
@@ -62,6 +64,9 @@ export default function IsianBarisPembelian({
     const Ubah = (kunci: string, perubahan: Partial<BarisIsianBebas>) =>
         saatBerubah(baris.map((b) => (b.Kunci === kunci ? { ...b, ...perubahan } : b)));
     const Hapus = (kunci: string) => saatBerubah(baris.filter((b) => b.Kunci !== kunci));
+    /** D-388: baris yang totalnya diketik dari nota menurunkan ulang harga & diskon saat jumlah/satuan berubah. */
+    const TurunkanDariTotal = (b: BarisIsianBebas, jumlah: string) =>
+        b.Total ? (HitungHargaDariTotal(jumlah, b.Total) ?? {}) : {};
     const penuh = baris.length >= maksimal;
     const entri = useEntriCepat('pembelian');
 
@@ -114,8 +119,8 @@ export default function IsianBarisPembelian({
                             <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
                                 Diskon
                             </TableHead>
-                            <TableHead scope="col" className={`${kelasKepala} text-right`}>
-                                Subtotal
+                            <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                                Total
                             </TableHead>
                             <TableHead scope="col" className="px-2">
                                 <span className="sr-only">Aksi</span>
@@ -163,6 +168,7 @@ export default function IsianBarisPembelian({
                                                     saatBerubah={(nilai) =>
                                                         Ubah(b.Kunci, {
                                                             UuidProdukSatuan: nilai === '' ? null : nilai,
+                                                            ...TurunkanDariTotal(b, b.Jumlah),
                                                         })
                                                     }
                                                 />
@@ -182,7 +188,9 @@ export default function IsianBarisPembelian({
                                                 id={entri.IdJumlah(b.Kunci)}
                                                 saatEnter={entri.KembaliKeCari}
                                                 nilai={b.Jumlah}
-                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Jumlah: nilai })}
+                                                saatBerubah={(nilai) =>
+                                                    Ubah(b.Kunci, { Jumlah: nilai, ...TurunkanDariTotal(b, nilai) })
+                                                }
                                                 akhiran={simbol}
                                                 galat={AmbilGalat('Jumlah')}
                                                 required
@@ -193,7 +201,7 @@ export default function IsianBarisPembelian({
                                                 label={`Harga ${b.NamaProduk}`}
                                                 labelTersembunyi
                                                 nilai={b.Harga}
-                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Harga: nilai })}
+                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Harga: nilai, Total: '' })}
                                                 galat={AmbilGalat('Harga')}
                                                 required
                                             />
@@ -203,18 +211,22 @@ export default function IsianBarisPembelian({
                                                 label={`Diskon ${b.NamaProduk}`}
                                                 labelTersembunyi
                                                 nilai={b.Diskon}
-                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Diskon: nilai })}
+                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Diskon: nilai, Total: '' })}
                                                 galat={AmbilGalat('Diskon')}
                                             />
                                         </TableCell>
-                                        <TableCell
-                                            data-ringkas
-                                            data-label="Subtotal"
-                                            className={`${kelasSel} text-right whitespace-nowrap tabular-nums`}
-                                        >
-                                            <span className="inline-block py-2">
-                                                {subtotal === null ? '—' : FormatRupiah(subtotal)}
-                                            </span>
+                                        <TableCell data-label="Total" className={kelasSel}>
+                                            <BidangUang
+                                                label={`Total ${b.NamaProduk}`}
+                                                labelTersembunyi
+                                                nilai={b.Total ? b.Total : (subtotal ?? '')}
+                                                saatBerubah={(nilai) =>
+                                                    Ubah(b.Kunci, {
+                                                        Total: nilai,
+                                                        ...(nilai === '' ? {} : HitungHargaDariTotal(b.Jumlah, nilai)),
+                                                    })
+                                                }
+                                            />
                                         </TableCell>
                                         <TableCell data-aksi className={`${kelasSel} text-right`}>
                                             <Button
@@ -276,6 +288,11 @@ export default function IsianBarisPembelian({
                     </TableBody>
                 </TabelForm>
             )}
+            {baris.length > 0 ? (
+                <p className="text-keterangan text-teks-sekunder">
+                    Isi harga per satuan atau total di nota. Yang lain dihitung otomatis.
+                </p>
+            ) : null}
         </div>
     );
 }

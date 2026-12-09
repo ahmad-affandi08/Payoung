@@ -1,4 +1,5 @@
 import {
+    BacaDesimal,
     BandingkanDesimal,
     BulatkanDesimal,
     CekDesimalBulat,
@@ -8,6 +9,7 @@ import {
     KurangiDesimal,
     SkalaJumlah,
     SkalaUang,
+    TulisDesimal,
 } from '@/Pustaka/HitungDesimal';
 import type { BarisIsianBebas, ProdukPembelian } from '@/Tipe/Pembelian';
 
@@ -90,6 +92,31 @@ export function HitungSubtotal(jumlah: string, harga: string, diskon: string): s
     const bruto = KalikanDesimal(jumlah, harga, SkalaUang);
 
     return BulatkanDesimal(KurangiDesimal(bruto, diskon === '' ? '0' : diskon), SkalaUang);
+}
+
+/**
+ * D-388: harga per satuan dari total di nota. Harga = total ÷ jumlah dibulatkan ke atas ke sen, selisih pembulatannya
+ * jadi diskon baris supaya total baris sama persis dengan nota (rumus yang sama dengan belanja uang laci di server,
+ * `CatatBelanjaStokDariLaciPos`). Null bila jumlah atau total belum valid.
+ */
+export function HitungHargaDariTotal(jumlah: string, total: string): { Harga: string; Diskon: string } | null {
+    if (!CekDesimalValid(jumlah) || !CekDesimalValid(total)) {
+        return null;
+    }
+
+    const j = BacaDesimal(jumlah);
+    const t = BacaDesimal(total);
+
+    if (j.nilai <= 0n || t.nilai < 0n) {
+        return null;
+    }
+
+    const pembilang = t.nilai * 10n ** BigInt(j.skala + SkalaUang);
+    const penyebut = j.nilai * 10n ** BigInt(t.skala);
+    const harga = TulisDesimal((pembilang + penyebut - 1n) / penyebut, SkalaUang);
+    const bruto = KalikanDesimal(jumlah, harga, SkalaUang);
+
+    return { Harga: harga, Diskon: BulatkanDesimal(KurangiDesimal(bruto, total), SkalaUang) };
 }
 
 /** Σ subtotal baris yang valid. */

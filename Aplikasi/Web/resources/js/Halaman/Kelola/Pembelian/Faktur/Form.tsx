@@ -11,7 +11,7 @@ import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import DaftarGalatServer from '@/Komponen/Katalog/DaftarGalatServer';
 import Panel from '@/Komponen/Kelola/Panel';
-import { HitungSubtotal } from '@/Komponen/Pembelian/AturanPembelian';
+import { HitungHargaDariTotal, HitungSubtotal } from '@/Komponen/Pembelian/AturanPembelian';
 import { AlamatPembelian } from '@/Komponen/Pembelian/BagianDokumenPembelian';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import { Button } from '@/Komponen/Ui/button';
@@ -40,7 +40,8 @@ export function TambahHari(tanggal: string, hari: number): string {
     return TulisTanggal(hasil);
 }
 
-type HargaBaris = { Harga: string; Diskon: string };
+/** D-388: `Total` = total baris di faktur yang diketik, harga & diskon diturunkan darinya. Kosong = dihitung dari harga. */
+type HargaBaris = { Harga: string; Diskon: string; Total?: string };
 
 /**
  * F-04 fase 1: catat faktur pemasok dari penerimaan yang belum difakturkan (3-way matching PO–penerimaan–faktur).
@@ -250,7 +251,7 @@ export default function HalamanFormFaktur({
                                                 return (
                                                     <li
                                                         key={b.Id}
-                                                        className="grid gap-2 border-t border-garis pt-2 sm:grid-cols-[1fr_12rem_10rem_9rem]"
+                                                        className="grid gap-2 border-t border-garis pt-2 sm:grid-cols-[1fr_12rem_10rem_12rem]"
                                                     >
                                                         <span className="flex flex-col">
                                                             <span className="font-semibold break-words">
@@ -268,7 +269,7 @@ export default function HalamanFormFaktur({
                                                             saatBerubah={(nilai) =>
                                                                 AturHarga((lama) => ({
                                                                     ...lama,
-                                                                    [b.Id]: { ...h, Harga: nilai },
+                                                                    [b.Id]: { ...h, Harga: nilai, Total: '' },
                                                                 }))
                                                             }
                                                         />
@@ -278,14 +279,32 @@ export default function HalamanFormFaktur({
                                                             saatBerubah={(nilai) =>
                                                                 AturHarga((lama) => ({
                                                                     ...lama,
-                                                                    [b.Id]: { ...h, Diskon: nilai },
+                                                                    [b.Id]: { ...h, Diskon: nilai, Total: '' },
                                                                 }))
                                                             }
                                                         />
-                                                        <span className="flex flex-col items-end justify-end tabular-nums">
-                                                            <span>{sub === null ? '—' : FormatRupiah(sub)}</span>
+                                                        <span className="flex flex-col gap-1">
+                                                            <BidangUang
+                                                                label={`Total faktur ${b.NamaProduk}`}
+                                                                nilai={h.Total ? h.Total : (sub ?? '')}
+                                                                saatBerubah={(nilai) =>
+                                                                    AturHarga((lama) => ({
+                                                                        ...lama,
+                                                                        [b.Id]: {
+                                                                            ...h,
+                                                                            Total: nilai,
+                                                                            ...(nilai === ''
+                                                                                ? {}
+                                                                                : HitungHargaDariTotal(
+                                                                                      b.Jumlah,
+                                                                                      nilai,
+                                                                                  )),
+                                                                        },
+                                                                    }))
+                                                                }
+                                                            />
                                                             {beda ? (
-                                                                <span className="text-keterangan text-peringatan">
+                                                                <span className="text-right text-keterangan text-peringatan">
                                                                     Beda dari penerimaan
                                                                 </span>
                                                             ) : null}
@@ -299,6 +318,11 @@ export default function HalamanFormFaktur({
                             ))}
                         </ul>
                     )}
+                    {terpilih.length > 0 ? (
+                        <p className="text-keterangan text-teks-sekunder">
+                            Isi harga per satuan atau total di faktur. Yang lain dihitung otomatis.
+                        </p>
+                    ) : null}
                     {periksa && UuidPemasok !== null && terpilih.length === 0 ? (
                         <p className="text-keterangan font-semibold text-bahaya">Pilih minimal satu penerimaan.</p>
                     ) : null}

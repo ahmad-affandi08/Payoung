@@ -8,6 +8,7 @@ import { GalatBidang } from '@/Komponen/Formulir/BagianBidang';
 import BidangOutlet from '@/Komponen/Formulir/BidangOutlet';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangTeksPanjang from '@/Komponen/Formulir/BidangTeksPanjang';
+import BidangUang from '@/Komponen/Formulir/BidangUang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import BidangJumlah from '@/Komponen/Katalog/BidangJumlah';
 import TawaranDraf from '@/Komponen/Formulir/TawaranDraf';
@@ -32,7 +33,7 @@ import { BuatUlid } from '@/Komponen/Persediaan/UlidKlien';
 import { Button } from '@/Komponen/Ui/button';
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/Komponen/Ui/table';
 import { FormatHppSatuan, FormatJumlahStok, FormatLabelGudang, FormatNilai } from '@/Pustaka/FormatPersediaan';
-import { HitungNilaiBaris, HitungTotalNilai } from '@/Pustaka/HitungDesimal';
+import { HitungHppDariNilai, HitungNilaiBaris, HitungTotalNilai } from '@/Pustaka/HitungDesimal';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
 import type { BarisFormStokAwal, MasukanStokAwal, PropsFormStokAwal } from '@/Tipe/Persediaan';
@@ -41,7 +42,22 @@ import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 const alamat = '/kelola/persediaan/stok-awal';
 
 /** Baris form + kunci React lokal dan HPP rata-rata saat ini (petunjuk saja, tidak dikirim). */
-type BarisForm = BarisFormStokAwal & { Kunci: string; HppRataRata: string | null };
+/** D-388: `Total` = nilai total dari nota yang diketik, harga modal per satuan diturunkan darinya. Kosong = dari harga modal. */
+type BarisForm = BarisFormStokAwal & { Kunci: string; HppRataRata: string | null; Total?: string };
+
+/** D-388: baris bernilai total menurunkan ulang harga modal per satuan saat jumlah atau nomor seri berubah. */
+function SelaraskanHppDariTotal(baris: BarisForm): BarisForm {
+    if (!baris.Total) {
+        return baris;
+    }
+
+    const hpp = HitungHppDariNilai(
+        baris.Pelacakan === 'Seri' ? String(baris.NomorSeri.length) : baris.Jumlah,
+        baris.Total,
+    );
+
+    return hpp === null ? baris : { ...baris, HppSatuan: hpp };
+}
 
 /** Bidang yang galatnya tampil di bawah isian halaman ini; sisanya tampil di ringkasan galat server. */
 const bidangBaris = /^Baris\.\d+\.(Jumlah|HppSatuan|NomorBatch|TanggalKedaluwarsa|NomorSeri)$/;
@@ -116,7 +132,17 @@ export default function HalamanFormStokAwal({
         (periksa && daftarBaris.length === 0 ? 'Tambah minimal satu produk ke stok awal.' : undefined);
 
     const UbahBaris = (kunci: string, perubahan: Partial<BarisForm>) =>
-        AturDaftarBaris((lama) => lama.map((baris) => (baris.Kunci === kunci ? { ...baris, ...perubahan } : baris)));
+        AturDaftarBaris((lama) =>
+            lama.map((baris) => {
+                if (baris.Kunci !== kunci) {
+                    return baris;
+                }
+
+                const baru = { ...baris, ...perubahan };
+
+                return 'HppSatuan' in perubahan ? baru : SelaraskanHppDariTotal(baru);
+            }),
+        );
 
     const HapusBaris = (kunci: string) => AturDaftarBaris((lama) => lama.filter((baris) => baris.Kunci !== kunci));
 
@@ -329,8 +355,11 @@ export default function HalamanFormStokAwal({
                                     >
                                         Harga modal per satuan
                                     </TableHead>
-                                    <TableHead scope="col" className="px-2 text-right text-label text-teks-sekunder">
-                                        Nilai (perkiraan)
+                                    <TableHead
+                                        scope="col"
+                                        className="w-44 px-2 text-right text-label text-teks-sekunder"
+                                    >
+                                        Nilai total
                                     </TableHead>
                                     <TableHead scope="col" className="px-2">
                                         <span className="sr-only">Aksi</span>
@@ -402,7 +431,7 @@ export default function HalamanFormStokAwal({
                                                         labelTersembunyi
                                                         nilai={baris.HppSatuan}
                                                         saatBerubah={(hpp) =>
-                                                            UbahBaris(baris.Kunci, { HppSatuan: hpp })
+                                                            UbahBaris(baris.Kunci, { HppSatuan: hpp, Total: '' })
                                                         }
                                                         simbolSatuan={baris.SimbolSatuan}
                                                         galat={galat.HppSatuan}
@@ -414,14 +443,15 @@ export default function HalamanFormStokAwal({
                                                         required
                                                     />
                                                 </TableCell>
-                                                <TableCell
-                                                    data-ringkas
-                                                    data-label="Nilai (perkiraan)"
-                                                    className={KelasSel('text-right whitespace-nowrap tabular-nums')}
-                                                >
-                                                    <span className="inline-block py-2">
-                                                        {nilai === null ? '—' : FormatNilai(nilai)}
-                                                    </span>
+                                                <TableCell data-label="Nilai total" className={KelasSel()}>
+                                                    <BidangUang
+                                                        label={`Nilai total ${nama}`}
+                                                        labelTersembunyi
+                                                        nilai={baris.Total ? baris.Total : (nilai ?? '')}
+                                                        saatBerubah={(total) =>
+                                                            UbahBaris(baris.Kunci, { Total: total })
+                                                        }
+                                                    />
                                                 </TableCell>
                                                 <TableCell data-aksi className={KelasSel('text-right')}>
                                                     <Button
@@ -499,7 +529,7 @@ export default function HalamanFormStokAwal({
                             {FormatNilai(totalPerkiraan)}
                         </span>
                         <span className="w-full text-right text-keterangan text-teks-sekunder">
-                            Nilai akhir dihitung otomatis saat draf disimpan.
+                            Isi harga modal per satuan atau nilai total di nota. Yang lain dihitung otomatis.
                         </span>
                     </div>
                 </Panel>
