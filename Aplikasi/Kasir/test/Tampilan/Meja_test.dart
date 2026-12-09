@@ -122,8 +122,12 @@ void main() {
     await Ketuk(tester, find.text('T-01'));
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
     await Ketuk(tester, Ubin('Americano Panas'));
-    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Kirim ke dapur'));
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Simpan'));
+    // D-385: simpan kembali ke Meja; buka lagi pesanannya dari denah.
+    expect(find.byType(LayarMeja).hitTestable(), findsOneWidget);
+    await Ketuk(tester, find.text('T-01'));
     expect(find.textContaining('Status: Terkirim'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Tersimpan'), findsOneWidget, reason: 'Tidak ada item baru.');
 
     await Ketuk(tester, find.descendant(of: find.byType(BarisKeranjang).first, matching: find.byIcon(Icons.add)));
     expect(find.text('Americano Panas ditambah 1 sebagai item baru.'), findsOneWidget);
@@ -154,8 +158,10 @@ void main() {
     await Ketuk(tester, Ubin('Americano Panas'));
     await Ketuk(tester, Ubin('Croissant Mentega Prancis Isi Cokelat Lumer Ukuran Jumbo'));
     expect(find.textContaining('Item baru'), findsNWidgets(2));
-    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Kirim ke dapur'));
-    expect(find.text('Pesanan T-01 dikirim ke dapur.'), findsOneWidget);
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Simpan'));
+    expect(find.text('Pesanan T-01 disimpan & dikirim ke dapur.'), findsOneWidget);
+    expect(find.byType(LayarMeja).hitTestable(), findsOneWidget);
+    await Ketuk(tester, find.text('T-01'));
     expect(find.textContaining('Status: Terkirim'), findsNWidgets(2));
 
     var outbox = await AmbilOutbox(tester, u);
@@ -224,9 +230,52 @@ void main() {
     await Lepas(tester, u);
   });
 
-  testWidgets('D-384 item baru yang langsung dibayar tanpa Kirim ke dapur tetap dikirim ke dapur (1280dp)', (
+  testWidgets('D-385 pesanan tanpa meja di HP: Simpan di bilah bawah, kembali ke Meja, pesanan di atas denah (360dp)', (
     tester,
   ) async {
+    final u = await MasukKasir(tester, ukuranHp);
+    await Ketuk(tester, find.text('Meja'));
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Tanpa meja'));
+    await tester.enterText(find.widgetWithText(TextField, 'Nama pemesan / nomor antre'), 'Pak Budi');
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
+    await Ketuk(tester, Ubin('Americano Panas'));
+
+    expect(find.text('Pak Budi | 1 baris'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Bayar'), findsOneWidget);
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Simpan'));
+    expect(find.text('Pesanan Pak Budi disimpan & dikirim ke dapur.'), findsOneWidget);
+    expect(find.byType(LayarMeja).hitTestable(), findsOneWidget);
+    final atasPesanan = tester.getTopLeft(find.text('Pak Budi')).dy;
+    final atasMeja = tester.getTopLeft(find.text('D-01')).dy;
+    expect(atasPesanan, lessThan(atasMeja), reason: 'Pesanan tanpa meja tampil di atas denah.');
+    final tambah = (await AmbilOutbox(tester, u)).firstWhere((o) => o.jenis == 'PesananTerbuka.Tambah');
+    expect(tambah.data['KirimDapur'], true);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('D-385 kembali ke Meja dengan item belum disimpan menawarkan Simpan (1280dp)', (tester) async {
+    final u = await MasukKasir(tester, ukuranDesktop);
+    await Ketuk(tester, find.text('Meja'));
+    await Ketuk(tester, find.text('T-01'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
+    await Ketuk(tester, Ubin('Americano Panas'));
+    expect(find.widgetWithText(OutlinedButton, 'Kirim ke dapur'), findsNothing);
+
+    await Ketuk(tester, find.byKey(const ValueKey('KosongkanKeranjang')));
+    expect(find.text('Item baru T-01 belum disimpan'), findsOneWidget);
+    await Ketuk(
+      tester,
+      find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(FilledButton, 'Simpan')),
+    );
+    expect(find.text('Pesanan T-01 disimpan & dikirim ke dapur.'), findsOneWidget);
+    expect(find.byType(LayarMeja).hitTestable(), findsOneWidget);
+    expect((await AmbilOutbox(tester, u)).where((o) => o.jenis == 'PesananTerbuka.Tambah'), hasLength(1));
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('D-384 item baru yang langsung dibayar tanpa Simpan tetap dikirim ke dapur (1280dp)', (tester) async {
     final u = await MasukKasir(tester, ukuranDesktop);
     await Ketuk(tester, find.text('Meja'));
     await Ketuk(tester, find.text('T-01'));
@@ -264,7 +313,7 @@ void main() {
       await Ketuk(tester, find.text('Meja'));
       await Ketuk(tester, find.text('D-01'));
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
-      await Ketuk(tester, find.text('Meja'));
+      await Ketuk(tester, ukuran.width < 600 ? find.text('Meja') : find.byKey(const ValueKey('KosongkanKeranjang')));
       expect(find.text('Perlu dibersihkan'), findsOneWidget, reason: 'T-01 kotor dari tamu sebelumnya.');
       expect(find.text('1 pesanan terbuka | 2 meja kosong | 1 perlu dibersihkan'), findsOneWidget);
 
@@ -312,7 +361,8 @@ void main() {
       expect(tester.takeException(), isNull);
       // Pilihan kursus tidak menempel: item berikutnya kembali langsung dikirim ke dapur, bukan ikut ditahan.
       expect(find.widgetWithText(OutlinedButton, 'Tahan Utama'), findsNothing);
-      expect(find.widgetWithText(OutlinedButton, 'Kirim ke dapur'), findsOneWidget);
+      // D-385: yang tersisa hanya kursus yang sengaja ditahan → tidak ada yang perlu disimpan.
+      expect(find.widgetWithText(OutlinedButton, 'Tersimpan'), findsOneWidget);
 
       await Ketuk(tester, find.text('Kirim Utama | 1 item'));
       expect(find.text('Utama T-01 dikirim ke dapur.'), findsOneWidget);
@@ -631,10 +681,10 @@ void main() {
       await Ketuk(tester, Ubin('Americano Panas'));
       expect(find.widgetWithText(FilledButton, 'Bayar'), findsNothing);
       if (ukuran.width < 600) {
-        expect(find.widgetWithText(FilledButton, 'Kirim ke dapur'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Simpan pesanan'), findsOneWidget);
       }
-      await Ketuk(tester, find.widgetWithText(FilledButton, 'Kirim ke dapur'));
-      expect(find.text('Pesanan D-02 dikirim ke dapur.'), findsOneWidget);
+      await Ketuk(tester, find.widgetWithText(FilledButton, 'Simpan pesanan'));
+      expect(find.text('Pesanan D-02 disimpan & dikirim ke dapur.'), findsOneWidget);
       expect(find.byType(LayarMeja).hitTestable(), findsOneWidget, reason: 'Kembali ke denah untuk tamu berikutnya.');
 
       final outbox = await AmbilOutbox(tester, u);

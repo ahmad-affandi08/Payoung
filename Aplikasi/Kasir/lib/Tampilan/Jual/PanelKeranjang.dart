@@ -51,7 +51,9 @@ class PanelKeranjang extends StatelessWidget {
   final ValueChanged<String> saatTambah;
   final ValueChanged<String> saatKurang;
   final VoidCallback saatDiskonPesanan;
-  final VoidCallback saatTahan;
+
+  /// Null = tombol mati (D-385: pesanan meja yang semua itemnya sudah tersimpan).
+  final VoidCallback? saatTahan;
   final VoidCallback saatKosongkan;
 
   /// Null = mode Pelayan (v2.00): tanpa Diskon & Bayar; tombol [labelTahan] menjadi aksi utama.
@@ -184,15 +186,22 @@ class PanelKeranjang extends StatelessWidget {
                   ),
                   Tooltip(
                     message: labelKosongkan,
-                    child: TextButton(
-                      key: const ValueKey('KosongkanKeranjang'),
-                      style: TextButton.styleFrom(foregroundColor: warna.bahaya),
-                      onPressed: kosong && keranjang.pesananMeja == null && keranjang.tukar == null
-                          ? null
-                          : saatKosongkan,
-                      // Teks pendek di kepala yang sempit; nama aksi lengkap ada di tooltip & pembaca layar.
-                      child: Text(labelKosongkan == 'Batalkan transaksi' ? 'Kosongkan' : 'Tutup'),
-                    ),
+                    child: keranjang.pesananMeja != null
+                        // D-385: pesanan meja tidak dibatalkan di sini, hanya ditinggal (tetap tersimpan di Meja):
+                        // tombol netral kembali, bukan teks merah yang terbaca seperti "batalkan".
+                        ? TextButton.icon(
+                            key: const ValueKey('KosongkanKeranjang'),
+                            onPressed: saatKosongkan,
+                            icon: const Icon(Icons.arrow_back),
+                            label: const Text('Meja'),
+                          )
+                        : TextButton(
+                            key: const ValueKey('KosongkanKeranjang'),
+                            style: TextButton.styleFrom(foregroundColor: warna.bahaya),
+                            onPressed: kosong && keranjang.tukar == null ? null : saatKosongkan,
+                            // Teks pendek di kepala yang sempit; nama aksi lengkap ada di tooltip & pembaca layar.
+                            child: const Text('Kosongkan'),
+                          ),
                   ),
                 ],
               ),
@@ -628,16 +637,31 @@ class PanelKeranjang extends StatelessWidget {
                 else
                   Row(
                     children: [
-                      Expanded(
-                        child: SizedBox(
+                      // D-385: di pesanan meja Diskon jadi tombol ikon supaya "Simpan" & "Bayar" terbaca utuh.
+                      if (keranjang.pesananMeja != null)
+                        SizedBox(
+                          width: 56,
                           height: 56,
-                          child: OutlinedButton(
-                            style: gayaTombolKecil,
-                            onPressed: kosong ? null : saatDiskonPesanan,
-                            child: const Text('Diskon', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Tooltip(
+                            message: 'Diskon',
+                            child: OutlinedButton(
+                              style: gayaTombolKecil.copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.zero)),
+                              onPressed: kosong ? null : saatDiskonPesanan,
+                              child: Semantics(label: 'Diskon', child: const Icon(Icons.percent)),
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: SizedBox(
+                            height: 56,
+                            child: OutlinedButton(
+                              style: gayaTombolKecil,
+                              onPressed: kosong ? null : saatDiskonPesanan,
+                              child: const Text('Diskon', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
                           ),
                         ),
-                      ),
                       const SizedBox(width: TokenJarak.jarak8),
                       Expanded(
                         child: SizedBox(

@@ -90,6 +90,8 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
               ? draf.Salin(pesananMeja: () => KonteksPesananMeja.DariPesanan(pesanan))
               : Keranjang(pesananMeja: KonteksPesananMeja.DariPesanan(pesanan)),
         );
+    // D-385: pesan "Pesanan … disimpan" dari layar Jual jangan menutupi tombol Bayar saat pesanan dibuka lagi.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     widget.saatBukaPesanan();
   }
 
@@ -846,6 +848,22 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
           ),
         ],
         BagianPesanSendiri(kasir: widget.kasir, saatPesan: (pesan) => setState(() => _pesan = pesan)),
+        // D-385: pesanan tanpa meja (bawa pulang/antre) di atas denah, supaya yang baru disimpan langsung terlihat.
+        if (tanpaMeja.isNotEmpty) ...[
+          const SizedBox(height: TokenJarak.jarak16),
+          Text('Pesanan tanpa meja', style: teks.titleMedium),
+          const SizedBox(height: TokenJarak.jarak8),
+          _BangunKisi([
+            for (final p in tanpaMeja)
+              _BangunUbin(
+                context,
+                judul: p.AmbilJudul(),
+                pesanan: p,
+                saatDiketuk: () => _Lanjutkan(p),
+                saatMenu: () => unawaited(_BukaMenu(p, meja, terisi, pesanan)),
+              ),
+          ]),
+        ],
         if (mejaAsync.isLoading && meja.isEmpty)
           const Padding(
             padding: EdgeInsets.all(TokenJarak.jarak24),
@@ -889,21 +907,6 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
             const SizedBox(height: TokenJarak.jarak8),
             _BangunKisi([for (final m in k.meja) BangunUbinMeja(m)]),
           ],
-        if (tanpaMeja.isNotEmpty) ...[
-          const SizedBox(height: TokenJarak.jarak16),
-          Text('Pesanan tanpa meja', style: teks.titleMedium),
-          const SizedBox(height: TokenJarak.jarak8),
-          _BangunKisi([
-            for (final p in tanpaMeja)
-              _BangunUbin(
-                context,
-                judul: p.AmbilJudul(),
-                pesanan: p,
-                saatDiketuk: () => _Lanjutkan(p),
-                saatMenu: () => unawaited(_BukaMenu(p, meja, terisi, pesanan)),
-              ),
-          ]),
-        ],
       ],
     );
   }

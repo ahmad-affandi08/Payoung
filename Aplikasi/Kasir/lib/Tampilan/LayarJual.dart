@@ -972,15 +972,26 @@ class _LayarJualState extends ConsumerState<LayarJual> {
             kirimDapur: true,
             kursus: kursus,
           );
-      if (widget.modePelayan) {
-        // Pelayan: pesanan selesai dicatat, kembali ke denah meja untuk tamu berikutnya (pesan tampil di atas denah).
+      // D-385: Simpan pesanan = item baru tersimpan & terkirim ke dapur, lalu kembali ke Meja untuk tamu berikutnya
+      // (pesan tampil di atas layar Meja), sama untuk kasir & pelayan.
+      final adaDapur = ref.read(penyediaKonteksPenjualan).value?.kirimDapurLangsung ?? false;
+      final keMeja = widget.saatKeMeja;
+      if (keMeja != null) {
         ref.read(penyediaKeranjang.notifier).Kosongkan();
-        widget.saatKeMeja?.call();
-        pemberitahu?.showSnackBar(SnackBar(content: Text('Pesanan ${konteks.AmbilJudul()} dikirim ke dapur.')));
+        _TutupPanel();
+        keMeja();
       } else {
         ref.read(penyediaKeranjang.notifier).Ganti(draf.Salin(baris: const []));
-        _TampilPesan('Pesanan ${konteks.AmbilJudul()} dikirim ke dapur.', galat: false);
       }
+      pemberitahu?.showSnackBar(
+        SnackBar(
+          content: Text(
+            adaDapur
+                ? 'Pesanan ${konteks.AmbilJudul()} disimpan & dikirim ke dapur.'
+                : 'Pesanan ${konteks.AmbilJudul()} disimpan.',
+          ),
+        ),
+      );
       if (mounted && _kursusBaru != null) {
         setState(() => _kursusBaru = null);
       }
@@ -996,10 +1007,15 @@ class _LayarJualState extends ConsumerState<LayarJual> {
             namaKasir: widget.kasir.nama,
           );
       final gagal = tiket.where((t) => t.galat != null).toList();
-      if (gagal.isNotEmpty && mounted) {
-        _TampilPesan(
-          'Pesanan terkirim, tetapi tiket ${gagal.map((t) => t.stasiun.nama).join(', ')} gagal dicetak: '
-          '${gagal.first.galat} Periksa printer dapur di Pengaturan.',
+      if (gagal.isNotEmpty) {
+        // Kasir sudah kembali ke Meja: peringatan lewat SnackBar supaya tetap terlihat di sana.
+        pemberitahu?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Pesanan tersimpan, tetapi tiket ${gagal.map((t) => t.stasiun.nama).join(', ')} gagal dicetak: '
+              '${gagal.first.galat} Periksa printer dapur di Pengaturan.',
+            ),
+          ),
         );
       }
     } on GalatKasir catch (galat) {
@@ -1051,20 +1067,30 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       return;
     }
     if (!draf.CekKosong) {
-      final ya = await showDialog<bool>(
+      // D-385: item baru belum disimpan → tawarkan Simpan dulu (aksi utama), bukan hanya membuangnya.
+      final pilihan = await showDialog<String>(
         context: context,
         builder: (konteksDialog) => AlertDialog(
-          title: Text('Tutup ${konteks.AmbilJudul()}?'),
-          content: const Text(
-            'Item baru yang belum dikirim ke dapur akan dihapus. Pesanan yang sudah tersimpan tetap ada.',
-          ),
+          title: Text('Item baru ${konteks.AmbilJudul()} belum disimpan'),
+          content: const Text('Simpan dulu supaya tidak hilang. Pesanan yang sudah tersimpan tetap ada.'),
           actions: [
-            TextButton(onPressed: () => Navigator.of(konteksDialog).pop(false), child: const Text('Kembali')),
-            FilledButton(onPressed: () => Navigator.of(konteksDialog).pop(true), child: const Text('Hapus item baru')),
+            TextButton(onPressed: () => Navigator.of(konteksDialog).pop(), child: const Text('Kembali')),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: TokenWarna.AmbilDari(konteksDialog).bahaya,
+                side: BorderSide(color: TokenWarna.AmbilDari(konteksDialog).bahaya),
+              ),
+              onPressed: () => Navigator.of(konteksDialog).pop('buang'),
+              child: const Text('Buang item baru'),
+            ),
+            FilledButton(onPressed: () => Navigator.of(konteksDialog).pop('simpan'), child: const Text('Simpan')),
           ],
         ),
       );
-      if (ya != true) {
+      if (pilihan == 'simpan') {
+        return _KirimDapur();
+      }
+      if (pilihan != 'buang') {
         _FokusAkar();
         return;
       }
@@ -1951,6 +1977,12 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     );
   }
 
+  /// D-385: pesanan meja punya item yang belum tersimpan/terkirim ke dapur (kursus yang sengaja ditahan tidak dihitung).
+  /// Tanpa itu tombol Simpan mati berlabel "Tersimpan".
+  bool _CekAdaBelumTersimpan(KonteksPesananMeja pesanan) =>
+      ref.read(penyediaKeranjang).baris.isNotEmpty ||
+      pesanan.baris.any((b) => !b.dibatalkan && !b.dikirimKeDapur && b.kursus == null);
+
   Widget _BangunKeranjang(HitunganKeranjang? hitungan, {bool tampilKepala = true}) {
     final keranjang = ref.watch(penyediaKeranjangEfektif);
     final pesanan = keranjang.pesananMeja;
@@ -1976,16 +2008,19 @@ class _LayarJualState extends ConsumerState<LayarJual> {
         (null, true) => 'Pilih meja',
         (null, false) => 'Tahan',
         _ when _kursusDitahan => 'Tahan $_kursusBaru',
-        _ => 'Kirim ke dapur',
+        (final p?, _) when !_CekAdaBelumTersimpan(p) => 'Tersimpan',
+        _ => widget.modePelayan ? 'Simpan pesanan' : 'Simpan',
       },
-      labelKosongkan: pesanan == null ? 'Batalkan transaksi' : 'Tutup pesanan (kembali ke Meja)',
+      labelKosongkan: pesanan == null ? 'Batalkan transaksi' : 'Kembali ke Meja',
       saatUbahBaris: _UbahBaris,
       saatTambah: (uuid) => _GeserJumlah(uuid, 1),
       saatKurang: (uuid) => _GeserJumlah(uuid, -1),
       saatDiskonPesanan: () => setState(() => _panel = _JenisPanel.DiskonPesanan),
-      saatTahan: () => pesanan == null && widget.modePelayan
-          ? widget.saatKeMeja?.call()
-          : unawaited(pesanan == null ? _Tahan() : _KirimDapur()),
+      saatTahan: pesanan != null && !_kursusDitahan && !_CekAdaBelumTersimpan(pesanan)
+          ? null
+          : () => pesanan == null && widget.modePelayan
+                ? widget.saatKeMeja?.call()
+                : unawaited(pesanan == null ? _Tahan() : _KirimDapur()),
       saatKosongkan: () => unawaited(pesanan == null ? _KonfirmasiBatal() : _TutupPesanan()),
       saatBayar: widget.modePelayan ? null : _BukaBayar,
       saatPelanggan: widget.modePelayan ? null : _BukaPelanggan,
@@ -2062,8 +2097,10 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     final teks = Theme.of(context).textTheme;
     final warna = TokenWarna.AmbilDari(context);
     final keranjang = ref.watch(penyediaKeranjangEfektif);
+    final pesanan = keranjang.pesananMeja;
+    final bisaSimpan = pesanan != null && (_kursusDitahan || _CekAdaBelumTersimpan(pesanan));
     final judul =
-        keranjang.pesananMeja?.AmbilJudul() ??
+        pesanan?.AmbilJudul() ??
         switch ((keranjang.tukar, keranjang.perintahKerja)) {
           (null, final pk?) => 'Servis ${pk.pengenalUnit ?? pk.nomor}',
           (null, null) => 'Keranjang',
@@ -2104,16 +2141,33 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                 ),
               ),
             ),
+            // D-385: pesanan meja di HP: Simpan tampil di bilah, tidak tersembunyi di lembar keranjang.
+            if (pesanan != null && !widget.modePelayan) ...[
+              SizedBox(
+                height: 56,
+                child: OutlinedButton(
+                  onPressed: bisaSimpan ? () => unawaited(_KirimDapur()) : null,
+                  child: Text(bisaSimpan ? 'Simpan' : 'Tersimpan'),
+                ),
+              ),
+              const SizedBox(width: TokenJarak.jarak8),
+            ],
             SizedBox(
               height: 56,
               child: widget.modePelayan
                   ? FilledButton(
-                      onPressed: keranjang.pesananMeja == null
+                      onPressed: pesanan == null
                           ? widget.saatKeMeja
-                          : keranjang.CekKosong
-                          ? null
-                          : () => unawaited(_KirimDapur()),
-                      child: Text(keranjang.pesananMeja == null ? 'Pilih meja' : 'Kirim ke dapur'),
+                          : bisaSimpan
+                          ? () => unawaited(_KirimDapur())
+                          : null,
+                      child: Text(
+                        pesanan == null
+                            ? 'Pilih meja'
+                            : bisaSimpan
+                            ? 'Simpan pesanan'
+                            : 'Tersimpan',
+                      ),
                     )
                   : FilledButton(onPressed: keranjang.CekKosong ? null : _BukaBayar, child: const Text('Bayar')),
             ),
@@ -2128,7 +2182,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     return switch (_panel) {
       null => null,
       _JenisPanel.Keranjang => (
-        judul: 'Keranjang',
+        judul: keranjang.pesananMeja?.AmbilJudul() ?? 'Keranjang',
         // Lembar maks. 92% area; dikurangi kepala panel (±57dp) agar tombol Bayar tetap terlihat.
         isi: SizedBox(
           height: (tinggiArea * 0.92 - 64).clamp(240, double.infinity),
