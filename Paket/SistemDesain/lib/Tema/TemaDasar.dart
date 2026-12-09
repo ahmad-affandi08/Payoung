@@ -45,11 +45,22 @@ ThemeData BuatTema({KepadatanTipografi kepadatan = KepadatanTipografi.Nyaman}) {
     dividerColor: warna.garis,
     dividerTheme: DividerThemeData(color: warna.garis, thickness: TokenJarak.tebalGaris),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: bentukKontrol)),
+    // D-383: tombol sekunder berisi putih bergaris merek 1,5 px. Tombol garis transparan di atas latar abu hanya
+    // berkontras 3:1 dan tampak seperti bagian latar (`Spesifikasi/Desain/ReferensiTombol`).
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        shape: bentukKontrol,
-        side: BorderSide(color: warna.garisInput),
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            shape: bentukKontrol,
+            foregroundColor: warna.brand,
+            backgroundColor: warna.permukaan,
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith(
+              (keadaan) => BorderSide(
+                color: keadaan.contains(WidgetState.disabled) ? warna.garis : warna.brand,
+                width: TokenJarak.tebalGarisTombol,
+              ),
+            ),
+          ),
     ),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: bentukKontrol)),
     segmentedButtonTheme: SegmentedButtonThemeData(style: SegmentedButton.styleFrom(shape: bentukKontrol)),

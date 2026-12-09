@@ -98,7 +98,7 @@ void main() {
   Future<void> BukaLembar(WidgetTester tester) async {
     await tester.tap(find.text('Riwayat').last);
     await Tunggu(tester);
-    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Pesanan toko online'));
+    await BukaPesananLain(tester, 'Pesanan toko online');
   }
 
   for (final ukuran in const [Size(1280, 900), Size(800, 1000)]) {

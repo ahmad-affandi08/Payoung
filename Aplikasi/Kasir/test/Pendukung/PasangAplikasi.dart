@@ -365,3 +365,22 @@ class UmpanBalikSenyap extends UmpanBalikPindai {
   @override
   Future<void> Gagal() async {}
 }
+
+/// D-382: pintasan pesanan di Riwayat dilipat ke menu "Pesanan lain" bila lebih dari satu tersedia; bila hanya satu,
+/// tombolnya tampil langsung. Ketuk pintasan [label] dari mana pun ia berada.
+Future<void> BukaPesananLain(WidgetTester tester, String label) async {
+  final menu = find.byKey(const ValueKey('TombolPesananLain'));
+  if (menu.evaluate().isNotEmpty) {
+    await tester.ensureVisible(menu);
+    await tester.pump();
+    await tester.tap(menu);
+    await Tunggu(tester);
+    await tester.tap(find.widgetWithText(MenuItemButton, label));
+  } else {
+    final tombol = find.widgetWithText(OutlinedButton, label);
+    await tester.ensureVisible(tombol);
+    await tester.pump();
+    await tester.tap(tombol);
+  }
+  await Tunggu(tester);
+}

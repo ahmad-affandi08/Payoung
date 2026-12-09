@@ -79,18 +79,18 @@ void main() {
 
         // Sebagian nomor struk (empat angka terakhir) menyaring baris.
         final akhiran = nomorCroissant.substring(nomorCroissant.length - 4);
-        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk atau nominal'), akhiran);
+        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk, nominal, atau menu'), akhiran);
         await Tunggu(tester);
         expect(find.text(nomorCroissant), findsOneWidget);
         expect(find.text(nomorAmericano), findsNothing);
 
         // Nominal tanpa titik ribuan: Americano Rp 16.500 (15.000 + PBJT 10%).
-        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk atau nominal'), '16500');
+        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk, nominal, atau menu'), '16500');
         await Tunggu(tester);
         expect(find.text(nomorAmericano), findsOneWidget);
         expect(find.text(nomorCroissant), findsNothing);
 
-        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk atau nominal'), 'ZZZ');
+        await tester.enterText(find.widgetWithText(TextField, 'Cari nomor struk, nominal, atau menu'), 'ZZZ');
         await Tunggu(tester);
         expect(find.textContaining('Tidak ada transaksi yang cocok'), findsOneWidget);
         await Ketuk(tester, find.byTooltip('Hapus pencarian'));

@@ -1,0 +1,70 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Usulan C | Versi HP</title>
+<link rel="stylesheet" href="Gaya.css"><style>body{width:1280px;height:800px}body{background:#dfe5e4}.kanvas{display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:30px}
+.hp{width:360px;height:740px;border-radius:28px;background:var(--latar);overflow:hidden;box-shadow:0 10px 40px rgba(31,51,53,.25);border:8px solid #1b2c2e;display:flex;flex-direction:column;position:relative}
+.hp .atasHp{background:var(--brand-gelap);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.hp .isiHp{padding:12px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+.hp .isiHp>*{flex:none}
+.chips{display:flex;gap:6px;overflow:hidden}
+.chip{height:34px;font-size:13px;padding:0 12px}
+.rh{display:flex;gap:10px;align-items:center;padding:11px 12px;border-top:1px solid var(--garis)}
+.rh:first-child{border-top:0}
+.ubin-m{width:38px;height:38px;border-radius:10px;background:var(--brand-lembut);color:var(--brand);display:grid;place-items:center}
+.elip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navb{background:#fff;border-top:1px solid var(--garis);display:flex;justify-content:space-around;padding:8px 0 10px}
+.navb div{display:flex;flex-direction:column;align-items:center;font-size:11.5px;gap:2px;color:var(--teks-2);font-weight:700}
+.navb div.sel{color:var(--brand)}.navb div.sel svg{background:var(--aksen);color:var(--brand-gelap);border-radius:999px;width:52px!important;padding:3px 0}
+.b{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.judul-k{font-size:12.5px;color:var(--teks-2);font-weight:700;padding:4px 2px}
+.ket{width:300px;font-size:14px;line-height:1.55;color:var(--teks-2)}
+.ket h2{color:var(--teks);font-size:20px;margin-bottom:10px}.ket li{margin:0 0 8px 18px}
+</style></head><body><svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="jual" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></symbol><symbol id="riwayat" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol><symbol id="kas" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol><symbol id="shift" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="sinkron" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></symbol><symbol id="atur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol><symbol id="cari" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol><symbol id="pindai" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></symbol><symbol id="kiri" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="kanan" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="bawah" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="tunai" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol><symbol id="qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></symbol><symbol id="kartu" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol><symbol id="cetak" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="kirim" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol><symbol id="retur" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="lagi" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol><symbol id="awan" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/><path d="m9 14 2 2 4-4"/></symbol><symbol id="awan-x" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/><path d="M12 11v3M12 17h.01"/></symbol><symbol id="blok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol><symbol id="tas" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="kalender" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol><symbol id="filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol><symbol id="tutup" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="orang" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="meja" viewBox="0 0 24 24"><path d="M3 10h18M5 10v10M19 10v10M8 10V6h8v4"/></symbol><symbol id="kunci" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="cloud-off" viewBox="0 0 24 24"><path d="M2 2l20 20M5.8 5.8A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.4-.2M21.6 15.6A4.5 4.5 0 0 0 17.5 10h-1.8A7 7 0 0 0 10.5 5.2"/></symbol><symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol></svg><div class="kanvas"><div class="hp"><div class="atasHp"><svg class="ik" style="width:22px;height:22px;"><use href="#menu"/></svg><b style="flex:1">Riwayat</b><svg class="ik" style="width:22px;height:22px;"><use href="#retur"/></svg><svg class="ik" style="width:22px;height:22px;"><use href="#tas"/></svg></div>
+<div class="isiHp">
+<div class="kartu" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+<div><div class="kecil muted"><svg class="ik" style="width:16px;height:16px;vertical-align:-3px"><use href="#kiri"/></svg> Hari ini, Rab 9 Des <svg class="ik" style="width:16px;height:16px;vertical-align:-3px;opacity:.35"><use href="#kanan"/></svg></div><b class="uang" style="font-size:22px">Rp 4.825.500</b><div class="kecil muted">38 struk | 2 void/retur</div></div>
+<div class="lencana l-tunggu">1 belum terkirim</div></div>
+<div class="cari" style="height:46px"><svg class="ik" style="width:20px;height:20px;"><use href="#cari"/></svg><span style="flex:1;font-size:14px">Cari struk atau nominal</span><svg class="ik" style="width:22px;height:22px;color:var(--brand)"><use href="#pindai"/></svg></div>
+<div class="chips"><span class="chip sel">Semua</span><span class="chip">Tunai</span><span class="chip">QRIS</span><span class="chip">Void &amp; retur</span></div>
+<div class="judul-k">15.00 – 16.00</div>
+<div class="kartu"><div class="rh"><div class="ubin-m"><svg class="ik" style="width:20px;height:20px;"><use href="#qr"/></svg></div><div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between"><b class="uang" style="">Rp 86.500</b><span class="kecil muted uang">15.08</span></div>
+<div class="kecil muted elip">A-047 | Kopi Susu Gula Aren ×2, Croissant Mentega</div>
+</div></div><div class="rh"><div class="ubin-m"><svg class="ik" style="width:20px;height:20px;"><use href="#tunai"/></svg></div><div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between"><b class="uang" style="">Rp 42.000</b><span class="kecil muted uang">15.01</span></div>
+<div class="kecil muted elip">A-046 | Matcha Latte, Es Teh Leci</div>
+</div></div></div>
+<div class="judul-k">14.00 – 15.00</div>
+<div class="kartu"><div class="rh"><div class="ubin-m"><svg class="ik" style="width:20px;height:20px;"><use href="#kartu"/></svg></div><div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between"><b class="uang" style="">Rp 128.000</b><span class="kecil muted uang">14.52</span></div>
+<div class="kecil muted elip">A-045 | Roti Bakar Cokelat Keju ×2, Americano ×3</div>
+<span class="lencana l-tunggu" style="margin-top:4px">Belum terkirim</span></div></div><div class="rh"><div class="ubin-m"><svg class="ik" style="width:20px;height:20px;"><use href="#tunai"/></svg></div><div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between"><b class="uang" style="text-decoration:line-through;color:var(--teks-2)">Rp 35.000</b><span class="kecil muted uang">14.40</span></div>
+<div class="kecil muted elip">A-044 | Americano Panas, Air Mineral</div>
+<span class="lencana l-bahaya" style="margin-top:4px">Void</span></div></div><div class="rh"><div class="ubin-m"><svg class="ik" style="width:20px;height:20px;"><use href="#qr"/></svg></div><div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between"><b class="uang" style="">Rp 214.500</b><span class="kecil muted uang">14.31</span></div>
+<div class="kecil muted elip">A-043 | Paket Ngopi Berempat, Kentang Goreng</div>
+<span class="lencana l-netral" style="margin-top:4px">Diretur sebagian</span></div></div></div>
+</div>
+<div class="navb"><div><svg class="ik" style="width:22px;height:22px;"><use href="#jual"/></svg>Jual</div><div class="sel"><svg class="ik" style="width:22px;height:22px;"><use href="#riwayat"/></svg>Riwayat</div><div><svg class="ik" style="width:22px;height:22px;"><use href="#kas"/></svg>Kas</div><div><svg class="ik" style="width:22px;height:22px;"><use href="#shift"/></svg>Shift</div><div><svg class="ik" style="width:22px;height:22px;"><use href="#atur"/></svg>Atur</div></div></div><div class="hp"><div class="atasHp"><svg class="ik" style="width:22px;height:22px;"><use href="#kiri"/></svg><b style="flex:1">Struk A-047</b><svg class="ik" style="width:22px;height:22px;"><use href="#lagi"/></svg></div>
+<div class="isiHp" style="gap:12px">
+<div style="text-align:center;padding:8px 0 2px"><div class="uang" style="font-size:32px;font-weight:700">Rp 86.500</div>
+<div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><span class="lencana l-sukses">Lunas</span><span class="lencana l-netral"><svg class="ik" style="width:14px;height:14px;"><use href="#awan"/></svg>Terkirim</span></div>
+<div class="kecil muted" style="margin-top:6px">Rab 9 Des, 15.08 | Rina Wulandari</div></div>
+<div class="kartu" style="padding:12px 14px">
+<div class="kecil" style="display:flex;justify-content:space-between;margin-bottom:6px"><span><svg class="ik" style="width:15px;height:15px;vertical-align:-3px"><use href="#orang"/></svg> Budi Santoso</span><span><svg class="ik" style="width:15px;height:15px;vertical-align:-3px"><use href="#meja"/></svg> Meja 7</span></div>
+<div class="b" style="border-top:1px solid var(--garis);padding-top:8px"><span><b>2×</b> Kopi Susu Gula Aren</span><span class="uang">48.000</span></div>
+<div class="b"><span><b>1×</b> Croissant Mentega</span><span class="uang">28.000</span></div>
+<div class="b muted" style="border-top:1px dashed var(--garis);margin-top:4px;padding-top:8px"><span>Subtotal</span><span class="uang">76.000</span></div>
+<div class="b muted"><span>Poin Gold</span><span class="uang">−5.000</span></div>
+<div class="b muted"><span>PBJT + layanan</span><span class="uang">10.500</span></div>
+<div class="b tebal" style="font-size:16px"><span>Total</span><span class="uang">Rp 86.500</span></div>
+<div class="b"><span><svg class="ik" style="width:15px;height:15px;vertical-align:-3px"><use href="#qr"/></svg> QRIS</span><span class="uang">86.500</span></div></div>
+<div class="kecil muted" style="padding:0 4px">PJ/SLB/261209/POS-001-0047</div></div>
+<div style="background:#fff;border-top:1px solid var(--garis);padding:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+<div class="btn utama" style="flex-direction:column;height:60px;gap:2px;font-size:13px"><svg class="ik" style="width:20px;height:20px;"><use href="#cetak"/></svg>Cetak</div>
+<div class="btn garis" style="flex-direction:column;height:60px;gap:2px;font-size:13px"><svg class="ik" style="width:20px;height:20px;"><use href="#kirim"/></svg>Kirim</div>
+<div class="btn garis" style="flex-direction:column;height:60px;gap:2px;font-size:13px"><svg class="ik" style="width:20px;height:20px;"><use href="#retur"/></svg>Retur</div></div></div><div class="ket"><h2>Usulan C | HP (360 dp)</h2><ul>
+<li>Kartu angka hari ini di atas: total, jumlah struk, dan yang belum terkirim. Ketuk tanggal untuk ganti hari.</li>
+<li>Cari dengan kotak atau pindai barcode/QR di struk kertas.</li>
+<li>Daftar dikelompokkan per jam. Baris lunas tanpa lencana supaya yang bermasalah (void, retur, belum terkirim) yang menonjol.</li>
+<li>Rincian satu halaman penuh dengan tiga aksi besar di bawah. Batalkan transaksi ada di menu ⋮.</li>
+<li>Retur tanpa struk dan Pesanan lain (pre-order, reservasi, servis, cucian, toko online) jadi ikon di bilah atas.</li></ul></div></div></body></html>

@@ -129,7 +129,7 @@ void main() {
         final u = await MasukJual(tester, ukuran);
         await tester.tap(find.text('Riwayat').last);
         await Tunggu(tester);
-        await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Ambil pre-order'));
+        await BukaPesananLain(tester, 'Ambil pre-order');
         await tester.enterText(find.widgetWithText(TextField, 'Cari pre-order'), 'ratna');
         await Ketuk(tester, find.widgetWithText(FilledButton, 'Cari'));
         expect(find.text('SO/SLB/260925/POS-001-0001'), findsOneWidget);

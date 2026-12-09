@@ -110,7 +110,7 @@ void main() {
 
     await tester.tap(find.text('Kas'));
     await Tunggu(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Kas keluar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kas keluar'));
     await Tunggu(tester);
     // Formulir dibuka sebagai panel di atas area kerja (bukan halaman baru).
     expect(find.text('Kas keluar'), findsNWidgets(2));

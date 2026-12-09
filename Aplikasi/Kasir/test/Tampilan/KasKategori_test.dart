@@ -36,7 +36,7 @@ void main() {
 
     await tester.tap(find.text('Kas').last);
     await Tunggu(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Kas keluar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kas keluar'));
     await Tunggu(tester);
     expect(find.byType(ChoiceChip), findsNWidgets(2));
     expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Beli es batu & galon')).selected, isFalse);

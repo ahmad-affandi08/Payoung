@@ -131,9 +131,15 @@ void main() {
       await tester.ensureVisible(find.text('Void', skipOffstage: false));
       await Tunggu(tester);
       expect(find.text('Void'), findsOneWidget, reason: 'Status dokumen berteks di riwayat.');
-      expect(find.textContaining('0 transaksi | Rp 0 | 1 void'), findsOneWidget);
+      // D-382: kartu angka hari ini memisahkan penjualan dari void & retur.
+      expect(find.textContaining('1 void'), findsOneWidget);
       await Ketuk(tester, find.text(nomor));
       expect(find.widgetWithText(OutlinedButton, 'Batalkan transaksi'), findsNothing, reason: 'Sudah di-void.');
+      if (find.byType(BottomSheet).evaluate().isNotEmpty) {
+        // HP: rincian di lembar bawah; tutup dulu sebelum pindah layar.
+        await tester.tapAt(const Offset(180, 20));
+        await Tunggu(tester);
+      }
 
       await tester.tap(find.text('Kas').last);
       await Tunggu(tester);

@@ -104,7 +104,7 @@ void main() {
 
       await tester.tap(find.text('Riwayat').last);
       await Tunggu(tester);
-      await Ketuk(find.widgetWithText(OutlinedButton, 'Reservasi hari ini'));
+      await BukaPesananLain(tester, 'Reservasi hari ini');
       await Ketuk(find.text('Kalender & booking'));
       expect(find.text('Kamis, 24 Sep 2026 (hari ini)'), findsOneWidget);
       expect(find.text('Maya | 09:00–12:00'), findsOneWidget);

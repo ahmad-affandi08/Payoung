@@ -33,6 +33,28 @@ void main() {
     expect(katalog.CariProduk(UuidUji.roti)!.pajak.single.kategori, isNull);
   });
 
+  test('bar kategori kasir hanya memuat kategori yang punya produk tampil (kategori bahan baku tersembunyi)', () async {
+    const kategoriBahan = '01K5KAT0000000000000BAHAN1';
+    final isi = KatalogUji();
+    (isi['Kategori']! as List<Object?>).add({'Uuid': kategoriBahan, 'UuidInduk': null, 'Nama': 'Kemasan', 'Urutan': 3});
+    (isi['Produk']! as List<Object?>).add(
+      ProdukUji(
+        '01K5PRD00000000000000CUP001',
+        'Cup Plastik',
+        jenis: 'BahanBaku',
+        kategori: kategoriBahan,
+        tampil: false,
+      ),
+    );
+    u.server.penangan = (_) async => JsonUji(isi);
+    await u.katalog.Perbarui();
+
+    final katalog = await u.MuatKatalog();
+
+    expect(katalog.kategori.map((k) => k.Nama), contains('Kemasan'));
+    expect(katalog.kategoriBerproduk.map((k) => k.Nama), ['Kopi', 'Makanan']);
+  });
+
   test('delta dengan kursor: baris berubah ditimpa, produk Dihapus & bagian Terhapus diterapkan', () async {
     await u.SiapkanKatalog();
     await u.repositori.SimpanPengaturan(KunciPengaturan.kursorKatalog, 'kursor-lama');

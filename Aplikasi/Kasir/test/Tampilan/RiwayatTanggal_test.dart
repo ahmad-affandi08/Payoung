@@ -92,7 +92,8 @@ void main() {
       await tester.tap(find.byTooltip('Hari sebelumnya'));
       await Tunggu(tester, const Duration(milliseconds: 600));
       expect(find.text('23 Sep 2026'), findsOneWidget);
-      expect(find.textContaining('1 transaksi |'), findsOneWidget);
+      expect(find.text('Penjualan di kasir ini'), findsOneWidget, reason: 'D-382: kartu angka tanggal itu.');
+      expect(find.textContaining('1 transaksi'), findsWidgets);
 
       await tester.tap(find.text('Ringkasan outlet'));
       await Tunggu(tester, const Duration(milliseconds: 600));

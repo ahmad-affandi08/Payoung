@@ -2674,6 +2674,7 @@ class TampilanSelesai extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: putih,
                   side: BorderSide(color: warna.aksen, width: 2),
+                  backgroundColor: Colors.transparent,
                 ),
                 icon: Icon(Icons.print_outlined, color: warna.aksen),
                 label: const Text('Atur printer'),

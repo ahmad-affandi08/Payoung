@@ -135,7 +135,7 @@ void main() {
       final u = await Masuk(tester, ukuran);
       await tester.tap(find.text('Riwayat').last);
       await Tunggu(tester);
-      await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Cucian'));
+      await BukaPesananLain(tester, 'Cucian');
       expect(find.text('Ratna Sari'), findsOneWidget);
       expect(find.text('Express | 3,5 kg'), findsOneWidget);
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Sudah diambil'));

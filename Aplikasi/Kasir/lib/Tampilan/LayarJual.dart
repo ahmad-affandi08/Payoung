@@ -1502,7 +1502,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     }
     if (tersimpan == LayarJual.kategoriTerlaris ||
         (tersimpan == LayarJual.kategoriFavorit && katalog.adaFavorit) ||
-        katalog.kategori.any((k) => k.Uuid == tersimpan)) {
+        katalog.kategoriBerproduk.any((k) => k.Uuid == tersimpan)) {
       setState(() => _uuidKategori = tersimpan);
     }
   }
@@ -1760,7 +1760,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
               tinggi: sempit ? 184 : 224,
             ),
           ),
-        if (katalog != null && (katalog.kategori.isNotEmpty || katalog.adaFavorit))
+        if (katalog != null && (katalog.kategoriBerproduk.isNotEmpty || katalog.adaFavorit))
           SizedBox(
             height: TokenJarak.targetSentuh,
             child: ListView(
@@ -1773,7 +1773,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
                   if (katalog.adaFavorit) (LayarJual.kategoriFavorit, 'Favorit'),
                   // K-16: produk yang paling sering dijual di perangkat ini (30 hari).
                   if (terlaris.isNotEmpty) (LayarJual.kategoriTerlaris, 'Terlaris'),
-                  for (final k in katalog.kategori) (k.Uuid, k.Nama),
+                  for (final k in katalog.kategoriBerproduk) (k.Uuid, k.Nama),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: TokenJarak.jarak8),

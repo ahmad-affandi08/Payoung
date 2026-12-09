@@ -46,8 +46,23 @@ class LayarKas extends ConsumerWidget {
     return IsiAreaKerja(
       judul: 'Kas',
       aksi: [
-        for (final jenis in const [JenisMutasi.masuk, JenisMutasi.keluar, JenisMutasi.setoran])
-          OutlinedButton(onPressed: () => saatCatat(jenis), child: Text(LembarMutasiKas.AmbilJudul(jenis))),
+        // D-383: satu tombol utama per layar. Kas keluar paling sering dipakai (belanja, biaya harian), sisanya sekunder.
+        for (final (jenis, ikon) in const [
+          (JenisMutasi.masuk, Icons.arrow_downward),
+          (JenisMutasi.keluar, Icons.arrow_upward),
+          (JenisMutasi.setoran, Icons.account_balance_outlined),
+        ])
+          jenis == JenisMutasi.keluar
+              ? FilledButton.icon(
+                  onPressed: () => saatCatat(jenis),
+                  icon: Icon(ikon),
+                  label: Text(LembarMutasiKas.AmbilJudul(jenis)),
+                )
+              : OutlinedButton.icon(
+                  onPressed: () => saatCatat(jenis),
+                  icon: Icon(ikon),
+                  label: Text(LembarMutasiKas.AmbilJudul(jenis)),
+                ),
         // Cetak struk bagian 4 (§19.2): buka laci tanpa transaksi, selalu dicatat.
         OutlinedButton.icon(
           onPressed: () => saatCatat(LembarBukaLaci.kunciPanel),

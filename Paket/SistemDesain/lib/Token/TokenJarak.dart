@@ -29,4 +29,7 @@ abstract final class TokenJarak {
 
   /// Tebal garis pemisah.
   static const double tebalGaris = 1;
+
+  /// D-383: garis tombol sekunder (lebih tebal dari garis panel supaya tombol tidak menyatu dengan latar).
+  static const double tebalGarisTombol = 1.5;
 }

@@ -105,6 +105,7 @@ class _TombolStrukTamuState extends ConsumerState<TombolStrukTamu> {
         style: widget.diAtasMerek
             ? OutlinedButton.styleFrom(
                 foregroundColor: warna.permukaan,
+                backgroundColor: Colors.transparent,
                 disabledForegroundColor: warna.permukaan.withValues(alpha: 0.5),
                 side: BorderSide(color: warna.aksen, width: 2),
               )

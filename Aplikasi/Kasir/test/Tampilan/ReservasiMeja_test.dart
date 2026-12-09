@@ -86,7 +86,7 @@ void main() {
       expect(wadah.read(penyediaKeranjang).baris, hasLength(1));
       await tester.tap(find.text('Riwayat').last);
       await Tunggu(tester);
-      await Ketuk(find.widgetWithText(OutlinedButton, 'Reservasi meja'));
+      await BukaPesananLain(tester, 'Reservasi meja');
       expect(find.text('19.00–21.00'), findsOneWidget, reason: 'Jam menurut zona outlet (WIB).');
       expect(find.text('Meja 7 | 4 tamu | 0812-3456-7890'), findsOneWidget);
       expect(find.textContaining('Uang muka Rp'), findsOneWidget);

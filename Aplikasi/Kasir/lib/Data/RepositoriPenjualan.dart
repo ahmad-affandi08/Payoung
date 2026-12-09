@@ -65,13 +65,30 @@ enum StatusSinkronPenjualan { Terkirim, BelumTerkirim, PerluTindakan }
 
 /// Baris riwayat transaksi perangkat.
 class RiwayatPenjualan {
-  const RiwayatPenjualan({required this.penjualan, required this.status, required this.metode, this.pesanGalat});
+  RiwayatPenjualan({
+    required this.penjualan,
+    required this.status,
+    required this.metode,
+    this.jenisMetode = const [],
+    this.isi = const [],
+    Uang? tunai,
+    this.pesanGalat,
+  }) : tunai = tunai ?? Uang.Nol();
 
   final BarisPenjualan penjualan;
   final StatusSinkronPenjualan status;
 
   /// Nama metode pembayaran (urut simpan).
   final List<String> metode;
+
+  /// D-382: jenis metode pembayaran (`JenisMetodeBayar`, urut simpan) untuk ikon & filter cara bayar di Riwayat.
+  final List<String> jenisMetode;
+
+  /// D-382: barang yang dibeli (urut baris) untuk ringkasan isi di baris riwayat dan pencarian nama menu.
+  final List<({String nama, Kuantitas jumlah})> isi;
+
+  /// D-382: uang tunai yang masuk laci dari penjualan ini (pembayaran tunai − kembalian, tidak negatif).
+  final Uang tunai;
   final String? pesanGalat;
 }
 
@@ -239,15 +256,32 @@ class RepositoriPenjualan {
       final pembayaran = uuid.isEmpty
           ? const <BarisPenjualanPembayaran>[]
           : await (db.select(db.penjualanPembayaran)..where((p) => p.UuidPenjualan.isIn(uuid))).get();
+      final detail = uuid.isEmpty
+          ? const <BarisPenjualanDetail>[]
+          : await (db.select(db.penjualanDetail)
+                  ..where((d) => d.UuidPenjualan.isIn(uuid))
+                  ..orderBy([(d) => OrderingTerm.asc(d.Urutan)]))
+                .get();
       return [
         for (final b in baris)
           () {
             final p = b.readTable(db.penjualan);
             final o = b.readTableOrNull(db.outbox);
+            final bayar = pembayaran.where((x) => x.UuidPenjualan == p.Uuid).toList();
+            final tunai = bayar
+                .where((x) => x.Jenis == 'Tunai')
+                .fold(Uang.Nol(), (t, x) => t.Tambah(Uang.Dari(x.Jumlah)))
+                .Kurangi(Uang.Dari(p.Kembalian));
             return RiwayatPenjualan(
               penjualan: p,
               status: _StatusDariOutbox(o),
-              metode: pembayaran.where((x) => x.UuidPenjualan == p.Uuid).map((x) => x.NamaMetode).toList(),
+              metode: bayar.map((x) => x.NamaMetode).toList(),
+              jenisMetode: bayar.map((x) => x.Jenis).toList(),
+              isi: [
+                for (final d in detail.where((d) => d.UuidPenjualan == p.Uuid))
+                  (nama: d.NamaProduk, jumlah: Kuantitas.Dari(d.Jumlah)),
+              ],
+              tunai: tunai.BernilaiNegatif() ? Uang.Nol() : tunai,
               pesanGalat: o?.PesanGalat,
             );
           }(),

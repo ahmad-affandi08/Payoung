@@ -59,7 +59,7 @@ void main() {
 
       await tester.tap(find.text('Riwayat').last);
       await Tunggu(tester);
-      await Ketuk(find.widgetWithText(OutlinedButton, 'Servis siap tagih'));
+      await BukaPesananLain(tester, 'Servis siap tagih');
       expect(
         find.text('Melihat perintah kerja perlu koneksi internet. Coba lagi saat perangkat online.'),
         findsOneWidget,

@@ -90,7 +90,7 @@ void main() {
 
     await tester.tap(find.text('Kas'));
     await Tunggu(tester);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Kas keluar'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Kas keluar'));
     await Tunggu(tester);
     // Satu-satunya kategori kas keluar terpilih otomatis (audit kemudahan pakai #8).
     expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Beli es batu & galon')).selected, isTrue);

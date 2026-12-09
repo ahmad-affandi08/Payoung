@@ -54,7 +54,7 @@ void main() {
       expect(find.byType(RuangKerja), findsOneWidget);
 
       await Ketuk(tester, find.text('Kas').last);
-      await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Kas keluar'));
+      await Ketuk(tester, find.widgetWithText(FilledButton, 'Kas keluar'));
       await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'));
       expect(find.byKey(const ValueKey('BarangBelanjaLaci')), findsOneWidget);
       await tester.enterText(find.widgetWithText(TextField, 'Jumlah'), '50000');

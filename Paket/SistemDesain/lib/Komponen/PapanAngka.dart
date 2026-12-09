@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../Token/TokenJarak.dart';
+import '../Token/TokenWarna.dart';
 
 /// Papan angka besar untuk jumlah & uang (PRD §17.2.7): 1–9, 000, 0, hapus. Tombol mengisi lebar tersedia, tinggi
 /// 56dp (≥ target sentuh 48dp). Nilai dikelola pemanggil lewat [Terapkan].
@@ -30,7 +31,12 @@ class PapanAngka extends StatelessWidget {
           height: tinggiTombol,
           child: OutlinedButton(
             // Tanpa bantalan samping bawaan dan teks mengecil bila perlu, supaya "000" tidak terpecah di papan sempit.
-            style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+            // Tombol angka tetap bergaris abu: dua belas tombol bergaris merek terlalu ramai.
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              foregroundColor: TokenWarna.AmbilDari(context).teksUtama,
+              side: BorderSide(color: TokenWarna.AmbilDari(context).garisInput),
+            ),
             onPressed: () => saatTekan(label),
             child: ikon != null
                 ? Icon(ikon, semanticLabel: semantik)

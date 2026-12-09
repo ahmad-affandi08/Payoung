@@ -176,7 +176,7 @@ void main() {
     expect(find.text('Printer siap'), findsOneWidget);
     await Ketuk(tester, find.text('Riwayat').last);
     await Ketuk(tester, find.textContaining('INV/SLB/').first);
-    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Cetak ulang struk'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Cetak ulang struk'));
     expect(find.text('Struk dicetak ulang.'), findsOneWidget);
     expect(u.printer.AmbilTeks(), contains('CETAK ULANG'));
     await Lepas(tester, u);

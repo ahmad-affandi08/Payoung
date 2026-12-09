@@ -146,6 +146,7 @@ class _BagianCetakStrukState extends ConsumerState<BagianCetakStruk> {
     final gayaTombol = widget.diAtasMerek
         ? OutlinedButton.styleFrom(
             foregroundColor: putih,
+            backgroundColor: Colors.transparent,
             disabledForegroundColor: putih.withValues(alpha: 0.5),
             side: BorderSide(color: warna.aksen, width: 2),
           )

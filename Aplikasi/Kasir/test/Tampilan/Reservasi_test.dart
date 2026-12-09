@@ -75,7 +75,7 @@ void main() {
 
       await tester.tap(find.text('Riwayat').last);
       await Tunggu(tester);
-      await Ketuk(find.widgetWithText(OutlinedButton, 'Reservasi hari ini'));
+      await BukaPesananLain(tester, 'Reservasi hari ini');
       expect(find.text('10.00–11.00'), findsOneWidget, reason: 'Jam menurut zona outlet (WIB).');
       expect(find.text('Americano Panas | oleh Maya'), findsOneWidget);
       await Ketuk(find.widgetWithText(FilledButton, 'Layani Ratna'));

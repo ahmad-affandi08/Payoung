@@ -364,6 +364,20 @@ class KatalogLokal {
   /// K-16: ada favorit yang bisa ditampilkan (menentukan chip Favorit di bar kategori). Dihitung sekali per katalog.
   late final bool adaFavorit = AmbilFavorit().isNotEmpty;
 
+  /// Kategori untuk bar kategori kasir: hanya yang punya produk tampil di POS, beserta induknya. Kategori yang isinya
+  /// bahan baku (tidak tampil di kasir) tidak menjadi tab. Dihitung sekali per katalog.
+  late final List<BarisKategori> kategoriBerproduk = () {
+    final dipakai = {
+      for (final p in produk)
+        if (p.tampil && p.uuidKategori != null) p.uuidKategori!,
+    };
+    final induk = {
+      for (final k in kategori)
+        if (dipakai.contains(k.Uuid) && k.UuidInduk != null) k.UuidInduk!,
+    };
+    return kategori.where((k) => dipakai.contains(k.Uuid) || induk.contains(k.Uuid)).toList();
+  }();
+
   /// Cari persis berdasarkan barcode lalu SKU (tanpa beda huruf besar/kecil). Dipakai pemindai & Enter di kolom cari.
   HasilCariKode? CariKode(String kode) {
     final rapi = kode.trim();

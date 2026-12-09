@@ -64,7 +64,7 @@ void main() {
     const nomor2 = 'INV/SLB/260924/POS-001-0002';
     expect(find.text('Rincian transaksi'), findsOneWidget);
     expect(find.text('No. $nomor1'), findsOneWidget, reason: 'Transaksi teratas terpilih otomatis.');
-    expect(find.widgetWithText(OutlinedButton, 'Cetak ulang struk'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Cetak ulang struk'), findsOneWidget);
     expect(find.text('Menunggu dikirim'), findsOneWidget);
     await tester.tap(find.text(nomor2));
     await Tunggu(tester);
@@ -98,12 +98,25 @@ void main() {
     await Lepas(tester, u);
   });
 
-  testWidgets('360 dp: panel konteks turun ke bawah isi; Riwayat tetap dibuka di tempat', (tester) async {
+  testWidgets('360 dp: panel konteks turun ke bawah isi; rincian Riwayat dibuka sebagai lembar bawah (D-382)', (
+    tester,
+  ) async {
     final u = await MasukDenganDuaPenjualan(tester, const Size(360, 740));
     await tester.tap(find.text('Riwayat').last);
     await Tunggu(tester);
     expect(find.text('Rincian transaksi'), findsNothing);
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
+    expect(find.byType(BottomSheet), findsNothing);
+    const nomor2 = 'INV/SLB/260924/POS-001-0002';
+    await tester.ensureVisible(find.text(nomor2, skipOffstage: false));
+    await Tunggu(tester);
+    await tester.tap(find.text(nomor2));
+    await Tunggu(tester);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('No. $nomor2'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Cetak ulang struk'), findsOneWidget);
+    await tester.tapAt(const Offset(180, 20));
+    await Tunggu(tester);
+    expect(find.byType(BottomSheet), findsNothing);
 
     await tester.tap(find.text('Shift').last);
     await Tunggu(tester);

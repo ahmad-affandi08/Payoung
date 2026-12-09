@@ -1,0 +1,34 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Referensi layar Riwayat</title>
+<link rel="stylesheet" href="Gaya.css"><style>
+body{width:1280px;height:800px;padding:20px 30px}
+.papan{display:flex;flex-direction:column;gap:12px;height:100%}
+h1{font-size:24px}.sub{color:var(--teks-2);font-size:14px;margin-top:4px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1}
+.kartu{padding:16px 18px}.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--brand-lembut);color:var(--brand);border-radius:6px;padding:3px 8px}
+h3{font-size:15.5px;margin:8px 0 6px}p{font-size:13.5px;line-height:1.5;color:var(--teks-2)}
+ul{margin-top:10px}li{margin:0 0 5px 18px;font-size:13.5px;line-height:1.45}
+.sumber{font-size:11.5px;color:var(--teks-2);margin-top:8px;font-style:italic}.foot{font-size:12px;color:var(--teks-2)}
+</style></head><body><div class="papan">
+<div><h1>Layar Riwayat kasir: temuan referensi dan arah perbaikan</h1>
+<div class="sub">Dibandingkan dengan layar Riwayat Payoung saat ini (tablet 1280px). Ringkasan pola dari dokumentasi resmi, bukan tangkapan layar produk lain.</div></div>
+<div class="dua">
+<div class="kartu"><span class="tag" style="background:var(--bahaya-lembut);color:var(--bahaya)">Yang kurang di layar sekarang</span><ul>
+<li><b>Tujuh tombol pintasan</b> (retur, pre-order, toko online, reservasi, reservasi meja, servis, cucian) memenuhi bagian atas sebelum kasir melihat satu struk pun.</li>
+<li><b>Tidak ada angka hari ini.</b> Kasir harus membuka Ringkasan outlet untuk tahu total, tunai vs nontunai, dan jumlah void.</li>
+<li><b>Tidak bisa disaring</b> menurut cara bayar atau status. Struk void dan belum terkirim tenggelam di antara yang lunas.</li>
+<li><b>Baris rapat dan setara:</b> nomor struk dokumen panjang di depan, nominal di kanan, isi pesanan tidak terlihat.</li>
+<li><b>Retur tampil sebagai daftar terpisah</b> di bawah, bukan status pada struk asalnya.</li></ul></div>
+<div class="kartu"><span class="tag">Tiga arah usulan</span><ul>
+<li><b>A. Master-detail dengan struk.</b> Kartu angka, cari + pindai, chip filter bercacah, daftar per jam, panel kanan berupa struk dengan empat aksi. Paling dekat dengan aturan D-40.</li>
+<li><b>B. Tab status + tabel + lembar.</b> Tab Selesai, Void &amp; retur, Belum terkirim, Pesanan menunggu. Tabel padat, rincian terbuka sebagai lembar dari kanan dengan jejak pesanan.</li>
+<li><b>C. Versi HP.</b> Kartu angka, daftar per jam tanpa lencana untuk struk lunas, rincian satu halaman dengan tiga aksi besar.</li>
+<li><b>Rekomendasi:</b> A untuk tablet dan desktop, C untuk HP. Tab "Pesanan menunggu" dari B dijadikan tombol Pesanan lain bercacah di A.</li></ul></div></div>
+<div class="grid3">
+<div class="kartu"><span class="tag">Square</span><h3>Cari dulu, saring kemudian</h3><p>Cari menurut ID struk, 4 digit kartu, pelanggan, atau nama item. Hasil bisa dipersempit menurut tanggal, cara bayar, diskon, total, dan lokasi. Dari rincian: kirim struk baru atau refund.</p><div class="sumber">squareup.com/help, artikel 5145</div></div>
+<div class="kartu"><span class="tag">Shopify POS</span><h3>Pindai barcode di struk untuk membuka pesanan</h3><p>Pesanan dicari lewat nomor, nama item, nomor struk, pelanggan, atau pindai barcode struk. Bawaan hanya menampilkan lokasi yang sedang masuk. Rincian: catatan, struk ulang, Return lalu Refund.</p><div class="sumber">help.shopify.com, Search orders</div></div>
+<div class="kartu"><span class="tag">Toast</span><h3>Tab status di atas daftar</h3><p>Payment Terminal memisahkan cek Open, Paid, dan Closed dalam tab. Pencarian lanjutan menurut nomor cek, nominal, karyawan, dan rentang tanggal, dengan izin khusus untuk refund.</p><div class="sumber">support.toasttab.com, Find Checks | Check Statuses</div></div>
+<div class="kartu"><span class="tag">Loyverse</span><h3>Struk refund diberi warna dan label</h3><p>Daftar Receipts memuat struk dari semua perangkat di toko. Struk refund tampil merah berlabel. Kirim email lewat menu titik tiga, cetak ulang bila printer terhubung. Pencarian tidak tersedia saat offline.</p><div class="sumber">help.loyverse.com, Receipts List in the POS</div></div>
+<div class="kartu"><span class="tag">Majoo</span><h3>Rincian transaksi punya riwayat refund</h3><p>Dari menu Penjualan, ketuk transaksi untuk Detail Transaksi, lalu Riwayat untuk melihat refund: waktu, jenis bayar, penyetuju, persentase. Laporan void dan kasir memakai preset waktu dan filter status.</p><div class="sumber">majoo.id/panduan-pengguna, detail 152, 183, 189</div></div>
+<div class="kartu"><span class="tag">Yang dipakai di usulan</span><h3>Pola yang diambil</h3><p>Cari + pindai struk (Shopify), chip filter cara bayar dan status (Square, Toast), lencana warna untuk void/retur (Loyverse), jejak dan riwayat retur di rincian (Majoo), struk sebagai panel rincian. Pencarian lokal tetap jalan saat offline, berbeda dari Loyverse.</p></div></div>
+<div class="foot">Sumber dari pencarian web 9 Desember 2026, dirangkum dengan kalimat sendiri. Rancangan memakai token Payoung (Muted Teal &amp; Apricot, Lato, latar #EEF1F1), tanpa gradien dan emoji. Data contoh fiktif.</div>
+</div></body></html>
