@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Domain\Pengelola\Katalog\Aksi\SiapkanKatalogBawaan;
 use App\Domain\Pengelola\Referensi\Aksi\SiapkanPajakBawaan;
+use App\Domain\Pengelola\Referensi\Aksi\SiapkanReferensiBankBawaan;
 use App\Domain\Pengelola\Referensi\Aksi\SiapkanSatuanStandarBawaan;
 use App\Domain\Pengelola\Referensi\Aksi\SiapkanWilayahBawaan;
 use App\Domain\Pengelola\TemplateSektor\Aksi\SiapkanTemplateSektorBawaan;
@@ -21,6 +22,7 @@ final class DatabaseSeeder extends Seeder
     public function run(
         SiapkanPeranBawaan $siapkanPeranBawaan,
         SiapkanSatuanStandarBawaan $siapkanSatuanStandar,
+        SiapkanReferensiBankBawaan $siapkanReferensiBank,
         SiapkanWilayahBawaan $siapkanWilayah,
         SiapkanPajakBawaan $siapkanPajak,
         SiapkanKatalogBawaan $siapkanKatalog,
@@ -31,6 +33,9 @@ final class DatabaseSeeder extends Seeder
 
         // P-02: satuan standar awal. Idempoten.
         $siapkanSatuanStandar->Jalankan();
+
+        // P-02, D-392: bank & dompet digital bawaan untuk metode pembayaran tenant. Idempoten.
+        $siapkanReferensiBank->Jalankan();
 
         // P-02: wilayah awal wajib (38 provinsi + 514 kabupaten/kota, Kepmendagri 2025); pendaftaran F-00 memilih kota
         // dari sini. Idempoten: kode yang sudah ada tidak diubah.
