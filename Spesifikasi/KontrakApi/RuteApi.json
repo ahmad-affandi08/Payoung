@@ -673,5 +673,20 @@
         "Metode": "POST",
         "Jalur": "api/pemilik/v1/persetujuan-dokumen/tukar-shift/{dokumen}/tolak",
         "Nama": "pemilik.persetujuan-dokumen.tukar-shift.tolak"
+    },
+    "DELETE api/pemilik/v1/pengumuman-kasir/{pengumuman}": {
+        "Metode": "DELETE",
+        "Jalur": "api/pemilik/v1/pengumuman-kasir/{pengumuman}",
+        "Nama": "pemilik.pengumuman-kasir.cabut"
+    },
+    "GET api/pemilik/v1/pengumuman-kasir": {
+        "Metode": "GET",
+        "Jalur": "api/pemilik/v1/pengumuman-kasir",
+        "Nama": "pemilik.pengumuman-kasir"
+    },
+    "POST api/pemilik/v1/pengumuman-kasir": {
+        "Metode": "POST",
+        "Jalur": "api/pemilik/v1/pengumuman-kasir",
+        "Nama": "pemilik.pengumuman-kasir.kirim"
     }
 }
