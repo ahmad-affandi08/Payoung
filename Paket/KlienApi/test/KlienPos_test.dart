@@ -1346,4 +1346,106 @@ void main() {
       expect(dilaporkan, isEmpty);
     });
   });
+
+  group('D-389: tahan otomatis saat server menolak dari lapisan jaringan', () {
+    http.Response Halaman403() => http.Response(
+      '<html><body><h1>403 Forbidden</h1></body></html>',
+      403,
+      headers: {'content-type': 'text/html'},
+    );
+
+    KlienPos BuatKlienTahan(
+      Future<http.Response> Function(http.Request permintaan) penangan,
+      DateTime Function() waktu,
+    ) => KlienPos(
+      alamatDasar: Uri.parse('https://kasir.contoh.id/'),
+      versiAplikasi: '0.1.0',
+      ambilToken: () => 'Tkn',
+      klien: MockClient(penangan),
+      ambilWaktu: waktu,
+    );
+
+    test('403 berbadan HTML menahan klien: permintaan berikutnya tidak dikirim sampai jeda lewat', () async {
+      var sekarang = DateTime(2026, 12, 10, 9);
+      var dikirim = 0;
+      final klien = BuatKlienTahan((_) async {
+        dikirim++;
+        return dikirim == 1 ? Halaman403() : Json(<String, Object?>{'Aplikasi': <String, Object?>{}}, 200);
+      }, () => sekarang);
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      expect(klien.SisaTahan(), const Duration(minutes: 1));
+
+      sekarang = sekarang.add(const Duration(seconds: 30));
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      expect(dikirim, 1, reason: 'Selama ditahan tidak ada permintaan yang keluar, supaya blokir tidak diperpanjang.');
+
+      sekarang = sekarang.add(const Duration(seconds: 31));
+      expect(klien.SisaTahan(), isNull);
+      await klien.AmbilKonfigurasiAplikasi();
+      expect(dikirim, 2);
+    });
+
+    test('penolakan berturut-turut memperpanjang jeda, jawaban normal mengembalikannya ke awal', () async {
+      var sekarang = DateTime(2026, 12, 10, 9);
+      var tolak = true;
+      final klien = BuatKlienTahan(
+        (_) async => tolak ? Halaman403() : Json(<String, Object?>{'Aplikasi': <String, Object?>{}}, 200),
+        () => sekarang,
+      );
+      final jeda = <Duration>[];
+
+      for (var i = 0; i < 5; i++) {
+        await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+        jeda.add(klien.SisaTahan()!);
+        sekarang = sekarang.add(klien.SisaTahan()! + const Duration(seconds: 1));
+      }
+      expect(jeda, [
+        const Duration(minutes: 1),
+        const Duration(minutes: 2),
+        const Duration(minutes: 5),
+        const Duration(minutes: 10),
+        const Duration(minutes: 10),
+      ]);
+
+      tolak = false;
+      await klien.AmbilKonfigurasiAplikasi();
+      tolak = true;
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      expect(klien.SisaTahan(), const Duration(minutes: 1), reason: 'Jawaban normal menyetel ulang urutan jeda.');
+    });
+
+    test('Retry-After pada 429 yang lebih panjang dari jeda dipakai', () async {
+      final sekarang = DateTime(2026, 12, 10, 9);
+      final klien = BuatKlienTahan(
+        (_) async => http.Response('Too Many Requests', 429, headers: {'retry-after': '240'}),
+        () => sekarang,
+      );
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+
+      expect(klien.SisaTahan(), const Duration(minutes: 4));
+    });
+
+    test('403 berbadan JSON Payoung (izin kurang, perangkat dicabut) dan 429 PIN terkunci tidak menahan klien', () async {
+      final sekarang = DateTime(2026, 12, 10, 9);
+      final jawaban = <http.Response>[
+        Json({
+          'Galat': {'Kode': 'PerangkatDicabut', 'Pesan': 'Perangkat dicabut.'},
+        }, 403),
+        Json({
+          'Galat': {'Kode': 'PinTerkunci', 'Pesan': 'PIN terkunci.'},
+        }, 429),
+        Json({'message': 'This action is unauthorized.'}, 403),
+      ];
+      var urutan = 0;
+      final klien = BuatKlienTahan((_) async => jawaban[urutan++], () => sekarang);
+
+      for (var i = 0; i < jawaban.length; i++) {
+        await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatApi>()));
+        expect(klien.SisaTahan(), isNull);
+      }
+      expect(urutan, 3);
+    });
+  });
 }

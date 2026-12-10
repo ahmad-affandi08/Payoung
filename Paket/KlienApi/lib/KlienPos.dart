@@ -40,7 +40,17 @@ class KlienPos {
     this.batasWaktu = const Duration(seconds: 20),
     this.ambilJumlahOutbox,
     this.saatPerangkatDitolak,
-  }) : _klien = klien ?? http.Client();
+    this.jedaTahan = const [Duration(minutes: 1), Duration(minutes: 2), Duration(minutes: 5), Duration(minutes: 10)],
+    DateTime Function()? ambilWaktu,
+  }) : _klien = klien ?? http.Client(),
+       _ambilWaktu = ambilWaktu ?? DateTime.now;
+
+  /// D-389: jeda berturut-turut saat server menolak dari lapisan jaringan (lihat [SisaTahan]). Penolakan ke-n memakai
+  /// jeda ke-n, penolakan berikutnya setelah daftar habis memakai jeda terakhir.
+  final List<Duration> jedaTahan;
+  final DateTime Function() _ambilWaktu;
+  DateTime? _tahanSampai;
+  int _urutanTahan = 0;
 
   final Uri alamatDasar;
   final String versiAplikasi;
@@ -58,6 +68,43 @@ class KlienPos {
   final void Function(GalatApi galat)? saatPerangkatDitolak;
   final http.Client _klien;
   final PembuatUlid _ulid = PembuatUlid();
+
+  /// D-389: sisa waktu klien menahan semua permintaan setelah server menolak dari lapisan jaringan, atau null bila
+  /// tidak sedang menahan. Hosting dengan pemblokir otomatis memblokir IP yang terlalu ramai (semua perangkat satu
+  /// wifi toko memakai satu IP). Mengulang terus saat sudah diblokir memperpanjang blokir, jadi klien berhenti dulu.
+  Duration? SisaTahan() {
+    final sampai = _tahanSampai;
+    if (sampai == null) {
+      return null;
+    }
+    final sisa = sampai.difference(_ambilWaktu());
+    return sisa > Duration.zero ? sisa : null;
+  }
+
+  /// Penolakan dari perantara (halaman 403 server web, firewall, pembatas laju): 403 yang badannya bukan JSON, atau
+  /// 429 tanpa badan `Galat` Payoung. Penolakan Payoung sendiri (izin kurang, perangkat dicabut, PIN terkunci)
+  /// selalu membawa badan JSON dan tidak boleh menahan klien.
+  static bool _DitolakPerantara(http.Response respons) {
+    if (respons.statusCode != 403 && respons.statusCode != 429) {
+      return false;
+    }
+    final json = _UraiJson(respons.body);
+    if (respons.statusCode == 429) {
+      return json['Galat'] is! Map<String, Object?>;
+    }
+    return json.isEmpty && !(respons.headers['content-type'] ?? '').contains('json');
+  }
+
+  void _MulaiTahan(http.Response respons) {
+    final indeks = _urutanTahan < jedaTahan.length ? _urutanTahan : jedaTahan.length - 1;
+    var jeda = jedaTahan[indeks];
+    final tunggu = int.tryParse(respons.headers['retry-after'] ?? '');
+    if (tunggu != null && Duration(seconds: tunggu) > jeda) {
+      jeda = Duration(seconds: tunggu);
+    }
+    _urutanTahan++;
+    _tahanSampai = _ambilWaktu().add(jeda);
+  }
 
   Future<HasilAktivasi> AktifkanPerangkat({required String kode, required String platform, String? versiOs}) async {
     final json = await _Kirim('POST', 'perangkat/aktivasi', {
@@ -821,6 +868,11 @@ class KlienPos {
     String terima = 'application/json',
     Map<String, String> header = const {},
   }) async {
+    if (SisaTahan() != null) {
+      throw const GalatJaringan(
+        'Server menolak sementara dari jaringan ini. Kasir tetap bisa berjualan, data dikirim ulang otomatis.',
+      );
+    }
     final alamat = alamatDasar.resolve('api/pos/v1/$jalur');
     final permintaan = http.Request(metode, alamat)
       ..headers.addAll({'Accept': terima, 'X-Versi-Aplikasi': versiAplikasi, ...header});
@@ -861,6 +913,17 @@ class KlienPos {
       // Jabat tangan TLS gagal (jam perangkat salah, sertifikat), koneksi diputus di tengah jalan, dan sejenisnya:
       // masalah jalur ke server, bukan salah isi permintaan, jadi diperlakukan sama dengan offline dan dicoba lagi.
       throw const GalatJaringan('Koneksi ke server gagal. Periksa jaringan dan jam perangkat.');
+    }
+
+    if (_DitolakPerantara(respons)) {
+      _MulaiTahan(respons);
+      throw GalatJaringan(
+        'Server menolak sementara dari jaringan ini (${respons.statusCode}). Kasir tetap bisa berjualan, data dikirim ulang otomatis.',
+      );
+    }
+    if (respons.statusCode < 500) {
+      _urutanTahan = 0;
+      _tahanSampai = null;
     }
 
     if (respons.statusCode >= 500) {

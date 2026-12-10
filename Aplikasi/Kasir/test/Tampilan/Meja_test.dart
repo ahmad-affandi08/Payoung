@@ -437,7 +437,7 @@ void main() {
       await KetikPin(tester, KasusPin(0)['Pin']! as String);
       await Tunggu(tester);
       // Kasir tetap di layar Jual: pesanan QR ditarik di latar dan diumumkan di sini.
-      await Tunggu(tester, const Duration(seconds: 8));
+      await Tunggu(tester, RuangKerja.selangPesananMeja + const Duration(seconds: 1));
 
       expect(find.text('Pesanan baru dari Meja D-01 | Bu Ani'), findsOneWidget);
       expect(bunyi.jumlahPutar, 1);
@@ -448,10 +448,10 @@ void main() {
       );
 
       // Tarikan berikutnya: pesanan yang sama tidak diumumkan lagi.
-      await Tunggu(tester, const Duration(seconds: 8));
+      await Tunggu(tester, RuangKerja.selangPesananMeja + const Duration(seconds: 1));
       expect(bunyi.jumlahPutar, 1);
 
-      await Tunggu(tester, const Duration(seconds: 8));
+      await Tunggu(tester, RuangKerja.selangPesananMeja + const Duration(seconds: 1));
       expect(find.text('Pesanan QR menunggu konfirmasi (1)'), findsNothing);
       // Pesanan tetap menunggu di layar Meja sampai diterima atau ditolak.
       await Ketuk(tester, find.text('Meja').first);
@@ -490,7 +490,7 @@ void main() {
     await tester.pump();
     await KetikPin(tester, KasusPin(0)['Pin']! as String);
     await Tunggu(tester);
-    await Tunggu(tester, const Duration(seconds: 8));
+    await Tunggu(tester, RuangKerja.selangPesananMeja + const Duration(seconds: 1));
 
     expect(find.text('Pesanan baru dari Meja D-01'), findsOneWidget);
     await tester.tap(find.widgetWithText(SnackBarAction, 'Lihat'));
@@ -541,7 +541,7 @@ void main() {
     await KetikPin(tester, KasusPin(0)['Pin']! as String);
     await Tunggu(tester);
     await Ketuk(tester, find.text('Meja'));
-    await Tunggu(tester, const Duration(seconds: 8));
+    await Tunggu(tester, RuangKerja.selangPesananMeja + const Duration(seconds: 1));
 
     expect(find.text('Pesanan QR menunggu konfirmasi (1)'), findsOneWidget);
     expect(find.text('Meja D-01 | Bu Ani'), findsOneWidget);

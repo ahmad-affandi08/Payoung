@@ -91,7 +91,8 @@ class LayarJual extends ConsumerStatefulWidget {
 
   /// F-17 BR-17.2: daftar produk habis lebih ringan daripada katalog, jadi disegarkan lebih sering supaya produk yang
   /// baru ditandai habis di perangkat lain (atau back-office) cepat terlihat di kasir ini.
-  static const Duration selangProdukHabis = Duration(seconds: 20);
+  /// D-389: 30 detik (dulu 20) supaya beban permintaan dari satu IP toko berkurang.
+  static const Duration selangProdukHabis = Duration(seconds: 30);
 
   final StafLokal kasir;
 

@@ -23,7 +23,8 @@ import 'PanelPanggilAntrian.dart';
 class LayarKds extends ConsumerStatefulWidget {
   const LayarKds({super.key});
 
-  static const Duration selangTarik = Duration(seconds: 5);
+  /// D-389: 10 detik (dulu 5), tiket dapur tetap cepat tampil tetapi beban permintaan dari IP toko berkurang.
+  static const Duration selangTarik = Duration(seconds: 10);
   static const double lebarKartu = 300;
 
   @override

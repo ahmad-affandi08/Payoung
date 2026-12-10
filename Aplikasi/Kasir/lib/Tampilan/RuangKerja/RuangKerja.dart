@@ -83,8 +83,9 @@ class RuangKerja extends ConsumerStatefulWidget {
 
   static const Duration selangSinkron = Duration(seconds: 30);
 
-  /// Mode meja: snapshot pesanan terbuka outlet ditarik tiap 7 detik (rentang 5–10 detik, Rincian F-07 mode meja).
-  static const Duration selangPesananMeja = Duration(seconds: 7);
+  /// Mode meja: snapshot pesanan terbuka outlet ditarik tiap 15 detik (D-389: dulu 7 detik; beberapa perangkat satu
+  /// wifi toko memakai satu IP, dan hosting bersama memblokir IP yang terlalu ramai).
+  static const Duration selangPesananMeja = Duration(seconds: 15);
 
   /// F-17 BR-17.3 (v3.33): ringkasan pesanan toko online ditarik tiap 10 detik (rentang 5–10 detik); pesanan baru
   /// diumumkan di layar dan jumlah yang menunggu tampil di bilah status.
