@@ -11,6 +11,7 @@ use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Layanan\PenggolongUangKas;
+use App\Domain\Akuntansi\Layanan\PenjelasPerubahanUang;
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Akuntansi\Model\JurnalDetail;
@@ -565,6 +566,8 @@ final class PemasukanPengeluaran
         $selisihLalu = $masukLalu->Kurangi($keluarLalu);
         $diLuar = $kini->TotalDiLuar();
         $selisihKas = $selisih->Tambah($diLuar)->Kurangi($kenaikan);
+        $barisMasuk = $this->Gabung($kini->masuk, $lalu->masuk, $masuk, PenggolongUangKas::URUT_MASUK);
+        $barisKeluar = $this->Gabung($kini->keluar, $lalu->keluar, $keluar, PenggolongUangKas::URUT_KELUAR);
 
         return [
             'Periode' => [
@@ -588,8 +591,8 @@ final class PemasukanPengeluaran
                 'DiLuarUsaha' => $diLuar->KeString(),
                 'PerubahanKas' => $kenaikan->KeString(),
             ],
-            'Masuk' => $this->Gabung($kini->masuk, $lalu->masuk, $masuk, PenggolongUangKas::URUT_MASUK),
-            'Keluar' => $this->Gabung($kini->keluar, $lalu->keluar, $keluar, PenggolongUangKas::URUT_KELUAR),
+            'Masuk' => $barisMasuk,
+            'Keluar' => $barisKeluar,
             'KelompokMasuk' => $this->Kelompokkan($kini->masuk, $lalu->masuk, $masuk, PenggolongUangKas::URUT_MASUK),
             'KelompokKeluar' => $this->Kelompokkan($kini->keluar, $lalu->keluar, $keluar, PenggolongUangKas::URUT_KELUAR),
             'DiLuarUsahaRincian' => array_values(array_map(
@@ -601,6 +604,13 @@ final class PemasukanPengeluaran
             'BelumDikelompokkan' => $kini->TotalBelumDikelompokkan()->KeString(),
             'Kecocokan' => ['Cocok' => $selisihKas->BernilaiNol(), 'Selisih' => $selisihKas->KeString()],
             'AdaAkunKas' => $adaAkunKas,
+            // D-394: kalimat penjelas "kenapa berubah" dari baris yang sama dengan tabel di halaman.
+            'Penjelasan' => PenjelasPerubahanUang::Susun(
+                ['Selisih' => $selisih->KeString(), 'SelisihSebelumnya' => $selisihLalu->KeString()],
+                $barisMasuk,
+                $barisKeluar,
+                $jenisPembanding,
+            ),
         ];
     }
 

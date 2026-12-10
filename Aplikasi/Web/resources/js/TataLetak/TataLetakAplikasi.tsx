@@ -859,6 +859,7 @@ const menuLaporan: ItemMenu[] = [
         izin: IzinTenant.LaporanKeuanganLihat,
         fitur: 'akuntansi.penuh',
         kelompok: 'Laporan keuangan',
+        lanjutan: true,
     },
     {
         label: 'Arus kas',
@@ -866,6 +867,7 @@ const menuLaporan: ItemMenu[] = [
         izin: IzinTenant.LaporanKeuanganLihat,
         fitur: 'akuntansi.penuh',
         kelompok: 'Laporan keuangan',
+        lanjutan: true,
     },
     // D-124: ekspor besar disiapkan di latar belakang; D-27 (disesuaikan v6.49): tempat mengambilnya ada di grup Laporan.
     {

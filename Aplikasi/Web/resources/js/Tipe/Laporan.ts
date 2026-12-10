@@ -780,6 +780,23 @@ export type KelompokUang = {
 
 export type TitikUang = { Kunci: string; Masuk: string; Keluar: string };
 
+/** Kartu "Uang bulan ini" di Beranda (D-394): dari tanggal 1 bulan berjalan sampai hari ini, dari laporan Pemasukan & Pengeluaran. */
+export type UangBulanIni = {
+    Dari: string;
+    Sampai: string;
+    /** `Kemarin`, `MingguLalu`, `BulanLalu`, `TahunLalu`, atau `PeriodeSebelumnya`. */
+    Pembanding: string;
+    Masuk: string;
+    Keluar: string;
+    Selisih: string;
+    PerubahanSelisih: string | null;
+    UangDiKasBank: string;
+    Piutang: string;
+    Hutang: string;
+    MenungguCair: string;
+    Penjelasan: string[];
+};
+
 export type PropsPemasukanPengeluaran = {
     Saring: { Dari: string; Sampai: string; Outlet: string };
     Laporan: {
@@ -815,6 +832,8 @@ export type PropsPemasukanPengeluaran = {
         BelumDikelompokkan: string;
         Kecocokan: { Cocok: boolean; Selisih: string };
         AdaAkunKas: boolean;
+        /** Kalimat penjelas "kenapa berubah" (D-394), paling banyak tiga, kosong bila tidak ada perubahan berarti. */
+        Penjelasan: string[];
     };
     OpsiOutlet: { Uuid: string; Nama: string }[];
 };

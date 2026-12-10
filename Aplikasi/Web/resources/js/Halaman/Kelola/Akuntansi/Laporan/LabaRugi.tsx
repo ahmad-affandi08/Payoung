@@ -1,12 +1,20 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 
 import RingkasanAngka from '@/Komponen/Akuntansi/RingkasanAngka';
 import SaringLaporan, { BuatQueryLaporan } from '@/Komponen/Akuntansi/SaringLaporan';
 import TabelData from '@/Komponen/TabelData/TabelData';
 import type { KolomTabel } from '@/Komponen/TabelData/Tipe';
+import { Button } from '@/Komponen/Ui/button';
 import { cn } from '@/Komponen/Ui/utils';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
+import {
+    BacaTampilanLabaRugi,
+    SimpanTampilanLabaRugi,
+    SusunTampilanRingkas,
+    type TampilanLabaRugi,
+} from '@/Pustaka/TampilanLabaRugi';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { BarisLabaRugi, PropsLabaRugi } from '@/Tipe/Akuntansi';
 
@@ -29,6 +37,10 @@ const kelasBaris: Record<BarisLabaRugi['Jenis'], string> = {
  */
 export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLabaRugi) {
     const { Periode, Ringkasan } = Laporan;
+    // D-394: bawaan tampilan ringkas (tanpa kode akun dan istilah pembukuan), tampilan akuntan tetap satu klik.
+    const [tampilan, AturTampilan] = useState<TampilanLabaRugi>(BacaTampilanLabaRugi);
+    const ringkas = tampilan === 'ringkas';
+    const baris = ringkas ? SusunTampilanRingkas(Laporan.Baris) : Laporan.Baris;
     const labelKini = Rentang(Periode.Dari, Periode.Sampai);
     const labelLalu = Rentang(Periode.DariSebelumnya, Periode.SampaiSebelumnya);
     const kolom: KolomTabel<BarisLabaRugi>[] = [
@@ -79,8 +91,10 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
     return (
         <TataLetakAplikasi judul="Laba rugi">
             <p className="max-w-3xl text-isi text-teks-sekunder">
-                Pendapatan dikurangi HPP menjadi laba kotor, lalu dikurangi beban menjadi laba bersih. Kolom kanan
-                membandingkan dengan periode sebelumnya. Untuk target, buka{' '}
+                {ringkas
+                    ? 'Pendapatan dikurangi modal barang yang terjual (HPP) menjadi laba kotor, lalu dikurangi biaya usaha menjadi laba bersih.'
+                    : 'Pendapatan dikurangi HPP menjadi laba kotor, lalu dikurangi beban menjadi laba bersih.'}{' '}
+                Kolom kanan membandingkan dengan periode sebelumnya. Untuk target, buka{' '}
                 <Link
                     href="/kelola/akuntansi/anggaran"
                     className="font-semibold text-brand underline underline-offset-2"
@@ -89,6 +103,28 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
                 </Link>
                 .
             </p>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Tampilan laba rugi">
+                {(
+                    [
+                        ['ringkas', 'Ringkas'],
+                        ['akuntan', 'Lengkap dengan kode akun'],
+                    ] as const
+                ).map(([nilai, label]) => (
+                    <Button
+                        key={nilai}
+                        type="button"
+                        size="sm"
+                        variant={tampilan === nilai ? 'default' : 'outline'}
+                        aria-pressed={tampilan === nilai}
+                        onClick={() => {
+                            AturTampilan(nilai);
+                            SimpanTampilanLabaRugi(nilai);
+                        }}
+                    >
+                        {label}
+                    </Button>
+                ))}
+            </div>
             <SaringLaporan
                 alamat={alamat}
                 saring={Saring}
@@ -109,7 +145,7 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
                         keterangan: `Sebelumnya ${FormatRupiah(Ringkasan.LabaKotor.NilaiSebelumnya)}`,
                     },
                     {
-                        label: 'Beban',
+                        label: ringkas ? 'Biaya usaha' : 'Beban',
                         nilai: Ringkasan.Beban.Nilai,
                         keterangan: `Sebelumnya ${FormatRupiah(Ringkasan.Beban.NilaiSebelumnya)}`,
                     },
@@ -125,7 +161,7 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
                 id="akuntansi-laba-rugi"
                 label="Laba rugi"
                 kolom={kolom}
-                sumber={{ mode: 'lokal', data: Laporan.Baris }}
+                sumber={{ mode: 'lokal', data: baris }}
                 ambilIdBaris={(b) => b.Id}
                 cari={false}
                 kosong={{ ilustrasi: true, judul: 'Belum ada jurnal pendapatan, HPP, atau beban.' }}

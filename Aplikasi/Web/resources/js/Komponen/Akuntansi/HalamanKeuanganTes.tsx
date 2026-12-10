@@ -735,6 +735,59 @@ describe('F-13a laporan keuangan', () => {
         );
     });
 
+    it('D-394 laba rugi: bawaan tampilan ringkas tanpa kode akun dan akun nol, pilihan akuntan menampilkan semuanya dan diingat', () => {
+        window.history.replaceState({}, '', '/kelola/akuntansi/laporan/laba-rugi');
+        window.localStorage.clear();
+        const Baris = (
+            Id: string,
+            Jenis: PropsLabaRugi['Laporan']['Baris'][number]['Jenis'],
+            Label: string,
+            Nilai: string | null,
+            NilaiSebelumnya: string | null,
+            Kode: string | null = null,
+        ) => ({ Id, Jenis, Kelompok: 'Beban', Kode, Label, Nilai, NilaiSebelumnya });
+        const BuatNilai = (n: string, s: string) => ({ Nilai: n, NilaiSebelumnya: s });
+        const props: PropsLabaRugi = {
+            Saring: saring,
+            Laporan: {
+                Periode: {
+                    Dari: '2026-09-01',
+                    Sampai: '2026-09-30',
+                    DariSebelumnya: '2026-08-01',
+                    SampaiSebelumnya: '2026-08-31',
+                },
+                Baris: [
+                    Baris('Kepala|Beban', 'Kepala', 'Beban', null, null),
+                    Baris('Akun|2', 'Akun', 'Beban Listrik', '450000.00', '300000.00', '6-2100'),
+                    Baris('Akun|3', 'Akun', 'Beban Sewa Kosong', '0.00', '0.00', '6-2200'),
+                    Baris('Subtotal|Beban', 'Subtotal', 'Total beban', '450000.00', '300000.00'),
+                    Baris('Laba|LabaBersih', 'Laba', 'Laba bersih', '-450000.00', '-300000.00'),
+                ],
+                Ringkasan: {
+                    Pendapatan: BuatNilai('0.00', '0.00'),
+                    Hpp: BuatNilai('0.00', '0.00'),
+                    LabaKotor: BuatNilai('0.00', '0.00'),
+                    Beban: BuatNilai('450000.00', '300000.00'),
+                    LabaBersih: BuatNilai('-450000.00', '-300000.00'),
+                },
+            },
+            OpsiOutlet: [],
+        };
+        RenderUji(<HalamanLabaRugi {...props} />);
+
+        expect(screen.getByRole('button', { name: 'Ringkas' }).getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getAllByText('Biaya usaha').length).toBeGreaterThan(0);
+        expect(screen.getByText('Beban Listrik')).toBeTruthy();
+        expect(screen.queryByText('Beban Sewa Kosong')).toBeNull();
+        expect(screen.queryByText('6-2100')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Lengkap dengan kode akun' }));
+        expect(screen.getByText('6-2100')).toBeTruthy();
+        expect(screen.getByText('Beban Sewa Kosong')).toBeTruthy();
+        expect(window.localStorage.getItem('laba-rugi-tampilan')).toBe('akuntan');
+        window.localStorage.clear();
+    });
+
     it('neraca: kelompok aset/kewajiban/ekuitas, laba belum ditutup di ekuitas, kolom posisi awal. Tidak seimbang diberi tahu', () => {
         window.history.replaceState({}, '', '/kelola/akuntansi/laporan/neraca');
         const BuatNilai = (n: string, a: string) => ({ Nilai: n, NilaiAwal: a });

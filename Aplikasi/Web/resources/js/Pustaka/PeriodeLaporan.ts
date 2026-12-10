@@ -53,6 +53,22 @@ export function CariPeriodeAktif(dari: string, sampai: string, hariIni: Date = n
 }
 
 /** Frasa pembanding setelah angka persen: "naik 4,2% dari bulan lalu". */
+/** Nama pembanding tanpa kata depan: "bulan lalu", "kemarin" (untuk kalimat "Dibanding …"). */
+export function NamaPembanding(jenis: string): string {
+    switch (jenis) {
+        case 'Kemarin':
+            return 'kemarin';
+        case 'MingguLalu':
+            return 'minggu lalu';
+        case 'BulanLalu':
+            return 'bulan lalu';
+        case 'TahunLalu':
+            return 'tahun lalu';
+        default:
+            return 'periode sebelumnya';
+    }
+}
+
 export function FrasaPembanding(jenis: string): string {
     switch (jenis) {
         case 'Kemarin':

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola;
 
+use App\Domain\Akuntansi\Kueri\RingkasanUangBulanIni;
 use App\Domain\Karyawan\Kueri\AbsenSaya;
 use App\Domain\Laporan\Kueri\DasborPemilik;
 use App\Domain\Organisasi\Enum\IzinTenant;
@@ -22,13 +23,13 @@ use Inertia\Response;
 
 /**
  * Beranda back-office. F-14a:
- * dasbor pemilik (`Dasbor`, rentang lewat query `dari` & `sampai`, bawaan hari ini) hanya untuk pemegang izin `laporan.penjualan.lihat`, dibatasi outlet akses; pengguna tanpa
+ * kartu "Uang bulan ini" (`UangBulanIni`, izin `laporan.keuangan.lihat`, D-394), dasbor pemilik (`Dasbor`, rentang lewat query `dari` & `sampai`, bawaan hari ini) hanya untuk pemegang izin `laporan.penjualan.lihat`, dibatasi outlet akses; pengguna tanpa
  * izin melihat beranda tanpa angka (`Dasbor` = null). Wizard panduan awal ada di `PanduanAwalKontroler`. Hal yang perlu
  * ditindaklanjuti tidak diulang di Beranda: semuanya ada di Kotak Tindakan (`TindakanKontroler`, D-247).
  */
 final class BerandaKelolaKontroler extends DasarKelolaKontroler
 {
-    public function Beranda(Request $permintaan, AksesPengguna $akses, DasborPemilik $dasbor, TanggalBisnisOutlet $tanggal, TurProdukPengguna $tur, RingkasanInvoice $penagihan, SektorOutletTenant $sektor, AbsenSaya $absen, PemeriksaFiturTenant $fitur): Response|RedirectResponse
+    public function Beranda(Request $permintaan, AksesPengguna $akses, DasborPemilik $dasbor, TanggalBisnisOutlet $tanggal, TurProdukPengguna $tur, RingkasanInvoice $penagihan, SektorOutletTenant $sektor, AbsenSaya $absen, PemeriksaFiturTenant $fitur, RingkasanUangBulanIni $uangBulanIni): Response|RedirectResponse
     {
         $idTenant = $this->IdTenant();
         $idPengguna = $this->Pelaku()->Id;
@@ -45,6 +46,11 @@ final class BerandaKelolaKontroler extends DasarKelolaKontroler
             // F-21: usaha yang menagih lewat invoice melihat ringkasan penagihannya di Beranda (null bila belum pernah ada invoice).
             'Penagihan' => $akses->CekIzin($idTenant, $idPengguna, IzinTenant::InvoiceKelola)
                 ? $penagihan->Ambil($tanggal->Hitung(null), $this->IdOutletBoleh())
+                : null,
+            // D-394: uang masuk, keluar, dan selisih bulan ini dari laporan Pemasukan & Pengeluaran (null bila tanpa izin,
+            // tanpa paket Laporan lengkap, atau belum punya akun kas & bank).
+            'UangBulanIni' => $akses->CekIzin($idTenant, $idPengguna, IzinTenant::LaporanKeuanganLihat) && $fitur->CekAktif($idTenant, 'laporan.lengkap')
+                ? $uangBulanIni->Ambil($tanggal->Hitung(null), $this->IdOutletBoleh())
                 : null,
             // D-167: usaha Perusahaan tidak punya penjualan kasir; Beranda-nya menampilkan penagihan, bukan omzet kasir kosong.
             'Dasbor' => $akses->CekIzin($idTenant, $idPengguna, IzinTenant::LaporanPenjualanLihat) && ! $sektor->CekHanyaPerusahaan()

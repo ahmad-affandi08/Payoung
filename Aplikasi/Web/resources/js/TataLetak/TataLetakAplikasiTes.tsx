@@ -333,6 +333,13 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(Label(sederhana)).not.toContain('Grosir');
         expect(SubPenjualan(sederhana)).not.toContain('Tutup harian');
         expect(Label(sederhana)).toContain('Produk');
+        // D-394: Mode sederhana menyembunyikan Neraca dan Arus kas, tetapi uang masuk dan keluar serta Laba rugi tetap ada.
+        const SubLaporan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
+            (menu.find(({ menu: m }) => m.label === 'Laporan')?.sub ?? []).map((m) => m.label);
+        expect(SubLaporan(SaringMenuTerlihat(akses))).toEqual(expect.arrayContaining(['Neraca', 'Arus kas']));
+        expect(SubLaporan(sederhana)).not.toContain('Neraca');
+        expect(SubLaporan(sederhana)).not.toContain('Arus kas');
+        expect(SubLaporan(sederhana)).toEqual(expect.arrayContaining(['Pemasukan & Pengeluaran', 'Laba rugi']));
     });
 
     it('klik label grup membuka/menutup sub-menu tanpa pindah halaman. Chevron memutar saat terbuka', () => {

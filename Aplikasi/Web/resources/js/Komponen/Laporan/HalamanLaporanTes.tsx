@@ -427,6 +427,41 @@ describe('F-14a dasbor pemilik di beranda', () => {
         expect(Urutan()).toEqual(['Penagihan invoice', expect.stringMatching(/Ringkasan hari ini/)]);
     });
 
+    it('D-394 kartu Uang bulan ini: selisih, uang masuk dan keluar, uang di kas dan bank, kalimat penjelas, tautan ke laporan', () => {
+        const uang = {
+            Dari: '2026-10-01',
+            Sampai: '2026-10-07',
+            Pembanding: 'BulanLalu',
+            Masuk: '12000000.00',
+            Keluar: '7500000.00',
+            Selisih: '4500000.00',
+            PerubahanSelisih: '-18.5',
+            UangDiKasBank: '23750000.00',
+            Piutang: '1200000.00',
+            Hutang: '0.00',
+            MenungguCair: '350000.00',
+            Penjelasan: ['Pengeluaran yang paling naik: Listrik, naik Rp 600.000.'],
+        };
+        RenderUji(<HalamanBerandaKelola Dasbor={dasbor} UangBulanIni={uang} />);
+
+        const kartu = screen.getByRole('region', { name: 'Uang bulan ini' });
+        expect(within(kartu).getByText('Rp 4.500.000')).toBeTruthy();
+        expect(within(kartu).getByText('turun 18,5% dari bulan lalu')).toBeTruthy();
+        expect(within(kartu).getByText('Rp 12.000.000')).toBeTruthy();
+        expect(within(kartu).getByText('Rp 7.500.000')).toBeTruthy();
+        expect(within(kartu).getByText('Rp 23.750.000')).toBeTruthy();
+        expect(within(kartu).getByText('Pengeluaran yang paling naik: Listrik, naik Rp 600.000.')).toBeTruthy();
+        expect(within(kartu).getByText('Piutang Rp 1.200.000 | Dana menunggu cair Rp 350.000')).toBeTruthy();
+        expect(within(kartu).getByRole('link', { name: 'Lihat rinciannya' }).getAttribute('href')).toBe(
+            '/kelola/laporan/pemasukan-pengeluaran?Dari=2026-10-01&Sampai=2026-10-07',
+        );
+    });
+
+    it('D-394 tanpa UangBulanIni tidak ada kartunya, dan tanpa kalimat penjelas tidak ada daftar kosong', () => {
+        RenderUji(<HalamanBerandaKelola Dasbor={dasbor} />);
+        expect(screen.queryByRole('region', { name: 'Uang bulan ini' })).toBeNull();
+    });
+
     it('D-296 kartu Penagihan invoice tidak tampil di Beranda bila tidak ada invoice sama sekali', () => {
         RenderUji(
             <HalamanBerandaKelola

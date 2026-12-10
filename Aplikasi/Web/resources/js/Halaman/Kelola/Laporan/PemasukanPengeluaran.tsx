@@ -10,7 +10,13 @@ import { Button } from '@/Komponen/Ui/button';
 import { cn } from '@/Komponen/Ui/utils';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
-import { CariPeriodeAktif, DaftarPeriode, FrasaPembanding, HitungPeriode } from '@/Pustaka/PeriodeLaporan';
+import {
+    CariPeriodeAktif,
+    DaftarPeriode,
+    FrasaPembanding,
+    HitungPeriode,
+    NamaPembanding,
+} from '@/Pustaka/PeriodeLaporan';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { BarisUang, KelompokUang, PropsPemasukanPengeluaran } from '@/Tipe/Laporan';
 
@@ -243,6 +249,16 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                     utama
                 />
             </dl>
+
+            {Laporan.Penjelasan.length > 0 ? (
+                <Panel judul="Kenapa berubah" keterangan={`Dibanding ${NamaPembanding(Periode.Pembanding)}.`}>
+                    <ul className="flex flex-col gap-1 text-isi text-teks-utama">
+                        {Laporan.Penjelasan.map((kalimat) => (
+                            <li key={kalimat}>{kalimat}</li>
+                        ))}
+                    </ul>
+                </Panel>
+            ) : null}
 
             {kosong ? (
                 <Panel judul="Belum ada uang masuk atau keluar">

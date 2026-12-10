@@ -89,6 +89,7 @@ function Props(sebagian: Partial<PropsPemasukanPengeluaran['Laporan']> = {}): Pr
             BelumDikelompokkan: '0.00',
             Kecocokan: { Cocok: true, Selisih: '0.00' },
             AdaAkunKas: true,
+            Penjelasan: [],
             ...sebagian,
         },
         OpsiOutlet: [{ Uuid: '01J9OUT0000000000000000001', Nama: 'Kopi Senja Solo Baru' }],
@@ -117,6 +118,16 @@ describe('Halaman Pemasukan & Pengeluaran', () => {
         expect(within(ringkasan).getByText('naik 4,2% dari bulan lalu').className).toContain('text-sukses');
         expect(within(ringkasan).getByText('naik 3,3% dari bulan lalu').className).toContain('text-peringatan');
         expect(within(ringkasan).getByText('naik 7,1% dari bulan lalu')).toBeTruthy();
+    });
+
+    it('D-394 panel "Kenapa berubah" menampilkan kalimat penjelas dan tidak ada bila kosong', () => {
+        Pasang(Props({ Penjelasan: ['Selisih uang naik Rp 2.085.000 dibanding bulan lalu pada tanggal yang sama.'] }));
+        expect(screen.getByText('Kenapa berubah')).toBeTruthy();
+        expect(screen.getByText(/Selisih uang naik Rp 2\.085\.000/)).toBeTruthy();
+
+        cleanup();
+        Pasang(Props());
+        expect(screen.queryByText('Kenapa berubah')).toBeNull();
     });
 
     it('tanpa pembanding tertulis "Belum ada pembanding", perubahan nol tertulis "sama dengan"', () => {

@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Penjualan\BantuanPenjualan;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
+use Tests\Pendukung\Tenant\BantuanFitur;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 
 /*
@@ -493,5 +494,64 @@ describe('D-255 pemasukan & pengeluaran', function (): void {
             ->and(PenggolongUangKas::DariAkun($akun('2-1300', 'Hutang PB1', TipeAkun::Kewajiban), false, true)['Kelompok'])->toBe(PenggolongUangKas::KELUAR_PAJAK)
             ->and(PenggolongUangKas::DariAkun($akun('3-1000', 'Modal Pemilik', TipeAkun::Ekuitas), true, false)['DiLuar'])->toBeTrue()
             ->and(PenggolongUangKas::DariAkun($akun('1-2000', 'Peralatan', TipeAkun::Aset), false, false)['Kelompok'])->toBe(PenggolongUangKas::DI_LUAR_ASET);
+    });
+});
+
+describe('D-394 kartu Uang bulan ini dan kalimat penjelas', function (): void {
+    it('Beranda memakai angka laporan yang sama, kalimat penjelas ikut, dan hanya untuk pemegang izin laporan keuangan', function (): void {
+        $uji = BantuanPersediaan::SiapkanTenant('Toko Sembako Berkah Jaya Karanganyar');
+        $this->travelTo(CarbonImmutable::parse('2026-09-20 05:00:00', 'UTC'));
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9301, '2026-08-10', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('3000000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('3000000.00')),
+        ]);
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9302, '2026-09-05', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('1000000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('1000000.00')),
+        ]);
+
+        BantuanPersediaan::MasukSebagai($this, $uji['Tenant']->Id, PeranTenantBawaan::Akuntan)
+            ->get('/kelola')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+            ->component('Kelola/Beranda')
+            ->where('UangBulanIni.Dari', '2026-09-01')
+            ->where('UangBulanIni.Sampai', '2026-09-20')
+            ->where('UangBulanIni.Masuk', '1000000.00')
+            ->where('UangBulanIni.Keluar', '0.00')
+            ->where('UangBulanIni.Selisih', '1000000.00')
+            ->where('UangBulanIni.UangDiKasBank', '4000000.00')
+            ->where('UangBulanIni.Penjelasan.0', 'Selisih uang turun Rp 2.000.000 dibanding bulan lalu pada tanggal yang sama.')
+            ->where('UangBulanIni.Penjelasan.1', 'Pemasukan yang paling turun: Penjualan, turun Rp 2.000.000.'));
+
+        // Kartunya angka yang sama dengan halaman laporan, jadi pemilik tidak menemukan dua jawaban.
+        $laporan = LaporanUang($this, $uji['Tenant']->Id, '2026-09-01', '2026-09-20');
+        expect($laporan['Ringkasan']['Selisih'])->toBe('1000000.00')
+            ->and($laporan['Penjelasan'])->toHaveCount(2);
+
+        BantuanPersediaan::MasukSebagai($this, $uji['Tenant']->Id, PeranTenantBawaan::Kasir)
+            ->get('/kelola')->assertOk()
+            ->assertInertia(fn (AssertableInertia $h) => $h->where('UangBulanIni', null));
+    });
+
+    it('paket tanpa Laporan lengkap (Gratis) tidak mendapat kartu walau ada uang masuk', function (): void {
+        $uji = BantuanPersediaan::SiapkanTenant('Warung Bakso Pak Slamet Boyolali');
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9311, '2026-09-05', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('1000000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('1000000.00')),
+        ]);
+        $this->travelTo(CarbonImmutable::parse('2026-09-20 05:00:00', 'UTC'));
+        BantuanFitur::PindahPaket($uji['Tenant']->Id, 'GRATIS');
+
+        BantuanPersediaan::MasukSebagai($this, $uji['Tenant']->Id, PeranTenantBawaan::Akuntan)
+            ->get('/kelola')->assertOk()
+            ->assertInertia(fn (AssertableInertia $h) => $h->where('UangBulanIni', null));
+    });
+
+    it('tenant tanpa akun kas dan bank tidak mendapat kartu', function (): void {
+        $uji = BantuanPersediaan::SiapkanTenant('Warung Kopi Tanpa Pembukuan Wonogiri');
+        Akun::query()->update(['KasBank' => false]);
+
+        BantuanPersediaan::MasukSebagai($this, $uji['Tenant']->Id, PeranTenantBawaan::Akuntan)
+            ->get('/kelola')->assertOk()
+            ->assertInertia(fn (AssertableInertia $h) => $h->where('UangBulanIni', null));
     });
 });
