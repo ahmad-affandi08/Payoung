@@ -32,7 +32,6 @@ import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import BilahAlat from './BilahAlat';
 import { TulisKeadaanKeUrl } from './KeadaanUrl';
 import PaginasiTabel from './PaginasiTabel';
-import { usePreferensiKolom } from './PreferensiKolom';
 import { PecahRentang } from './Saring';
 import type { DefinisiSaring, HasilTabel, KeadaanTabel, KolomTabel, MetaTabel } from './Tipe';
 import { AmbilMeta } from './Tipe';
@@ -354,7 +353,6 @@ export default function TabelData<T>(props: PropsTabelData<T>) {
         server ? sumber.awal : undefined,
         server,
     );
-    const { preferensi, AturTampil, AturUrutan, Kembalikan } = usePreferensiKolom(props.id);
     const [pilihan, AturPilihan] = useState<RowSelectionState>({});
     const [semuaHasil, AturSemuaHasil] = useState(false);
     const wadah = useRef<HTMLDivElement>(null);
@@ -464,31 +462,20 @@ export default function TabelData<T>(props: PropsTabelData<T>) {
 
             if (meta?.wajib) {
                 hasil[id] = true;
-            } else if (preferensi.Sembunyi.includes(id)) {
-                hasil[id] = false;
-            } else if (preferensi.Tampil.includes(id)) {
-                hasil[id] = true;
             } else {
                 hasil[id] = !(lebar !== 'desktop' && meta?.prioritas === 'rendah');
             }
         }
 
         return hasil;
-    }, [kolom, preferensi, lebar]);
+    }, [kolom, lebar]);
 
     const urutanKolom = useMemo(() => {
         const semua = kolom.map((k) => k.id ?? ('accessorKey' in k ? String(k.accessorKey) : ''));
         const tengah = semua.filter((id) => id !== 'pilih' && id !== 'aksi');
-        const diatur = preferensi.Urutan.filter((id) => tengah.includes(id));
-        const sisa = tengah.filter((id) => !diatur.includes(id));
 
-        return [
-            ...(semua.includes('pilih') ? ['pilih'] : []),
-            ...diatur,
-            ...sisa,
-            ...(semua.includes('aksi') ? ['aksi'] : []),
-        ];
-    }, [kolom, preferensi.Urutan]);
+        return [...(semua.includes('pilih') ? ['pilih'] : []), ...tengah, ...(semua.includes('aksi') ? ['aksi'] : [])];
+    }, [kolom]);
 
     const urut: SortingState = keadaan.urut;
     // Harus stabil antar-render: TanStack menghitung ulang baris tersaring bila referensinya berubah, dan tiap
@@ -599,9 +586,6 @@ export default function TabelData<T>(props: PropsTabelData<T>) {
                 keadaanTabel.HapusSemua();
                 BersihkanPilihan();
             }}
-            AturTampilKolom={AturTampil}
-            AturUrutanKolom={AturUrutan}
-            KembalikanKolom={Kembalikan}
         />
     );
 

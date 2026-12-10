@@ -409,7 +409,7 @@ describe('TabelData (D-16, PRD §17.4.3)', () => {
         expect(screen.queryByRole('button', { name: 'Filter' })).toBeNull();
     });
 
-    it('tablet menyembunyikan kolom prioritas rendah. Pilihan kolom pengguna disimpan per tabel', () => {
+    it('tablet menyembunyikan kolom prioritas rendah dan desktop menampilkannya. Tidak ada tombol Atur kolom (D-399)', () => {
         AturLebar('tablet');
         const { unmount: Lepas } = Render(
             <TabelData
@@ -421,15 +421,11 @@ describe('TabelData (D-16, PRD §17.4.3)', () => {
                 kosong={{ judul: 'Belum ada produk.' }}
             />,
         );
-        expect(screen.queryByRole('columnheader', { name: 'Kategori' })).toBeNull();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Atur kolom' }));
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Kategori' }));
-        expect(screen.getByRole('columnheader', { name: 'Kategori' })).toBeTruthy();
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Harga' }));
-        expect(screen.queryByRole('columnheader', { name: /Harga/ })).toBeNull();
+        expect(screen.queryByRole('columnheader', { name: /Kategori/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Atur kolom' })).toBeNull();
         Lepas();
 
+        AturLebar('desktop');
         Render(
             <TabelData
                 id="produk"
@@ -440,8 +436,8 @@ describe('TabelData (D-16, PRD §17.4.3)', () => {
                 kosong={{ judul: 'Belum ada produk.' }}
             />,
         );
-        expect(screen.getByRole('columnheader', { name: 'Kategori' })).toBeTruthy();
-        expect(screen.queryByRole('columnheader', { name: /Harga/ })).toBeNull();
+        expect(screen.getByRole('columnheader', { name: /Kategori/ })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Atur kolom' })).toBeNull();
     });
 
     it('mode lokal: urut, cari, dan filter di peramban tanpa URL maupun server', async () => {

@@ -1,21 +1,11 @@
-import { useState } from 'react';
-import type { Column, Table } from '@tanstack/react-table';
-import {
-    ArrowDownIcon,
-    ArrowUpIcon,
-    Columns3Icon,
-    DownloadIcon,
-    FilterIcon,
-    ListFilterIcon,
-    SearchIcon,
-} from 'lucide-react';
+import type { Table } from '@tanstack/react-table';
+import { DownloadIcon, FilterIcon, ListFilterIcon, SearchIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import TombolPindaiKamera from '@/Komponen/Katalog/TombolPindaiKamera';
 import TombolEkspor from '@/Komponen/Laporan/TombolEkspor';
 import { Button } from '@/Komponen/Ui/button';
 import Tombol from '@/Komponen/Formulir/Tombol';
-import { Checkbox } from '@/Komponen/Ui/checkbox';
 import { Input } from '@/Komponen/Ui/input';
 import { Label } from '@/Komponen/Ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Komponen/Ui/popover';
@@ -39,7 +29,6 @@ import type { DefinisiSaring, KeadaanTabel, UrutKolom } from './Tipe';
 import { AmbilMeta } from './Tipe';
 import type { LebarLayar } from './useLebarLayar';
 import PilihanCari from '@/Komponen/Formulir/PilihanCari';
-import { CocokkanCari } from '@/Komponen/Formulir/PilihanCari';
 
 type PropsBilahAlat<T> = {
     label: string;
@@ -56,9 +45,6 @@ type PropsBilahAlat<T> = {
     AturSaring: (id: string, nilai: string) => void;
     AturUrut: (urut: UrutKolom[]) => void;
     HapusSemua: () => void;
-    AturTampilKolom: (kolom: string, tampil: boolean) => void;
-    AturUrutanKolom: (urutan: string[]) => void;
-    KembalikanKolom: () => void;
 };
 
 const kelasTombolAlat = 'h-8 pointer-coarse:h-11 gap-2 text-label font-semibold';
@@ -122,114 +108,6 @@ function TombolSaring({
                         Hapus filter {definisi.label.toLowerCase()}
                     </Button>
                 ) : null}
-            </PopoverContent>
-        </Popover>
-    );
-}
-
-/** Atur kolom tampil & urutan (disimpan per pengguna). */
-function AturKolom<T>({
-    tabel,
-    AturTampilKolom,
-    AturUrutanKolom,
-    KembalikanKolom,
-}: Pick<PropsBilahAlat<T>, 'tabel' | 'AturTampilKolom' | 'AturUrutanKolom' | 'KembalikanKolom'>) {
-    const kolom = tabel
-        .getAllLeafColumns()
-        .filter((k) => AmbilMeta(k.columnDef.meta)?.label && !AmbilMeta(k.columnDef.meta)?.wajib);
-    const urutan = tabel
-        .getAllLeafColumns()
-        .map((k) => k.id)
-        .filter((id) => kolom.some((k) => k.id === id));
-
-    const [kataKolom, AturKataKolom] = useState('');
-    const Pindah = (satu: Column<T>, arah: -1 | 1) => {
-        const posisi = urutan.indexOf(satu.id);
-        const tujuan = posisi + arah;
-
-        if (tujuan < 0 || tujuan >= urutan.length) {
-            return;
-        }
-
-        const baru = [...urutan];
-        [baru[posisi], baru[tujuan]] = [baru[tujuan] ?? '', baru[posisi] ?? ''];
-        AturUrutanKolom(baru);
-    };
-
-    return (
-        <Popover>
-            <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className={kelasTombolAlat}>
-                    <Columns3Icon aria-hidden="true" className="size-4" />
-                    Atur kolom
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 border-garis bg-permukaan p-3">
-                <p className="mb-2 text-label font-semibold text-teks-utama">Kolom yang ditampilkan</p>
-                <div className="mb-2 flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-kontrol border border-garis-input bg-permukaan px-3 shadow-isian focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/40">
-                    <SearchIcon aria-hidden="true" className="size-4 shrink-0 text-teks-sekunder" />
-                    <input
-                        value={kataKolom}
-                        onChange={(peristiwa) => AturKataKolom(peristiwa.target.value)}
-                        placeholder="Cari kolom…"
-                        aria-label="Cari kolom"
-                        autoComplete="off"
-                        className="h-full w-full bg-transparent text-isi text-teks-utama outline-none placeholder:text-teks-sekunder"
-                    />
-                </div>
-                <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
-                    {urutan.map((idKolom, indeks) => {
-                        const satu = kolom.find((k) => k.id === idKolom);
-
-                        if (!satu) {
-                            return null;
-                        }
-
-                        const label = AmbilMeta(satu.columnDef.meta)?.label ?? satu.id;
-
-                        if (!CocokkanCari({ Nilai: satu.id, Label: label }, kataKolom)) {
-                            return null;
-                        }
-
-                        return (
-                            <li key={satu.id} className="flex min-h-10 items-center gap-2">
-                                <Checkbox
-                                    id={`kolom-${satu.id}`}
-                                    checked={satu.getIsVisible()}
-                                    onCheckedChange={(aktif) => AturTampilKolom(satu.id, aktif === true)}
-                                />
-                                <Label htmlFor={`kolom-${satu.id}`} className="flex-1 text-isi font-normal">
-                                    {label}
-                                </Label>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    className="size-8"
-                                    disabled={indeks === 0}
-                                    aria-label={`Geser kolom ${label} ke atas`}
-                                    onClick={() => Pindah(satu, -1)}
-                                >
-                                    <ArrowUpIcon aria-hidden="true" className="size-4" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    className="size-8"
-                                    disabled={indeks === urutan.length - 1}
-                                    aria-label={`Geser kolom ${label} ke bawah`}
-                                    onClick={() => Pindah(satu, 1)}
-                                >
-                                    <ArrowDownIcon aria-hidden="true" className="size-4" />
-                                </Button>
-                            </li>
-                        );
-                    })}
-                </ul>
-                <Button type="button" variant="link" className="mt-2 h-auto px-0 text-label" onClick={KembalikanKolom}>
-                    Kembalikan kolom bawaan
-                </Button>
             </PopoverContent>
         </Popover>
     );
@@ -411,14 +289,6 @@ export default function BilahAlat<T>(props: PropsBilahAlat<T>) {
                 />
             ))}
             <div className="ml-auto flex flex-wrap items-center gap-2">
-                {lebar === 'hp' ? null : (
-                    <AturKolom
-                        tabel={props.tabel}
-                        AturTampilKolom={props.AturTampilKolom}
-                        AturUrutanKolom={props.AturUrutanKolom}
-                        KembalikanKolom={props.KembalikanKolom}
-                    />
-                )}
                 {ekspor}
                 {props.aksiAlat}
             </div>

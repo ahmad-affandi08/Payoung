@@ -44,7 +44,7 @@ export type PrioritasKolom = 'utama' | 'penting' | 'rendah';
 
 /** Metadata kolom `TabelData` (di `meta` definisi kolom TanStack). */
 export type MetaKolom = {
-    /** Nama kolom untuk Atur kolom, daftar bertumpuk, dan pembaca layar. */
+    /** Nama kolom untuk daftar bertumpuk di HP dan pembaca layar. */
     label: string;
     /** `utama` = judul baris di HP; `penting` = tampil di HP & tablet; `rendah` = disembunyikan di bawah 1024px. */
     prioritas?: PrioritasKolom;
