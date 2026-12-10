@@ -7,7 +7,7 @@ import 'package:pemilik/Tampilan/Komponen/GrafikKomposisi.dart';
 import '../Pendukung/PasangPemilik.dart';
 
 /// OWN-05 laba rugi sederhana di Aplikasi Owner: pilih mode Laba rugi, kelima angka ringkasan + perubahan laba bersih
-/// terhadap periode sebelumnya, rincian per akun, rentang tanggal terpilih, dan galat izin dari
+/// terhadap periode sebelumnya, rentang tanggal terpilih, dan galat izin dari
 /// server tampil sebagai pesan (360 dan 800 dp).
 void main() {
   late ServerTiruan server;
@@ -86,7 +86,7 @@ void main() {
   }
 
   for (final ukuran in const [Size(360, 740), Size(800, 1280)]) {
-    testWidgets('mode Laba rugi menampilkan ringkasan dan rincian akun (${ukuran.width.toInt()} dp)', (tester) async {
+    testWidgets('mode Laba rugi menampilkan ringkasan tanpa rincian akun (${ukuran.width.toInt()} dp)', (tester) async {
       server.penangan = Penangan;
       await PasangPemilik(tester, server: server, sesi: sesi, ukuran: ukuran);
       await Masuk(tester);
@@ -111,9 +111,9 @@ void main() {
       expect(find.text('60%'), findsOneWidget, reason: 'HPP 3.000.000 dari pendapatan 5.000.000.');
       expect(find.text('25%'), findsOneWidget);
       expect(find.text('15%'), findsOneWidget);
-      expect(find.text('Penjualan Barang'), findsOneWidget);
-      expect(find.text('4-1000 | Pendapatan'), findsOneWidget);
-      expect(find.text('6-2000 | Beban'), findsOneWidget);
+      // D-391: rincian per akun hanya di dashboard.
+      expect(find.text('Penjualan Barang'), findsNothing);
+      expect(find.text('4-1000 | Pendapatan'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

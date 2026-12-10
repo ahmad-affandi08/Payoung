@@ -116,7 +116,7 @@ void main() {
     expect(find.text('Tidak ada permintaan persetujuan.'), findsOneWidget);
   });
 
-  testWidgets('Lainnya: profil berilustrasi, empat aksi cepat, shift dan perangkat, bantuan, keluar', (tester) async {
+  testWidgets('Lainnya: profil berilustrasi, dua aksi cepat, shift dan perangkat, bantuan, keluar', (tester) async {
     server.penangan = Penangan;
     await PasangPemilik(tester, server: server, sesi: sesi);
     await tester.tap(find.text('Lainnya'));
@@ -124,15 +124,18 @@ void main() {
 
     expect(find.byKey(const ValueKey('IlustrasiToko')), findsOneWidget);
     expect(find.byKey(const ValueKey('IlustrasiAvatar')), findsWidgets);
-    for (final aksi in ['Ubah harga', 'Tandai habis', 'Promo', 'Catat pengeluaran']) {
+    for (final aksi in ['Tandai habis', 'Catat pengeluaran']) {
       expect(find.text(aksi), findsOneWidget, reason: aksi);
     }
     // D-234: aksi cepat memakai ilustrasi mini, bukan ikon Material polos.
-    for (final nama in ['IkonHarga', 'IkonHabis', 'IkonPromo', 'IkonPengeluaran']) {
+    for (final nama in ['IkonHabis', 'IkonPengeluaran']) {
       expect(find.byKey(ValueKey('Ilustrasi$nama')), findsOneWidget, reason: nama);
     }
+    expect(find.text('Ubah harga'), findsNothing, reason: 'D-391: ubah harga dan promo hanya di dashboard.');
+    expect(find.text('Promo'), findsNothing);
     expect(find.text('Shift'), findsOneWidget);
     expect(find.text('Perangkat kasir'), findsOneWidget);
+    expect(find.text('Pengumuman ke kasir'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Keluar'), 200);
     expect(find.text('Bantuan'), findsOneWidget);
     expect(find.text('Kunci aplikasi'), findsOneWidget);

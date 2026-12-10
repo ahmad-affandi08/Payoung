@@ -7,7 +7,7 @@ import 'package:pemilik/Data/PenyimpanSesi.dart';
 import '../Pendukung/PasangPemilik.dart';
 
 /// OWN-06 cek stok di Aplikasi Owner: mode Stok di Laporan menampilkan nilai persediaan, stok kritis, saldo per produk,
-/// pencarian mengirim kata cari ke server, dan mengetuk baris membuka kartu stok (360 dan 800 dp).
+/// pencarian mengirim kata cari ke server, dan baris tidak membuka kartu stok (360 dan 800 dp).
 void main() {
   late ServerTiruan server;
   late PenyimpanSesiMemori sesi;
@@ -91,7 +91,7 @@ void main() {
   }
 
   for (final ukuran in const [Size(360, 740), Size(800, 1280)]) {
-    testWidgets('mode Stok: ringkasan, kritis, saldo, cari, kartu stok (${ukuran.width.toInt()} dp)', (tester) async {
+    testWidgets('mode Stok: ringkasan, kritis, saldo, cari (${ukuran.width.toInt()} dp)', (tester) async {
       server.penangan = Penangan;
       await PasangPemilik(tester, server: server, sesi: sesi, ukuran: ukuran);
       await Masuk(tester);
@@ -112,16 +112,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(server.permintaan.where((p) => p.url.path.endsWith('/stok')).last.url.queryParameters['cari'], 'minyak');
 
+      // D-391: ketuk baris tidak lagi membuka kartu stok.
       await tester.ensureVisible(find.text('Gula Pasir 1 Kg'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Gula Pasir 1 Kg'));
       await tester.pumpAndSettle();
-      expect(server.permintaan.any((p) => p.url.path.endsWith('/stok/kartu')), isTrue);
-      expect(find.textContaining('Kartu stok | Gula Pasir 1 Kg'), findsOneWidget);
-      final lembar = find.byType(BottomSheet);
-      expect(find.descendant(of: lembar, matching: find.text('Penjualan')), findsOneWidget);
-      expect(find.descendant(of: lembar, matching: find.text('-4')), findsOneWidget);
-      expect(find.textContaining('Saldo awal 10 pcs | saldo akhir 6 pcs'), findsOneWidget);
+      expect(server.permintaan.any((p) => p.url.path.endsWith('/stok/kartu')), isFalse);
+      expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

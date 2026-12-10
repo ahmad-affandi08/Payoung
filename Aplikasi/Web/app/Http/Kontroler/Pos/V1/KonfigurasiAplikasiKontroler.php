@@ -14,6 +14,7 @@ use App\Domain\Tenant\Enum\AplikasiRilis;
 use App\Domain\Tenant\Enum\PlatformPengumuman;
 use App\Domain\Tenant\Kueri\FlagFiturTenant;
 use App\Domain\Tenant\Kueri\PengumumanBerlaku;
+use App\Domain\Tenant\Kueri\PengumumanPemilikAktif;
 use App\Domain\Tenant\Kueri\RingkasanLanggananTenant;
 use App\Domain\Tenant\Kueri\StatusLanggananTenant;
 use App\Domain\Tenant\Kueri\VersiAplikasiPerangkat;
@@ -34,7 +35,7 @@ use Illuminate\Http\Request;
  */
 final class KonfigurasiAplikasiKontroler extends Kontroler
 {
-    public function Tampilkan(Request $permintaan, StatusLanggananTenant $statusLangganan, VersiAplikasiPerangkat $versi, FlagFiturTenant $flag, PengumumanBerlaku $pengumuman, RingkasanLanggananTenant $ringkasanLangganan, PemeriksaFiturTenant $fiturTenant, KuotaTransaksiTenant $kuotaTransaksi, KetersediaanWhatsapp $whatsapp): JsonResponse
+    public function Tampilkan(Request $permintaan, StatusLanggananTenant $statusLangganan, VersiAplikasiPerangkat $versi, FlagFiturTenant $flag, PengumumanBerlaku $pengumuman, RingkasanLanggananTenant $ringkasanLangganan, PemeriksaFiturTenant $fiturTenant, KuotaTransaksiTenant $kuotaTransaksi, KetersediaanWhatsapp $whatsapp, PengumumanPemilikAktif $pengumumanPemilik): JsonResponse
     {
         $perangkat = AutentikasiPerangkat::AmbilPerangkat($permintaan);
         $outlet = Outlet::query()->findOrFail($perangkat->IdOutlet);
@@ -82,12 +83,13 @@ final class KonfigurasiAplikasiKontroler extends Kontroler
                 'TransaksiHarian' => $kuotaTransaksi->Ambil($perangkat->IdTenant, JangkaKuotaTransaksi::Hari, $perangkat->IdOutlet)->KeLarik(),
             ],
             // v3.45 PGL-19 (aditif): banner pengumuman/pemeliharaan untuk platform, versi, paket & sektor outlet perangkat.
-            'Pengumuman' => $perangkat->Platform === null ? [] : $pengumuman->AmbilUntuk(
+            // D-391: pengumuman dari pemilik (Aplikasi Owner) disisipkan setelah yang Penting/Pemeliharaan dari platform.
+            'Pengumuman' => $this->GabungPengumuman($perangkat->Platform === null ? [] : $pengumuman->AmbilUntuk(
                 PlatformPengumuman::from($perangkat->Platform->value),
                 $ringkasanLangganan->Ambil($perangkat->IdTenant)['KodePaket'] ?? null,
                 $outlet->TemplateSektor === null ? [] : [$outlet->TemplateSektor],
                 $versiSaatIni,
-            ),
+            ), $pengumumanPemilik->AmbilUntukKasir()),
             // PGL-16 bagian 2 (aditif): dukungan meminta perangkat mengunggah log lokalnya ke `POST perangkat/log`.
             'PermintaanLog' => [
                 'Diminta' => $perangkat->CekPermintaanLogBerjalan(),
@@ -98,5 +100,18 @@ final class KonfigurasiAplikasiKontroler extends Kontroler
             'Outlet' => PerangkatPosRespons::Outlet($outlet),
             'WaktuServer' => now()->utc()->toIso8601ZuluString(),
         ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $platform
+     * @param  list<array<string, mixed>>  $pemilik
+     * @return list<array<string, mixed>>
+     */
+    private function GabungPengumuman(array $platform, array $pemilik): array
+    {
+        $mendesak = array_values(array_filter($platform, fn (array $p): bool => in_array($p['Jenis'], ['Penting', 'Pemeliharaan'], true)));
+        $lain = array_values(array_filter($platform, fn (array $p): bool => ! in_array($p['Jenis'], ['Penting', 'Pemeliharaan'], true)));
+
+        return array_slice([...$mendesak, ...$pemilik, ...$lain], 0, PengumumanBerlaku::MAKS);
     }
 }

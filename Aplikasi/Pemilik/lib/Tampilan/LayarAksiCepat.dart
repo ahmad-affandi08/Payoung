@@ -13,72 +13,16 @@ import '../Data/KlienPemilik.dart';
 import 'FormatTampilan.dart';
 import 'Komponen/KomponenModern.dart';
 
-/// Aksi cepat Owner (OWN-07): ubah harga, tandai produk habis ("86"), nyalakan atau matikan promo, dan catat pengeluaran
-/// dengan foto nota. Setiap aksi memakai Aksi back-office yang sama di server, jadi hasilnya identik dengan dashboard.
-class LayarAksiCepat extends StatelessWidget {
-  const LayarAksiCepat({super.key});
-
-  static const _aksi = [
-    (Icons.sell_outlined, 'Ubah harga', 'Ganti harga jual satu produk.', TujuanAksiCepat.harga),
-    (
-      Icons.do_not_disturb_on_outlined,
-      'Tandai habis',
-      'Sembunyikan produk yang kehabisan di satu outlet.',
-      TujuanAksiCepat.habis,
-    ),
-    (Icons.local_offer_outlined, 'Promo', 'Nyalakan atau matikan promo.', TujuanAksiCepat.promo),
-    (
-      Icons.receipt_long_outlined,
-      'Catat pengeluaran',
-      'Catat biaya, lengkap dengan foto nota.',
-      TujuanAksiCepat.pengeluaran,
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Aksi cepat')),
-    body: ListView(
-      padding: const EdgeInsets.all(TokenJarak.jarak16),
-      children: [
-        for (final (ikon, judul, keterangan, tujuan) in _aksi)
-          Card(
-            margin: const EdgeInsets.only(bottom: TokenJarak.jarak8),
-            child: ListTile(
-              minTileHeight: TokenJarak.targetSentuh,
-              leading: Icon(ikon),
-              title: Text(judul),
-              subtitle: Text(keterangan),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => unawaited(
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => switch (tujuan) {
-                      TujuanAksiCepat.harga => const _LayarUbahHarga(),
-                      TujuanAksiCepat.habis => const _LayarTandaiHabis(),
-                      TujuanAksiCepat.promo => const _LayarPromo(),
-                      TujuanAksiCepat.pengeluaran => const _LayarPengeluaran(),
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// Tujuan aksi cepat yang bisa dibuka langsung (ubin Aksi cepat di tab Lainnya, atau daftar di [LayarAksiCepat]).
-enum TujuanAksiCepat { harga, habis, promo, pengeluaran }
+/// Aksi cepat Owner (OWN-07): tandai produk habis ("86") dan catat pengeluaran dengan foto nota. Ubah harga dan promo
+/// sengaja tidak ada di HP (salah ketik berisiko, D-391): kerjakan di dashboard. Memakai Aksi back-office yang sama.
+/// Tujuan aksi cepat yang bisa dibuka langsung dari ubin di tab Lainnya.
+enum TujuanAksiCepat { habis, pengeluaran }
 
 /// Membuka layar aksi cepat [tujuan] sebagai halaman turunan.
 Future<void> BukaAksiCepat(BuildContext context, TujuanAksiCepat tujuan) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     builder: (_) => switch (tujuan) {
-      TujuanAksiCepat.harga => const _LayarUbahHarga(),
       TujuanAksiCepat.habis => const _LayarTandaiHabis(),
-      TujuanAksiCepat.promo => const _LayarPromo(),
       TujuanAksiCepat.pengeluaran => const _LayarPengeluaran(),
     },
   ),
@@ -90,7 +34,7 @@ String _PesanGalat(Object galat) => switch (galat) {
   _ => 'Terjadi galat. Coba lagi.',
 };
 
-/// Pencarian produk dengan jeda ketik 350 ms, dipakai Ubah harga dan Tandai habis.
+/// Pencarian produk dengan jeda ketik 350 ms, dipakai Tandai habis.
 mixin _PencarianProduk<T extends StatefulWidget> on State<T> {
   final TextEditingController kataCari = TextEditingController();
   Timer? _jeda;
@@ -184,139 +128,6 @@ mixin _PencarianProduk<T extends StatefulWidget> on State<T> {
       children: [
         isi(data),
         if (memuat) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(minHeight: 2)),
-      ],
-    );
-  }
-}
-
-class _LayarUbahHarga extends ConsumerStatefulWidget {
-  const _LayarUbahHarga();
-
-  @override
-  ConsumerState<_LayarUbahHarga> createState() => _LayarUbahHargaState();
-}
-
-class _LayarUbahHargaState extends ConsumerState<_LayarUbahHarga> with _PencarianProduk<_LayarUbahHarga> {
-  @override
-  void initState() {
-    super.initState();
-    CariLagi(segera: true);
-  }
-
-  @override
-  Future<List<ProdukAksiCepat>> Ambil(String kata) => ref.read(penyediaKlien).CariProdukAksiCepat(cari: kata);
-
-  Future<void> _Ubah(ProdukAksiCepat produk) async {
-    final harga = await showDialog<String>(
-      context: context,
-      builder: (_) => _DialogHarga(produk: produk),
-    );
-    if (harga == null || !mounted) return;
-    final pesan = ScaffoldMessenger.of(context);
-    try {
-      final hasilUbah = await ref.read(penyediaKlien).UbahHargaProduk(produk.uuid, harga);
-      pesan.showSnackBar(
-        SnackBar(
-          content: Text(
-            hasilUbah.berubah
-                ? 'Harga ${hasilUbah.nama} menjadi ${FormatTampilan.Rupiah(hasilUbah.hargaBaru)}.'
-                : 'Harga ${hasilUbah.nama} sudah ${FormatTampilan.Rupiah(hasilUbah.hargaBaru)}.',
-          ),
-        ),
-      );
-      CariLagi(segera: true);
-    } on Object catch (e) {
-      pesan.showSnackBar(SnackBar(content: Text(_PesanGalat(e))));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ubah harga')),
-    body: Column(
-      children: [
-        KotakCari('Cari produk (nama atau SKU)'),
-        Expanded(
-          child: KeadaanDaftar(
-            isi: (data) => ListView.separated(
-              itemCount: data.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final p = data[i];
-                return ListTile(
-                  minTileHeight: TokenJarak.targetSentuh,
-                  title: Text(p.nama),
-                  subtitle: Text(
-                    p.bisaUbahHarga
-                        ? (p.sku == null
-                              ? 'Harga ${FormatTampilan.Rupiah(p.hargaDasar!)}'
-                              : '${p.sku} | ${FormatTampilan.Rupiah(p.hargaDasar!)}')
-                        : p.jenis == 'IndukVarian'
-                        ? 'Ubah harga per varian di dashboard.'
-                        : 'Belum punya harga jual. Atur di dashboard.',
-                  ),
-                  trailing: p.bisaUbahHarga ? const Icon(Icons.edit_outlined) : null,
-                  enabled: p.bisaUbahHarga,
-                  onTap: p.bisaUbahHarga ? () => unawaited(_Ubah(p)) : null,
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _DialogHarga extends StatefulWidget {
-  const _DialogHarga({required this.produk});
-
-  final ProdukAksiCepat produk;
-
-  @override
-  State<_DialogHarga> createState() => _DialogHargaState();
-}
-
-class _DialogHargaState extends State<_DialogHarga> {
-  late final TextEditingController _isi = TextEditingController(text: _Angka(widget.produk.hargaDasar ?? ''));
-
-  static String _Angka(String desimal) => desimal.split('.').first;
-
-  @override
-  void dispose() {
-    _isi.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final angka = _isi.text;
-    final sah = angka.isNotEmpty && (int.tryParse(angka) ?? 0) > 0;
-    return AlertDialog(
-      title: Text(widget.produk.nama),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Harga sekarang ${FormatTampilan.Rupiah(widget.produk.hargaDasar ?? '0')}'),
-          const SizedBox(height: TokenJarak.jarak12),
-          TextField(
-            controller: _isi,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(12)],
-            decoration: InputDecoration(
-              labelText: 'Harga baru (Rp)',
-              helperText: sah ? FormatTampilan.Rupiah(angka) : 'Isi angka lebih dari 0.',
-              border: const OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-        FilledButton(onPressed: sah ? () => Navigator.pop(context, angka) : null, child: const Text('Simpan harga')),
       ],
     );
   }
@@ -448,99 +259,6 @@ class _LayarTandaiHabisState extends ConsumerState<_LayarTandaiHabis> with _Penc
       ],
     ),
   );
-}
-
-class _LayarPromo extends ConsumerStatefulWidget {
-  const _LayarPromo();
-
-  @override
-  ConsumerState<_LayarPromo> createState() => _LayarPromoState();
-}
-
-class _LayarPromoState extends ConsumerState<_LayarPromo> {
-  List<PromoAksiCepat>? _daftar;
-  String? _galat;
-  final Set<String> _sibuk = {};
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_Muat());
-  }
-
-  Future<void> _Muat() async {
-    setState(() => _galat = null);
-    try {
-      final data = await ref.read(penyediaKlien).AmbilPromoAksiCepat();
-      if (mounted) setState(() => _daftar = data);
-    } on Object catch (e) {
-      if (mounted) setState(() => _galat = _PesanGalat(e));
-    }
-  }
-
-  Future<void> _Ganti(PromoAksiCepat promo, bool aktif) async {
-    final pesan = ScaffoldMessenger.of(context);
-    setState(() => _sibuk.add(promo.uuid));
-    try {
-      await ref.read(penyediaKlien).UbahStatusPromo(promo.uuid, aktif: aktif);
-      pesan.showSnackBar(SnackBar(content: Text(aktif ? '${promo.nama} dinyalakan.' : '${promo.nama} dimatikan.')));
-    } on Object catch (e) {
-      pesan.showSnackBar(SnackBar(content: Text(_PesanGalat(e))));
-    } finally {
-      if (mounted) {
-        setState(() => _sibuk.remove(promo.uuid));
-        unawaited(_Muat());
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final daftar = _daftar;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Promo')),
-      body: _galat != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(TokenJarak.jarak24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_galat!, textAlign: TextAlign.center),
-                    const SizedBox(height: TokenJarak.jarak12),
-                    OutlinedButton(onPressed: _Muat, child: const Text('Coba lagi')),
-                  ],
-                ),
-              ),
-            )
-          : daftar == null
-          ? const Center(child: TandaMuat(ukuran: 48))
-          : daftar.isEmpty
-          ? const Center(
-              child: KosongModern(
-                ilustrasi: IlustrasiOwner.IkonPromo,
-                judul: 'Belum ada promo.',
-                keterangan: 'Buat promo di dashboard, lalu nyalakan atau matikan dari sini.',
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _Muat,
-              child: ListView.separated(
-                itemCount: daftar.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final p = daftar[i];
-                  return SwitchListTile(
-                    title: Text(p.nama),
-                    subtitle: Text(p.berakhir ? '${p.kode} | Masa berlaku sudah lewat' : p.kode),
-                    value: p.aktif,
-                    onChanged: _sibuk.contains(p.uuid) ? null : (nyala) => unawaited(_Ganti(p, nyala)),
-                  );
-                },
-              ),
-            ),
-    );
-  }
 }
 
 class _LayarPengeluaran extends ConsumerStatefulWidget {

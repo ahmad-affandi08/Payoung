@@ -1,11 +1,12 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:pemilik/Data/PenyimpanSesi.dart';
-import 'package:pemilik/Tampilan/LayarInsight.dart';
+import 'package:pemilik/Tampilan/KartuInsight.dart';
 
 import '../Pendukung/PasangPemilik.dart';
 
-/// OWN-11: kartu "Insight minggu lalu" di Beranda dan layar Insight (perbandingan, terlaris, naik/turun, restock).
+/// OWN-11: kartu "Minggu lalu" di Beranda (perbandingan, terlaris, restock; D-391).
 /// Tanpa penjualan untuk dibandingkan (`Insight: null`) kartu tidak tampil.
 void main() {
   late ServerTiruan server;
@@ -66,37 +67,33 @@ void main() {
   }
 
   test('persen perubahan berformat Indonesia dengan tanda', () {
-    expect(LayarInsight.Persen('745.5'), '+745,5%');
-    expect(LayarInsight.Persen('-12.0'), '-12,0%');
-    expect(LayarInsight.Persen(null), isNull);
+    expect(KartuInsight.Persen('745.5'), '+745,5%');
+    expect(KartuInsight.Persen('-12.0'), '-12,0%');
+    expect(KartuInsight.Persen(null), isNull);
   });
 
-  testWidgets('baris di tab Lainnya meringkas minggu lalu. Ketuk membuka layar Insight', (tester) async {
+  testWidgets('kartu Minggu lalu di Beranda meringkas perbandingan, terlaris, dan restock. Tidak ada di Lainnya', (
+    tester,
+  ) async {
     server.penangan = Penangan;
     await PasangPemilik(tester, server: server, sesi: sesi);
-    await tester.tap(find.text('Lainnya'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Insight minggu lalu'), 200);
-
-    expect(find.text('Insight minggu lalu'), findsOneWidget);
-    expect(find.textContaining('(+745,5%) | 2 transaksi'), findsOneWidget);
-
-    await tester.tap(find.text('Insight minggu lalu'));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Minggu lalu'), 200, scrollable: find.byType(Scrollable).first);
 
     expect(find.textContaining('+745,5% dari minggu sebelumnya'), findsOneWidget);
-    expect(find.text('36 terjual'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Segera restock'), 200);
-    expect(find.text('habis ±1 hari lagi | Toko | saran beli 40 krg'), findsOneWidget);
+    expect(find.textContaining('2 transaksi, rata-rata'), findsOneWidget);
+    expect(find.textContaining('Beras Pandan Wangi | 36 terjual'), findsOneWidget);
+    expect(find.text('1 produk perlu segera di-restock'), findsOneWidget);
+
+    await tester.tap(find.text('Lainnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('Insight minggu lalu'), findsNothing);
   });
 
-  testWidgets('tanpa penjualan untuk dibandingkan: baris Insight tidak tampil', (tester) async {
+  testWidgets('tanpa penjualan untuk dibandingkan: kartu Minggu lalu tidak tampil', (tester) async {
     server.penangan = (p) => Penangan(p, kosong: true);
     await PasangPemilik(tester, server: server, sesi: sesi);
 
     expect(find.text('Omzet'), findsOneWidget);
-    await tester.tap(find.text('Lainnya'));
-    await tester.pumpAndSettle();
-    expect(find.text('Insight minggu lalu'), findsNothing);
+    expect(find.text('Minggu lalu'), findsNothing);
   });
 }

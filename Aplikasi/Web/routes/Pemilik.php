@@ -12,6 +12,7 @@ use App\Http\Kontroler\Pemilik\V1\KaryawanKontroler;
 use App\Http\Kontroler\Pemilik\V1\KonfigurasiAplikasiKontroler;
 use App\Http\Kontroler\Pemilik\V1\LaporanKontroler;
 use App\Http\Kontroler\Pemilik\V1\NotifikasiKontroler;
+use App\Http\Kontroler\Pemilik\V1\PengumumanKasirKontroler;
 use App\Http\Kontroler\Pemilik\V1\PengumumanKontroler;
 use App\Http\Kontroler\Pemilik\V1\PerangkatKontroler;
 use App\Http\Kontroler\Pemilik\V1\PersetujuanDokumenKontroler;
@@ -95,6 +96,12 @@ Route::middleware(AutentikasiPemilik::class)->group(function () use ($izin): voi
 
         // P-10 PGL-19 (v3.47): pengumuman & jadwal pemeliharaan platform; tanpa izin khusus.
         Route::get('/pengumuman', [PengumumanKontroler::class, 'Daftar'])->name('pemilik.pengumuman');
+
+        // D-391: pengumuman pemilik ke layar kasir semua outlet.
+        Route::get('/pengumuman-kasir', [PengumumanKasirKontroler::class, 'Daftar'])->middleware($izin(IzinTenant::OutletKelola))->name('pemilik.pengumuman-kasir');
+        Route::post('/pengumuman-kasir', [PengumumanKasirKontroler::class, 'Kirim'])->middleware([$izin(IzinTenant::OutletKelola), 'throttle:pemilik-30'])->name('pemilik.pengumuman-kasir.kirim');
+        Route::delete('/pengumuman-kasir/{pengumuman}', [PengumumanKasirKontroler::class, 'Cabut'])
+            ->where('pengumuman', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware([$izin(IzinTenant::OutletKelola), 'throttle:pemilik-30'])->name('pemilik.pengumuman-kasir.cabut');
 
         // P-10 PGL-18: versi terbaru/minimal Aplikasi Owner + flag fitur tenant (kill switch); tanpa izin khusus.
         Route::get('/konfigurasi-aplikasi', [KonfigurasiAplikasiKontroler::class, 'Tampilkan'])->name('pemilik.konfigurasi-aplikasi');

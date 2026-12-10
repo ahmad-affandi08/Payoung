@@ -112,6 +112,8 @@ void main() {
     expect(find.text('Karyawan hari ini'), findsOneWidget);
     expect(find.text('1 hadir | 1 terlambat | 1 belum masuk'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Karyawan hari ini'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Karyawan hari ini'));
     await tester.pumpAndSettle();
 

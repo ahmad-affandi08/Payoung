@@ -677,6 +677,28 @@ class PerangkatPemilik {
   );
 }
 
+/// D-391: pengumuman pemilik yang sedang aktif di layar kasir semua outlet.
+class PengumumanKasirPemilik {
+  const PengumumanKasirPemilik({
+    required this.uuid,
+    required this.judul,
+    required this.isi,
+    required this.tampilSampai,
+  });
+
+  final String uuid;
+  final String judul;
+  final String isi;
+  final DateTime? tampilSampai;
+
+  static PengumumanKasirPemilik DariJson(Map<String, Object?> json) => PengumumanKasirPemilik(
+    uuid: UraiJson.AmbilTeks(json['Uuid']),
+    judul: UraiJson.AmbilTeks(json['Judul']),
+    isi: UraiJson.AmbilTeks(json['Isi']),
+    tampilSampai: DateTime.tryParse(UraiJson.AmbilTeks(json['TampilSampai']))?.toLocal(),
+  );
+}
+
 /// OWN-10: pantau karyawan — kehadiran hari ini, komisi & progres target bulan berjalan.
 class PantauKaryawanPemilik {
   const PantauKaryawanPemilik({
@@ -1099,6 +1121,27 @@ class KlienPemilik {
   Future<PerangkatPemilik> CabutPerangkat(String uuid) async => PerangkatPemilik.DariJson(
     UraiJson.AmbilPeta((await _Kirim('POST', 'perangkat/${Uri.encodeComponent(uuid)}/cabut', null))['Perangkat']),
   );
+
+  /// D-391: pengumuman pemilik ke layar kasir semua outlet (izin `outlet.kelola`). Kasir menerimanya saat konfigurasi
+  /// aplikasinya dibaca ulang (sekitar 15 menit, atau saat "Perbarui data kasir").
+  Future<List<PengumumanKasirPemilik>> AmbilPengumumanKasir() async {
+    final json = await _Kirim('GET', 'pengumuman-kasir', null);
+    return [for (final p in UraiJson.AmbilDaftarPeta(json['Pengumuman'])) PengumumanKasirPemilik.DariJson(p)];
+  }
+
+  Future<PengumumanKasirPemilik> KirimPengumumanKasir({
+    required String judul,
+    required String isi,
+    required int lamaHari,
+  }) async => PengumumanKasirPemilik.DariJson(
+    UraiJson.AmbilPeta(
+      (await _Kirim('POST', 'pengumuman-kasir', {'Judul': judul, 'Isi': isi, 'LamaHari': lamaHari}))['Pengumuman'],
+    ),
+  );
+
+  Future<void> CabutPengumumanKasir(String uuid) async {
+    await _Kirim('DELETE', 'pengumuman-kasir/${Uri.encodeComponent(uuid)}', null);
+  }
 
   /// OWN-07: cari produk untuk aksi cepat (harga dasar dan, bila [outlet] diberikan, status habis di outlet itu).
   Future<List<ProdukAksiCepat>> CariProdukAksiCepat({String cari = '', String? outlet}) async {

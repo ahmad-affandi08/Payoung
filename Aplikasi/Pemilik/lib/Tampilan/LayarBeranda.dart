@@ -7,6 +7,7 @@ import '../Data/KlienPemilik.dart';
 import 'BilahSaringan.dart';
 import 'DaftarPengumuman.dart';
 import 'FormatTampilan.dart';
+import 'KartuInsight.dart';
 import 'KeadaanData.dart';
 import 'Komponen/GrafikKomposisi.dart';
 import 'Komponen/KomponenModern.dart';
@@ -16,8 +17,8 @@ import 'LayarNotifikasi.dart';
 
 /// Beranda OWN-02 (§17.6 "Hari ini untung berapa, ada masalah apa?", D-231): sapaan dan bilah atas, satu angka omzet
 /// besar dengan kurva per jam dan perbandingan kemarin & minggu lalu, ubin transaksi, rata-rata, dan laba kotor, kartu
-/// sorotan jam tersibuk, lalu hal yang butuh tindakan, omzet per outlet, dan produk terlaris. Karyawan dan insight
-/// ada di tab Lainnya.
+/// sorotan jam tersibuk, lalu hal yang butuh tindakan, omzet per outlet, dan produk terlaris. Karyawan ada di tab
+/// Lainnya, insight minggu lalu jadi kartu di sini (D-391).
 class LayarBeranda extends ConsumerWidget {
   const LayarBeranda({super.key});
 
@@ -26,7 +27,9 @@ class LayarBeranda extends ConsumerWidget {
     final dasbor = ref.watch(penyediaDasbor);
     return RefreshIndicator(
       onRefresh: () {
-        ref.invalidate(penyediaPengumuman);
+        ref
+          ..invalidate(penyediaPengumuman)
+          ..invalidate(penyediaInsight);
         return ref.refresh(penyediaDasbor.future);
       },
       child: KeadaanData(
@@ -130,6 +133,7 @@ class _IsiBeranda extends ConsumerWidget {
         ),
         // D-255: uang masuk dan keluar bulan ini (basis kas, tanpa HPP). Kartu tersembunyi bila tanpa izin atau paket.
         const KartuUangBulanIni(indeksTabLaporan: 1),
+        const KartuInsight(),
         _JudulBagian(judul: 'Perlu tindakan', lencana: d.perluTindakan.isEmpty ? null : d.perluTindakan.length),
         if (d.perluTindakan.isEmpty)
           const KartuModern(

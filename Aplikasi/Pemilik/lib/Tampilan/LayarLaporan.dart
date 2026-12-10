@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sistem_desain/SistemDesain.dart';
@@ -278,7 +276,7 @@ class _GrafikPenjualan extends StatelessWidget {
   }
 }
 
-/// Laba rugi sederhana (OWN-05): ringkasan lima angka dengan perubahan terhadap periode sebelumnya, lalu rincian akun.
+/// Laba rugi sederhana (OWN-05): ringkasan lima angka dengan perubahan terhadap periode sebelumnya. Rincian per akun sengaja tidak ada (D-391).
 /// D-255: uang masuk dan keluar kas & bank untuk rentang terpilih, dengan pembanding yang adil dan rincian per kelompok.
 class _UangKas extends ConsumerWidget {
   const _UangKas();
@@ -402,29 +400,10 @@ class _LabaRugi extends ConsumerWidget {
                     ilustrasi: IlustrasiKosong.Laporan,
                     ikon: Icons.balance_outlined,
                     judul: 'Belum ada pembukuan pada periode ini.',
-                    keterangan: 'Pendapatan, HPP, dan beban per akun muncul di sini setelah ada transaksi.',
+                    keterangan: 'Pendapatan, HPP, dan beban muncul di sini setelah ada transaksi.',
                   ),
                 ),
-              )
-            else ...[
-              const SizedBox(height: TokenJarak.jarak12),
-              KartuModern(
-                padding: EdgeInsets.zero,
-                anak: Column(
-                  children: [
-                    for (final (i, b) in akun.indexed) ...[
-                      if (i > 0) Divider(height: 1, color: warna.garis),
-                      ListTile(
-                        dense: true,
-                        title: Text(b.label),
-                        subtitle: Text('${b.kode ?? ''} | ${_Kelompok(b.kelompok)}'),
-                        trailing: Text(FormatTampilan.Rupiah(b.nilai ?? '0'), style: teks.bodyMedium),
-                      ),
-                    ],
-                  ],
-                ),
               ),
-            ],
           ],
         );
       },
@@ -451,12 +430,6 @@ class _LabaRugi extends ConsumerWidget {
         if ((double.tryParse(n) ?? 0) > 0) IrisanKomposisi(label: label, nilai: double.parse(n)),
     ];
   }
-
-  static String _Kelompok(String kunci) => switch (kunci) {
-    'Pendapatan' => 'Pendapatan',
-    'Hpp' => 'HPP',
-    _ => 'Beban',
-  };
 }
 
 /// Anti-fraud kasir (OWN-09): skor risiko per kasir selama rentang tanggal terpilih, urut skor menurun.
@@ -527,7 +500,7 @@ class _AntiFraud extends ConsumerWidget {
   }
 }
 
-/// Cek stok (OWN-06): nilai persediaan, stok kritis, saldo per produk dengan pencarian, dan kartu stok per baris.
+/// Cek stok (OWN-06): nilai persediaan, stok kritis, dan saldo per produk dengan pencarian. Kartu stok per barang ada di dashboard (D-391).
 class _Stok extends ConsumerStatefulWidget {
   const _Stok();
 
@@ -542,17 +515,6 @@ class _StokState extends ConsumerState<_Stok> {
   void dispose() {
     _cari.dispose();
     super.dispose();
-  }
-
-  void _BukaKartu(BuildContext context, SaldoStokPemilik baris) {
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => _LembarKartuStok(baris: baris),
-      ),
-    );
   }
 
   @override
@@ -609,7 +571,6 @@ class _StokState extends ConsumerState<_Stok> {
                             '${k.lokasi} | minimum ${FormatTampilan.Jumlah(k.minimum ?? '0')} ${k.satuan}',
                           ),
                           trailing: Text('${FormatTampilan.Jumlah(k.jumlah)} ${k.satuan}', style: teks.titleSmall),
-                          onTap: () => _BukaKartu(context, k),
                         ),
                       ],
                     ],
@@ -639,7 +600,6 @@ class _StokState extends ConsumerState<_Stok> {
                           title: Text(b.nama),
                           subtitle: Text('${b.lokasi} | ${FormatTampilan.Rupiah(b.nilai)}'),
                           trailing: Text('${FormatTampilan.Jumlah(b.jumlah)} ${b.satuan}', style: teks.titleSmall),
-                          onTap: () => _BukaKartu(context, b),
                         ),
                       ],
                     ],
@@ -658,69 +618,6 @@ class _StokState extends ConsumerState<_Stok> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Riwayat kartu stok 30 hari terakhir untuk satu baris saldo.
-class _LembarKartuStok extends ConsumerWidget {
-  const _LembarKartuStok({required this.baris});
-
-  final SaldoStokPemilik baris;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final teks = Theme.of(context).textTheme;
-    final warna = TokenWarna.AmbilDari(context);
-    final kartu = ref.watch(penyediaKartuStok((baris.uuidProduk, baris.uuidGudang)));
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(TokenJarak.jarak16, 0, TokenJarak.jarak16, TokenJarak.jarak16),
-          children: [
-            Text('Kartu stok | ${baris.nama}', style: teks.titleMedium),
-            Text(baris.lokasi, style: teks.bodySmall?.copyWith(color: warna.teksSekunder)),
-            const SizedBox(height: TokenJarak.jarak12),
-            KeadaanData(
-              nilai: kartu,
-              saatCobaLagi: () => ref.invalidate(penyediaKartuStok((baris.uuidProduk, baris.uuidGudang))),
-              isi: (k) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Saldo awal ${FormatTampilan.Jumlah(k.saldoAwal)} ${k.satuan} | saldo akhir '
-                    '${FormatTampilan.Jumlah(k.saldoAkhir)} ${k.satuan}',
-                    style: teks.bodyMedium,
-                  ),
-                  const SizedBox(height: TokenJarak.jarak8),
-                  if (k.mutasi.isEmpty)
-                    const KeadaanKosong(
-                      ikon: Icons.history,
-                      judul: 'Belum ada mutasi 30 hari terakhir.',
-                      keterangan: 'Barang masuk dan keluar muncul di sini.',
-                    )
-                  else
-                    for (final m in k.mutasi)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(m.jenis),
-                        subtitle: Text([m.tanggal, if (m.referensi != null) m.referensi!].join(' | ')),
-                        trailing: Text(
-                          m.masuk != null
-                              ? '+${FormatTampilan.Jumlah(m.masuk!)}'
-                              : '-${FormatTampilan.Jumlah(m.keluar ?? '0')}',
-                          style: teks.titleSmall,
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

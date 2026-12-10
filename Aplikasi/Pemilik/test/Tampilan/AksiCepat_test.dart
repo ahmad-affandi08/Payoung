@@ -93,95 +93,16 @@ void main() {
     'Habis': jenis == 'IndukVarian' ? null : habis,
   };
 
-  testWidgets('Aksi cepat: empat pintasan tampil di tab Lainnya', (tester) async {
+  testWidgets('Aksi cepat: dua pintasan tampil (ubah harga dan promo hanya di dashboard) di tab Lainnya', (
+    tester,
+  ) async {
     await BukaAksiCepat(tester);
 
-    expect(find.text('Ubah harga'), findsOneWidget);
+    expect(find.text('Ubah harga'), findsNothing);
     expect(find.text('Tandai habis'), findsOneWidget);
-    expect(find.text('Promo'), findsOneWidget);
+    expect(find.text('Promo'), findsNothing);
     expect(find.text('Catat pengeluaran'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  group('ubah harga', () {
-    setUp(() {
-      jawaban['GET aksi-cepat/produk'] = (p) => JsonUji({
-        'Produk': [
-          Produk('P1', 'Kopi Susu Gula Aren'),
-          Produk('P2', 'Kaos Polos', harga: null, jenis: 'IndukVarian'),
-          Produk('P3', 'Roti Tanpa Harga', harga: null),
-        ],
-      });
-    });
-
-    testWidgets('mencari, memilih produk, mengisi harga baru, lalu PUT harga dan pesan hasilnya', (tester) async {
-      jawaban['PUT aksi-cepat/produk/P1/harga'] = (p) => JsonUji({
-        'Produk': {'Uuid': 'P1', 'Nama': 'Kopi Susu Gula Aren'},
-        'HargaLama': '18000.00',
-        'HargaBaru': '20000.00',
-        'Berubah': true,
-      });
-      await BukaAksiCepat(tester);
-      await tester.tap(find.text('Ubah harga'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Kopi Susu Gula Aren'), findsOneWidget);
-      expect(find.textContaining('SKU-P1'), findsOneWidget);
-      expect(
-        find.text('Ubah harga per varian di dashboard.'),
-        findsOneWidget,
-        reason: 'Induk varian tidak bisa diubah.',
-      );
-      expect(find.text('Belum punya harga jual. Atur di dashboard.'), findsOneWidget);
-
-      await tester.tap(find.text('Kopi Susu Gula Aren'));
-      await tester.pumpAndSettle();
-      expect(find.text('Harga sekarang Rp 18.000'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, '20000');
-      await tester.pump();
-      expect(find.text('Rp 20.000'), findsOneWidget);
-      await tester.tap(find.text('Simpan harga'));
-      await tester.pumpAndSettle();
-
-      final put = aksi.singleWhere((p) => p.method == 'PUT');
-      expect(jsonDecode(put.body), {'Harga': '20000'});
-      expect(find.text('Harga Kopi Susu Gula Aren menjadi Rp 20.000.'), findsOneWidget);
-    });
-
-    testWidgets('harga kosong atau nol: tombol Simpan harga nonaktif. Produk tanpa harga jual tidak bisa dipilih', (
-      tester,
-    ) async {
-      await BukaAksiCepat(tester);
-      await tester.tap(find.text('Ubah harga'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Roti Tanpa Harga'));
-      await tester.pumpAndSettle();
-      expect(find.text('Simpan harga'), findsNothing, reason: 'Produk tanpa harga jual tidak membuka dialog.');
-
-      await tester.tap(find.text('Kopi Susu Gula Aren'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, '0');
-      await tester.pump();
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan harga')).onPressed, isNull);
-    });
-
-    testWidgets('galat izin dari server tampil sebagai pesan, bukan layar kosong', (tester) async {
-      jawaban['PUT aksi-cepat/produk/P1/harga'] = (p) => JsonUji({
-        'Galat': {'Kode': 'TanpaIzin', 'Pesan': 'Anda tidak punya izin mengubah harga.'},
-      }, 403);
-      await BukaAksiCepat(tester);
-      await tester.tap(find.text('Ubah harga'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kopi Susu Gula Aren'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, '25000');
-      await tester.pump();
-      await tester.tap(find.text('Simpan harga'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Anda tidak punya izin mengubah harga.'), findsOneWidget);
-    });
   });
 
   group('tandai habis', () {
@@ -234,61 +155,6 @@ void main() {
 
       expect(find.text('Tandai habis per varian di dashboard.'), findsOneWidget);
       expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
-    });
-  });
-
-  group('promo', () {
-    testWidgets('daftar promo. Saklar mematikan lewat PUT status Aktif=false dan memuat ulang', (tester) async {
-      var aktif = true;
-      jawaban['GET aksi-cepat/promo'] = (p) => JsonUji({
-        'Promo': [
-          {
-            'Uuid': 'PR1',
-            'Kode': 'HEMAT5K',
-            'Nama': 'Hemat 5 Ribu',
-            'Aktif': aktif,
-            'MulaiPada': null,
-            'SelesaiPada': null,
-            'Berakhir': false,
-          },
-          {
-            'Uuid': 'PR2',
-            'Kode': 'LEBARAN',
-            'Nama': 'Promo Lebaran',
-            'Aktif': false,
-            'MulaiPada': null,
-            'SelesaiPada': '2026-04-01T00:00:00+00:00',
-            'Berakhir': true,
-          },
-        ],
-      });
-      jawaban['PUT aksi-cepat/promo/PR1/status'] = (p) {
-        aktif = (jsonDecode(p.body) as Map<String, Object?>)['Aktif'] == true;
-        return JsonUji({
-          'Promo': {'Uuid': 'PR1', 'Nama': 'Hemat 5 Ribu', 'Aktif': aktif},
-        });
-      };
-      await BukaAksiCepat(tester);
-      await tester.tap(find.text('Promo'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Hemat 5 Ribu'), findsOneWidget);
-      expect(find.text('LEBARAN | Masa berlaku sudah lewat'), findsOneWidget);
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
-
-      expect(jsonDecode(aksi.singleWhere((p) => p.method == 'PUT').body), {'Aktif': false});
-      expect(find.text('Hemat 5 Ribu dimatikan.'), findsOneWidget);
-      expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
-    });
-
-    testWidgets('tanpa promo: keadaan kosong menjelaskan langkah berikutnya', (tester) async {
-      jawaban['GET aksi-cepat/promo'] = (p) => JsonUji({'Promo': <Object?>[]});
-      await BukaAksiCepat(tester);
-      await tester.tap(find.text('Promo'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Belum ada promo.'), findsOneWidget);
     });
   });
 
@@ -440,7 +306,11 @@ void main() {
       await PasangPemilik(tester, server: server, sesi: sesi, ukuran: ukuran);
       await tester.tap(find.text('Lainnya'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ubah harga'));
+      await tester.tap(find.text('Tandai habis'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kartasura').last);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Es Kopi Susu'), findsOneWidget);

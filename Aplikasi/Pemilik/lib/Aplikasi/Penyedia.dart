@@ -12,7 +12,7 @@ import '../Data/PenyediaMasukGoogle.dart';
 import '../Data/PenyimpanSesi.dart';
 import 'Lingkungan.dart';
 
-const String versiAplikasi = '1.0.4';
+const String versiAplikasi = '1.0.5';
 
 final penyediaLingkungan = Provider<Lingkungan>((ref) => Lingkungan.Dev);
 final penyediaKlienHttp = Provider<http.Client>((ref) => http.Client());
@@ -435,11 +435,6 @@ final penyediaStok = FutureProvider.autoDispose<StokPemilik>((ref) {
   return _Jaga(ref, () => ref.read(penyediaKlien).AmbilStok(outlet: s.outlet, cari: cari));
 });
 
-/// OWN-06: kartu stok satu produk di satu lokasi (kunci `uuidProduk|uuidGudang`).
-final penyediaKartuStok = FutureProvider.autoDispose.family<KartuStokPemilik, (String, String)>(
-  (ref, kunci) => _Jaga(ref, () => ref.read(penyediaKlien).AmbilKartuStok(uuidProduk: kunci.$1, uuidGudang: kunci.$2)),
-);
-
 final penyediaShift = FutureProvider.autoDispose<List<ShiftPemilik>>((ref) {
   final s = ref.watch(penyediaSaringan);
   return _Jaga(ref, () => ref.read(penyediaKlien).AmbilShift(tanggal: s.tanggalIso, outlet: s.outlet));
@@ -447,6 +442,11 @@ final penyediaShift = FutureProvider.autoDispose<List<ShiftPemilik>>((ref) {
 
 final penyediaPerangkat = FutureProvider.autoDispose<List<PerangkatPemilik>>(
   (ref) => _Jaga(ref, () => ref.read(penyediaKlien).AmbilPerangkat()),
+);
+
+/// D-391: pengumuman pemilik yang aktif di layar kasir.
+final penyediaPengumumanKasir = FutureProvider.autoDispose<List<PengumumanKasirPemilik>>(
+  (ref) => _Jaga(ref, () => ref.read(penyediaKlien).AmbilPengumumanKasir()),
 );
 
 /// OWN-11: insight minggu lalu (null = belum ada penjualan untuk dibandingkan).

@@ -9,15 +9,15 @@ import '../Aplikasi/Penyedia.dart';
 import 'Komponen/KomponenModern.dart';
 import 'LayarAksiCepat.dart';
 import 'LayarBantuan.dart';
-import 'LayarInsight.dart';
 import 'LayarKaryawan.dart';
 import 'LayarKunciAplikasi.dart';
 import 'LayarNotifikasi.dart';
+import 'LayarPengumumanKasir.dart';
 import 'LayarPerangkat.dart';
 import 'LayarShift.dart';
 
 /// Tab Lainnya (D-231): profil, aksi cepat (OWN-07), lalu hal yang jarang dibuka pemilik: shift, perangkat kasir,
-/// karyawan (OWN-10), insight (OWN-11), notifikasi, keamanan (OWN-01), bantuan (P-09), ganti usaha, dan keluar.
+/// pengumuman ke kasir (D-391), karyawan (OWN-10), notifikasi, keamanan (OWN-01), bantuan (P-09), ganti usaha, dan keluar.
 class LayarLainnya extends ConsumerWidget {
   const LayarLainnya({super.key});
 
@@ -31,7 +31,6 @@ class LayarLainnya extends ConsumerWidget {
     final tanpaKasir = konfigurasi?.hanyaPerusahaan ?? false;
     final belumDibaca = ref.watch(penyediaNotifikasi).value?.belumDibaca ?? 0;
     final karyawan = CekFlagFitur(ref, KunciFlagFitur.pemilikKaryawan) ? ref.watch(penyediaKaryawan).value : null;
-    final insight = CekFlagFitur(ref, KunciFlagFitur.pemilikInsight) ? ref.watch(penyediaInsight).value : null;
     return ListView(
       padding: const EdgeInsets.all(TokenJarak.jarak16),
       children: [
@@ -47,9 +46,7 @@ class LayarLainnya extends ConsumerWidget {
         const SizedBox(height: TokenJarak.jarak8),
         _GrafisAksi(
           butir: [
-            (IlustrasiOwner.IkonHarga, 'Ubah harga', warna.aksen, TujuanAksiCepat.harga),
             (IlustrasiOwner.IkonHabis, 'Tandai habis', warna.bahaya, TujuanAksiCepat.habis),
-            (IlustrasiOwner.IkonPromo, 'Promo', warna.sukses, TujuanAksiCepat.promo),
             (IlustrasiOwner.IkonPengeluaran, 'Catat pengeluaran', warna.info, TujuanAksiCepat.pengeluaran),
           ],
         ),
@@ -68,8 +65,16 @@ class LayarLainnya extends ConsumerWidget {
                 ikon: Icons.point_of_sale_outlined,
                 warnaIkon: warna.brand,
                 judul: 'Perangkat kasir',
-                keterangan: 'Status online dan cabut perangkat',
+                keterangan: 'Status online dan data belum terkirim',
                 saatTekan: () => unawaited(BukaHalaman(context, judul: 'Perangkat kasir', isi: const LayarPerangkat())),
+              ),
+              BarisMenu(
+                ikon: Icons.campaign_outlined,
+                warnaIkon: warna.aksen,
+                judul: 'Pengumuman ke kasir',
+                keterangan: 'Kirim pesan ke layar kasir semua outlet',
+                saatTekan: () =>
+                    unawaited(BukaHalaman(context, judul: 'Pengumuman ke kasir', isi: const LayarPengumumanKasir())),
               ),
             ],
             if (karyawan != null)
@@ -79,15 +84,6 @@ class LayarLainnya extends ConsumerWidget {
                 judul: 'Karyawan hari ini',
                 keterangan: LayarKaryawan.Ringkasan(karyawan),
                 saatTekan: () => unawaited(BukaHalaman(context, judul: 'Karyawan', isi: const LayarKaryawan())),
-              ),
-            if (insight != null)
-              BarisMenu(
-                ikon: Icons.insights_outlined,
-                warnaIkon: warna.aksen,
-                judul: 'Insight minggu lalu',
-                keterangan: LayarInsight.Ringkasan(insight),
-                saatTekan: () =>
-                    unawaited(BukaHalaman(context, judul: 'Insight minggu lalu', isi: const LayarInsight())),
               ),
             BarisMenu(
               ikon: Icons.notifications_outlined,
@@ -230,7 +226,7 @@ class _KartuProfil extends StatelessWidget {
   }
 }
 
-/// Empat ubin aksi cepat berjajar, tiap ubin membuka layar aksinya.
+/// Ubin aksi cepat berjajar, tiap ubin membuka layar aksinya.
 class _GrafisAksi extends StatelessWidget {
   const _GrafisAksi({required this.butir});
 
