@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola\Penjualan;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
@@ -22,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Pre-order back-office (F-12 bagian 2, `/kelola/pre-order`): daftar (`TabelData` mode server) & detail (lihat:
@@ -37,6 +40,31 @@ final class PesananPenjualanKontroler extends DasarKelolaKontroler
         return ResponsTabel::Kirim($permintaan, 'Kelola/PreOrder/Daftar', 'Pesanan', fn (): array => $daftar->AmbilTabel($tabel, $this->IdOutletBoleh()), fn (): array => [
             'OpsiStatus' => array_map(fn (StatusPesananPenjualan $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusPesananPenjualan::cases()),
         ]);
+    }
+
+    /** D-396: ekspor daftar pre-order sesuai saringan & cari yang aktif (izin sama dengan daftar: `laporan.penjualan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarPesananPenjualan $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPesananPenjualan::KOLOM_URUT, DaftarPesananPenjualan::URUT_BAWAAN, DaftarPesananPenjualan::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Pre-order',
+            'pre-order',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 24), new KolomLaporan('Tanggal ambil', JenisKolom::Tanggal),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('No HP', JenisKolom::Teks, 18),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Outlet', JenisKolom::Teks, 24),
+                new KolomLaporan('Perkiraan total', JenisKolom::Uang), new KolomLaporan('Uang muka', JenisKolom::Uang),
+                new KolomLaporan('Sisa DP', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [
+                $b['Nomor'], $b['TanggalAmbil'], $b['Pelanggan'], $b['NoHpPelanggan'] ?? '', $b['LabelStatus'], $b['Outlet'],
+                $b['TotalPesanan'], $b['UangMuka'], $b['SisaUangMuka'],
+            ],
+        );
     }
 
     public function Detail(string $pesananPenjualan, DaftarPesananPenjualan $daftar, DaftarAkunPilihan $akun): Response

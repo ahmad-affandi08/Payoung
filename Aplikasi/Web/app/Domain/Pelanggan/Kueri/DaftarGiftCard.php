@@ -27,7 +27,7 @@ final class DaftarGiftCard
     public const URUT_BAWAAN = '-DiterbitkanPada';
 
     /**
-     * @return array{Data: list<array<string, mixed>>, Meta: array<string, mixed>}
+     * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}}
      */
     public function AmbilTabel(DataPermintaanTabel $permintaan): array
     {

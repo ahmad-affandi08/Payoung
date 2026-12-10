@@ -12,6 +12,7 @@ use App\Http\Kontroler\Kelola\Pelanggan\PelangganKontroler;
 use App\Http\Kontroler\Kelola\Pelanggan\PusatWhatsappKontroler;
 use App\Http\Kontroler\Kelola\Pelanggan\SaldoWhatsappKontroler;
 use App\Http\Kontroler\Kelola\Pelanggan\SesiPelangganKontroler;
+use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\SiapkanAuditTenant;
 use App\Http\Perantara\WajibIzinTenant;
 use App\Http\Perantara\WhatsappHanyaBilaTersedia;
@@ -33,14 +34,17 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PelangganLihat)]
     Route::get('/loyalti', [LoyaltiKontroler::class, 'Pengaturan'])->name('kelola.pelanggan.loyalti');
     // F-16d bagian 1: daftar isi deposit & tautan sumber jurnal deposit (sebelum rute {pelanggan}).
     Route::get('/isi-deposit', [DepositPelangganKontroler::class, 'DaftarIsi'])->name('kelola.pelanggan.isi-deposit.daftar');
+    Route::get('/isi-deposit/ekspor', [DepositPelangganKontroler::class, 'EksporIsi'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pelanggan.isi-deposit.ekspor');
     Route::get('/isi-deposit/{isiDeposit}', [DepositPelangganKontroler::class, 'TampilkanIsi'])->where('isiDeposit', $ulid)->name('kelola.pelanggan.isi-deposit.tampil');
     Route::get('/mutasi-deposit/{mutasiDeposit}', [DepositPelangganKontroler::class, 'TampilkanMutasi'])->where('mutasiDeposit', $ulid)->name('kelola.pelanggan.mutasi-deposit.tampil');
     // CRM-06 (D-153): gift card & tautan sumber jurnalnya (sebelum rute {pelanggan}).
     Route::get('/gift-card', [GiftCardKontroler::class, 'Daftar'])->name('kelola.pelanggan.gift-card.daftar');
+    Route::get('/gift-card/ekspor', [GiftCardKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pelanggan.gift-card.ekspor');
     Route::get('/gift-card/{giftCard}', [GiftCardKontroler::class, 'Rincian'])->where('giftCard', $ulid)->name('kelola.pelanggan.gift-card.rincian');
     Route::get('/mutasi-gift-card/{mutasiGiftCard}', [GiftCardKontroler::class, 'TampilkanMutasi'])->where('mutasiGiftCard', $ulid)->name('kelola.pelanggan.mutasi-gift-card.tampil');
     // F-16d bagian 2: saldo paket sesi & tautan sumber jurnal sesi (sebelum rute {pelanggan}).
     Route::get('/saldo-sesi', [SesiPelangganKontroler::class, 'Daftar'])->name('kelola.pelanggan.saldo-sesi.daftar');
+    Route::get('/saldo-sesi/ekspor', [SesiPelangganKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pelanggan.saldo-sesi.ekspor');
     Route::get('/saldo-sesi/{saldoSesi}', [SesiPelangganKontroler::class, 'Tampilkan'])->where('saldoSesi', $ulid)->name('kelola.pelanggan.saldo-sesi.tampil');
     Route::get('/pemakaian-sesi/{pemakaianSesi}', [SesiPelangganKontroler::class, 'TampilkanPemakaian'])->where('pemakaianSesi', $ulid)->name('kelola.pelanggan.pemakaian-sesi.tampil');
     Route::get('/mutasi-sesi/{mutasiSesi}', [SesiPelangganKontroler::class, 'TampilkanMutasi'])->where('mutasiSesi', $ulid)->name('kelola.pelanggan.mutasi-sesi.tampil');
@@ -85,6 +89,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PelangganLihat)]
         });
         // CRM-07 (v3.44): kampanye pesan WhatsApp/email bersegmen; data pribadi & pemasaran, jadi `pelanggan.kelola`.
         Route::get('/kampanye', [KampanyePesanKontroler::class, 'Daftar'])->middleware(WhatsappHanyaBilaTersedia::class)->name('kelola.pelanggan.kampanye.daftar');
+        Route::get('/kampanye/ekspor', [KampanyePesanKontroler::class, 'Ekspor'])->middleware(WhatsappHanyaBilaTersedia::class)->middleware(EksporDiLatarBelakang::class)->name('kelola.pelanggan.kampanye.ekspor');
         Route::get('/kampanye/buat', [KampanyePesanKontroler::class, 'Buat'])->middleware(WhatsappHanyaBilaTersedia::class)->name('kelola.pelanggan.kampanye.buat');
         Route::post('/kampanye', [KampanyePesanKontroler::class, 'Simpan'])->middleware(WhatsappHanyaBilaTersedia::class)->name('kelola.pelanggan.kampanye.simpan');
         Route::post('/kampanye/pratinjau', [KampanyePesanKontroler::class, 'Pratinjau'])->middleware('throttle:30,1')->middleware(WhatsappHanyaBilaTersedia::class)->name('kelola.pelanggan.kampanye.pratinjau');

@@ -21,6 +21,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PelangganLihat)]
     Route::get('/', [PiutangKontroler::class, 'Piutang'])->name('kelola.piutang.daftar');
     Route::get('/ekspor', [PiutangKontroler::class, 'EksporPiutang'])->middleware(EksporDiLatarBelakang::class)->name('kelola.piutang.ekspor');
     Route::get('/pelunasan', [PiutangKontroler::class, 'Daftar'])->name('kelola.piutang.pelunasan.daftar');
+    Route::get('/pelunasan/ekspor', [PiutangKontroler::class, 'EksporPelunasan'])->middleware(EksporDiLatarBelakang::class)->name('kelola.piutang.pelunasan.ekspor');
     // v3.37: nota tagihan pelanggan (cetak/PDF semua piutang terbuka satu pelanggan).
     Route::get('/tagihan/{pelanggan}', [PiutangKontroler::class, 'NotaTagihan'])->where('pelanggan', $ulid)->name('kelola.piutang.tagihan');
 
@@ -36,6 +37,8 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PelangganLihat)]
 
     // E8: hapus-buku piutang yang tidak akan tertagih.
     Route::get('/hapus-buku', [PiutangKontroler::class, 'DaftarHapusBuku'])->name('kelola.piutang.hapus-buku.daftar');
+
+    Route::get('/hapus-buku/ekspor', [PiutangKontroler::class, 'EksporHapusBuku'])->middleware(EksporDiLatarBelakang::class)->name('kelola.piutang.hapus-buku.ekspor');
 
     // D-23 D: pengingat piutang ke pelanggan (kirim sekarang & pengaturan otomatis).
     Route::middleware($izin(IzinTenant::PelangganKelola))->group(function () use ($ulid): void {

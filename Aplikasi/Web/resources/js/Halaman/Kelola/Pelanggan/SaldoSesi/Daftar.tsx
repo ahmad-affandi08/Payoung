@@ -62,6 +62,7 @@ export default function HalamanDaftarSaldoSesi({ SaldoSesi }: PropsDaftarSaldoSe
                 sumber={{ mode: 'server', alamat: AlamatSaldoSesi, awal: SaldoSesi }}
                 ambilIdBaris={(s) => s.Uuid}
                 urutBawaan="-TanggalBeli"
+                ekspor={{ alamat: `${AlamatSaldoSesi}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nama paket atau nomor penjualan"
                 saring={saring}
                 labelBaris={(s) => `paket ${s.NamaPaket}`}

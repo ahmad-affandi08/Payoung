@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola\Grosir;
 
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Penjualan\Aksi\BatalkanFakturPenjualan;
 use App\Domain\Penjualan\Aksi\BuatFakturPenjualan;
@@ -23,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Faktur penjualan grosir (F-12, §9.7, `/kelola/grosir/faktur`): daftar (dengan sisa piutangnya, yang dibaca dari
@@ -39,6 +42,28 @@ final class FakturPenjualanKontroler extends DasarGrosirKontroler
             'OpsiStatus' => self::Opsi(StatusDokumenTerposting::class),
             'Izin' => $this->AmbilIzinGrosir(),
         ]);
+    }
+
+    /** D-396: ekspor daftar faktur sesuai saringan & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenGrosir $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenGrosir::KOLOM_URUT, DaftarDokumenGrosir::URUT_BAWAAN, DaftarDokumenGrosir::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Faktur($t, $this->IdOutletBoleh()),
+            'Daftar Faktur Penjualan Grosir',
+            'faktur-grosir',
+            [
+                new KolomLaporan('Nomor faktur', JenisKolom::Teks, 22), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Jatuh tempo', JenisKolom::Tanggal),
+                new KolomLaporan('Nomor Faktur Pajak', JenisKolom::Teks, 26), new KolomLaporan('Outlet', JenisKolom::Teks, 12),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Sisa tagihan', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Status tagihan', JenisKolom::Teks, 18),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPelanggan'], $b['JatuhTempo'], $b['NomorFakturPajak'] ?? '', $b['KodeOutlet'], $b['LabelStatus'], $b['Total'], $b['Sisa'], $b['LabelStatusPiutang'] ?? ''],
+        );
     }
 
     /** Pemilihan surat jalan yang belum difakturkan; batas satu pelanggan/outlet/bulan diperiksa saat diterbitkan. */

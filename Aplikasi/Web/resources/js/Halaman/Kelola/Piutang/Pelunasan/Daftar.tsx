@@ -79,6 +79,7 @@ export default function HalamanDaftarPelunasan({ Pelunasan, OpsiStatus, Izin }: 
                 sumber={{ mode: 'server', alamat, awal: Pelunasan }}
                 ambilIdBaris={(p) => p.Uuid}
                 urutBawaan="-Tanggal"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nomor pelunasan"
                 saring={saring}
                 alamatDetail={(p) => `${alamat}/${p.Uuid}`}

@@ -150,6 +150,7 @@ export default function HalamanDaftarGiro({ Giro, OpsiStatus, OpsiArah, OpsiAkun
                 ambilIdBaris={(g) => g.Uuid}
                 urutBawaan="TanggalJatuhTempo"
                 cari="Cari nomor giro, bank, pihak, atau nomor dokumen"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 ringkasan={(hasil) => (
                     <Ringkasan

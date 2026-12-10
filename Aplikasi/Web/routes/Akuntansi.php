@@ -50,12 +50,15 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::LaporanKeuanganL
 
     // F-13a: bagan akun & pemetaan akun (lihat).
     Route::get('/akuntansi/akun', [BaganAkunKontroler::class, 'Daftar'])->name('kelola.akuntansi.akun.daftar');
+    Route::get('/akuntansi/akun/ekspor', [BaganAkunKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.akun.ekspor');
     Route::get('/akuntansi/pemetaan', [PemetaanAkunKontroler::class, 'Daftar'])->name('kelola.akuntansi.pemetaan.daftar');
 
     // F-13a: transaksi kas & bank (lihat) dan lampirannya.
     Route::get('/akuntansi/kas-bank', [TransaksiKasBankKontroler::class, 'Daftar'])->name('kelola.akuntansi.kas-bank.daftar');
+    Route::get('/akuntansi/kas-bank/ekspor', [TransaksiKasBankKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.kas-bank.ekspor');
     // D-23 D: transaksi kas & bank berulang.
     Route::get('/akuntansi/kas-bank/berulang', [JadwalKasBankKontroler::class, 'Daftar'])->name('kelola.akuntansi.kas-bank.berulang.daftar');
+    Route::get('/akuntansi/kas-bank/berulang/ekspor', [JadwalKasBankKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.kas-bank.berulang.ekspor');
     Route::get('/akuntansi/kas-bank/{transaksiKasBank}', [TransaksiKasBankKontroler::class, 'Detail'])->where('transaksiKasBank', $ulid)->name('kelola.akuntansi.kas-bank.detail');
     Route::get('/akuntansi/kas-bank/{transaksiKasBank}/lampiran', [TransaksiKasBankKontroler::class, 'Lampiran'])->where('transaksiKasBank', $ulid)->name('kelola.akuntansi.kas-bank.lampiran');
 
@@ -66,14 +69,18 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::LaporanKeuanganL
     Route::get('/akuntansi/pencairan/{pencairan}', [PencairanKontroler::class, 'Detail'])->where('pencairan', $ulid)->name('kelola.akuntansi.pencairan.detail');
     // E8: uang QRIS yang masuk tanpa penjualan (daftar; tutup & buka kembali di bawah).
     Route::get('/akuntansi/qris-tanpa-penjualan', [TagihanQrisTanpaPenjualanKontroler::class, 'Daftar'])->name('kelola.akuntansi.qris-tanpa-penjualan.daftar');
+    Route::get('/akuntansi/qris-tanpa-penjualan/ekspor', [TagihanQrisTanpaPenjualanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.qris-tanpa-penjualan.ekspor');
     // FIN-10 (v3.38): aset tetap & penyusutan (daftar & rincian).
     Route::get('/akuntansi/aset-tetap', [AsetTetapKontroler::class, 'Daftar'])->name('kelola.akuntansi.aset-tetap.daftar');
+    Route::get('/akuntansi/aset-tetap/ekspor', [AsetTetapKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.aset-tetap.ekspor');
     Route::get('/akuntansi/aset-tetap/{asetTetap}', [AsetTetapKontroler::class, 'Detail'])->where('asetTetap', $ulid)->name('kelola.akuntansi.aset-tetap.detail');
     // FIN-09 (v3.39): rekonsiliasi bank per akun kas/bank.
     Route::get('/akuntansi/rekonsiliasi', [RekonsiliasiBankKontroler::class, 'Awal'])->name('kelola.akuntansi.rekonsiliasi.awal');
     Route::get('/akuntansi/rekonsiliasi/{akun}', [RekonsiliasiBankKontroler::class, 'Tampilkan'])->where('akun', $ulid)->name('kelola.akuntansi.rekonsiliasi');
+    Route::get('/akuntansi/rekonsiliasi/{akun}/ekspor', [RekonsiliasiBankKontroler::class, 'Ekspor'])->where('akun', $ulid)->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.rekonsiliasi.ekspor');
     // v3.42 (F-12): giro/cek mundur masuk & keluar.
     Route::get('/akuntansi/giro', [GiroKontroler::class, 'Daftar'])->name('kelola.akuntansi.giro.daftar');
+    Route::get('/akuntansi/giro/ekspor', [GiroKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.giro.ekspor');
 
     // F8 (FIN-11): anggaran vs realisasi (laporan & ekspor; susun/simpan/salin di grup `akuntansi.kelola`).
     Route::get('/akuntansi/anggaran', [AnggaranKontroler::class, 'Laporan'])->name('kelola.akuntansi.anggaran.laporan');

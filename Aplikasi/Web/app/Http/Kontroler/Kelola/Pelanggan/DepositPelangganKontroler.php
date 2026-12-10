@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Pelanggan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
@@ -18,10 +20,12 @@ use App\Domain\Penjualan\Kueri\DaftarIsiDeposit;
 use App\Domain\Penjualan\Model\IsiDeposit;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use App\Http\Respons\ResponsTabel;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * F-16d bagian 1: deposit pelanggan di back-office. Lihat daftar isi deposit: `pelanggan.lihat`; tarik/sesuaikan
@@ -61,6 +65,31 @@ final class DepositPelangganKontroler extends DasarKelolaKontroler
         return ResponsTabel::Kirim($permintaan, 'Kelola/Pelanggan/IsiDeposit', 'IsiDeposit', fn (): array => $daftar->AmbilTabel($tabel), fn (): array => [
             'Izin' => ['KelolaDeposit' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::PelangganDepositKelola)],
         ]);
+    }
+
+    /** D-396: ekspor daftar isi deposit sesuai saringan & cari yang aktif (izin sama dengan daftar: `pelanggan.lihat`). */
+    public function EksporIsi(Request $permintaan, DaftarIsiDeposit $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarIsiDeposit::KOLOM_URUT, DaftarIsiDeposit::URUT_BAWAAN, DaftarIsiDeposit::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t),
+            'Daftar Isi Deposit',
+            'isi-deposit',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 24), new KolomLaporan('Diterima', JenisKolom::TanggalWaktu),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Metode', JenisKolom::Teks, 20),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Catatan', JenisKolom::Teks, 40),
+                new KolomLaporan('Jumlah', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [
+                $b['Nomor'], CarbonImmutable::parse($b['DiterimaPada']), $b['Pelanggan']['Nama'] ?? 'Pelanggan belum dikenal', $b['NamaMetode'], $b['LabelStatus'],
+                implode(' | ', array_filter([$b['PerluTinjauan'] ? 'Perlu ditinjau' : null, $b['AlasanTinjauan'], $b['AlasanBatal'] ? 'Batal: '.$b['AlasanBatal'] : null])),
+                $b['Jumlah'],
+            ],
+        );
     }
 
     /** Tautan sumber jurnal isi deposit: ke daftar isi deposit yang disaring nomornya. */

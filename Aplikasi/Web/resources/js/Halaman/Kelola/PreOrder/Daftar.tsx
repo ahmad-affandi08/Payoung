@@ -108,6 +108,7 @@ export default function HalamanDaftarPreOrder({ Pesanan, OpsiStatus }: PropsDaft
                 sumber={{ mode: 'server', alamat: AlamatPreOrder, ...(Pesanan ? { awal: Pesanan } : {}) }}
                 ambilIdBaris={(p) => p.Uuid}
                 urutBawaan="TanggalAmbil"
+                ekspor={{ alamat: `${AlamatPreOrder}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nomor atau pelanggan"
                 saring={saring}
                 alamatDetail={(p) => `${AlamatPreOrder}/${p.Uuid}`}

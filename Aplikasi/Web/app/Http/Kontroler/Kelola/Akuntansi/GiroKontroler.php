@@ -11,6 +11,8 @@ use App\Domain\Akuntansi\Enum\StatusGiro;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\DaftarGiro;
 use App\Domain\Akuntansi\Model\Giro;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Http\Respons\ResponsTabel;
@@ -19,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Giro/cek mundur (v3.42, F-12, `/kelola/akuntansi/giro`): daftar (lihat `laporan.keuangan.lihat`), catat cair ke bank
@@ -37,6 +40,32 @@ final class GiroKontroler extends DasarAkuntansiKontroler
             'HariIni' => app(TanggalBisnisOutlet::class)->Hitung(null)->toDateString(),
             'Izin' => ['Kelola' => $this->CekIzinKelola()],
         ]);
+    }
+
+    /** D-396: ekspor daftar giro sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarGiro $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarGiro::KOLOM_URUT, DaftarGiro::URUT_BAWAAN, DaftarGiro::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t),
+            'Daftar Giro dan Cek Mundur',
+            'giro-cek-mundur',
+            [
+                new KolomLaporan('Nomor giro', JenisKolom::Teks, 22), new KolomLaporan('Bank', JenisKolom::Teks, 22),
+                new KolomLaporan('Arah', JenisKolom::Teks, 12), new KolomLaporan('Pihak', JenisKolom::Teks, 28),
+                new KolomLaporan('Nomor dokumen asal', JenisKolom::Teks, 24), new KolomLaporan('Tanggal terima', JenisKolom::Tanggal),
+                new KolomLaporan('Tanggal efektif', JenisKolom::Tanggal), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Tanggal cair', JenisKolom::Tanggal), new KolomLaporan('Alasan tolak', JenisKolom::Teks, 30),
+                new KolomLaporan('Jurnal cair', JenisKolom::Teks, 22), new KolomLaporan('Jumlah', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [
+                $b['NomorGiro'], $b['NamaBank'], $b['Arah'], $b['NamaPihak'], $b['NomorSumber'], $b['TanggalTerima'],
+                $b['TanggalJatuhTempo'], $b['LabelStatus'], $b['TanggalCair'], $b['AlasanTolak'] ?? '', $b['JurnalCair']['Nomor'] ?? '', $b['Jumlah'],
+            ],
+        );
     }
 
     public function Cairkan(string $giro, Request $permintaan, CairkanGiro $cairkan): RedirectResponse

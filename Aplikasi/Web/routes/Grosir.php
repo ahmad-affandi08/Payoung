@@ -11,6 +11,7 @@ use App\Http\Kontroler\Kelola\Grosir\PesananGrosirKontroler;
 use App\Http\Kontroler\Kelola\Grosir\ProdukGrosirKontroler;
 use App\Http\Kontroler\Kelola\Grosir\ReturGrosirKontroler;
 use App\Http\Kontroler\Kelola\Grosir\SuratJalanKontroler;
+use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\SiapkanAuditTenant;
 use App\Http\Perantara\WajibIzinTenant;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::GrosirKelola)])-
     Route::get('/pelanggan/cari', [ProdukGrosirKontroler::class, 'CariPelanggan'])->name('kelola.grosir.pelanggan.cari');
 
     Route::get('/pesanan', [PesananGrosirKontroler::class, 'Daftar'])->name('kelola.grosir.pesanan.daftar');
+    Route::get('/pesanan/ekspor', [PesananGrosirKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.grosir.pesanan.ekspor');
     Route::get('/pesanan/buat', [PesananGrosirKontroler::class, 'Buat'])->name('kelola.grosir.pesanan.buat');
     Route::post('/pesanan', [PesananGrosirKontroler::class, 'Simpan'])->name('kelola.grosir.pesanan.simpan');
     Route::get('/pesanan/{pesanan}', [PesananGrosirKontroler::class, 'Detail'])->where('pesanan', $ulid)->name('kelola.grosir.pesanan.detail');
@@ -44,12 +46,14 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::GrosirKelola)])-
     Route::post('/pesanan/{pesanan}/batalkan', [PesananGrosirKontroler::class, 'Batalkan'])->where('pesanan', $ulid)->name('kelola.grosir.pesanan.batalkan');
 
     Route::get('/surat-jalan', [SuratJalanKontroler::class, 'Daftar'])->name('kelola.grosir.surat-jalan.daftar');
+    Route::get('/surat-jalan/ekspor', [SuratJalanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.grosir.surat-jalan.ekspor');
     Route::get('/surat-jalan/{suratJalan}', [SuratJalanKontroler::class, 'Detail'])->where('suratJalan', $ulid)->name('kelola.grosir.surat-jalan.detail');
     Route::get('/surat-jalan/{suratJalan}/cetak', [SuratJalanKontroler::class, 'Cetak'])->where('suratJalan', $ulid)->name('kelola.grosir.surat-jalan.cetak');
     Route::post('/surat-jalan/{suratJalan}/pengiriman/{langkah}', [SuratJalanKontroler::class, 'Pengiriman'])->where('suratJalan', $ulid)->where('langkah', 'berangkat|diterima|gagal|batal-berangkat')->name('kelola.grosir.surat-jalan.pengiriman');
     Route::post('/surat-jalan/{suratJalan}/batalkan', [SuratJalanKontroler::class, 'Batalkan'])->where('suratJalan', $ulid)->name('kelola.grosir.surat-jalan.batalkan');
 
     Route::get('/faktur', [FakturPenjualanKontroler::class, 'Daftar'])->name('kelola.grosir.faktur.daftar');
+    Route::get('/faktur/ekspor', [FakturPenjualanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.grosir.faktur.ekspor');
     Route::get('/faktur/buat', [FakturPenjualanKontroler::class, 'Buat'])->name('kelola.grosir.faktur.buat');
     Route::post('/faktur', [FakturPenjualanKontroler::class, 'Simpan'])->name('kelola.grosir.faktur.simpan');
     Route::get('/faktur/{faktur}', [FakturPenjualanKontroler::class, 'Detail'])->where('faktur', $ulid)->name('kelola.grosir.faktur.detail');
@@ -58,6 +62,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::GrosirKelola)])-
     Route::post('/faktur/{faktur}/batalkan', [FakturPenjualanKontroler::class, 'Batalkan'])->where('faktur', $ulid)->name('kelola.grosir.faktur.batalkan');
 
     Route::get('/retur', [ReturGrosirKontroler::class, 'Daftar'])->name('kelola.grosir.retur.daftar');
+    Route::get('/retur/ekspor', [ReturGrosirKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.grosir.retur.ekspor');
     Route::get('/retur/buat', [ReturGrosirKontroler::class, 'Pilih'])->name('kelola.grosir.retur.pilih');
     Route::get('/retur/buat/{suratJalan}', [ReturGrosirKontroler::class, 'Buat'])->where('suratJalan', $ulid)->name('kelola.grosir.retur.buat');
     Route::post('/retur', [ReturGrosirKontroler::class, 'Simpan'])->name('kelola.grosir.retur.simpan');

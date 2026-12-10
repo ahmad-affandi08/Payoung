@@ -15,6 +15,8 @@ use App\Domain\Akuntansi\Enum\SumberDanaAsetTetap;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\DaftarAsetTetap;
 use App\Domain\Akuntansi\Model\AsetTetap;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
@@ -26,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Aset tetap & penyusutan (FIN-10, `/kelola/akuntansi/aset-tetap`): lihat `laporan.keuangan.lihat`; catat, susutkan,
@@ -44,6 +47,31 @@ final class AsetTetapKontroler extends DasarAkuntansiKontroler
             'OpsiStatus' => array_map(fn (StatusAsetTetap $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusAsetTetap::cases()),
             'Izin' => ['Kelola' => $this->CekIzinKelola()],
         ]);
+    }
+
+    /** D-396: ekspor daftar aset tetap sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarAsetTetap $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarAsetTetap::KOLOM_URUT, DaftarAsetTetap::URUT_BAWAAN, DaftarAsetTetap::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t),
+            'Daftar Aset Tetap',
+            'aset-tetap',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22), new KolomLaporan('Aset', JenisKolom::Teks, 30),
+                new KolomLaporan('Kelompok', JenisKolom::Teks, 24), new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal perolehan', JenisKolom::Tanggal), new KolomLaporan('Umur (bulan)', JenisKolom::Bilangan),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Harga perolehan', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Akumulasi penyusutan', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Nilai buku', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [
+                $b['Nomor'], $b['Nama'], $b['LabelKelompok'], $b['NamaOutlet'] ?? 'Tingkat usaha', $b['TanggalPerolehan'], $b['UmurBulan'],
+                $b['LabelStatus'], $b['HargaPerolehan'], $b['Akumulasi'], $b['NilaiBuku'],
+            ],
+        );
     }
 
     public function Buat(DaftarAkunPilihan $akun): Response

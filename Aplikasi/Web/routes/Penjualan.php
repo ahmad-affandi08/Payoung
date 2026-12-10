@@ -30,6 +30,7 @@ Route::middleware([SiapkanAuditTenant::class, $lihat])->group(function () use ($
     // F-12 bagian 2: pre-order & uang muka (lihat: laporan.penjualan.lihat; tandai siap: penjualan.buat; batal &
     // selesaikan sisa DP: akuntansi.kelola).
     Route::get('/pre-order', [PesananPenjualanKontroler::class, 'Daftar'])->name('kelola.pre-order.daftar');
+    Route::get('/pre-order/ekspor', [PesananPenjualanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pre-order.ekspor');
     Route::get('/pre-order/{pesananPenjualan}', [PesananPenjualanKontroler::class, 'Detail'])->where('pesananPenjualan', $ulid)->name('kelola.pre-order.detail');
     Route::post('/pre-order/{pesananPenjualan}/siap', [PesananPenjualanKontroler::class, 'Siap'])
         ->middleware(WajibIzinTenant::class.':'.IzinTenant::PenjualanBuat->value)->where('pesananPenjualan', $ulid)->name('kelola.pre-order.siap');

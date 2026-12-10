@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola\Pelanggan;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
@@ -24,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Gift card di back-office (CRM-06, D-153). Lihat daftar & riwayat: `pelanggan.lihat`; jual, perpanjang, hanguskan, dan
@@ -54,6 +57,30 @@ final class GiftCardKontroler extends DasarKelolaKontroler
                 'KartuBaru' => $permintaan->session()->get(self::KUNCI_KARTU_BARU),
             ];
         });
+    }
+
+    /** D-396: ekspor daftar gift card. Kode hanya samarannya, persis seperti di layar (izin sama dengan daftar: `pelanggan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarGiftCard $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarGiftCard::KOLOM_URUT, DaftarGiftCard::URUT_BAWAAN, DaftarGiftCard::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t),
+            'Daftar Gift Card',
+            'gift-card',
+            [
+                new KolomLaporan('Kartu', JenisKolom::Teks, 22), new KolomLaporan('Pemegang', JenisKolom::Teks, 28),
+                new KolomLaporan('Terbit', JenisKolom::TanggalWaktu), new KolomLaporan('Nilai awal', JenisKolom::Uang),
+                new KolomLaporan('Saldo', JenisKolom::Uang), new KolomLaporan('Berlaku sampai', JenisKolom::Teks, 16),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+            ],
+            fn (array $b): array => [
+                $b['KodeSamar'], $b['NamaPemegang'] ?? '', CarbonImmutable::parse($b['DiterbitkanPada']), $b['NilaiAwal'], $b['Saldo'],
+                $b['BerlakuSampai'] ?? 'Tanpa batas', $b['LabelStatus'],
+            ],
+        );
     }
 
     /** Riwayat buku satu kartu untuk dialog rincian. */

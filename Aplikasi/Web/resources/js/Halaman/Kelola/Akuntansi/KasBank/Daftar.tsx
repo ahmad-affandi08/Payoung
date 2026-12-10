@@ -175,6 +175,7 @@ export default function HalamanTransaksiKasBank({
                 ambilIdBaris={(t) => t.Uuid}
                 urutBawaan="-Tanggal"
                 cari="Cari nomor atau keterangan"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 alamatDetail={(t) => `${alamat}/${t.Uuid}`}
                 kosong={{ ilustrasi: true, judul: 'Belum ada transaksi kas & bank.' }}

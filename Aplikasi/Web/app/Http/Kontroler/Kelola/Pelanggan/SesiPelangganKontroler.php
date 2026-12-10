@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola\Pelanggan;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
@@ -23,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * F-16d bagian 2: saldo paket sesi pelanggan di back-office. Lihat: `pelanggan.lihat`; kembalikan/hanguskan sisa sesi &
@@ -37,6 +40,31 @@ final class SesiPelangganKontroler extends DasarKelolaKontroler
         return ResponsTabel::Kirim($permintaan, 'Kelola/Pelanggan/SaldoSesi/Daftar', 'SaldoSesi', fn (): array => $daftar->AmbilTabel($tabel), fn (): array => [
             'Izin' => ['KelolaSesi' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::PelangganSesiKelola)],
         ]);
+    }
+
+    /** D-396: ekspor daftar saldo paket sesi sesuai saringan & cari yang aktif (izin sama dengan daftar: `pelanggan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarSaldoSesi $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarSaldoSesi::KOLOM_URUT, DaftarSaldoSesi::URUT_BAWAAN, DaftarSaldoSesi::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t),
+            'Daftar Saldo Paket Sesi',
+            'saldo-sesi',
+            [
+                new KolomLaporan('Paket', JenisKolom::Teks, 28), new KolomLaporan('Nomor penjualan', JenisKolom::Teks, 24),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Jumlah sesi', JenisKolom::Bilangan),
+                new KolomLaporan('Sisa sesi', JenisKolom::Bilangan), new KolomLaporan('Nilai tersisa', JenisKolom::Uang),
+                new KolomLaporan('Tanggal beli', JenisKolom::Tanggal), new KolomLaporan('Berlaku sampai', JenisKolom::Teks, 16),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+            ],
+            fn (array $b): array => [
+                $b['NamaPaket'], $b['NomorPenjualan'] ?? '', $b['Pelanggan']['Nama'] ?? 'Pelanggan belum dikenal', $b['JumlahSesi'], $b['SisaSesi'], $b['NilaiTersisa'],
+                $b['TanggalBeli'], $b['BerlakuSampai'] ?? 'Tanpa batas', $b['LabelStatus'],
+            ],
+        );
     }
 
     public function Tampilkan(string $saldoSesi, DaftarSaldoSesi $daftar, AksesPengguna $akses, DaftarAkunPilihan $akun): Response

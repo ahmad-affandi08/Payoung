@@ -57,7 +57,7 @@ final class RekonsiliasiBank
     /**
      * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}}
      */
-    public function AmbilMutasi(DataPermintaanTabel $p, int $idAkun): array
+    public function AmbilMutasi(DataPermintaanTabel $p, int $idAkun, bool $denganKandidat = true): array
     {
         $status = $p->AmbilDaftar('Status', array_map(fn (StatusMutasiBank $s): string => $s->value, StatusMutasiBank::cases()));
         ['Dari' => $dari, 'Sampai' => $sampai] = $p->AmbilRentangTanggal('Tanggal');
@@ -67,11 +67,11 @@ final class RekonsiliasiBank
             ->when($sampai !== null, fn ($k) => $k->where('Tanggal', '<=', $sampai))
             ->when($p->cari !== '', fn ($k) => $k->where('Keterangan', 'like', PenerapKueriTabel::PolaCari($p->cari)));
 
-        return PenerapKueriTabel::Terapkan($kueri, $p, array_combine(self::KOLOM_URUT, self::KOLOM_URUT), function (Collection $baris): array {
+        return PenerapKueriTabel::Terapkan($kueri, $p, array_combine(self::KOLOM_URUT, self::KOLOM_URUT), function (Collection $baris) use ($denganKandidat): array {
             /** @var Collection<int, MutasiBank> $baris */
             $pasangan = JurnalDetail::query()->whereKey(array_values(array_filter($baris->map(fn (MutasiBank $m): ?int => $m->IdJurnalDetail)->all(), 'is_int')))->with('Jurnal:Id,Uuid,Nomor,Keterangan')->get()->keyBy('Id');
 
-            return array_values($baris->map(function (MutasiBank $m) use ($pasangan): array {
+            return array_values($baris->map(function (MutasiBank $m) use ($pasangan, $denganKandidat): array {
                 $cocok = $m->IdJurnalDetail === null ? null : $pasangan->get($m->IdJurnalDetail);
 
                 return [
@@ -85,7 +85,7 @@ final class RekonsiliasiBank
                     'LabelStatus' => $m->Status->AmbilLabel(),
                     'AlasanAbaikan' => $m->AlasanAbaikan,
                     'Jurnal' => $cocok === null ? null : self::PetakanJurnal($cocok),
-                    'Kandidat' => $m->Status === StatusMutasiBank::BelumCocok
+                    'Kandidat' => $denganKandidat && $m->Status === StatusMutasiBank::BelumCocok
                         ? array_values($this->kandidat->Cari($m, 5)->map(fn (JurnalDetail $d): array => self::PetakanJurnal($d))->all())
                         : [],
                 ];

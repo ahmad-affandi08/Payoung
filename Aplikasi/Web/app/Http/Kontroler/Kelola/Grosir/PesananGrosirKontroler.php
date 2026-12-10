@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Grosir;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use App\Domain\Penjualan\Aksi\BatalkanPesananGrosir;
@@ -28,6 +30,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Pesanan grosir (F-12, §9.7, `/kelola/grosir/pesanan`): daftar, form draf, detail, konfirmasi (BR-12.6 limit kredit),
@@ -46,6 +49,27 @@ final class PesananGrosirKontroler extends DasarGrosirKontroler
             'OpsiStatus' => self::Opsi(StatusPesananGrosir::class),
             'Izin' => $this->AmbilIzinGrosir(),
         ]);
+    }
+
+    /** D-396: ekspor daftar pesanan sesuai saringan & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenGrosir $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenGrosir::KOLOM_URUT, DaftarDokumenGrosir::URUT_BAWAAN, DaftarDokumenGrosir::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Pesanan($t, $this->IdOutletBoleh()),
+            'Daftar Pesanan Grosir',
+            'pesanan-grosir',
+            [
+                new KolomLaporan('Nomor pesanan', JenisKolom::Teks, 22), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Minta dikirim', JenisKolom::Tanggal),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 12), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPelanggan'], $b['TanggalKirimDiminta'], $b['KodeOutlet'], $b['LabelStatus'], $b['Total']],
+        );
     }
 
     public function Buat(): Response

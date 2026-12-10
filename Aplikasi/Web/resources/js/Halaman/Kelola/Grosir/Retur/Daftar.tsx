@@ -95,6 +95,7 @@ export default function HalamanDaftarReturGrosir({ Retur, OpsiStatus, Izin }: Pr
                 cari="Cari nomor retur"
                 saring={BuatSaringGrosir(OpsiStatus)}
                 alamatDetail={(d) => `${alamat}/${d.Uuid}`}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada retur grosir. Tekan Buat retur, lalu pilih surat jalan yang barangnya dikembalikan.',

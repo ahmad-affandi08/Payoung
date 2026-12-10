@@ -29,7 +29,7 @@ final class DaftarSaldoSesi
     public function __construct(private readonly IdentitasPelanggan $identitas) {}
 
     /**
-     * @return array{Data: list<array<string, mixed>>, Meta: array<string, mixed>}
+     * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}}
      */
     public function AmbilTabel(DataPermintaanTabel $permintaan): array
     {

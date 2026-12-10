@@ -88,6 +88,7 @@ export default function HalamanDaftarHapusBuku({ HapusBuku, OpsiStatus, Izin }: 
                 sumber={{ mode: 'server', alamat, awal: HapusBuku }}
                 ambilIdBaris={(d) => d.Uuid}
                 urutBawaan="-Tanggal"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nomor hapus-buku atau nomor piutang"
                 saring={saring}
                 labelBaris={(d) => `hapus-buku ${d.Nomor}`}

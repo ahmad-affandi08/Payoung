@@ -6,6 +6,8 @@ namespace App\Http\Kontroler\Kelola\Grosir;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Penjualan\Aksi\BatalkanReturGrosir;
 use App\Domain\Penjualan\Aksi\BuatReturGrosir;
@@ -26,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Retur grosir & nota kredit (F-12, §9.7, BR-12.7, `/kelola/grosir/retur`): daftar, form retur atas satu surat jalan,
@@ -42,6 +45,29 @@ final class ReturGrosirKontroler extends DasarGrosirKontroler
             'OpsiStatus' => self::Opsi(StatusDokumenTerposting::class),
             'Izin' => $this->AmbilIzinGrosir(),
         ]);
+    }
+
+    /** D-396: ekspor daftar retur grosir sesuai saringan & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenGrosir $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenGrosir::KOLOM_URUT, DaftarDokumenGrosir::URUT_BAWAAN, DaftarDokumenGrosir::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Retur($t, $this->IdOutletBoleh()),
+            'Daftar Retur Grosir',
+            'retur-grosir',
+            [
+                new KolomLaporan('Nomor retur', JenisKolom::Teks, 22), new KolomLaporan('Tanggal retur', JenisKolom::Tanggal),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Nomor surat jalan', JenisKolom::Teks, 22),
+                new KolomLaporan('Nota kredit', JenisKolom::Teks, 22), new KolomLaporan('Nomor faktur', JenisKolom::Teks, 22),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 12), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Perlu ditinjau', JenisKolom::Teks, 14), new KolomLaporan('Alasan', JenisKolom::Teks, 36),
+                new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPelanggan'], $b['NomorSuratJalan'] ?? '', $b['MengurangiPiutang'] ? 'Mengurangi piutang' : 'Belum difakturkan', $b['NomorFaktur'] ?? '', $b['KodeOutlet'], $b['LabelStatus'], $b['PerluTinjauan'] ? 'Ya' : 'Tidak', $b['Alasan'] ?? '', $b['Total']],
+        );
     }
 
     /** D-288: dibuka dari menu tanpa surat jalan asal, pilih dari surat jalan yang masih punya barang untuk diretur. */

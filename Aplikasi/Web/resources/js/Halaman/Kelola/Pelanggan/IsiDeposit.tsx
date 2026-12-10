@@ -143,6 +143,7 @@ export default function HalamanIsiDeposit({ IsiDeposit, Izin }: PropsIsiDeposit)
                 sumber={{ mode: 'server', alamat, awal: IsiDeposit }}
                 ambilIdBaris={(i) => i.Uuid}
                 urutBawaan="-DiterimaPada"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nomor isi deposit"
                 saring={saring}
                 labelBaris={(i) => `isi deposit ${i.Nomor}`}

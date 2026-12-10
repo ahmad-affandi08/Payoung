@@ -259,6 +259,7 @@ export default function HalamanRekonsiliasiBank({
                 ambilIdBaris={(m) => m.Uuid}
                 urutBawaan="-Tanggal"
                 cari="Cari keterangan bank"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 labelBaris={(m) => `mutasi ${FormatTanggal(m.Tanggal)} ${m.Keterangan}`}
                 {...(Izin.Kelola

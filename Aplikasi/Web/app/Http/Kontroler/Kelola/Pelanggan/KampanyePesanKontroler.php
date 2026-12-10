@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Pelanggan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Integrasi\Enum\FungsiNomorWhatsapp;
 use App\Domain\Integrasi\Whatsapp\PembuatPengirimWhatsapp;
@@ -33,6 +35,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * CRM-07 kampanye pesan WhatsApp/email bersegmen (`/kelola/pelanggan/kampanye`, izin `pelanggan.kelola`: data pribadi &
@@ -49,6 +52,31 @@ final class KampanyePesanKontroler extends DasarKelolaKontroler
             'OpsiStatus' => array_map(fn (StatusKampanye $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusKampanye::cases()),
             'OpsiKanal' => self::OpsiKanal(),
         ]);
+    }
+
+    /** D-396: ekspor daftar kampanye pesan. Tanpa nomor HP/email penerima (izin sama dengan daftar: `pelanggan.kelola`). */
+    public function Ekspor(Request $permintaan, DaftarKampanyePesan $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarKampanyePesan::KOLOM_URUT, DaftarKampanyePesan::URUT_BAWAAN, DaftarKampanyePesan::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t),
+            'Daftar Kampanye Pesan',
+            'kampanye-pesan',
+            [
+                new KolomLaporan('Kampanye', JenisKolom::Teks, 32), new KolomLaporan('Kanal', JenisKolom::Teks, 16),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Dijadwalkan', JenisKolom::TanggalWaktu),
+                new KolomLaporan('Penerima', JenisKolom::Bilangan), new KolomLaporan('Terkirim', JenisKolom::Bilangan),
+                new KolomLaporan('Gagal', JenisKolom::Bilangan), new KolomLaporan('Dilewati', JenisKolom::Bilangan),
+                new KolomLaporan('Dibuat', JenisKolom::TanggalWaktu),
+            ],
+            fn (array $b): array => [
+                $b['Nama'], $b['LabelKanal'], $b['LabelStatus'], $b['DijadwalkanPada'] === null ? null : CarbonImmutable::parse($b['DijadwalkanPada']),
+                $b['JumlahPenerima'], $b['JumlahTerkirim'], $b['JumlahGagal'], $b['JumlahDilewati'], $b['DibuatPada'] === null ? null : CarbonImmutable::parse($b['DibuatPada']),
+            ],
+        );
     }
 
     public function Buat(DaftarPelanggan $pelanggan, DaftarTierPelanggan $tier, PembuatPengirimWhatsapp $whatsapp, PemeriksaFiturTenant $fitur): Response

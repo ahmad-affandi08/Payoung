@@ -165,6 +165,7 @@ export default function HalamanDaftarAsetTetap({ Aset, OpsiKelompok, OpsiStatus,
                 ambilIdBaris={(a) => a.Uuid}
                 urutBawaan="-TanggalPerolehan"
                 cari="Cari nomor atau nama aset"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 kosong={{
                     ilustrasi: true,

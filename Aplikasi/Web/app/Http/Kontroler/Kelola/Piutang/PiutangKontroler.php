@@ -191,6 +191,50 @@ final class PiutangKontroler extends DasarKelolaKontroler
         ]);
     }
 
+    /** D-396: ekspor daftar pelunasan piutang sesuai saringan & cari yang aktif (izin sama dengan daftar: `pelanggan.lihat`). */
+    public function EksporPelunasan(Request $permintaan, DaftarPiutang $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_PELUNASAN, DaftarPiutang::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Pelunasan($t),
+            'Daftar Pelunasan Piutang',
+            'pelunasan-piutang',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Pelanggan', JenisKolom::Teks, 28), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPelanggan'], $b['LabelStatus'], $b['Jumlah']],
+        );
+    }
+
+    /** D-396: ekspor daftar hapus-buku piutang sesuai saringan & cari yang aktif (izin sama dengan daftar: `pelanggan.lihat`). */
+    public function EksporHapusBuku(Request $permintaan, DaftarPiutang $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_HAPUS_BUKU, DaftarPiutang::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->HapusBuku($t),
+            'Daftar Hapus-Buku Piutang',
+            'hapus-buku-piutang',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Piutang', JenisKolom::Teks, 24), new KolomLaporan('Pelanggan', JenisKolom::Teks, 28),
+                new KolomLaporan('Alasan', JenisKolom::Teks, 40), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [
+                $b['Nomor'], $b['Tanggal'], $b['NomorPiutang'], $b['NamaPelanggan'] ?? 'Tanpa pelanggan',
+                $b['Alasan'].($b['AlasanBatal'] ? ' | Dibatalkan: '.$b['AlasanBatal'] : ''), $b['LabelStatus'], $b['Jumlah'],
+            ],
+        );
+    }
+
     public function Buat(Request $permintaan, DaftarPiutang $daftar, DaftarAkunPilihan $akun): Response
     {
         $uuidPelanggan = $permintaan->query('pelanggan');

@@ -85,6 +85,7 @@ export default function HalamanDaftarFakturGrosir({ Faktur, OpsiStatus, Izin }: 
                 cari="Cari nomor faktur atau nomor Faktur Pajak"
                 saring={BuatSaringGrosir(OpsiStatus)}
                 alamatDetail={(f) => `${alamat}/${f.Uuid}`}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{ ilustrasi: true, judul: 'Belum ada faktur penjualan grosir.' }}
             />
         </HalamanGrosir>

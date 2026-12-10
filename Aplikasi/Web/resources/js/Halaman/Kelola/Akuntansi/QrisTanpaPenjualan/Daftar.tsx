@@ -215,6 +215,7 @@ export default function HalamanDaftarQrisTanpaPenjualan({
                 ambilIdBaris={(t) => t.Uuid}
                 urutBawaan="-LunasPada"
                 cari="Cari nomor QRIS"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 labelBaris={(t) => `tagihan QRIS ${t.NomorPesanan}`}
                 aksiBaris={(t: BarisQrisTanpaPenjualan) => (

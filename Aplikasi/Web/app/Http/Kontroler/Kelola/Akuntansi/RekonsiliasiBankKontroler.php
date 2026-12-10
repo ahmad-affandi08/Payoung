@@ -11,6 +11,8 @@ use App\Domain\Akuntansi\Enum\StatusMutasiBank;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\RekonsiliasiBank;
 use App\Domain\Akuntansi\Model\MutasiBank;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Http\Respons\ResponsTabel;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Rekonsiliasi bank (FIN-09, `/kelola/akuntansi/rekonsiliasi/{akun}`): lihat `laporan.keuangan.lihat`; impor rekening
@@ -50,6 +53,31 @@ final class RekonsiliasiBankKontroler extends DasarAkuntansiKontroler
             'HasilImpor' => is_array($hasil) ? $hasil : null,
             'Izin' => ['Kelola' => $this->CekIzinKelola()],
         ]);
+    }
+
+    /** D-396: ekspor mutasi rekening koran satu akun sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(string $akun, Request $permintaan, RekonsiliasiBank $rekon, DaftarAkunPilihan $pilihan): SymfonyResponse
+    {
+        $terpilih = $pilihan->CariKasBankDariUuid(strtoupper($akun)) ?? abort(404);
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), RekonsiliasiBank::KOLOM_URUT, RekonsiliasiBank::URUT_BAWAAN, RekonsiliasiBank::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $rekon->AmbilMutasi($t, $terpilih['Id'], false),
+            'Mutasi Rekening Koran',
+            'mutasi-rekening-koran',
+            [
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Keterangan bank', JenisKolom::Teks, 40),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Jurnal cocok', JenisKolom::Teks, 24),
+                new KolomLaporan('Alasan diabaikan', JenisKolom::Teks, 30), new KolomLaporan('Masuk', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Keluar', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Saldo', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [
+                $b['Tanggal'], $b['Keterangan'], $b['LabelStatus'], $b['Jurnal']['Nomor'] ?? '', $b['AlasanAbaikan'] ?? '', $b['Masuk'], $b['Keluar'], $b['Saldo'],
+            ],
+            [['Akun', "{$terpilih['Kode']} {$terpilih['Nama']}"]],
+        );
     }
 
     public function Impor(string $akun, Request $permintaan, ImporMutasiBank $impor, DaftarAkunPilihan $pilihan, CocokkanMutasiBankOtomatis $cocokkan): RedirectResponse

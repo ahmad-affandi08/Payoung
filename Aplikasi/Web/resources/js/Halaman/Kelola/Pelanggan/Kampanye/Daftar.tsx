@@ -104,6 +104,7 @@ export default function HalamanDaftarKampanye({ Kampanye, OpsiStatus, OpsiKanal 
                 sumber={{ mode: 'server', alamat: AlamatKampanye, awal: Kampanye }}
                 ambilIdBaris={(k) => k.Uuid}
                 urutBawaan="-DibuatPada"
+                ekspor={{ alamat: `${AlamatKampanye}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nama kampanye"
                 saring={[
                     {
