@@ -9,6 +9,7 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Kasir\Aksi\SiapkanKategoriBiayaBawaan;
 use App\Domain\Kasir\Model\KategoriKas;
 use App\Domain\Kasir\Model\MutasiKas;
+use App\Domain\Katalog\Model\ProdukSatuan;
 use App\Domain\Pembelian\Aksi\CatatBelanjaStokDariLaciPos;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pembelian\Model\PenerimaanBarangDetail;
@@ -91,5 +92,40 @@ describe('D-381 barang belanjaan dari kas keluar kasir', function (): void {
             ->and(PenerimaanBarang::query()->count())->toBe(0)
             // Uang laci 50.000 tetap menunggu dicatat lewat Belanja stok (Kotak Tindakan).
             ->and(app(SaldoUangLaci::class)->Outlet($k['Outlet']->Id)->KeString())->toBe('50000.00');
+    });
+
+    it('D-397: satu barang ditolak server (1,5 kg x 15 butir = 22,5 butir), barang lain di nota yang sama tetap tercatat', function (): void {
+        $k = BantuanKasir::Siapkan($this);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        app(SiapkanKategoriBiayaBawaan::class)->Jalankan();
+        $laci = KategoriKas::query()->where('Nama', SiapkanKategoriBiayaBawaan::KATEGORI_BELANJA_LACI)->sole();
+        $butir = BantuanKatalog::BuatSatuan('Butir', 'btr');
+        $kg = BantuanKatalog::BuatSatuan('Kilogram', 'kg', true);
+        $telur = BantuanKatalog::BuatProduk(['Nama' => 'Telur Ayam Negeri'], null, $butir);
+        $telurKg = ProdukSatuan::query()->create(['IdProduk' => $telur->Id, 'IdSatuan' => $kg->Id, 'KonversiKeDasar' => '15', 'DefaultJual' => false, 'DefaultBeli' => false]);
+        $esBatu = BantuanKatalog::BuatProduk(['Nama' => 'Es Batu Kristal 5 kg']);
+        $shift = BantuanKasir::ItemBukaShift($k['Kasir']);
+        $keluar = BantuanKasir::ItemMutasiKas($shift['Uuid'], $k['Kasir'], 'Keluar', '70000.00', $laci, ['Barang' => [
+            ['UuidProduk' => $telur->Uuid, 'UuidProdukSatuan' => $telurKg->Uuid, 'Jumlah' => '1.5', 'Total' => '30000.00'],
+            ['UuidProduk' => $esBatu->Uuid, 'Jumlah' => '3', 'Total' => '40000.00'],
+        ]]);
+
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$shift, $keluar]))->toBe([['Diterima', null], ['Diterima', null]]);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $mutasi = MutasiKas::query()->where('Uuid', $keluar['Uuid'])->sole();
+
+        expect($mutasi->PerluTinjauan)->toBeTrue()
+            ->and($mutasi->AlasanTinjauan)->toContain('BelanjaStokBelumDicatat: 1 dari 2 barang belum tercatat (Barang ke-1: Jumlah Telur Ayam Negeri harus bilangan bulat')
+            ->and(PenerimaanBarang::query()->count())->toBe(1)
+            ->and(PenerimaanBarangDetail::query()->where('IdProduk', $esBatu->Id)->count())->toBe(1)
+            ->and(PenerimaanBarangDetail::query()->where('IdProduk', $telur->Id)->count())->toBe(0)
+            // Hanya uang telur (30.000) yang masih menunggu dicatat di Belanja stok.
+            ->and(app(SaldoUangLaci::class)->Outlet($k['Outlet']->Id)->KeString())->toBe('30000.00')
+            ->and(BantuanPembelian::PeriksaInvarian($k['Tenant']->Id))->toBe([]);
+
+        // Kiriman ulang: duplikat, belanja es batu tidak tercatat dua kali.
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$keluar]))->toBe([['Duplikat', null]]);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(PenerimaanBarang::query()->count())->toBe(1);
     });
 });

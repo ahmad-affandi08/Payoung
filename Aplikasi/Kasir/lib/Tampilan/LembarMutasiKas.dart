@@ -170,7 +170,7 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
             akar,
             '${LembarMutasiKas.AmbilJudul(widget.jenis)} ${jumlah.FormatRupiah()} tercatat'
             '${penyetuju == null ? '' : ', disetujui ${penyetuju.nama}'}'
-            '${barang.isEmpty ? '' : ', ${barang.length} barang masuk stok'}'
+            '${barang.isEmpty ? '' : ', ${barang.length} barang dikirim, dicek server'}'
             '${biaya.isEmpty ? '' : ', biaya ${totalBiaya.FormatRupiah()}'}. Dikirim otomatis ke server.',
           );
         }

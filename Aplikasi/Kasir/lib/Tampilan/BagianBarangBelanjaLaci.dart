@@ -203,8 +203,9 @@ class _DialogBarangBelanjaLaciState extends ConsumerState<DialogBarangBelanjaLac
     _satuan = LayananBahanTerbuang.AmbilSatuanBawaan(p);
   });
 
-  /// Jumlah pada satuan terpilih; null = isian salah (pesan di [_galatJumlah]).
-  Kuantitas? _BacaJumlah(SatuanJual satuan) {
+  /// Jumlah pada satuan terpilih; null = isian salah (pesan di [_galatJumlah]). Server mengecek jumlah dalam satuan dasar,
+  /// jadi produk yang satuan dasarnya tidak boleh desimal (butir) menolak jumlah yang hasil konversinya pecahan.
+  Kuantitas? _BacaJumlah(ProdukJual produk, SatuanJual satuan) {
     final rapi = _jumlah.text.trim().replaceAll(' ', '').replaceAll(',', '.');
     final nilai = RegExp(r'^\d+(\.\d+)?$').hasMatch(rapi) ? Decimal.tryParse(rapi) : null;
     _galatJumlah = switch (nilai) {
@@ -212,9 +213,24 @@ class _DialogBarangBelanjaLaciState extends ConsumerState<DialogBarangBelanjaLac
       final n when n <= Decimal.zero => 'Jumlah harus lebih dari 0.',
       final n when n.scale > Kuantitas.skala => 'Jumlah maksimal 4 angka di belakang koma.',
       final n when !satuan.bolehDesimal && n.scale > 0 => 'Satuan ${satuan.nama} harus bilangan bulat.',
+      final n when _CekPecahanDiDasar(produk, satuan, n) => _PesanPecahanDiDasar(produk, satuan, n),
       _ => null,
     };
     return _galatJumlah == null ? Kuantitas.DariDesimal(nilai!) : null;
+  }
+
+  static Decimal _JumlahDiDasar(SatuanJual satuan, Decimal jumlah) =>
+      jumlah * (Decimal.tryParse(satuan.konversiKeDasar) ?? Decimal.one);
+
+  static bool _CekPecahanDiDasar(ProdukJual produk, SatuanJual satuan, Decimal jumlah) {
+    final dasar = produk.satuanDasar;
+    return dasar != null && !dasar.bolehDesimal && !_JumlahDiDasar(satuan, jumlah).isInteger;
+  }
+
+  static String _PesanPecahanDiDasar(ProdukJual produk, SatuanJual satuan, Decimal jumlah) {
+    String Teks(Decimal d) => d.toString().replaceAll('.', ',');
+    return '${Teks(jumlah)} ${satuan.nama} = ${Teks(_JumlahDiDasar(satuan, jumlah))} ${produk.satuanDasar!.nama}, '
+        'padahal ${produk.nama} harus bilangan bulat. Isi dalam ${produk.satuanDasar!.nama} atau ubah jumlahnya.';
   }
 
   void _Tambahkan() {
@@ -223,7 +239,7 @@ class _DialogBarangBelanjaLaciState extends ConsumerState<DialogBarangBelanjaLac
     if (produk == null || satuan == null) {
       return;
     }
-    final jumlah = _BacaJumlah(satuan);
+    final jumlah = _BacaJumlah(produk, satuan);
     final total = MasukanUang.AmbilNilai(_total);
     setState(
       () => _galatTotal = total == null || total.Bandingkan(Uang.Nol()) <= 0 ? 'Isi total harga dari nota.' : null,

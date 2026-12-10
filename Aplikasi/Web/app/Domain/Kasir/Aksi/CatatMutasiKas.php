@@ -9,6 +9,7 @@ use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Layanan\PenentuAkun;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
 use App\Domain\Bersama\Tenant\KonteksTenant;
@@ -27,6 +28,7 @@ use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pembelian\Aksi\CatatBelanjaStokDariLaciPos;
 use App\Domain\Tenant\Kueri\PengaturanKasirTenant;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -188,29 +190,31 @@ final class CatatMutasiKas
         };
 
         // D-381: barang belanjaan dari uang laci yang dicatat kasir, dicoba bersama kas keluarnya dalam satu savepoint
-        // (belanja butuh saldo penampung dari jurnal kas keluar). Ditolak = savepoint dibatalkan dan kas keluar dicatat
+        // (belanja butuh saldo penampung dari jurnal kas keluar). Ditolak = savepoint dibatalkan. D-397: barang yang
+        // valid tetap dicatat dan hanya barang bermasalah yang jadi tinjauan; bila tidak ada yang valid, kas keluar dicatat
         // ulang dengan tinjauan sejak awal (mutasi kas append-only), karena uangnya memang sudah keluar.
         $mutasi = null;
+        $jumlahTercatat = 0;
         $alasanBarang = $data->barang === [] ? null : $this->PeriksaKategoriBelanja($data, $kategori, $shift->IdOutlet);
 
         if ($data->barang !== [] && $alasanBarang === null) {
             try {
-                $mutasi = DB::transaction(function () use ($buat, $tinjauan, $data, $shift, $pencatat): MutasiKas {
-                    $mutasi = $buat($tinjauan);
-                    $this->belanjaLaci->Jalankan(
-                        $shift->IdOutlet,
-                        $data->idPerangkat,
-                        CarbonImmutable::parse($mutasi->TanggalBisnis->toDateString()),
-                        $data->jumlah,
-                        $data->barang,
-                        $pencatat->nama,
-                        $pencatat->id,
-                    );
-
-                    return $mutasi;
-                });
+                $mutasi = $this->CatatDenganBarang($buat, $tinjauan, $data, $shift, $pencatat, $data->barang);
+                $jumlahTercatat = count($data->barang);
             } catch (PelanggaranAturanBisnis $galat) {
                 $alasanBarang = "BelanjaStokBelumDicatat: {$galat->getMessage()} Catat barangnya lewat Belanja stok dengan pembayaran \"Pakai uang laci kasir\".";
+                [$layak, $gagal] = $this->PisahBarang($buat, $tinjauan, $data, $shift, $pencatat);
+
+                if ($layak !== []) {
+                    $alasanSebagian = 'BelanjaStokBelumDicatat: '.count($gagal).' dari '.count($data->barang).' barang belum tercatat ('.implode(' ', $gagal).') Catat sisanya lewat Belanja stok dengan pembayaran "Pakai uang laci kasir".';
+
+                    try {
+                        $mutasi = $this->CatatDenganBarang($buat, [...$tinjauan, $alasanSebagian], $data, $shift, $pencatat, $layak);
+                        $jumlahTercatat = count($layak);
+                    } catch (PelanggaranAturanBisnis) {
+                        // Tetap dengan alasan awal: seluruh barang menunggu dicatat di back-office.
+                    }
+                }
             }
         }
 
@@ -222,10 +226,76 @@ final class CatatMutasiKas
             'Kategori' => $kategori?->Nama,
             'DisetujuiOleh' => $penyetuju?->nama,
             'AdaBukti' => $pathBukti !== null,
-            ...($data->barang === [] ? [] : ['JumlahBarang' => count($data->barang)]),
+            ...($data->barang === [] ? [] : ['JumlahBarang' => count($data->barang), 'JumlahBarangTercatat' => $jumlahTercatat]),
         ], idPengguna: $pencatat->id);
 
         return StatusItemSinkron::Diterima;
+    }
+
+    /**
+     * Kas keluar + belanja stok [barang] dalam satu savepoint: galat belanja membatalkan keduanya.
+     *
+     * @param  list<string>  $tinjauan
+     * @param  list<array{UuidProduk: string, UuidProdukSatuan: string|null, Jumlah: Kuantitas, Total: Uang}>  $barang
+     *
+     * @throws PelanggaranAturanBisnis
+     */
+    private function CatatDenganBarang(Closure $buat, array $tinjauan, DataMutasiKas $data, Shift $shift, DataAnggotaOutlet $pencatat, array $barang): MutasiKas
+    {
+        return DB::transaction(function () use ($buat, $tinjauan, $data, $shift, $pencatat, $barang): MutasiKas {
+            $mutasi = $buat($tinjauan);
+            $this->belanjaLaci->Jalankan(
+                $shift->IdOutlet,
+                $data->idPerangkat,
+                CarbonImmutable::parse($mutasi->TanggalBisnis->toDateString()),
+                $data->jumlah,
+                $barang,
+                $pencatat->nama,
+                $pencatat->id,
+            );
+
+            return $mutasi;
+        });
+    }
+
+    /**
+     * D-397: mencoba tiap barang sendiri-sendiri di percobaan yang selalu dibatalkan (tidak ada yang tersisa), untuk
+     * tahu barang mana yang valid dan mana yang ditolak server. Dijalankan hanya setelah pencatatan semua barang gagal.
+     *
+     * @param  list<string>  $tinjauan
+     * @return array{0: list<array{UuidProduk: string, UuidProdukSatuan: string|null, Jumlah: Kuantitas, Total: Uang}>, 1: list<string>} [barang valid, alasan barang ditolak]
+     */
+    private function PisahBarang(Closure $buat, array $tinjauan, DataMutasiKas $data, Shift $shift, DataAnggotaOutlet $pencatat): array
+    {
+        $layak = [];
+        $gagal = [];
+
+        DB::beginTransaction();
+
+        try {
+            $mutasi = $buat($tinjauan);
+
+            foreach ($data->barang as $urutan => $barang) {
+                try {
+                    DB::transaction(fn () => $this->belanjaLaci->Jalankan(
+                        $shift->IdOutlet,
+                        $data->idPerangkat,
+                        CarbonImmutable::parse($mutasi->TanggalBisnis->toDateString()),
+                        $data->jumlah,
+                        [$barang],
+                        $pencatat->nama,
+                        $pencatat->id,
+                    ));
+                    $layak[] = $barang;
+                } catch (PelanggaranAturanBisnis $galat) {
+                    $gagal[] = 'Barang ke-'.($urutan + 1).': '.preg_replace('/^Baris \d+: /', '', $galat->getMessage());
+                }
+            }
+        } finally {
+            DB::rollBack();
+        }
+
+        return [$layak, $gagal];
     }
 
     /** D-381: barang hanya dicatat pada kas keluar berkategori belanja uang laci; null = boleh, selain itu alasan tinjauan. */

@@ -23,7 +23,11 @@ void main() {
     await Tunggu(tester);
   }
 
-  Future<LingkunganUji> BukaKasKeluarBelanjaLaci(WidgetTester tester, Size ukuran) async {
+  Future<LingkunganUji> BukaKasKeluarBelanjaLaci(
+    WidgetTester tester,
+    Size ukuran, {
+    Map<String, Object?>? katalog,
+  }) async {
     final u = LingkunganUji.Buat();
     await tester.runAsync(() async {
       await u.SiapkanAktif();
@@ -40,7 +44,7 @@ void main() {
         return JsonUji(data);
       }
       if (p.url.path.endsWith('/katalog')) {
-        return JsonUji(KatalogUji());
+        return JsonUji(katalog ?? KatalogUji());
       }
       throw http.ClientException('offline');
     };
@@ -90,6 +94,45 @@ void main() {
     ];
     expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI0000000BELANJA1')['Jumlah'], '80000.00');
     expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI00000000PARK1R')['Jumlah'], '5000.00');
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('jumlah yang jadi pecahan di satuan dasar ditolak di kasir (1,5 kg x 15 butir = 22,5 butir)', (
+    tester,
+  ) async {
+    const kg = '01K5SAT000000000000KILO0001';
+    final katalog = KatalogUji();
+    katalog['Satuan'] = [
+      ...(katalog['Satuan']! as List<Object?>),
+      {'Uuid': kg, 'Nama': 'Kilogram', 'Simbol': 'kg', 'BolehDesimal': true},
+    ];
+    katalog['ProdukSatuan'] = [
+      ...(katalog['ProdukSatuan']! as List<Object?>),
+      SatuanProdukUji('01K5PS00000000000GULAPCS001', UuidUji.gulaAren, UuidUji.satuanPcs),
+      SatuanProdukUji('01K5PS00000000000GULAKG0001', UuidUji.gulaAren, kg, konversi: '15', bawaan: false),
+    ];
+    final u = await BukaKasKeluarBelanjaLaci(tester, const Size(360, 740), katalog: katalog);
+    await Ketuk(tester, find.text('Tambah barang'));
+    await tester.enterText(find.byKey(const ValueKey('CariBarangBelanja')), 'GA-01');
+    await Tunggu(tester);
+    await Ketuk(tester, find.text('Gula Aren Cair'));
+    await Ketuk(tester, find.byType(DropdownButtonFormField<String>));
+    await Ketuk(tester, find.text('Kilogram').last);
+    await tester.enterText(find.byKey(const ValueKey('JumlahBarangBelanja')), '1,5');
+    await tester.enterText(find.widgetWithText(TextField, 'Total harga di nota'), '50000');
+    await Ketuk(tester, find.text('Tambahkan'));
+    expect(find.textContaining('1,5 Kilogram = 22,5 Pcs'), findsOneWidget);
+    expect(
+      find.text('Tambahkan'),
+      findsOneWidget,
+      reason: 'Dialog tetap terbuka sampai jumlahnya bulat di satuan dasar.',
+    );
+
+    await tester.enterText(find.byKey(const ValueKey('JumlahBarangBelanja')), '2');
+    await Ketuk(tester, find.text('Tambahkan'));
+    expect(find.text('Tambahkan'), findsNothing);
+    expect(find.textContaining('Barang Rp 50.000'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await Lepas(tester, u);
   });
