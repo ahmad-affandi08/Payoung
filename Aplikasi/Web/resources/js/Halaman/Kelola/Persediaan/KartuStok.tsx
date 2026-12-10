@@ -334,6 +334,7 @@ export default function HalamanKartuStok({
                         kolom={kolomKartu}
                         sumber={{ mode: 'server', alamat, awal: Mutasi }}
                         ambilIdBaris={(mutasi) => `${mutasi.DicatatPada}-${mutasi.SaldoSetelah}-${mutasi.NilaiSetelah}`}
+                        ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                         ringkasan={() =>
                             SaldoAwal && SaldoAkhir ? (
                                 <dl className="grid gap-3 sm:grid-cols-2" aria-label="Saldo periode">

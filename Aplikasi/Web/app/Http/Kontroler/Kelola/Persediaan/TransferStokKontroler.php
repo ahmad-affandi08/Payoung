@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Persediaan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\JenisGudang;
 use App\Domain\Organisasi\Kueri\InfoGudang;
@@ -33,6 +35,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Halaman & aksi transfer stok F-05b (routes/PersediaanDokumen.php): daftar, form draf, detail, kirim, terima
@@ -53,6 +56,32 @@ final class TransferStokKontroler extends DasarDokumenPersediaanKontroler
             'OpsiStatus' => array_map(fn (StatusTransferStok $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusTransferStok::cases()),
             'Izin' => $this->AmbilIzinDokumen(),
         ]);
+    }
+
+    /** D-396: ekspor daftar transfer stok sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarTransferStok $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarTransferStok::KOLOM_URUT, DaftarTransferStok::URUT_BAWAAN, DaftarTransferStok::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Transfer Stok',
+            'transfer-stok',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Lokasi asal', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet asal', JenisKolom::Teks, 22),
+                new KolomLaporan('Lokasi tujuan', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet tujuan', JenisKolom::Teks, 22),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah baris', JenisKolom::Bilangan),
+                new KolomLaporan('Nilai kirim', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaGudangAsal'], $b['NamaOutletAsal'] ?? '', $b['NamaGudangTujuan'], $b['NamaOutletTujuan'] ?? '', $b['LabelStatus'], $b['JumlahBaris'], $b['TotalNilaiKirim']],
+        );
     }
 
     public function Buat(Request $permintaan, DetailPermintaanStok $detailPermintaan, SisaStokUntukTransfer $sisaStok, PermintaanStokMenunggu $menunggu): Response

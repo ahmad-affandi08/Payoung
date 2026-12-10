@@ -6,6 +6,8 @@ namespace App\Http\Kontroler\Kelola\Pembelian;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Pembelian\Aksi\BatalkanReturPembelian;
 use App\Domain\Pembelian\Aksi\SimpanReturPembelian;
@@ -24,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** Retur pembelian (F-04 fase 1, `/kelola/pembelian/retur`): daftar, form dari GRN (`?penerimaan=`), detail, pembatalan. */
 final class ReturPembelianKontroler extends DasarPembelianKontroler
@@ -37,6 +40,26 @@ final class ReturPembelianKontroler extends DasarPembelianKontroler
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar retur pembelian sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenPembelian $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenPembelian::KOLOM_URUT, DaftarDokumenPembelian::URUT_BAWAAN, DaftarDokumenPembelian::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Retur($t, $this->IdOutletBoleh()),
+            'Daftar Retur Pembelian',
+            'retur-pembelian',
+            [
+                new KolomLaporan('Nomor retur', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Pemasok', JenisKolom::Teks, 28),
+                new KolomLaporan('Dari penerimaan', JenisKolom::Teks, 24), new KolomLaporan('Alasan', JenisKolom::Teks, 32),
+                new KolomLaporan('Status', JenisKolom::Teks, 18), new KolomLaporan('Nilai retur', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPemasok'] ?? '', $b['NomorPenerimaan'] ?? '', $b['Alasan'] ?? '', $b['LabelStatus'], $b['Total']],
+        );
     }
 
     public function Buat(Request $permintaan, DetailPembelian $detail, DaftarAkunPilihan $akun, DokumenHuluPembelian $hulu): Response

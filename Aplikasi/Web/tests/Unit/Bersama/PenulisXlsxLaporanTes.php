@@ -87,8 +87,10 @@ describe('Penulis Excel laporan (D-43)', function (): void {
         expect($sheet)->toContain('<v>20818500.00</v>')->and($sheet)->toContain('<v>340</v>');
 
         // Blok mulai baris 4 (3 saringan termasuk Zona Waktu, 3 ringkasan) berakhir baris 6; header di baris 11.
-        expect($sheet)->toContain('ySplit="11"')
-            ->and($sheet)->toContain('state="frozen"')
+        // D-395: baris judul tidak dibekukan (tanpa pane), tetapi tetap baris 11 dan tetap punya saringan.
+        expect($sheet)->not->toContain('ySplit')
+            ->and($sheet)->not->toContain('state="frozen"')
+            ->and($sheet)->not->toContain('<pane')
             ->and($sheet)->toContain('<autoFilter ref="A11:E14"')
             ->and($sheet)->toContain('orientation="landscape"')
             ->and($sheet)->toContain('fitToWidth="1"');

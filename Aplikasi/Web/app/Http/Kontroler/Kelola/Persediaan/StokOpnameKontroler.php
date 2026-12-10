@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Persediaan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Katalog\Kueri\PohonKategori;
 use App\Domain\Persediaan\Aksi\AjukanTinjauanStokOpname;
@@ -26,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Halaman & aksi stok opname F-05b (routes/PersediaanDokumen.php): daftar + mulai, detail/lembar hitung (simpan
@@ -49,6 +52,34 @@ final class StokOpnameKontroler extends DasarDokumenPersediaanKontroler
             'OpsiStatus' => array_map(fn (StatusStokOpname $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusStokOpname::cases()),
             'Izin' => $this->AmbilIzinDokumen(),
         ]);
+    }
+
+    /** D-396: ekspor daftar stok opname sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarStokOpname $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarStokOpname::KOLOM_URUT, DaftarStokOpname::URUT_BAWAAN, DaftarStokOpname::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Stok Opname',
+            'stok-opname',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal mulai', JenisKolom::Tanggal),
+                new KolomLaporan('Lokasi stok', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Cakupan', JenisKolom::Teks, 24),
+                new KolomLaporan('Hitung buta', JenisKolom::Teks, 12),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah baris', JenisKolom::Bilangan),
+                new KolomLaporan('Sudah dihitung', JenisKolom::Bilangan),
+                new KolomLaporan('Nilai lebih', JenisKolom::Uang),
+                new KolomLaporan('Nilai kurang', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['TanggalSnapshot'], $b['NamaGudang'], $b['NamaOutlet'] ?? '', $b['NamaRak'] !== null ? 'Rak '.$b['NamaRak'] : ($b['NamaKategori'] !== null ? 'Kategori '.$b['NamaKategori'] : 'Seluruh produk'), $b['HitungButa'] ? 'Ya' : 'Tidak', $b['LabelStatus'], $b['JumlahBaris'], $b['JumlahDihitung'], $b['TotalNilaiLebih'], $b['TotalNilaiKurang']],
+        );
     }
 
     public function Mulai(MulaiStokOpnamePermintaan $permintaan, MulaiStokOpname $mulai): RedirectResponse

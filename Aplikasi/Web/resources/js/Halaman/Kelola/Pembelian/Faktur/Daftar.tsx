@@ -62,6 +62,7 @@ export default function HalamanDaftarFaktur({ Faktur, OpsiStatus, OpsiPemasok, I
                 cari="Cari nomor atau nomor faktur pemasok"
                 saring={BuatSaringPembelian(OpsiStatus, OpsiPemasok)}
                 alamatDetail={(f) => `${alamat}/${f.Uuid}`}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada faktur pembelian.',

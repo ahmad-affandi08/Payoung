@@ -25,6 +25,7 @@ Route::middleware([SiapkanAuditTenant::class, $lihat])->group(function () use ($
     Route::get('/penjualan/{penjualan}', [PenjualanKontroler::class, 'Detail'])->where('penjualan', $ulid)->name('kelola.penjualan.detail');
     // F-09: daftar void & retur (dasar laporan anti-fraud BR-09.3) dan detail retur.
     Route::get('/penjualan/void-retur', [PenjualanKontroler::class, 'VoidRetur'])->name('kelola.penjualan.void-retur');
+    Route::get('/penjualan/void-retur/ekspor', [PenjualanKontroler::class, 'EksporVoidRetur'])->middleware(EksporDiLatarBelakang::class)->name('kelola.penjualan.void-retur.ekspor');
     Route::get('/penjualan/retur/{retur}', [PenjualanKontroler::class, 'DetailRetur'])->where('retur', $ulid)->name('kelola.penjualan.retur.detail');
     // F-12 bagian 2: pre-order & uang muka (lihat: laporan.penjualan.lihat; tandai siap: penjualan.buat; batal &
     // selesaikan sisa DP: akuntansi.kelola).

@@ -173,6 +173,41 @@ abstract class DasarKelolaKontroler extends Kontroler
         }
     }
 
+    /**
+     * Ekspor daftar server sesuai saringan, cari, dan urutan yang sedang aktif di tabel (D-43, D-396): baris dibaca
+     * lewat kueri daftar yang sama dengan layar (angka ekspor = angka di layar), dipetakan ke kolom laporan, lalu
+     * disajikan sebagai Excel, CSV, atau halaman cetak. Satu pemanggilan per halaman daftar.
+     *
+     * @param  list<KolomLaporan>  $kolom
+     * @param  Closure(DataPermintaanTabel): array{Data: list<array<string, mixed>>, Meta: array{JumlahHalaman: int}}  $ambil
+     * @param  Closure(array<string, mixed>): list<string|int|DateTimeInterface|null>  $petakan  satu baris layar menjadi satu baris laporan
+     * @param  list<array{0: string, 1: string}>  $saringan  blok saringan di kop (periode, status, dan sebagainya)
+     */
+    protected function SajikanDaftarTabel(
+        Request $permintaan,
+        DataPermintaanTabel $tabel,
+        Closure $ambil,
+        string $judul,
+        string $namaBerkas,
+        array $kolom,
+        Closure $petakan,
+        array $saringan = [],
+    ): SymfonyResponse {
+        $baris = array_map($petakan, $this->AmbilSemuaBarisTabel($tabel, $ambil));
+        $cari = $tabel->cari;
+
+        return $this->SajikanLaporan(
+            $permintaan,
+            $judul,
+            $namaBerkas,
+            $kolom,
+            $baris,
+            [...$saringan, ['Pencarian', $cari === '' ? '-' : $cari]],
+            null,
+            $this->LabelCakupan(),
+        );
+    }
+
     /** "01 Oktober 2026 - 04 Oktober 2026" untuk blok saringan kop laporan. */
     protected function LabelPeriode(CarbonInterface $dari, CarbonInterface $sampai): string
     {

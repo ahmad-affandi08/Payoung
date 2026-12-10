@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Pembelian;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Pembelian\Aksi\BatalkanFakturPembelian;
 use App\Domain\Pembelian\Aksi\SimpanFakturPembelian;
@@ -26,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -43,6 +46,27 @@ final class FakturPembelianKontroler extends DasarPembelianKontroler
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar faktur sesuai saringan & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenPembelian $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenPembelian::KOLOM_URUT, DaftarDokumenPembelian::URUT_BAWAAN, DaftarDokumenPembelian::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Faktur($t, $this->IdOutletBoleh()),
+            'Daftar Faktur Pembelian',
+            'faktur-pembelian',
+            [
+                new KolomLaporan('Nomor faktur', JenisKolom::Teks, 24), new KolomLaporan('Nomor faktur pemasok', JenisKolom::Teks, 24),
+                new KolomLaporan('Pemasok', JenisKolom::Teks, 28), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Jatuh tempo', JenisKolom::Tanggal), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Sisa hutang', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['NomorFakturPemasok'] ?? '', $b['NamaPemasok'] ?? '', $b['Tanggal'], $b['JatuhTempo'], $b['LabelStatus'], $b['Total'], $b['Sisa']],
+        );
     }
 
     public function Buat(Request $permintaan, DaftarPemasok $pemasok, DetailPembelian $detail, DokumenHuluPembelian $hulu): Response

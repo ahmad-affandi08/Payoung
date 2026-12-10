@@ -11,6 +11,7 @@ use App\Http\Kontroler\Kelola\OutletKontroler;
 use App\Http\Kontroler\Kelola\PenggunaKontroler;
 use App\Http\Kontroler\Kelola\PeranKontroler;
 use App\Http\Kontroler\Kelola\TimKontroler;
+use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\SiapkanAuditTenant;
 use App\Http\Perantara\WajibIzinTenant;
 use Illuminate\Support\Facades\Route;
@@ -90,4 +91,5 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $izi
 
     // Log audit tenant (§25 no. 17).
     Route::get('/log-audit', [LogAuditKontroler::class, 'Daftar'])->middleware($izin(IzinTenant::AuditLihat))->name('kelola.log-audit.daftar');
+    Route::get('/log-audit/ekspor', [LogAuditKontroler::class, 'Ekspor'])->middleware([$izin(IzinTenant::AuditLihat), EksporDiLatarBelakang::class])->name('kelola.log-audit.ekspor');
 });

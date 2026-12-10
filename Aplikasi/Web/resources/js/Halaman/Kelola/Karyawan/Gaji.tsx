@@ -131,6 +131,7 @@ export default function HalamanRekapGaji({
                 alamatDetail={(r) => `${alamat}/${r.Uuid}`}
                 urutBawaan="-TanggalMulai"
                 cari="Cari periode, misal 2026-09"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 saring={saring}
                 kosong={{ judul: 'Belum ada rekap gaji.', ilustrasi: true }}
             />

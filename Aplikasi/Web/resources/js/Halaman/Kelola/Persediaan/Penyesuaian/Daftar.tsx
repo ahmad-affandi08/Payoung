@@ -126,6 +126,7 @@ export default function HalamanDaftarPenyesuaianStok({
                 cari="Cari nomor, keterangan, atau nama/SKU produk"
                 saring={saring}
                 alamatDetail={(p) => `${AlamatPenyesuaian}/${p.Uuid}`}
+                ekspor={{ alamat: `${AlamatPenyesuaian}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada penyesuaian stok.',

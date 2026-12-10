@@ -157,6 +157,7 @@ export default function HalamanDaftarVoidRetur({ VoidRetur, OpsiOutlet }: PropsD
                 sumber={{ mode: 'server', alamat, awal: VoidRetur }}
                 ambilIdBaris={(baris) => baris.Kunci}
                 urutBawaan="-Waktu"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nomor atau nama kasir"
                 saring={saring}
                 alamatDetail={(baris) => baris.Tautan}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Persediaan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Katalog\Kueri\InfoProdukStok;
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * F-05f bahan terbuang di back-office (routes/PersediaanDokumen.php): daftar + ringkasan food cost periode (lihat:
@@ -55,6 +58,34 @@ final class BahanTerbuangKontroler extends DasarDokumenPersediaanKontroler
                 'Batalkan' => $this->CekIzin(IzinTenant::PersediaanKelola),
             ],
         ]);
+    }
+
+    /** D-396: ekspor daftar bahan terbuang sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarBahanTerbuang $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarBahanTerbuang::KOLOM_URUT, DaftarBahanTerbuang::URUT_BAWAAN, DaftarBahanTerbuang::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Bahan Terbuang',
+            'bahan-terbuang',
+            [
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Produk', JenisKolom::Teks, 30),
+                new KolomLaporan('Jumlah', JenisKolom::Kuantitas),
+                new KolomLaporan('Alasan', JenisKolom::Teks, 22),
+                new KolomLaporan('Catatan', JenisKolom::Teks, 30),
+                new KolomLaporan('Status', JenisKolom::Teks, 14),
+                new KolomLaporan('Lokasi stok', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Dicatat oleh', JenisKolom::Teks, 22),
+                new KolomLaporan('Sumber', JenisKolom::Teks, 14),
+                new KolomLaporan('Nilai (HPP)', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['TanggalBisnis'], $b['NamaProduk'], $b['Jumlah'], $b['LabelAlasan'], $b['Catatan'] ?? '', $b['LabelStatus'], $b['NamaGudang'], $b['NamaOutlet'] ?? '', $b['NamaPencatat'] ?? '', $b['Sumber'] === 'Pos' ? 'Kasir' : 'Back-office', $b['Nilai']],
+        );
     }
 
     public function Catat(Request $permintaan, CatatBahanTerbuang $catat, InfoProdukStok $infoProduk, TanggalBisnisOutlet $tanggalBisnis): RedirectResponse

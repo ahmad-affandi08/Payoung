@@ -226,6 +226,7 @@ export default function HalamanSaldoStok({ Saldo, OpsiGudang, MetodeHpp }: Props
                 urutBawaan="Nama"
                 cari="Cari nama atau SKU produk"
                 saring={saring}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 ringkasan={(hasil) => (
                     <KartuRingkasan
                         ringkasan={(hasil?.Ringkasan as RingkasanSaldoStok | undefined) ?? Saldo.Ringkasan}

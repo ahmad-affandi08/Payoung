@@ -13,6 +13,7 @@ use App\Http\Kontroler\Kelola\Kasir\TutupHarianKontroler;
 use App\Http\Kontroler\Kelola\Pembayaran\AktivasiQrisKontroler;
 use App\Http\Kontroler\Kelola\Pembayaran\GerbangPembayaranKontroler;
 use App\Http\Perantara\AktivasiQrisHanyaBilaDibuka;
+use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\GerbangTokoHanyaEdisiLisensi;
 use App\Http\Perantara\SiapkanAuditTenant;
 use App\Http\Perantara\WajibIzinTenant;
@@ -32,6 +33,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
     $outlet = $izin(IzinTenant::OutletKelola);
 
     Route::get('/kasir/shift', [ShiftKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.kasir.shift.daftar');
+    Route::get('/kasir/shift/ekspor', [ShiftKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.kasir.shift.ekspor');
     Route::get('/kasir/shift/{shift}', [ShiftKontroler::class, 'Detail'])->middleware($lihat)->where('shift', $ulid)->name('kelola.kasir.shift.detail');
     Route::post('/kasir/shift/{shift}/tutup-paksa', [ShiftKontroler::class, 'TutupPaksa'])->middleware($izin(IzinTenant::ShiftSelisihSetujui))->where('shift', $ulid)->name('kelola.kasir.shift.tutup-paksa');
     Route::get('/kasir/mutasi-kas/{mutasiKas}', [ShiftKontroler::class, 'MutasiKas'])->middleware($lihat)->where('mutasiKas', $ulid)->name('kelola.kasir.mutasi-kas');

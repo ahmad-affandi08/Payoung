@@ -6,6 +6,8 @@ namespace App\Http\Kontroler\Kelola\Pembelian;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
@@ -27,6 +29,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Nota debit pembelian (v6.07, F-04 BR-04.10, `/kelola/pembelian/nota-debit`, izin `pembelian.kelola`): daftar, formulir
@@ -44,6 +47,26 @@ final class NotaDebitKontroler extends DasarPembelianKontroler
             'OpsiStatus' => self::Opsi(StatusDokumenTerposting::class),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar nota debit pembelian sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarNotaDebit $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarNotaDebit::KOLOM_URUT, DaftarNotaDebit::URUT_BAWAAN, DaftarNotaDebit::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t, $this->IdOutletBoleh()),
+            'Daftar Nota Debit Pembelian',
+            'nota-debit-pembelian',
+            [
+                new KolomLaporan('Nomor nota', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Jenis', JenisKolom::Teks, 24),
+                new KolomLaporan('Nomor nota pemasok', JenisKolom::Teks, 24), new KolomLaporan('Pemasok', JenisKolom::Teks, 28), new KolomLaporan('Faktur', JenisKolom::Teks, 24),
+                new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Uang kembali', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Status', JenisKolom::Teks, 14),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['LabelJenis'], $b['NomorNotaPemasok'] ?? '', $b['NamaPemasok'] ?? '', $b['NomorFaktur'] ?? '', $b['Total'], $b['NilaiRefund'], $b['Status'] === 'Diposting' ? 'Tercatat' : 'Dibatalkan'],
+        );
     }
 
     public function Buat(Request $permintaan, DaftarNotaDebit $daftar, DaftarAkunPilihan $akun, DokumenHuluPembelian $hulu): Response|RedirectResponse

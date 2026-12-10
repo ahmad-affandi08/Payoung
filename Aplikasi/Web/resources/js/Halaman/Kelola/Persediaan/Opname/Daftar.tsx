@@ -164,6 +164,7 @@ export default function HalamanDaftarStokOpname({
                 cari="Cari nomor, catatan, kategori, atau rak"
                 saring={saring}
                 alamatDetail={(o) => `${AlamatOpname}/${o.Uuid}`}
+                ekspor={{ alamat: `${AlamatOpname}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada stok opname.',

@@ -11,6 +11,7 @@ use App\Http\Kontroler\Kelola\Persediaan\PermintaanStokKontroler;
 use App\Http\Kontroler\Kelola\Persediaan\RakGudangKontroler;
 use App\Http\Kontroler\Kelola\Persediaan\StokOpnameKontroler;
 use App\Http\Kontroler\Kelola\Persediaan\TransferStokKontroler;
+use App\Http\Perantara\EksporDiLatarBelakang;
 use App\Http\Perantara\SiapkanAuditTenant;
 use App\Http\Perantara\WajibIzinTenant;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
     $setujui = $izin(IzinTenant::PersediaanPenyesuaianSetujui);
 
     Route::get('/persediaan/transfer', [TransferStokKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.persediaan.transfer.daftar');
+    Route::get('/persediaan/transfer/ekspor', [TransferStokKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.persediaan.transfer.ekspor');
     Route::get('/persediaan/transfer/buat', [TransferStokKontroler::class, 'Buat'])->middleware($kelola)->name('kelola.persediaan.transfer.buat');
     Route::post('/persediaan/transfer', [TransferStokKontroler::class, 'Simpan'])->middleware($kelola)->name('kelola.persediaan.transfer.simpan');
     Route::get('/persediaan/transfer/{transferStok}', [TransferStokKontroler::class, 'Detail'])->middleware($lihat)->where('transferStok', $ulid)->name('kelola.persediaan.transfer.detail');
@@ -63,6 +65,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
     Route::delete('/persediaan/rak/{rak}/produk', [RakGudangKontroler::class, 'LepasProduk'])->middleware($kelola)->where('rak', $ulid)->name('kelola.persediaan.rak.produk.lepas');
 
     Route::get('/persediaan/opname', [StokOpnameKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.persediaan.opname.daftar');
+    Route::get('/persediaan/opname/ekspor', [StokOpnameKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.persediaan.opname.ekspor');
     Route::post('/persediaan/opname', [StokOpnameKontroler::class, 'Mulai'])->middleware($kelola)->name('kelola.persediaan.opname.mulai');
     Route::get('/persediaan/opname/{stokOpname}', [StokOpnameKontroler::class, 'Detail'])->middleware($lihat)->where('stokOpname', $ulid)->name('kelola.persediaan.opname.detail');
     Route::put('/persediaan/opname/{stokOpname}/hitung', [StokOpnameKontroler::class, 'SimpanHitung'])->middleware($kelola)->where('stokOpname', $ulid)->name('kelola.persediaan.opname.hitung');
@@ -72,6 +75,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
     Route::post('/persediaan/opname/{stokOpname}/batalkan', [StokOpnameKontroler::class, 'Batalkan'])->middleware($kelola)->where('stokOpname', $ulid)->name('kelola.persediaan.opname.batalkan');
 
     Route::get('/persediaan/penyesuaian', [PenyesuaianStokKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.persediaan.penyesuaian.daftar');
+    Route::get('/persediaan/penyesuaian/ekspor', [PenyesuaianStokKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.persediaan.penyesuaian.ekspor');
     Route::get('/persediaan/penyesuaian/buat', [PenyesuaianStokKontroler::class, 'Buat'])->middleware($kelola)->name('kelola.persediaan.penyesuaian.buat');
     Route::post('/persediaan/penyesuaian', [PenyesuaianStokKontroler::class, 'Simpan'])->middleware($kelola)->name('kelola.persediaan.penyesuaian.simpan');
     Route::get('/persediaan/penyesuaian/{penyesuaianStok}', [PenyesuaianStokKontroler::class, 'Detail'])->middleware($lihat)->where('penyesuaianStok', $ulid)->name('kelola.persediaan.penyesuaian.detail');
@@ -84,6 +88,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
 
     // F-05e order produksi (resep → bahan keluar, hasil masuk, J-05.6).
     Route::get('/persediaan/produksi', [OrderProduksiKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.persediaan.produksi.daftar');
+    Route::get('/persediaan/produksi/ekspor', [OrderProduksiKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.persediaan.produksi.ekspor');
     Route::get('/persediaan/produksi/buat', [OrderProduksiKontroler::class, 'Buat'])->middleware($kelola)->name('kelola.persediaan.produksi.buat');
     Route::get('/persediaan/produksi/resep', [OrderProduksiKontroler::class, 'Resep'])->middleware($kelola)->name('kelola.persediaan.produksi.resep');
     Route::post('/persediaan/produksi', [OrderProduksiKontroler::class, 'Simpan'])->middleware($kelola)->name('kelola.persediaan.produksi.simpan');
@@ -95,6 +100,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin, $uli
 
     // F-05f bahan terbuang (waste) + ringkasan food cost.
     Route::get('/persediaan/bahan-terbuang', [BahanTerbuangKontroler::class, 'Daftar'])->middleware($lihat)->name('kelola.persediaan.bahan-terbuang.daftar');
+    Route::get('/persediaan/bahan-terbuang/ekspor', [BahanTerbuangKontroler::class, 'Ekspor'])->middleware([$lihat, EksporDiLatarBelakang::class])->name('kelola.persediaan.bahan-terbuang.ekspor');
     Route::post('/persediaan/bahan-terbuang', [BahanTerbuangKontroler::class, 'Catat'])->middleware($izin(IzinTenant::PersediaanTerbuangCatat))->name('kelola.persediaan.bahan-terbuang.catat');
     Route::post('/persediaan/bahan-terbuang/{bahanTerbuang}/batalkan', [BahanTerbuangKontroler::class, 'Batalkan'])->middleware($kelola)->where('bahanTerbuang', $ulid)->name('kelola.persediaan.bahan-terbuang.batalkan');
 

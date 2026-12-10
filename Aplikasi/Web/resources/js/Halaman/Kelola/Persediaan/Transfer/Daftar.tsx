@@ -133,6 +133,7 @@ export default function HalamanDaftarTransferStok({ Transfer, OpsiGudang, OpsiSt
                 cari="Cari nomor, catatan, atau nama/SKU produk"
                 saring={saring}
                 alamatDetail={(t) => `${AlamatTransfer}/${t.Uuid}`}
+                ekspor={{ alamat: `${AlamatTransfer}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada transfer stok.',

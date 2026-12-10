@@ -125,6 +125,7 @@ export default function HalamanDaftarPemasok({ Pemasok, Izin }: PropsDaftarPemas
                         ],
                     },
                 ]}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 labelBaris={(p) => `untuk pemasok ${p.Nama}`}
                 {...(Izin.Kelola
                     ? {

@@ -111,6 +111,7 @@ export default function HalamanDaftarBiayaTambahan({ Biaya, OpsiJenis, OpsiStatu
                 cari="Cari nomor biaya atau nomor penerimaan"
                 saring={saring}
                 alamatDetail={(b) => `${AlamatBiayaTambahan}/${b.Uuid}`}
+                ekspor={{ alamat: `${AlamatBiayaTambahan}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 labelBaris={(b) => `biaya ${b.Nomor}`}
                 kosong={{ ilustrasi: true, judul: 'Belum ada biaya tambahan pembelian.' }}
             />

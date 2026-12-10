@@ -18,6 +18,7 @@ use App\Domain\Penjualan\Kueri\DetailPenjualan;
 use App\Domain\Penjualan\Kueri\DetailReturPenjualan;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use App\Http\Respons\ResponsTabel;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -98,6 +99,33 @@ final class PenjualanKontroler extends DasarKelolaKontroler
             fn (): array => $daftar->AmbilTabel($tabel, $this->IdOutletBoleh(), $this->IdTenant()),
             fn (): array => [
                 'OpsiOutlet' => array_map(fn (array $o): array => ['Uuid' => $o['Uuid'], 'Nama' => $o['Nama']], $outlet->AmbilRingkas($this->IdOutletBoleh())),
+            ],
+        );
+    }
+
+    /** D-396: ekspor daftar void & retur sesuai saringan & cari yang aktif (izin sama dengan daftar: `laporan.penjualan.lihat`). */
+    public function EksporVoidRetur(Request $permintaan, DaftarVoidRetur $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarVoidRetur::KOLOM_URUT, DaftarVoidRetur::URUT_BAWAAN, DaftarVoidRetur::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh(), $this->IdTenant()),
+            'Daftar Void dan Retur Penjualan',
+            'void-retur-penjualan',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 26), new KolomLaporan('Jenis', JenisKolom::Teks, 10),
+                new KolomLaporan('Penjualan asal', JenisKolom::Teks, 26), new KolomLaporan('Waktu', JenisKolom::TanggalWaktu),
+                new KolomLaporan('Hari bisnis', JenisKolom::Tanggal), new KolomLaporan('Outlet', JenisKolom::Teks, 24),
+                new KolomLaporan('Kasir', JenisKolom::Teks, 22), new KolomLaporan('Penyetuju', JenisKolom::Teks, 22),
+                new KolomLaporan('Alasan', JenisKolom::Teks, 36), new KolomLaporan('Jeda sejak bayar (detik)', JenisKolom::Bilangan),
+                new KolomLaporan('Nominal', JenisKolom::Uang), new KolomLaporan('Refund tunai', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [
+                $b['Nomor'], $b['Jenis'], $b['TanpaStruk'] ? 'Tanpa struk' : $b['NomorPenjualan'], CarbonImmutable::parse($b['Waktu']),
+                $b['TanggalBisnis'], $b['NamaOutlet'], $b['NamaKasir'], $b['NamaPenyetuju'], $b['Alasan'], $b['JedaDetik'],
+                $b['Nominal'], $b['RefundTunai'],
             ],
         );
     }

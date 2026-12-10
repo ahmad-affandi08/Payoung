@@ -6,6 +6,8 @@ namespace App\Http\Kontroler\Kelola\Pembelian;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Pembelian\Aksi\BatalkanBiayaTambahanPembelian;
@@ -28,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Biaya tambahan pembelian (v3.41, INV-14, `/kelola/pembelian/biaya-tambahan`, izin `pembelian.kelola`): daftar,
@@ -44,6 +47,26 @@ final class BiayaTambahanKontroler extends DasarPembelianKontroler
             'OpsiStatus' => self::Opsi(StatusDokumenTerposting::class),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar biaya tambahan pembelian sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarBiayaTambahan $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarBiayaTambahan::KOLOM_URUT, DaftarBiayaTambahan::URUT_BAWAAN, DaftarBiayaTambahan::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t, $this->IdOutletBoleh()),
+            'Daftar Biaya Tambahan Pembelian',
+            'biaya-tambahan-pembelian',
+            [
+                new KolomLaporan('Nomor biaya', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Jenis', JenisKolom::Teks, 24),
+                new KolomLaporan('Penagih', JenisKolom::Teks, 28), new KolomLaporan('Penerimaan', JenisKolom::Teks, 24),
+                new KolomLaporan('Jumlah', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Ke nilai stok', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Ke HPP', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Status', JenisKolom::Teks, 14),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['LabelJenis'], $b['NamaPenagih'] ?? '', $b['NomorPenerimaan'] ?? '', $b['Jumlah'], $b['KePersediaan'], $b['KeHpp'], $b['Status'] === 'Diposting' ? 'Tercatat' : 'Dibatalkan'],
+        );
     }
 
     public function Buat(Request $permintaan, DaftarBiayaTambahan $daftar, DaftarAkunPilihan $akun, DaftarPemasok $pemasok, DokumenHuluPembelian $hulu): Response

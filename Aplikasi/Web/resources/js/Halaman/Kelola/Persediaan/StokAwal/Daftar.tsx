@@ -148,6 +148,7 @@ export default function HalamanDaftarStokAwal({
                 cari="Cari nomor, catatan, atau nama/SKU produk"
                 saring={saring}
                 alamatDetail={(dokumen) => `${AlamatStokAwal}/${dokumen.Uuid}`}
+                ekspor={{ alamat: `${AlamatStokAwal}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada stok awal. Isi stok awal agar saldo stok dan HPP benar sejak hari pertama.',

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Karyawan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Karyawan\Aksi\SimpanAbsensiManual;
 use App\Domain\Karyawan\Aksi\TandaiAbsensiSudahDicek;
@@ -27,6 +29,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -49,6 +52,44 @@ final class AbsensiKontroler extends DasarKelolaKontroler
             // D-180: karyawan yang gagal absen meminta manajer mencatat jamnya.
             'PermintaanKoreksi' => $bolehKoreksi ? $koreksi->Ambil($this->IdOutletBoleh()) : [],
         ]);
+    }
+
+    /** D-396: ekspor rekap absensi sesuai saringan, cari, dan urutan yang aktif (izin sama dengan daftar: `karyawan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarAbsensi $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarAbsensi::KOLOM_URUT, DaftarAbsensi::URUT_BAWAAN, DaftarAbsensi::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t, $this->IdOutletBoleh()),
+            'Rekap Absensi Karyawan',
+            'absensi-karyawan',
+            [
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Karyawan', JenisKolom::Teks, 26),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22), new KolomLaporan('Jam masuk', JenisKolom::Teks, 12),
+                new KolomLaporan('Jam keluar', JenisKolom::Teks, 14), new KolomLaporan('Durasi (menit)', JenisKolom::Bilangan),
+                new KolomLaporan('Jadwal', JenisKolom::Teks, 16), new KolomLaporan('Terlambat (menit)', JenisKolom::Bilangan, jumlahkan: true),
+                new KolomLaporan('Pulang cepat (menit)', JenisKolom::Bilangan, jumlahkan: true), new KolomLaporan('Lembur (menit)', JenisKolom::Bilangan, jumlahkan: true),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Keterangan', JenisKolom::Teks, 44),
+            ],
+            function (array $b): array {
+                $keterangan = array_filter([
+                    $b['KeluarOtomatis'] ? 'Keluar otomatis, lupa absen keluar' : null,
+                    $b['DiluarJadwal'] ? 'Di luar jadwal' : null,
+                    $b['PerluDicek'] ? 'Perlu dicek'.($b['CatatanPeriksa'] === null ? '' : ": {$b['CatatanPeriksa']}") : null,
+                    $b['Sumber'] === 'Manual' ? 'Dicatat manual' : ($b['Dikoreksi'] ? 'Dikoreksi' : null),
+                    $b['AlasanKoreksi'],
+                ], fn (?string $teks): bool => $teks !== null && $teks !== '');
+
+                return [
+                    $b['TanggalBisnis'], $b['NamaKaryawan'] ?? '', $b['NamaOutlet'] ?? '', $b['JamMasuk'],
+                    $b['JamKeluar'] === null ? '' : $b['JamKeluar'].($b['KeluarBeda'] ? ' (+1 hari)' : ''), $b['DurasiMenit'],
+                    $b['Jadwal'] ?? '', $b['TerlambatMenit'], $b['PulangCepatMenit'], $b['LemburMenit'],
+                    $b['LabelStatus'], implode(' | ', $keterangan),
+                ];
+            },
+        );
     }
 
     /** F-18 bagian 4 (D-37, K37): sebaran kemiripan wajah absensi web untuk kalibrasi ambang (`karyawan.kelola`). */

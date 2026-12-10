@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Karyawan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Karyawan\Aksi\KelolaCutiKaryawan;
 use App\Domain\Karyawan\Enum\JenisCuti;
@@ -21,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Cuti/izin/sakit karyawan (F-18, EMP-03, `/kelola/karyawan/cuti`): lihat `karyawan.lihat`; catat dan batalkan
@@ -36,6 +39,30 @@ final class CutiKaryawanKontroler extends DasarKelolaKontroler
             'OpsiKaryawan' => $karyawan->AmbilPilihan($this->IdOutletBoleh()),
             'Izin' => ['Kelola' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola)],
         ]);
+    }
+
+    /** D-396: ekspor daftar cuti, sakit, dan izin sesuai saringan & cari yang aktif (izin sama dengan daftar: `karyawan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarCutiKaryawan $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarCutiKaryawan::KOLOM_URUT, DaftarCutiKaryawan::URUT_BAWAAN, DaftarCutiKaryawan::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t, $this->IdOutletBoleh()),
+            'Daftar Cuti dan Izin Karyawan',
+            'cuti-karyawan',
+            [
+                new KolomLaporan('Karyawan', JenisKolom::Teks, 26), new KolomLaporan('Jenis', JenisKolom::Teks, 12),
+                new KolomLaporan('Tanggal mulai', JenisKolom::Tanggal), new KolomLaporan('Tanggal selesai', JenisKolom::Tanggal),
+                new KolomLaporan('Gaji', JenisKolom::Teks, 16), new KolomLaporan('Status', JenisKolom::Teks, 14),
+                new KolomLaporan('Keterangan', JenisKolom::Teks, 36),
+            ],
+            fn (array $b): array => [
+                $b['Karyawan'], JenisCuti::from($b['Jenis'])->AmbilLabel(), $b['TanggalMulai'], $b['TanggalSelesai'],
+                $b['Berbayar'] ? 'Tetap digaji' : 'Tidak digaji', $b['LabelStatus'], $b['AlasanBatal'] ?? $b['Alasan'] ?? '',
+            ],
+        );
     }
 
     public function Simpan(Request $permintaan, KelolaCutiKaryawan $kelola): RedirectResponse

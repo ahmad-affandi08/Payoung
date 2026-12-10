@@ -66,6 +66,7 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('slip-gaji')->group(funct
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])->prefix('karyawan')->group(function () use ($izin, $ulid): void {
     Route::get('/jadwal', [JadwalKerjaKontroler::class, 'Tampil'])->name('kelola.karyawan.jadwal');
     Route::get('/absensi', [AbsensiKontroler::class, 'Daftar'])->name('kelola.karyawan.absensi.daftar');
+    Route::get('/absensi/ekspor', [AbsensiKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.absensi.ekspor');
     // F-18 bagian 5 (D-44): aturan kehadiran (jadwal ↔ absensi ↔ notifikasi).
     Route::get('/aturan-kehadiran', [AturanKehadiranKontroler::class, 'Tampil'])->name('kelola.karyawan.aturan-kehadiran');
     // F-18 bagian 2: aturan & laporan komisi.
@@ -74,6 +75,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])
     Route::get('/komisi/laporan/ekspor', [KomisiKontroler::class, 'EksporLaporan'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.komisi.laporan.ekspor');
     // F-18 EMP-03: cuti/izin/sakit karyawan (dicatat pengelola; cuti berbayar bukan "tidak masuk" di rekap gaji).
     Route::get('/cuti', [CutiKaryawanKontroler::class, 'Daftar'])->name('kelola.karyawan.cuti');
+    Route::get('/cuti/ekspor', [CutiKaryawanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.cuti.ekspor');
     // F-18 bagian 3: target penjualan & progres.
     Route::get('/target', [TargetPenjualanKontroler::class, 'Tampil'])->name('kelola.karyawan.target');
     Route::get('/absensi/{absensi}/swafoto/{jenis}', [AbsensiKontroler::class, 'Swafoto'])->where(['absensi' => $ulid, 'jenis' => 'masuk|keluar'])->name('kelola.karyawan.absensi.swafoto');
@@ -128,10 +130,12 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])
 // sendiri `karyawan.gaji.kelola` (bawaan Pemilik, Admin, Akuntan) dan tidak ikut `karyawan.kelola` milik Manajer Outlet.
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelola)])->prefix('karyawan')->group(function () use ($ulid, $izin): void {
     Route::get('/kasbon', [KasbonKontroler::class, 'Daftar'])->name('kelola.karyawan.kasbon');
+    Route::get('/kasbon/ekspor', [KasbonKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.kasbon.ekspor');
     Route::post('/kasbon', [KasbonKontroler::class, 'Simpan'])->middleware(['throttle:60,1', TolakKirimGanda::class])->name('kelola.karyawan.kasbon.simpan');
     Route::post('/kasbon/{kasbon}/pelunasan', [KasbonKontroler::class, 'Lunasi'])->where('kasbon', $ulid)->name('kelola.karyawan.kasbon.pelunasan');
     Route::post('/kasbon/{kasbon}/batal', [KasbonKontroler::class, 'Batalkan'])->where('kasbon', $ulid)->name('kelola.karyawan.kasbon.batal');
     Route::get('/gaji', [RekapGajiKontroler::class, 'Daftar'])->name('kelola.karyawan.gaji');
+    Route::get('/gaji/ekspor', [RekapGajiKontroler::class, 'EksporDaftar'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.gaji.ekspor-daftar');
     Route::post('/gaji', [RekapGajiKontroler::class, 'Simpan'])->middleware('throttle:30,1')->name('kelola.karyawan.gaji.simpan');
     Route::get('/gaji/{rekap}', [RekapGajiKontroler::class, 'Detail'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.detail');
     Route::get('/gaji/{rekap}/ekspor', [RekapGajiKontroler::class, 'Ekspor'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.ekspor');

@@ -7,6 +7,8 @@ namespace App\Http\Kontroler\Kelola\Pembelian;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\SaldoUangLaci;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Kueri\InfoGudang;
 use App\Domain\Pembelian\Aksi\BatalkanPenerimaanBarang;
@@ -31,6 +33,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -48,6 +51,26 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar penerimaan barang sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenPembelian $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenPembelian::KOLOM_URUT, DaftarDokumenPembelian::URUT_BAWAAN, DaftarDokumenPembelian::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Penerimaan($t, $this->IdOutletBoleh()),
+            'Daftar Penerimaan Barang',
+            'penerimaan-barang',
+            [
+                new KolomLaporan('Nomor penerimaan', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Pemasok', JenisKolom::Teks, 28),
+                new KolomLaporan('Asal', JenisKolom::Teks, 24), new KolomLaporan('Lokasi', JenisKolom::Teks, 24), new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Status', JenisKolom::Teks, 18), new KolomLaporan('Faktur', JenisKolom::Teks, 20), new KolomLaporan('Nilai', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPemasok'] ?? '', $b['BelanjaStok'] ? 'Belanja stok' : (($b['NomorPesanan'] ?? null) !== null ? "PO {$b['NomorPesanan']}" : 'Tanpa pesanan'), $b['NamaGudang'] ?? '', $b['NamaOutlet'] ?? '', $b['LabelStatus'], $b['Difakturkan'] ? 'Sudah difakturkan' : 'Belum difakturkan', $b['Total']],
+        );
     }
 
     /**

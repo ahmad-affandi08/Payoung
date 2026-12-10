@@ -140,6 +140,7 @@ export default function HalamanDaftarShift({ Shift, OpsiOutlet, OpsiStatus }: Pr
                 sumber={{ mode: 'server', alamat, awal: Shift }}
                 ambilIdBaris={(baris) => baris.Uuid}
                 urutBawaan="-DibukaPada"
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari nama kasir"
                 saring={saring}
                 alamatDetail={(baris) => `${alamat}/${baris.Uuid}`}

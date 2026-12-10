@@ -113,6 +113,7 @@ export default function HalamanDaftarNotaDebit({ Nota, OpsiJenis, OpsiStatus, Iz
                 cari="Cari nomor nota, nota pemasok, atau nomor faktur"
                 saring={saring}
                 alamatDetail={(n) => `${AlamatNotaDebit}/${n.Uuid}`}
+                ekspor={{ alamat: `${AlamatNotaDebit}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 labelBaris={(n) => `nota debit ${n.Nomor}`}
                 kosong={{ ilustrasi: true, judul: 'Belum ada nota debit pembelian.' }}
             />

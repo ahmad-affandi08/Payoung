@@ -81,6 +81,25 @@ final class HutangKontroler extends DasarPembelianKontroler
         ]);
     }
 
+    /** D-396: ekspor daftar pembayaran hutang sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function EksporPembayaran(Request $permintaan, DaftarDokumenPembelian $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenPembelian::KOLOM_URUT, DaftarDokumenPembelian::URUT_BAWAAN, DaftarDokumenPembelian::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Pembayaran($t, $this->IdOutletBoleh()),
+            'Daftar Pembayaran Hutang',
+            'pembayaran-hutang',
+            [
+                new KolomLaporan('Nomor pembayaran', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Pemasok', JenisKolom::Teks, 28),
+                new KolomLaporan('Asal', JenisKolom::Teks, 24), new KolomLaporan('Status', JenisKolom::Teks, 18), new KolomLaporan('Jumlah', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPemasok'] ?? '', $b['BelanjaStok'] ? 'Belanja stok' : ($b['Kompensasi'] ? 'Potong klaim promo' : 'Pembayaran hutang'), $b['LabelStatus'], $b['Total']],
+        );
+    }
+
     public function Buat(Request $permintaan, DaftarPemasok $pemasok, DaftarAkunPilihan $akun, DetailPembelian $detail): Response
     {
         $uuidPemasok = $permintaan->query('pemasok');

@@ -186,6 +186,27 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         ]);
     }
 
+    /** D-396: ekspor daftar rekap gaji (satu baris per periode) sesuai saringan & cari yang aktif. Ekspor rincian per rekap tetap `Ekspor`. */
+    public function EksporDaftar(Request $permintaan, DaftarRekapGaji $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarRekapGaji::KOLOM_URUT, DaftarRekapGaji::URUT_BAWAAN, DaftarRekapGaji::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t),
+            'Daftar Rekap Gaji',
+            'daftar-rekap-gaji',
+            [
+                new KolomLaporan('Periode', JenisKolom::Teks, 28), new KolomLaporan('Siklus', JenisKolom::Teks, 14),
+                new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Gaji kotor', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Potongan', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Gaji bersih', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Tanggal bayar', JenisKolom::Tanggal),
+            ],
+            fn (array $b): array => [$b['LabelPeriode'], $b['LabelSiklus'], $b['LabelStatus'], $b['TotalKotor'], $b['TotalPotongan'], $b['TotalBersih'], $b['TanggalBayar']],
+        );
+    }
+
     public function Ekspor(Request $permintaan, string $rekap, DaftarRekapGaji $daftar): SymfonyResponse
     {
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();

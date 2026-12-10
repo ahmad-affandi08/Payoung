@@ -6,6 +6,8 @@ namespace App\Http\Kontroler\Kelola\Persediaan;
 
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Kueri\KesiapanPeranAkun;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
@@ -26,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Halaman & aksi dokumen stok awal F-05a (DesainF05a D, routes/Persediaan.php): daftar, form buat/ubah draf,
@@ -45,6 +48,32 @@ final class StokAwalKontroler extends DasarPersediaanKontroler
             'Izin' => $this->AmbilIzinPersediaan(),
             'KesiapanAkun' => $this->AmbilKesiapanAkun([PeranAkun::PersediaanBarangDagang, PeranAkun::PersediaanBahanBaku, PeranAkun::EkuitasSaldoAwal]),
         ]);
+    }
+
+    /** D-396: ekspor daftar stok awal sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarStokAwal $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarStokAwal::KOLOM_URUT, DaftarStokAwal::URUT_BAWAAN, DaftarStokAwal::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Stok Awal',
+            'stok-awal',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Lokasi stok', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Sumber', JenisKolom::Teks, 14),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah baris', JenisKolom::Bilangan),
+                new KolomLaporan('Total nilai', JenisKolom::Uang),
+                new KolomLaporan('Dibuat oleh', JenisKolom::Teks, 22),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaGudang'], $b['NamaOutlet'] ?? '', $b['Sumber'] === 'Impor' ? 'Impor berkas' : 'Manual', $b['LabelStatus'], $b['JumlahBaris'], $b['TotalNilai'], $b['DibuatOleh'] ?? ''],
+        );
     }
 
     public function Buat(): Response

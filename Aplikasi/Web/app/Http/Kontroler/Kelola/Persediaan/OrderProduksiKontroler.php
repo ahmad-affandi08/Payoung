@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Persediaan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Katalog\Enum\JenisProduk;
@@ -24,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Halaman & aksi order produksi F-05e (routes/PersediaanDokumen.php): daftar, form draf (bahan dari resep), detail,
@@ -42,6 +45,34 @@ final class OrderProduksiKontroler extends DasarDokumenPersediaanKontroler
             'OpsiStatus' => array_map(fn (StatusOrderProduksi $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusOrderProduksi::cases()),
             'Izin' => $this->AmbilIzinDokumen(),
         ]);
+    }
+
+    /** D-396: ekspor daftar order produksi sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarOrderProduksi $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarOrderProduksi::KOLOM_URUT, DaftarOrderProduksi::URUT_BAWAAN, DaftarOrderProduksi::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Order Produksi',
+            'order-produksi',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Lokasi stok', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Produk hasil', JenisKolom::Teks, 30),
+                new KolomLaporan('SKU', JenisKolom::Teks, 18),
+                new KolomLaporan('Jumlah hasil', JenisKolom::Kuantitas),
+                new KolomLaporan('Nomor batch', JenisKolom::Teks, 18),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Nilai hasil', JenisKolom::Uang),
+                new KolomLaporan('HPP satuan hasil', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaGudang'], $b['NamaOutlet'] ?? '', $b['NamaProduk'], $b['Sku'] ?? '', $b['JumlahHasil'], $b['NomorBatch'] ?? '', $b['LabelStatus'], $b['NilaiHasil'], $b['HppSatuanHasil']],
+        );
     }
 
     /**

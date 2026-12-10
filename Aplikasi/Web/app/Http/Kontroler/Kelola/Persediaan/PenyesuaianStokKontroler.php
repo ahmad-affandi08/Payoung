@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Persediaan;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Persediaan\Aksi\AjukanPenyesuaianStok;
 use App\Domain\Persediaan\Aksi\BatalkanPenyesuaianStok;
@@ -24,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Halaman & aksi penyesuaian stok F-05b (routes/PersediaanDokumen.php): daftar, form draf, detail, ajukan (posting
@@ -44,6 +47,31 @@ final class PenyesuaianStokKontroler extends DasarDokumenPersediaanKontroler
             'OpsiAlasan' => self::OpsiAlasan(),
             'Izin' => $this->AmbilIzinDokumen(),
         ]);
+    }
+
+    /** D-396: ekspor daftar penyesuaian stok sesuai cari, saringan, dan urutan yang aktif di layar. */
+    public function Ekspor(Request $permintaan, DaftarPenyesuaianStok $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPenyesuaianStok::KOLOM_URUT, DaftarPenyesuaianStok::URUT_BAWAAN, DaftarPenyesuaianStok::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh()),
+            'Daftar Penyesuaian Stok',
+            'penyesuaian-stok',
+            [
+                new KolomLaporan('Nomor', JenisKolom::Teks, 22),
+                new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Lokasi stok', JenisKolom::Teks, 24),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Alasan', JenisKolom::Teks, 24),
+                new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Jumlah baris', JenisKolom::Bilangan),
+                new KolomLaporan('Nilai perkiraan', JenisKolom::Uang),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaGudang'], $b['NamaOutlet'] ?? '', $b['LabelAlasan'], $b['LabelStatus'], $b['JumlahBaris'], $b['NilaiPerkiraan']],
+        );
     }
 
     public function Buat(): Response

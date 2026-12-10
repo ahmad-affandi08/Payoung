@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola\Karyawan;
 
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Karyawan\Aksi\KelolaKasbon;
@@ -20,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Kasbon karyawan (F-18 bagian 3, `/kelola/karyawan/kasbon`): seluruhnya `karyawan.gaji.kelola` (D-327), karena mengeluarkan
@@ -39,6 +42,29 @@ final class KasbonKontroler extends DasarKelolaKontroler
             'OpsiAkunKasBank' => array_map(fn (array $a): array => ['Uuid' => $a['Uuid'], 'Nama' => $a['Kode'].' '.$a['Nama']], $akun->AmbilKasBank()),
             'Izin' => ['Kelola' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanGajiKelola)],
         ]);
+    }
+
+    /** D-396: ekspor daftar kasbon sesuai saringan & cari yang aktif (izin sama dengan daftar: `karyawan.gaji.kelola`). */
+    public function Ekspor(Request $permintaan, DaftarKasbon $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarKasbon::KOLOM_URUT, DaftarKasbon::URUT_BAWAAN, DaftarKasbon::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Ambil($t),
+            'Daftar Kasbon Karyawan',
+            'kasbon-karyawan',
+            [
+                new KolomLaporan('Karyawan', JenisKolom::Teks, 26), new KolomLaporan('Tanggal', JenisKolom::Tanggal),
+                new KolomLaporan('Jumlah', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Sisa', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Status', JenisKolom::Teks, 14), new KolomLaporan('Dibayar dari', JenisKolom::Teks, 28),
+                new KolomLaporan('Keterangan', JenisKolom::Teks, 36),
+            ],
+            fn (array $b): array => [
+                $b['Karyawan'], $b['Tanggal'], $b['Jumlah'], $b['Sisa'], $b['LabelStatus'], $b['AkunKasBank'], $b['AlasanBatal'] ?? $b['Keterangan'] ?? '',
+            ],
+        );
     }
 
     public function Simpan(Request $permintaan, KelolaKasbon $kelola): RedirectResponse

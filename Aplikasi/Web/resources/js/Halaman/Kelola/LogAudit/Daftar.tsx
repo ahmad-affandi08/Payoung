@@ -86,6 +86,7 @@ export default function HalamanLogAudit({ Log }: PropsDaftar) {
                 sumber={{ mode: 'server', alamat: '/kelola/log-audit', awal: Log }}
                 ambilIdBaris={(log) => String(log.Id)}
                 urutBawaan="-DibuatPada"
+                ekspor={{ alamat: '/kelola/log-audit/ekspor', label: 'Ekspor', laporan: true, eksporBesar: true }}
                 cari="Cari kejadian, misal masuk, produk, atau harga"
                 saring={[{ id: 'Tanggal', label: 'Tanggal', jenis: 'rentangTanggal' }]}
                 kosong={{ ilustrasi: true, judul: 'Belum ada aktivitas yang tercatat.' }}

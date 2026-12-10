@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Pembelian;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pembelian\Aksi\AjukanPesananPembelian;
@@ -31,6 +33,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Pesanan pembelian (F-04 fase 1, `/kelola/pembelian/pesanan`): daftar, form draf, detail, ajukan, setujui/tolak
@@ -47,6 +50,26 @@ final class PesananPembelianKontroler extends DasarPembelianKontroler
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'Izin' => $this->AmbilIzinPembelian(),
         ]);
+    }
+
+    /** D-396: ekspor daftar pesanan pembelian sesuai filter & cari yang aktif (maks. batas ekspor laporan). */
+    public function Ekspor(Request $permintaan, DaftarDokumenPembelian $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarDokumenPembelian::KOLOM_URUT, DaftarDokumenPembelian::URUT_BAWAAN, DaftarDokumenPembelian::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->Pesanan($t, $this->IdOutletBoleh()),
+            'Daftar Pesanan Pembelian',
+            'pesanan-pembelian',
+            [
+                new KolomLaporan('Nomor pesanan', JenisKolom::Teks, 24), new KolomLaporan('Tanggal', JenisKolom::Tanggal), new KolomLaporan('Pemasok', JenisKolom::Teks, 28),
+                new KolomLaporan('Perkiraan tiba', JenisKolom::Tanggal), new KolomLaporan('Lokasi tujuan', JenisKolom::Teks, 24), new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+                new KolomLaporan('Status', JenisKolom::Teks, 18), new KolomLaporan('Total', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [$b['Nomor'], $b['Tanggal'], $b['NamaPemasok'] ?? '', $b['PerkiraanTiba'], $b['NamaGudang'] ?? '', $b['NamaOutlet'] ?? '', $b['LabelStatus'], $b['Total']],
+        );
     }
 
     public function Buat(DokumenHuluPembelian $hulu): Response

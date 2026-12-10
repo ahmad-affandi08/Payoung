@@ -38,6 +38,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::get('/produk/cari', [ProdukPembelianKontroler::class, 'Cari'])->name('kelola.pembelian.produk.cari');
 
     Route::get('/pemasok', [PemasokKontroler::class, 'Daftar'])->name('kelola.pembelian.pemasok.daftar');
+    Route::get('/pemasok/ekspor', [PemasokKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.pemasok.ekspor');
     Route::get('/pemasok/buat', [PemasokKontroler::class, 'Buat'])->name('kelola.pembelian.pemasok.buat');
     // PLT-10 (F31): impor pemasok dari Excel/CSV (periksa → terapkan).
     Route::get('/pemasok/impor', [ImporPemasokKontroler::class, 'Halaman'])->name('kelola.pembelian.pemasok.impor');
@@ -51,6 +52,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::delete('/pemasok/{pemasok}', [PemasokKontroler::class, 'Hapus'])->where('pemasok', $ulid)->name('kelola.pembelian.pemasok.hapus');
 
     Route::get('/pesanan', [PesananPembelianKontroler::class, 'Daftar'])->name('kelola.pembelian.pesanan.daftar');
+    Route::get('/pesanan/ekspor', [PesananPembelianKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.pesanan.ekspor');
     Route::get('/pesanan/buat', [PesananPembelianKontroler::class, 'Buat'])->name('kelola.pembelian.pesanan.buat');
     Route::post('/pesanan', [PesananPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.pesanan.simpan');
     Route::post('/pesanan/draf-otomatis', [PesananPembelianKontroler::class, 'BuatDrafOtomatis'])->name('kelola.pembelian.pesanan.draf-otomatis');
@@ -76,6 +78,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::post('/permintaan/{permintaanUuid}/jadikan-po', [PermintaanPembelianKontroler::class, 'JadikanPo'])->where('permintaanUuid', $ulid)->middleware('throttle:20,1')->name('kelola.pembelian.permintaan.jadikan-po');
 
     Route::get('/penerimaan', [PenerimaanBarangKontroler::class, 'Daftar'])->name('kelola.pembelian.penerimaan.daftar');
+    Route::get('/penerimaan/ekspor', [PenerimaanBarangKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.penerimaan.ekspor');
     Route::get('/penerimaan/buat', [PenerimaanBarangKontroler::class, 'Buat'])->name('kelola.pembelian.penerimaan.buat');
     Route::post('/penerimaan', [PenerimaanBarangKontroler::class, 'Simpan'])->middleware(TolakKirimGanda::class)->name('kelola.pembelian.penerimaan.simpan');
     Route::get('/penerimaan/{penerimaan}', [PenerimaanBarangKontroler::class, 'Detail'])->where('penerimaan', $ulid)->name('kelola.pembelian.penerimaan.detail');
@@ -86,6 +89,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::post('/belanja-stok', [PenerimaanBarangKontroler::class, 'SimpanBelanja'])->middleware(TolakKirimGanda::class)->name('kelola.pembelian.belanja-stok.simpan');
 
     Route::get('/faktur', [FakturPembelianKontroler::class, 'Daftar'])->name('kelola.pembelian.faktur.daftar');
+    Route::get('/faktur/ekspor', [FakturPembelianKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.faktur.ekspor');
     Route::get('/faktur/buat', [FakturPembelianKontroler::class, 'Buat'])->name('kelola.pembelian.faktur.buat');
     Route::post('/faktur', [FakturPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.faktur.simpan');
     Route::get('/faktur/{faktur}', [FakturPembelianKontroler::class, 'Detail'])->where('faktur', $ulid)->name('kelola.pembelian.faktur.detail');
@@ -95,6 +99,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::get('/hutang', [HutangKontroler::class, 'Hutang'])->name('kelola.pembelian.hutang.daftar');
     Route::get('/hutang/ekspor', [HutangKontroler::class, 'EksporHutang'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.hutang.ekspor');
     Route::get('/pembayaran', [HutangKontroler::class, 'Daftar'])->name('kelola.pembelian.pembayaran.daftar');
+    Route::get('/pembayaran/ekspor', [HutangKontroler::class, 'EksporPembayaran'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.pembayaran.ekspor');
     Route::get('/pembayaran/buat', [HutangKontroler::class, 'Buat'])->name('kelola.pembelian.pembayaran.buat');
     Route::post('/pembayaran', [HutangKontroler::class, 'Simpan'])->name('kelola.pembelian.pembayaran.simpan');
     Route::get('/pembayaran/{pembayaran}', [HutangKontroler::class, 'Detail'])->where('pembayaran', $ulid)->name('kelola.pembelian.pembayaran.detail');
@@ -103,6 +108,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
 
     // v3.41 (INV-14): biaya tambahan pembelian dari pihak ketiga (landed cost setelah GRN).
     Route::get('/biaya-tambahan', [BiayaTambahanKontroler::class, 'Daftar'])->name('kelola.pembelian.biaya-tambahan.daftar');
+    Route::get('/biaya-tambahan/ekspor', [BiayaTambahanKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.biaya-tambahan.ekspor');
     Route::get('/biaya-tambahan/buat', [BiayaTambahanKontroler::class, 'Buat'])->name('kelola.pembelian.biaya-tambahan.buat');
     Route::post('/biaya-tambahan', [BiayaTambahanKontroler::class, 'Simpan'])->name('kelola.pembelian.biaya-tambahan.simpan');
     Route::get('/biaya-tambahan/{biaya}', [BiayaTambahanKontroler::class, 'Detail'])->where('biaya', $ulid)->name('kelola.pembelian.biaya-tambahan.detail');
@@ -110,6 +116,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
 
     // v6.07 (F-04 BR-04.10): nota debit pembelian (selisih harga / klaim pemasok tanpa barang kembali) atas faktur.
     Route::get('/nota-debit', [NotaDebitKontroler::class, 'Daftar'])->name('kelola.pembelian.nota-debit.daftar');
+    Route::get('/nota-debit/ekspor', [NotaDebitKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.nota-debit.ekspor');
     Route::get('/nota-debit/buat', [NotaDebitKontroler::class, 'Buat'])->name('kelola.pembelian.nota-debit.buat');
     Route::post('/nota-debit', [NotaDebitKontroler::class, 'Simpan'])->name('kelola.pembelian.nota-debit.simpan');
     Route::get('/nota-debit/{nota}', [NotaDebitKontroler::class, 'Detail'])->where('nota', $ulid)->name('kelola.pembelian.nota-debit.detail');
@@ -128,6 +135,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::post('/konsinyasi/setoran/{setoran}/batalkan', [KonsinyasiKontroler::class, 'BatalkanSetoran'])->where('setoran', $ulid)->name('kelola.pembelian.konsinyasi.setoran.batalkan');
 
     Route::get('/retur', [ReturPembelianKontroler::class, 'Daftar'])->name('kelola.pembelian.retur.daftar');
+    Route::get('/retur/ekspor', [ReturPembelianKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.pembelian.retur.ekspor');
     Route::get('/retur/buat', [ReturPembelianKontroler::class, 'Buat'])->name('kelola.pembelian.retur.buat');
     Route::post('/retur', [ReturPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.retur.simpan');
     Route::get('/retur/{retur}', [ReturPembelianKontroler::class, 'Detail'])->where('retur', $ulid)->name('kelola.pembelian.retur.detail');

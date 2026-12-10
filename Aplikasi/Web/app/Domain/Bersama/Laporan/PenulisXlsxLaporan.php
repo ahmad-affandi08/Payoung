@@ -350,15 +350,8 @@ final class PenulisXlsxLaporan
             $x->writeAttribute('tabSelected', '1');
         }
 
-        $x->startElement('pane');
-        $x->writeAttribute('ySplit', (string) $barisHeader);
-        $x->writeAttribute('topLeftCell', 'A'.($barisHeader + 1));
-        $x->writeAttribute('activePane', 'bottomLeft');
-        $x->writeAttribute('state', 'frozen');
-        $x->endElement();
-        $x->startElement('selection');
-        $x->writeAttribute('pane', 'bottomLeft');
-        $x->endElement();
+        // D-395: baris judul tabel tidak dibekukan (tanpa `pane`), supaya lembar bergulir seperti halaman biasa dan kop
+        // laporan tidak ikut menempel di layar kecil.
         $x->endElement();
         $x->endElement();
         $x->startElement('sheetFormatPr');

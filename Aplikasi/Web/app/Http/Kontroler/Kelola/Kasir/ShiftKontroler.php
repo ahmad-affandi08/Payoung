@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Kelola\Kasir;
 
+use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Kasir\Aksi\TutupShiftPaksa;
@@ -16,11 +18,13 @@ use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use App\Http\Respons\ResponsTabel;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -41,6 +45,32 @@ final class ShiftKontroler extends DasarKelolaKontroler
             fn (): array => [
                 'OpsiOutlet' => array_map(fn (array $o): array => ['Uuid' => $o['Uuid'], 'Nama' => $o['Nama']], $outlet->AmbilRingkas($this->IdOutletBoleh())),
                 'OpsiStatus' => array_map(fn (StatusShift $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusShift::cases()),
+            ],
+        );
+    }
+
+    /** D-396: ekspor daftar shift sesuai saringan & cari yang aktif (izin sama dengan daftar: `laporan.penjualan.lihat`). */
+    public function Ekspor(Request $permintaan, DaftarShift $daftar): SymfonyResponse
+    {
+        $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarShift::KOLOM_URUT, DaftarShift::URUT_BAWAAN, DaftarShift::KOLOM_SARING);
+
+        return $this->SajikanDaftarTabel(
+            $permintaan,
+            $tabel,
+            fn (DataPermintaanTabel $t): array => $daftar->AmbilTabel($t, $this->IdOutletBoleh(), $this->IdTenant()),
+            'Daftar Shift Kasir',
+            'shift-kasir',
+            [
+                new KolomLaporan('Dibuka', JenisKolom::TanggalWaktu), new KolomLaporan('Hari bisnis', JenisKolom::Tanggal),
+                new KolomLaporan('Outlet', JenisKolom::Teks, 24), new KolomLaporan('Kasir', JenisKolom::Teks, 22),
+                new KolomLaporan('Perangkat', JenisKolom::Teks, 22), new KolomLaporan('Status', JenisKolom::Teks, 16),
+                new KolomLaporan('Kas awal', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Kas masuk', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Kas keluar', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Setoran', JenisKolom::Uang, jumlahkan: true),
+                new KolomLaporan('Selisih kas', JenisKolom::Uang, jumlahkan: true),
+            ],
+            fn (array $b): array => [
+                CarbonImmutable::parse($b['DibukaPada']), $b['TanggalBisnis'], $b['NamaOutlet'], $b['NamaKasir'], $b['Perangkat'], $b['LabelStatus'],
+                $b['KasAwal'], $b['TotalMasuk'], $b['TotalKeluar'], $b['TotalSetoran'], $b['Selisih'] ?? '',
             ],
         );
     }

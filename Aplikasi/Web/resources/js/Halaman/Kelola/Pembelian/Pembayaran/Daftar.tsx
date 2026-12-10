@@ -59,6 +59,7 @@ export default function HalamanDaftarPembayaran({ Pembayaran, OpsiStatus, OpsiPe
                 cari="Cari nomor atau catatan"
                 saring={BuatSaringPembelian(OpsiStatus, OpsiPemasok)}
                 alamatDetail={(p) => `${alamat}/${p.Uuid}`}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada pembayaran hutang.',
