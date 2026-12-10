@@ -64,6 +64,15 @@ class NotifikasiBankAndroid implements SumberNotifikasiBank {
   Future<void> BukaPengaturanIzin() => _Panggil<bool>('BukaPengaturanIzin');
 
   @override
+  Future<bool> CekTersambung() async => await _Panggil<bool>('CekTersambung') ?? false;
+
+  @override
+  Future<bool> SambungkanUlang() async => await _Panggil<bool>('SambungkanUlang') ?? false;
+
+  @override
+  Future<void> BukaPengaturanBaterai() => _Panggil<bool>('BukaPengaturanBaterai');
+
+  @override
   Future<List<AplikasiNotifikasi>> AmbilAplikasiTerbaru() async => [
     for (final a in await _Panggil<List<Object?>>('AmbilAplikasiTerbaru') ?? const []) _UraiAplikasi(a),
   ];

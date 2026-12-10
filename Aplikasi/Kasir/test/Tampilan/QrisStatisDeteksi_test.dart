@@ -132,6 +132,50 @@ void main() {
     expect(tester.takeException(), isNull);
     await Lepas(tester, u);
   });
+
+  testWidgets('D-391 Pengaturan: izin tercentang tapi pembaca terputus ditandai, Sambungkan ulang menyambungkan', (
+    tester,
+  ) async {
+    final sumber = SumberNotifikasiBankTiruan(tersambung: false)
+      ..terbaru = const [AplikasiNotifikasi(paket: 'id.bank.merchant', nama: 'QRIS Merchant')];
+    final (u, _) = await Masuk(tester, sumber: sumber);
+    await Ketuk(tester, NavPengaturan().last);
+    await BukaKategoriPengaturan(tester, KategoriPengaturan.qris);
+    expect(find.textContaining('terputus dari Android'), findsOneWidget);
+    expect(find.byKey(const ValueKey('BukaPengaturanBaterai')), findsOneWidget);
+
+    await Ketuk(tester, find.byKey(const ValueKey('SambungkanUlangNotifikasi')));
+    expect(sumber.jumlahSambungUlang, 1);
+    expect(find.text('Akses notifikasi diizinkan dan tersambung.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('SambungkanUlangNotifikasi')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('D-391 Bayar QRIS: deteksi diatur tapi terputus → kasir diberi tahu & bisa menyambungkan ulang', (
+    tester,
+  ) async {
+    final sumber = SumberNotifikasiBankTiruan(tersambung: false)..dipilih = {'id.bank.merchant'};
+    final (u, _) = await Masuk(tester, sumber: sumber);
+    await Ketuk(tester, find.byWidgetPredicate((w) => w is UbinProduk && w.nama == 'Americano Panas'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    await Tunggu(tester);
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'QRIS'));
+    expect(find.byKey(const ValueKey('DeteksiQrisMacet')), findsOneWidget);
+    expect(find.textContaining('Deteksi otomatis terputus'), findsOneWidget);
+
+    await Ketuk(tester, find.byKey(const ValueKey('SambungkanDeteksiQris')));
+    expect(sumber.jumlahSambungUlang, 1);
+    expect(find.byKey(const ValueKey('DeteksiQrisMacet')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('D-391 Bayar QRIS: deteksi tersambung atau tidak diatur → tanpa peringatan', (tester) async {
+    final (u, _) = await MasukBayarQris(tester);
+    expect(find.byKey(const ValueKey('DeteksiQrisMacet')), findsNothing);
+    await Lepas(tester, u);
+  });
 }
 
 Future<void> Ketuk(WidgetTester tester, Finder finder) async {

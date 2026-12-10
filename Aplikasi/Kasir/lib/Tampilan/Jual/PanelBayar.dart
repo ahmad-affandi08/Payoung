@@ -1052,6 +1052,48 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
     ];
   }
 
+  /// D-391: deteksi dana QRIS diatur tetapi notifikasi bank tidak terbaca. Kasir tahu harus mencentang sendiri, dan
+  /// bisa menyambungkan ulang tanpa ke pengaturan Android.
+  List<Widget> _BangunDeteksiMacet(BuildContext context) {
+    final terputus = ref.watch(penyediaDeteksiQrisMacet).value;
+    if (terputus == null) {
+      return const [];
+    }
+    final teks = Theme.of(context).textTheme;
+    final warna = TokenWarna.AmbilDari(context);
+    final sumber = ref.read(penyediaSumberNotifikasiBank);
+    return [
+      Row(
+        key: const ValueKey('DeteksiQrisMacet'),
+        children: [
+          Icon(Icons.notifications_off_outlined, size: 20, color: warna.peringatan),
+          const SizedBox(width: TokenJarak.jarak8),
+          Expanded(
+            child: Text(
+              terputus
+                  ? 'Deteksi otomatis terputus. Centang sendiri setelah dana masuk.'
+                  : 'Akses notifikasi dicabut. Centang sendiri setelah dana masuk.',
+              style: teks.bodySmall,
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('SambungkanDeteksiQris'),
+            onPressed: () async {
+              if (terputus) {
+                await sumber.SambungkanUlang();
+                ref.invalidate(penyediaDeteksiQrisMacet);
+              } else {
+                await sumber.BukaPengaturanIzin();
+              }
+            },
+            child: Text(terputus ? 'Sambungkan ulang' : 'Beri izin'),
+          ),
+        ],
+      ),
+      const SizedBox(height: TokenJarak.jarak4),
+    ];
+  }
+
   /// QRIS statis toko yang diberi nominal pembayaran ini (dihitung di perangkat, tanpa gerbang). Null bila toko belum
   /// mengaktifkan nominal otomatis, nominal belum diisi, atau teks QRIS tidak sah: kasir tetap memakai gambar QRIS statis.
   String? _BuatQrisBernominal(BarisMetodePembayaran metode) {
@@ -1117,6 +1159,7 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
             Text('Minta pelanggan memindai QRIS yang tercetak di meja kasir.', style: teks.bodySmall),
           const SizedBox(height: TokenJarak.jarak8),
           ..._BangunDanaMasuk(context, kandidatDana),
+          ..._BangunDeteksiMacet(context),
           Material(
             type: MaterialType.transparency,
             child: CheckboxListTile(

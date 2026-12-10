@@ -1,7 +1,9 @@
 package id.payoung.kasir
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
@@ -16,6 +18,9 @@ import io.flutter.plugin.common.MethodChannel
  * - `AmbilAplikasiTerbaru` → [{Paket, Nama, Waktu}] aplikasi yang baru memunculkan notifikasi
  * - `AmbilDipilih` / `AturDipilih` {Paket: [..]} → aplikasi bank yang dibaca
  * - `AmbilAntrean` → notifikasi aplikasi pilihan yang masih di memori
+ * - `CekTersambung` → bool pembaca benar-benar tersambung (bila terputus, sambung ulang dimulai di latar, D-391)
+ * - `SambungkanUlang` → bool tersambung setelah dicoba cara paksa (±3 detik)
+ * - `BukaPengaturanBaterai` → buka layar optimasi baterai Android
  * Kanal peristiwa `id.payoung.kasir/notifikasi-bank/peristiwa` mengalirkan {Paket, Judul, Teks, Waktu}.
  */
 class KanalNotifikasiBank(private val aktivitas: Activity, messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
@@ -27,23 +32,37 @@ class KanalNotifikasiBank(private val aktivitas: Activity, messenger: BinaryMess
     private val kanal = MethodChannel(messenger, NAMA_KANAL)
     private val peristiwa = EventChannel(messenger, NAMA_PERISTIWA)
 
+    /** Penerima yang dipasang kanal ini. Layar lama yang ditutup belakangan tidak boleh mencabut penerima layar baru. */
+    private var penerimaSaya: ((Map<String, Any>) -> Unit)? = null
+
     init {
         kanal.setMethodCallHandler(this)
         peristiwa.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
-                PendengarNotifikasiBank.penerima = { sink.success(it) }
+                val penerima: (Map<String, Any>) -> Unit = { sink.success(it) }
+                penerimaSaya = penerima
+                PendengarNotifikasiBank.penerima = penerima
             }
 
             override fun onCancel(arguments: Any?) {
-                PendengarNotifikasiBank.penerima = null
+                LepasPenerima()
             }
         })
+        // D-391: aplikasi dibuka (sering sesudah diperbarui) → pastikan pembaca notifikasi tersambung lagi.
+        PendengarNotifikasiBank.SambungkanUlang(aktivitas)
+    }
+
+    private fun LepasPenerima() {
+        if (penerimaSaya != null && PendengarNotifikasiBank.penerima === penerimaSaya) {
+            PendengarNotifikasiBank.penerima = null
+        }
+        penerimaSaya = null
     }
 
     fun Tutup() {
         kanal.setMethodCallHandler(null)
         peristiwa.setStreamHandler(null)
-        PendengarNotifikasiBank.penerima = null
+        LepasPenerima()
     }
 
     private fun AmbilNamaAplikasi(paket: String): String = try {
@@ -55,11 +74,25 @@ class KanalNotifikasiBank(private val aktivitas: Activity, messenger: BinaryMess
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "CekIzin" -> result.success(
-                Settings.Secure.getString(aktivitas.contentResolver, "enabled_notification_listeners")
-                    ?.split(':')
-                    ?.any { it.substringBefore('/') == aktivitas.packageName } == true,
-            )
+            "CekIzin" -> result.success(PendengarNotifikasiBank.CekIzin(aktivitas))
+            "CekTersambung" -> {
+                val tersambung = PendengarNotifikasiBank.terhubung
+                if (!tersambung) {
+                    PendengarNotifikasiBank.SambungkanUlang(aktivitas)
+                }
+                result.success(tersambung)
+            }
+            "SambungkanUlang" -> PendengarNotifikasiBank.SambungkanUlang(aktivitas, paksa = true) { result.success(it) }
+            "BukaPengaturanBaterai" -> {
+                try {
+                    aktivitas.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    aktivitas.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${aktivitas.packageName}")),
+                    )
+                }
+                result.success(true)
+            }
             "BukaPengaturanIzin" -> {
                 aktivitas.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 result.success(true)

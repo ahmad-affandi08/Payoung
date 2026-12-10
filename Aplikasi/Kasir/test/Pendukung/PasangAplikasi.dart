@@ -240,10 +240,15 @@ Future<void> PilihPenyetuju(WidgetTester tester, String nama) async {
 /// Setiap [Buka] membuat sesi baru yang dicatat di [sesi] supaya test bisa mengirim kode dan memeriksa penutupannya.
 /// BR-08.9: notifikasi aplikasi bank tiruan. [Kirim] meneruskan satu notifikasi seolah dari aplikasi bank pilihan.
 class SumberNotifikasiBankTiruan implements SumberNotifikasiBank {
-  SumberNotifikasiBankTiruan({this.didukung = true, this.izin = true});
+  SumberNotifikasiBankTiruan({this.didukung = true, this.izin = true, this.tersambung = true});
 
   final bool didukung;
   bool izin;
+
+  /// D-391: pembaca tersambung ke sistem; [SambungkanUlang] menyambungkannya lagi.
+  bool tersambung;
+  int jumlahSambungUlang = 0;
+  int jumlahBukaBaterai = 0;
   final _aliran = StreamController<NotifikasiBank>.broadcast();
   Set<String> dipilih = {};
   List<AplikasiNotifikasi> terbaru = const [];
@@ -264,6 +269,18 @@ class SumberNotifikasiBankTiruan implements SumberNotifikasiBank {
 
   @override
   Future<void> BukaPengaturanIzin() async {}
+
+  @override
+  Future<bool> CekTersambung() async => tersambung;
+
+  @override
+  Future<bool> SambungkanUlang() async {
+    jumlahSambungUlang++;
+    return tersambung = true;
+  }
+
+  @override
+  Future<void> BukaPengaturanBaterai() async => jumlahBukaBaterai++;
 
   @override
   Future<List<AplikasiNotifikasi>> AmbilAplikasiTerbaru() async => terbaru;

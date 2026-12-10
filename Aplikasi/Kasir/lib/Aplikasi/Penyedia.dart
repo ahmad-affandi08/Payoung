@@ -1042,6 +1042,20 @@ final penyediaPemindaiKamera = Provider<PabrikPemindaiKamera>((ref) => PemindaiK
 /// BR-08.9 (D-355): sumber notifikasi aplikasi bank untuk deteksi dana masuk QRIS statis (tiruan di test). Hanya Android.
 final penyediaSumberNotifikasiBank = Provider<SumberNotifikasiBank>((ref) => NotifikasiBankAndroid());
 
+/// D-391: deteksi dana QRIS sudah diatur (ada aplikasi bank dipilih) tetapi tidak jalan. null = tidak diatur atau
+/// berjalan; false = akses notifikasi dicabut; true = izin ada tetapi pembaca terputus dari Android (sambung ulang
+/// dimulai di latar oleh [SumberNotifikasiBank.CekTersambung]). Diperiksa ulang setiap dialog QRIS statis dibuka.
+final penyediaDeteksiQrisMacet = FutureProvider.autoDispose<bool?>((ref) async {
+  final sumber = ref.watch(penyediaSumberNotifikasiBank);
+  if (!sumber.CekDidukung() || (await sumber.AmbilDipilih()).isEmpty) {
+    return null;
+  }
+  if (!await sumber.CekIzin()) {
+    return false;
+  }
+  return await sumber.CekTersambung() ? null : true;
+});
+
 /// BR-08.9 (D-355): notifikasi aplikasi bank pilihan yang datang selama aplikasi kasir terbuka (maks. 20 terakhir) dan
 /// kunci notifikasi yang sudah mengonfirmasi pembayaran, supaya satu notifikasi tidak dipakai dua kali.
 class NotifikasiBankMasuk extends Notifier<List<NotifikasiBank>> {

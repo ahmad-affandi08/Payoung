@@ -21,6 +21,17 @@ abstract interface class SumberNotifikasiBank {
 
   Future<bool> CekIzin();
   Future<void> BukaPengaturanIzin();
+
+  /// Pembaca notifikasi benar-benar tersambung ke Android (D-391). Izin yang tercentang saja tidak cukup: setelah
+  /// aplikasi diperbarui atau dimatikan penghemat baterai pembacanya bisa terputus. Bila terputus, sambung ulang
+  /// dimulai di latar.
+  Future<bool> CekTersambung();
+
+  /// Sambungkan ulang dengan cara paksa (tombol "Sambungkan ulang"). Hasil = tersambung atau belum.
+  Future<bool> SambungkanUlang();
+
+  /// Layar optimasi baterai Android, supaya aplikasi kasir tidak dimatikan di latar.
+  Future<void> BukaPengaturanBaterai();
   Future<List<AplikasiNotifikasi>> AmbilAplikasiTerbaru();
   Future<List<AplikasiNotifikasi>> AmbilDipilih();
   Future<void> AturDipilih(Set<String> paket);
