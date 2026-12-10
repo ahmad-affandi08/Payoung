@@ -19,8 +19,14 @@ abstract final class PerintahEscPos {
   /// `GS ! 0x01`: tinggi ganda, lebar biasa (D-362).
   static const List<int> ukuranTinggi = [0x1D, 0x21, 0x01];
 
-  /// `ESC p 0 t1 t2`: pulsa laci kas di pin 2 (50 ms nyala, 500 ms jeda).
-  static const List<int> bukaLaci = [0x1B, 0x70, 0x00, 0x19, 0xFA];
+  /// `ESC p 0 t1 t2`: pulsa laci kas di pin 2, 120 ms nyala, 240 ms jeda (D-390). Dulu 50 ms: terlalu singkat untuk
+  /// pengunci laci murah, sehingga laci kadang terbuka kadang tidak.
+  static const List<int> bukaLaci = [0x1B, 0x70, 0x00, 0x3C, 0x78];
+
+  /// `DLE DC4 1 0 1`: pulsa laci seketika (pin 2, 100 ms). Perintah waktu-nyata dijalankan begitu diterima, tanpa
+  /// menunggu isi cetakan, jadi tombol "Buka laci" tanpa cetak tetap jalan di printer yang menahan `ESC p` di buffer.
+  /// Printer yang tidak mengenalnya mengabaikannya (semua bytenya karakter kendali).
+  static const List<int> bukaLaciSeketika = [0x10, 0x14, 0x01, 0x00, 0x01];
 
   /// Baris kosong bawaan sebelum potong/sobek. Dulu 4 baris, terlalu panjang: `GS V 66 0` sendiri sudah mendorong
   /// kertas ke posisi pisau, jadi umpan tambahan hanya menambah kertas kosong.
@@ -50,9 +56,6 @@ abstract final class PengodeEscPos {
     int umpanAkhir = PerintahEscPos.umpanAkhirBawaan,
   }) {
     final keluaran = BytesBuilder(copy: false)..add(PerintahEscPos.inisialisasi);
-    if (dokumen.bukaLaci) {
-      keluaran.add(PerintahEscPos.bukaLaci);
-    }
     for (final baris in TataLetakStruk.Susun(dokumen, lebar)) {
       switch (baris) {
         case BarisCetakTeks(:final teks, :final tebal, :final besar, :final tinggi):
@@ -81,12 +84,19 @@ abstract final class PengodeEscPos {
     if (dokumen.potong) {
       keluaran.add(PerintahEscPos.PotongKertas(umpanAkhir));
     }
+    // D-390: laci dibuka setelah cetak selesai, bukan di awal. Di awal, pulsa laci berebut daya dengan kepala cetak
+    // yang mulai mencetak logo & QR, jadi laci sering tidak terbuka pada printer beradaptor pas-pasan.
+    if (dokumen.bukaLaci) {
+      keluaran.add(PerintahEscPos.bukaLaci);
+    }
     return keluaran.takeBytes();
   }
 
-  /// Hanya pulsa laci (tombol "Buka laci" tanpa mencetak).
+  /// Hanya pulsa laci (tombol "Buka laci" tanpa mencetak, D-390): pulsa seketika lalu `ESC p` untuk printer yang tidak
+  /// mengenal perintah waktu-nyata. Tanpa `ESC @` di depan: reset printer bisa membuang perintah yang datang tepat
+  /// sesudahnya. Printer yang mengenal keduanya membuka laci dua kali berturut-turut, tidak masalah.
   static Uint8List KodekanBukaLaci() =>
-      Uint8List.fromList([...PerintahEscPos.inisialisasi, ...PerintahEscPos.bukaLaci]);
+      Uint8List.fromList([...PerintahEscPos.bukaLaciSeketika, ...PerintahEscPos.bukaLaci]);
 
   /// QR sebagai gambar raster selebar kertas (QR di tengah, zona tenang 2 modul): jalan di semua printer ESC/POS
   /// yang bisa mencetak gambar `GS v 0`, termasuk yang tidak mengenal perintah QR bawaan. Ukuran modul mengecil

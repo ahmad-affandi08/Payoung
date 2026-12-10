@@ -34,17 +34,24 @@ int Cari(List<int> data, List<int> pola) {
 
 void main() {
   group('PengodeEscPos', () {
-    test('inisialisasi → laci (bila diminta) → teks tebal → potong kertas', () {
+    test('D-390 inisialisasi → teks tebal → potong kertas → laci (bila diminta) di paling akhir', () {
       final byte = PengodeEscPos.Kodekan(
         const DokumenStruk([BarisTeks('TOTAL', tebal: true)], bukaLaci: true),
         LebarKertas.Mm58,
       );
       expect(byte.sublist(0, 2), PerintahEscPos.inisialisasi);
-      expect(byte.sublist(2, 7), PerintahEscPos.bukaLaci);
       final teks = Cari(byte, ascii.encode('TOTAL\n'));
       expect(Cari(byte, PerintahEscPos.tebalNyala), lessThan(teks));
       expect(Cari(byte, PerintahEscPos.tebalMati), greaterThan(teks));
-      expect(byte.sublist(byte.length - PerintahEscPos.potongKertas.length), PerintahEscPos.potongKertas);
+      final laci = byte.length - PerintahEscPos.bukaLaci.length;
+      expect(byte.sublist(laci), PerintahEscPos.bukaLaci, reason: 'Laci dibuka setelah cetak, tidak berebut daya.');
+      expect(byte.sublist(laci - PerintahEscPos.potongKertas.length, laci), PerintahEscPos.potongKertas);
+    });
+
+    test('D-390 pulsa laci 120 ms (bukan 50 ms) dan buka laci manual tanpa reset printer + pulsa seketika', () {
+      expect(PerintahEscPos.bukaLaci, [0x1B, 0x70, 0x00, 60, 120]);
+      expect(PengodeEscPos.KodekanBukaLaci(), [...PerintahEscPos.bukaLaciSeketika, ...PerintahEscPos.bukaLaci]);
+      expect(Cari(PengodeEscPos.KodekanBukaLaci(), PerintahEscPos.inisialisasi), -1);
     });
 
     test('D-362 baris tinggi: GS ! 0x01 sebelum teks, kembali normal sesudahnya', () {

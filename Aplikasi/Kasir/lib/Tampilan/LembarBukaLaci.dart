@@ -74,7 +74,13 @@ class _LembarBukaLaciState extends ConsumerState<LembarBukaLaci> {
       await layanan.BukaLaci(shift: widget.shift, pembuka: widget.pembuka, alasan: _alasan.text, penyetuju: penyetuju);
       final sesi = ref.read(penyediaSesi.notifier);
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Laci dibuka dan dicatat.')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Perintah buka laci terkirim dan dicatat. Bila laci tetap tertutup, cek kabel laci ke printer.',
+            ),
+          ),
+        );
         widget.saatSelesai();
       }
       await sesi.Sinkronkan();
