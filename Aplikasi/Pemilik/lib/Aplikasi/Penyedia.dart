@@ -12,7 +12,7 @@ import '../Data/PenyediaMasukGoogle.dart';
 import '../Data/PenyimpanSesi.dart';
 import 'Lingkungan.dart';
 
-const String versiAplikasi = '1.0.5';
+const String versiAplikasi = '1.0.6';
 
 final penyediaLingkungan = Provider<Lingkungan>((ref) => Lingkungan.Dev);
 final penyediaKlienHttp = Provider<http.Client>((ref) => http.Client());
@@ -365,6 +365,11 @@ class PengaturModeLaporan extends Notifier<ModeLaporan> {
 }
 
 final penyediaModeLaporan = NotifierProvider<PengaturModeLaporan, ModeLaporan>(PengaturModeLaporan.new);
+
+/// D-403: tab Stok di Laporan disembunyikan dari Aplikasi Owner (pemilik produk: tidak perlu menu stok). Kode cek stok
+/// (OWN-06) dan endpoint tetap ada; ubah ke `true` untuk menampilkannya lagi. Persetujuan penyesuaian stok di tab
+/// Persetujuan tidak terpengaruh.
+final penyediaCekStokTampil = Provider<bool>((ref) => false);
 
 /// Laba rugi untuk rentang tanggal terpilih (pembanding: periode sebelumnya yang sama panjang, dari server).
 final penyediaLabaRugi = FutureProvider.autoDispose<LabaRugiPemilik>((ref) {

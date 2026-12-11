@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:pemilik/Aplikasi/Penyedia.dart';
 import 'package:pemilik/Data/PenyimpanSesi.dart';
 
 import '../Pendukung/PasangPemilik.dart';
@@ -86,7 +87,7 @@ void main() {
     expect(find.text('Laporan laba rugi lebih cepat'), findsOneWidget);
     expect(find.text('Rp 1.250.000'), findsNothing, reason: 'Beranda tidak boleh bisa dipakai.');
     final minta = server.permintaan.firstWhere((p) => p.url.path.endsWith('/konfigurasi-aplikasi'));
-    expect(minta.headers['X-Versi-Aplikasi'], '1.0.5');
+    expect(minta.headers['X-Versi-Aplikasi'], '1.0.6');
     expect(minta.headers['X-Tenant'], 'T1');
     expect(minta.headers['X-Platform-Aplikasi'], 'Android');
   });
@@ -163,12 +164,24 @@ void main() {
     expect(find.byKey(const ValueKey('Laporan-Stok')), findsNothing);
   });
 
-  testWidgets('D-183: restoran melihat mode Anti-fraud dan Stok', (tester) async {
+  testWidgets('D-183: restoran melihat mode Anti-fraud dan Stok (sakelar D-403 menyala)', (tester) async {
     server.penangan = (p) => Penangan(p, konfigurasi: Konfigurasi(sektor: ['FNB-RST']));
-    await PasangPemilik(tester, server: server, sesi: sesi);
+    await PasangPemilik(tester, server: server, sesi: sesi, tambahan: [penyediaCekStokTampil.overrideWithValue(true)]);
     await tester.tap(find.text('Laporan'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('Laporan-AntiFraud')), findsOneWidget);
     expect(find.byKey(const ValueKey('Laporan-Stok')), findsOneWidget);
+  });
+
+  testWidgets('D-403: bawaannya tab Stok di Laporan tersembunyi untuk restoran sekalipun, tab lain tetap ada', (
+    tester,
+  ) async {
+    server.penangan = (p) => Penangan(p, konfigurasi: Konfigurasi(sektor: ['FNB-RST']));
+    await PasangPemilik(tester, server: server, sesi: sesi);
+    await tester.tap(find.text('Laporan'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('Laporan-Stok')), findsNothing);
+    expect(find.byKey(const ValueKey('Laporan-Penjualan')), findsOneWidget);
+    expect(find.byKey(const ValueKey('Laporan-AntiFraud')), findsOneWidget);
   });
 }

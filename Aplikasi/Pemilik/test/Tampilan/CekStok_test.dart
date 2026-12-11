@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:pemilik/Aplikasi/Penyedia.dart';
 import 'package:pemilik/Data/PenyimpanSesi.dart';
 
 import '../Pendukung/PasangPemilik.dart';
@@ -93,7 +94,14 @@ void main() {
   for (final ukuran in const [Size(360, 740), Size(800, 1280)]) {
     testWidgets('mode Stok: ringkasan, kritis, saldo, cari (${ukuran.width.toInt()} dp)', (tester) async {
       server.penangan = Penangan;
-      await PasangPemilik(tester, server: server, sesi: sesi, ukuran: ukuran);
+      await PasangPemilik(
+        tester,
+        server: server,
+        sesi: sesi,
+        ukuran: ukuran,
+        // D-403: tab Stok disembunyikan bawaannya; fitur cek stoknya tetap diuji dengan sakelar dinyalakan.
+        tambahan: [penyediaCekStokTampil.overrideWithValue(true)],
+      );
       await Masuk(tester);
 
       await tester.tap(find.text('Laporan'));

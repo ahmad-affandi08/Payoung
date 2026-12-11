@@ -28,10 +28,11 @@ class LayarLaporan extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(penyediaModeLaporan);
     final outlet = ref.watch(penyediaDasbor).value?.outlet ?? const [];
-    // D-183: Anti-fraud kasir butuh kasir (bukan usaha tanpa kasir) dan Stok butuh usaha yang mengelola stok.
+    // D-183: Anti-fraud kasir butuh kasir (bukan usaha tanpa kasir) dan Stok butuh usaha yang mengelola stok. D-403: tab
+    // Stok disembunyikan untuk semua pemilik selama `penyediaCekStokTampil` false.
     final konfigurasi = ref.watch(penyediaKonfigurasiAplikasi).value;
     final tanpaKasir = konfigurasi?.hanyaPerusahaan ?? false;
-    final tanpaStok = !(konfigurasi?.mengelolaStok ?? true);
+    final tanpaStok = !(konfigurasi?.mengelolaStok ?? true) || !ref.watch(penyediaCekStokTampil);
     final daftarMode = [
       for (final m in _modeLaporan)
         if (!(m.$1 == ModeLaporan.AntiFraud && tanpaKasir) && !(m.$1 == ModeLaporan.Stok && tanpaStok)) m,
