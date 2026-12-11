@@ -17,7 +17,12 @@ export type KodeLembar =
     | 'HutangPiutang'
     | 'LabaRugi'
     | 'Stok'
-    | 'PenjualanProduk';
+    | 'PenjualanProduk'
+    | 'Penggajian'
+    | 'Komisi'
+    | 'BahanTerbuang'
+    | 'Refund'
+    | 'BelanjaPerNota';
 
 type OpsiLembar = {
     kode: KodeLembar;
@@ -92,10 +97,66 @@ export function BuatDaftarLembar(hariRentang: number, tawarkanPerOutlet: boolean
             keterangan: 'Jumlah terjual, penjualan bersih, HPP, dan laba kotor tiap produk. Memakai HPP.',
             bukanBawaan: true,
         },
+        {
+            kode: 'Penggajian',
+            judul: 'Penggajian',
+            keterangan:
+                'Gaji tiap karyawan dari rekap yang dibayar pada periode: pokok, tunjangan, komisi, lembur, dan potongan.',
+        },
+        {
+            kode: 'Komisi',
+            judul: 'Komisi',
+            keterangan: 'Komisi bersih tiap karyawan menurut tanggal penjualan.',
+        },
+        {
+            kode: 'BahanTerbuang',
+            judul: 'Bahan terbuang',
+            keterangan: 'Setiap kejadian bahan terbuang, alasannya, dan nilainya.',
+        },
+        {
+            kode: 'Refund',
+            judul: 'Refund (void dan retur)',
+            keterangan: 'Penjualan yang dibatalkan dan dikembalikan, siapa yang menyetujui, dan alasannya.',
+        },
+        {
+            kode: 'BelanjaPerNota',
+            judul: 'Belanja per nota',
+            keterangan: 'Barang yang dibeli tiap nota penerimaan, lengkap dengan harga dan pemasoknya.',
+        },
     ];
 }
 
-/** Pilihan terakhir pengguna di peramban ini, atau semua lembar kecuali yang bukan bawaan bila belum pernah memilih. */
+const KunciDikenal = 'Laporan.PemasukanPengeluaran.LembarDikenal';
+
+/** Lembar yang sudah ada sebelum lembar rincian (D-401), untuk pilihan lama yang belum mencatat lembar mana yang dikenal. */
+const LembarLama: KodeLembar[] = [
+    'Ringkasan',
+    'Kategori',
+    'PerPeriode',
+    'PerOutlet',
+    'Transaksi',
+    'HutangPiutang',
+    'LabaRugi',
+    'Stok',
+    'PenjualanProduk',
+];
+
+function BacaDikenal(): KodeLembar[] {
+    try {
+        const mentah = window.localStorage.getItem(KunciDikenal);
+        const tersimpan: unknown = mentah === null ? null : JSON.parse(mentah);
+
+        return Array.isArray(tersimpan) ? (tersimpan as KodeLembar[]) : LembarLama;
+    } catch {
+        return LembarLama;
+    }
+}
+
+/**
+ * Pilihan terakhir pengguna di peramban ini, atau semua lembar kecuali yang bukan bawaan bila belum pernah memilih.
+ * Lembar baru yang tercentang bawaan dan belum dikenal saat pilihan disimpan ikut tercentang, supaya pengguna lama
+ * langsung melihatnya (D-401). Bila pengguna lalu melepasnya, pilihan berikutnya diingat apa adanya.
+ */
 function BacaPilihan(daftar: OpsiLembar[]): KodeLembar[] {
     const semua = daftar.map((o) => o.kode);
     const bawaan = daftar.filter((o) => o.bukanBawaan !== true).map((o) => o.kode);
@@ -107,7 +168,10 @@ function BacaPilihan(daftar: OpsiLembar[]): KodeLembar[] {
             const tersimpan: unknown = JSON.parse(mentah);
 
             if (Array.isArray(tersimpan)) {
-                return semua.filter((kode) => kode === 'Ringkasan' || tersimpan.includes(kode));
+                const dikenal = BacaDikenal();
+                const baru = bawaan.filter((kode) => !dikenal.includes(kode));
+
+                return semua.filter((kode) => kode === 'Ringkasan' || tersimpan.includes(kode) || baru.includes(kode));
             }
         }
     } catch {
@@ -117,9 +181,10 @@ function BacaPilihan(daftar: OpsiLembar[]): KodeLembar[] {
     return bawaan;
 }
 
-function SimpanPilihan(pilihan: KodeLembar[]): void {
+function SimpanPilihan(pilihan: KodeLembar[], dikenal: KodeLembar[]): void {
     try {
         window.localStorage.setItem(KunciSimpan, JSON.stringify(pilihan));
+        window.localStorage.setItem(KunciDikenal, JSON.stringify(dikenal));
     } catch {
         // Tidak masalah bila gagal disimpan.
     }
@@ -183,7 +248,10 @@ export default function DialogUnduhBuku({
     const Unduh = () => {
         const dipakai = daftar.filter(Tercentang).map((o) => o.kode);
         // Yang disimpan hanya pilihan sendiri: lembar yang cuma ikut (Stok) tidak ikut diingat.
-        SimpanPilihan(daftar.filter((o) => o.terkunci === true || pilihan.includes(o.kode)).map((o) => o.kode));
+        SimpanPilihan(
+            daftar.filter((o) => o.terkunci === true || pilihan.includes(o.kode)).map((o) => o.kode),
+            daftar.map((o) => o.kode),
+        );
         router.get(BuatAlamatBuku(alamat, saring, dipakai));
         saatTutup();
     };

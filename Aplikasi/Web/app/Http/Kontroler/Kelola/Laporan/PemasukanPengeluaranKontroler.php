@@ -13,6 +13,7 @@ use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Laporan\PenulisXlsxLaporan;
 use App\Domain\Laporan\Kueri\LaporanPenjualan;
 use App\Domain\Laporan\Kueri\LaporanStok;
+use App\Domain\Laporan\Kueri\RincianBukuKeuangan;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
@@ -102,7 +103,7 @@ final class PemasukanPengeluaranKontroler extends DasarAkuntansiKontroler
      * `PenyusunBukuPemasukanPengeluaran::KODE_LEMBAR`), Ringkasan selalu ikut. Lembar yang dibutuhkan rumus tetapi tidak
      * dipilih disembunyikan. Rute memasang `EksporDiLatarBelakang`, jadi berkas disiapkan lewat Pusat Unduhan.
      */
-    public function Buku(Request $permintaan, PemasukanPengeluaran $kueri, PenyusunBukuPemasukanPengeluaran $penyusun, PetaUuidOutlet $petaOutlet, LabaRugi $labaRugi, LaporanStok $laporanStok, LaporanPenjualan $laporanPenjualan): SymfonyResponse
+    public function Buku(Request $permintaan, PemasukanPengeluaran $kueri, PenyusunBukuPemasukanPengeluaran $penyusun, PetaUuidOutlet $petaOutlet, LabaRugi $labaRugi, LaporanStok $laporanStok, LaporanPenjualan $laporanPenjualan, RincianBukuKeuangan $rincian): SymfonyResponse
     {
         $saring = $this->AmbilSaringLaporan($permintaan);
         $diminta = $permintaan->query('lembar', []);
@@ -130,6 +131,18 @@ final class PemasukanPengeluaranKontroler extends DasarAkuntansiKontroler
                 $idOutletProduk,
             ));
         }
+
+        // D-401: lembar rincian (Penggajian, Komisi, Bahan terbuang, Void dan retur, Belanja per nota). Tiap lembar hanya
+        // disiapkan bila pengguna berizin untuk domainnya, sama seperti Stok dan Penjualan per produk di atas.
+        $akses = app(AksesPengguna::class);
+        $tambahan += $rincian->Siapkan(
+            $dipilih,
+            $hitungan->saring->dari,
+            $hitungan->saring->sampai,
+            $saring->idOutlet === null ? $this->IdOutletBoleh() : [$saring->idOutlet],
+            $this->IdTenant(),
+            fn (IzinTenant $izin): bool => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, $izin),
+        );
 
         $namaOutlet = [];
         $namaDipilih = '';

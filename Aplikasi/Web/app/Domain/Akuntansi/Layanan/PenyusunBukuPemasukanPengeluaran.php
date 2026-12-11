@@ -50,10 +50,21 @@ final class PenyusunBukuPemasukanPengeluaran
 
     public const KODE_PENJUALAN_PRODUK = 'PenjualanProduk';
 
+    public const KODE_PENGGAJIAN = 'Penggajian';
+
+    public const KODE_KOMISI = 'Komisi';
+
+    public const KODE_BAHAN_TERBUANG = 'BahanTerbuang';
+
+    public const KODE_REFUND = 'Refund';
+
+    public const KODE_BELANJA_PER_NOTA = 'BelanjaPerNota';
+
     /** Semua kode lembar yang boleh dipilih. */
     public const KODE_LEMBAR = [
         self::KODE_RINGKASAN, self::KODE_KATEGORI, self::KODE_PER_PERIODE, self::KODE_PER_OUTLET, self::KODE_TRANSAKSI,
         self::KODE_HUTANG_PIUTANG, self::KODE_LABA_RUGI, self::KODE_STOK, self::KODE_PENJUALAN_PRODUK,
+        self::KODE_PENGGAJIAN, self::KODE_KOMISI, self::KODE_BAHAN_TERBUANG, self::KODE_REFUND, self::KODE_BELANJA_PER_NOTA,
     ];
 
     /** Lembar yang bahannya dari luar laporan uang kas, jadi tidak tercentang bawaan: Laba rugi memakai HPP. */
@@ -74,6 +85,16 @@ final class PenyusunBukuPemasukanPengeluaran
     private const NAMA_STOK = 'Stok';
 
     private const NAMA_PENJUALAN_PRODUK = 'Penjualan per produk';
+
+    private const NAMA_PENGGAJIAN = 'Penggajian';
+
+    private const NAMA_KOMISI = 'Komisi';
+
+    private const NAMA_BAHAN_TERBUANG = 'Bahan terbuang';
+
+    private const NAMA_REFUND = 'Void dan retur';
+
+    private const NAMA_BELANJA_PER_NOTA = 'Belanja per nota';
 
     /** Rentang (hari) paling panjang yang rincian periodenya per hari, selebihnya per bulan. */
     private const MAKS_HARI_HARIAN = 62;
@@ -96,6 +117,9 @@ final class PenyusunBukuPemasukanPengeluaran
     private const KOLOM_DI_LUAR = 'H';
 
     private int $idTenant = 0;
+
+    /** @var array<int, string> nama outlet menurut id, untuk lembar rincian yang memuat kolom Outlet */
+    private array $namaOutlet = [];
 
     private string $cakupan = '';
 
@@ -123,12 +147,13 @@ final class PenyusunBukuPemasukanPengeluaran
     /**
      * @param  array<int, string>  $namaOutlet  nama outlet menurut id
      * @param  list<string>  $dipilih  kode lembar yang dipilih pengguna, lihat `KODE_LEMBAR`
-     * @param  array{LabaRugi?: array<string, mixed>, Stok?: array<string, mixed>, PenjualanProduk?: list<array<string, mixed>>}  $tambahan  bahan lembar opsional dari domain lain
+     * @param  array{LabaRugi?: array<string, mixed>, Stok?: array<string, mixed>, PenjualanProduk?: list<array<string, mixed>>, Penggajian?: array{Baris: list<array<string, mixed>>, Terpotong: bool}, Komisi?: list<array<string, mixed>>, BahanTerbuang?: list<array<string, mixed>>, Refund?: list<array<string, mixed>>, BelanjaPerNota?: array{Baris: list<array<string, mixed>>, Terpotong: bool}}  $tambahan  bahan lembar opsional dari domain lain
      * @return list<LembarBuku>
      */
     public function Susun(int $idTenant, HitunganUangKas $h, array $namaOutlet, array $dipilih, string $cakupan, array $tambahan = []): array
     {
         $this->idTenant = $idTenant;
+        $this->namaOutlet = $namaOutlet;
         $this->cakupan = $cakupan;
         $dari = CarbonImmutable::parse($h->saring->dari);
         $sampai = CarbonImmutable::parse($h->saring->sampai);
@@ -176,6 +201,27 @@ final class PenyusunBukuPemasukanPengeluaran
 
         if ($ada(self::KODE_PENJUALAN_PRODUK) && isset($tambahan['PenjualanProduk'])) {
             $lembar[] = new LembarBuku($this->LembarPenjualanProduk($tambahan['PenjualanProduk']), self::NAMA_PENJUALAN_PRODUK);
+        }
+
+        // D-401: lembar rincian. Hanya dibuat bila bahannya disiapkan (dipilih dan pengguna berizin).
+        if ($ada(self::KODE_PENGGAJIAN) && isset($tambahan['Penggajian'])) {
+            $lembar[] = new LembarBuku($this->LembarPenggajian($tambahan['Penggajian']), self::NAMA_PENGGAJIAN);
+        }
+
+        if ($ada(self::KODE_KOMISI) && isset($tambahan['Komisi'])) {
+            $lembar[] = new LembarBuku($this->LembarKomisi($tambahan['Komisi']), self::NAMA_KOMISI);
+        }
+
+        if ($ada(self::KODE_BAHAN_TERBUANG) && isset($tambahan['BahanTerbuang'])) {
+            $lembar[] = new LembarBuku($this->LembarBahanTerbuang($tambahan['BahanTerbuang']), self::NAMA_BAHAN_TERBUANG);
+        }
+
+        if ($ada(self::KODE_REFUND) && isset($tambahan['Refund'])) {
+            $lembar[] = new LembarBuku($this->LembarRefund($tambahan['Refund']), self::NAMA_REFUND);
+        }
+
+        if ($ada(self::KODE_BELANJA_PER_NOTA) && isset($tambahan['BelanjaPerNota'])) {
+            $lembar[] = new LembarBuku($this->LembarBelanjaPerNota($tambahan['BelanjaPerNota']), self::NAMA_BELANJA_PER_NOTA);
         }
 
         return $lembar;
@@ -796,6 +842,163 @@ final class PenyusunBukuPemasukanPengeluaran
             new KolomLaporan('Laba kotor', JenisKolom::Uang, 18, true),
             new KolomLaporan('Jumlah transaksi', JenisKolom::Bilangan, 16),
         ], static fn (): array => $isi, true, 'Penjualan per produk pada periode, memakai HPP (berbeda dari lembar uang masuk dan keluar)');
+    }
+
+    // ------------------------------------------------------------------------------------------------ rincian (D-401)
+
+    /**
+     * Jumlah dari satu kolom uang pada baris-baris rincian.
+     *
+     * @param  list<array<string, mixed>>  $baris
+     */
+    private static function Jumlahkan(array $baris, string $kunci): Uang
+    {
+        $total = Uang::Nol();
+
+        foreach ($baris as $b) {
+            $total = $total->Tambah(Uang::Dari((string) ($b[$kunci] ?? '0')));
+        }
+
+        return $total;
+    }
+
+    private function NamaOutletUntuk(mixed $idOutlet): string
+    {
+        return $idOutlet === null || $idOutlet === '' ? 'Tanpa outlet' : ($this->namaOutlet[(int) $idOutlet] ?? 'Outlet '.$idOutlet);
+    }
+
+    /** Catatan dasar hitung bila lembar dipotong di batas baris. */
+    private static function CatatanBatas(string $dasar, bool $terpotong, int $batas): string
+    {
+        return $terpotong ? $dasar.". Hanya {$batas} baris pertama yang ditampilkan, persempit periode atau pilih satu outlet" : $dasar;
+    }
+
+    /**
+     * Gaji per karyawan dari rekap gaji yang dibayar pada periode, termasuk tunjangan, komisi, lembur, dan potongan.
+     *
+     * @param  array{Baris: list<array<string, mixed>>, Terpotong: bool}  $data
+     */
+    private function LembarPenggajian(array $data): DefinisiLaporan
+    {
+        $baris = $data['Baris'];
+        $isi = array_map(fn (array $b): array => [
+            (string) $b['TanggalBayar'], (string) $b['Periode'], (string) $b['Karyawan'], (string) $b['Jabatan'], $this->NamaOutletUntuk($b['IdOutlet']),
+            (string) $b['GajiPokok'], (string) $b['Tunjangan'], (string) $b['Komisi'], (string) $b['Lembur'], (string) $b['Tambahan'], (string) $b['Kotor'],
+            (string) $b['PotonganKasbon'], (string) $b['PotonganKehadiran'], (string) $b['PotonganLain'], (string) $b['BpjsPekerja'], (string) $b['Bersih'],
+        ], $baris);
+        $kolomUang = static fn (string $judul): KolomLaporan => new KolomLaporan($judul, JenisKolom::Uang, 16, true);
+
+        return $this->Definisi('Penggajian', [
+            new ItemRingkasan('Jumlah baris gaji', (string) count($baris), JenisKolom::Bilangan),
+            new ItemRingkasan('Gaji kotor', self::Jumlahkan($baris, 'Kotor')->KeString(), JenisKolom::Uang),
+            new ItemRingkasan('Gaji bersih dibayar', self::Jumlahkan($baris, 'Bersih')->KeString(), JenisKolom::Uang),
+        ], [
+            new KolomLaporan('Tanggal bayar', JenisKolom::Tanggal, 14), new KolomLaporan('Periode gaji', JenisKolom::Teks, 22),
+            new KolomLaporan('Karyawan', JenisKolom::Teks, 26), new KolomLaporan('Jabatan', JenisKolom::Teks, 18), new KolomLaporan('Outlet', JenisKolom::Teks, 22),
+            $kolomUang('Gaji pokok'), $kolomUang('Tunjangan'), $kolomUang('Komisi'), $kolomUang('Lembur'), $kolomUang('Tambahan'), $kolomUang('Gaji kotor'),
+            $kolomUang('Potongan kasbon'), $kolomUang('Potongan terlambat dan tidak masuk'), $kolomUang('Potongan lain'), $kolomUang('Iuran BPJS pekerja'), $kolomUang('Gaji bersih'),
+        ], static fn (): array => $isi, true, self::CatatanBatas('Gaji dari rekap yang sudah dibayar pada periode, per karyawan', $data['Terpotong'], 10000));
+    }
+
+    /**
+     * Komisi bersih per karyawan pada periode (tanggal bisnis penjualan).
+     *
+     * @param  list<array<string, mixed>>  $baris
+     */
+    private function LembarKomisi(array $baris): DefinisiLaporan
+    {
+        $isi = array_map(static fn (array $b): array => [
+            (string) $b['Nama'], (string) ($b['Jabatan'] ?? ''), (int) $b['JumlahBaris'], (string) $b['TotalDasar'], (string) $b['Kotor'], (string) $b['Dibatalkan'], (string) $b['Bersih'],
+        ], $baris);
+
+        return $this->Definisi('Komisi', [
+            new ItemRingkasan('Jumlah karyawan', (string) count($baris), JenisKolom::Bilangan),
+            new ItemRingkasan('Komisi bersih', self::Jumlahkan($baris, 'Bersih')->KeString(), JenisKolom::Uang),
+        ], [
+            new KolomLaporan('Karyawan', JenisKolom::Teks, 28), new KolomLaporan('Jabatan', JenisKolom::Teks, 20),
+            new KolomLaporan('Baris dilayani', JenisKolom::Bilangan, 16), new KolomLaporan('Dasar komisi', JenisKolom::Uang, 18, true),
+            new KolomLaporan('Komisi kotor', JenisKolom::Uang, 18, true), new KolomLaporan('Dibatalkan', JenisKolom::Uang, 18, true),
+            new KolomLaporan('Komisi bersih', JenisKolom::Uang, 18, true),
+        ], static fn (): array => $isi, true, 'Komisi staf pada periode menurut tanggal penjualan. Komisi dibayar lewat rekap gaji, jadi tidak sama dengan uang keluar');
+    }
+
+    /**
+     * Bahan terbuang per kejadian beserta alasan dan nilainya.
+     *
+     * @param  list<array<string, mixed>>  $baris
+     */
+    private function LembarBahanTerbuang(array $baris): DefinisiLaporan
+    {
+        $isi = array_map(static fn (array $b): array => [
+            (string) $b['TanggalBisnis'], (string) $b['NamaProduk'], (string) $b['Jumlah'], (string) $b['LabelAlasan'], (string) ($b['Catatan'] ?? ''), (string) $b['LabelStatus'],
+            (string) $b['NamaGudang'], (string) ($b['NamaOutlet'] ?? ''), (string) ($b['NamaPencatat'] ?? ''), ($b['Sumber'] ?? '') === 'Pos' ? 'Kasir' : 'Back-office', (string) $b['Nilai'],
+        ], $baris);
+
+        return $this->Definisi('Bahan terbuang', [
+            new ItemRingkasan('Jumlah kejadian', (string) count($baris), JenisKolom::Bilangan),
+            new ItemRingkasan('Nilai terbuang', self::Jumlahkan($baris, 'Nilai')->KeString(), JenisKolom::Uang),
+        ], [
+            new KolomLaporan('Tanggal', JenisKolom::Tanggal, 14), new KolomLaporan('Bahan', JenisKolom::Teks, 30), new KolomLaporan('Jumlah', JenisKolom::Kuantitas, 14),
+            new KolomLaporan('Alasan', JenisKolom::Teks, 22), new KolomLaporan('Catatan', JenisKolom::Teks, 30), new KolomLaporan('Status', JenisKolom::Teks, 14),
+            new KolomLaporan('Lokasi stok', JenisKolom::Teks, 22), new KolomLaporan('Outlet', JenisKolom::Teks, 22), new KolomLaporan('Dicatat oleh', JenisKolom::Teks, 22),
+            new KolomLaporan('Sumber', JenisKolom::Teks, 14), new KolomLaporan('Nilai', JenisKolom::Uang, 16, true),
+        ], static fn (): array => $isi, true, 'Bahan terbuang per kejadian, dinilai pada HPP saat dicatat');
+    }
+
+    /**
+     * Void dan retur penjualan (uang yang dikembalikan ke pelanggan atau dibatalkan).
+     *
+     * @param  list<array<string, mixed>>  $baris
+     */
+    private function LembarRefund(array $baris): DefinisiLaporan
+    {
+        $isi = array_map(static fn (array $b): array => [
+            (string) $b['Nomor'], (string) $b['Jenis'], ($b['TanpaStruk'] ?? false) ? 'Tanpa struk' : (string) ($b['NomorPenjualan'] ?? ''), (string) $b['TanggalBisnis'],
+            (string) ($b['NamaOutlet'] ?? ''), (string) ($b['NamaKasir'] ?? ''), (string) ($b['NamaPenyetuju'] ?? ''), (string) ($b['Alasan'] ?? ''), (string) $b['Nominal'], (string) $b['RefundTunai'],
+        ], $baris);
+
+        return $this->Definisi('Void dan retur', [
+            new ItemRingkasan('Jumlah dokumen', (string) count($baris), JenisKolom::Bilangan),
+            new ItemRingkasan('Nilai void dan retur', self::Jumlahkan($baris, 'Nominal')->KeString(), JenisKolom::Uang),
+            new ItemRingkasan('Refund tunai', self::Jumlahkan($baris, 'RefundTunai')->KeString(), JenisKolom::Uang),
+        ], [
+            new KolomLaporan('Nomor', JenisKolom::Teks, 26), new KolomLaporan('Jenis', JenisKolom::Teks, 10), new KolomLaporan('Penjualan asal', JenisKolom::Teks, 26),
+            new KolomLaporan('Hari bisnis', JenisKolom::Tanggal, 14), new KolomLaporan('Outlet', JenisKolom::Teks, 22), new KolomLaporan('Kasir', JenisKolom::Teks, 22),
+            new KolomLaporan('Penyetuju', JenisKolom::Teks, 22), new KolomLaporan('Alasan', JenisKolom::Teks, 36),
+            new KolomLaporan('Nilai', JenisKolom::Uang, 16, true), new KolomLaporan('Refund tunai', JenisKolom::Uang, 16, true),
+        ], static fn (): array => $isi, true, 'Penjualan yang dibatalkan (void) dan dikembalikan (retur) pada periode');
+    }
+
+    /**
+     * Belanja per nota penerimaan barang dengan barangnya, harga, dan potongan.
+     *
+     * @param  array{Baris: list<array<string, mixed>>, Terpotong: bool}  $data
+     */
+    private function LembarBelanjaPerNota(array $data): DefinisiLaporan
+    {
+        $baris = $data['Baris'];
+        $nota = [];
+
+        foreach ($baris as $b) {
+            $nota[(string) $b['Nomor']] = true;
+        }
+
+        $isi = array_map(fn (array $b): array => [
+            (string) $b['Tanggal'], (string) $b['Nomor'], (string) $b['NomorSuratJalan'], (string) $b['Pemasok'], $this->NamaOutletUntuk($b['IdOutlet']), (string) $b['Jenis'], (string) $b['Faktur'],
+            (string) $b['Barang'], (string) $b['Sku'], (string) $b['Jumlah'], (string) $b['Satuan'], (string) $b['Harga'], (string) $b['Diskon'], (string) $b['Subtotal'],
+        ], $baris);
+
+        return $this->Definisi('Belanja per nota', [
+            new ItemRingkasan('Jumlah nota', (string) count($nota), JenisKolom::Bilangan),
+            new ItemRingkasan('Jumlah baris barang', (string) count($baris), JenisKolom::Bilangan),
+            new ItemRingkasan('Nilai barang', self::Jumlahkan($baris, 'Subtotal')->KeString(), JenisKolom::Uang),
+        ], [
+            new KolomLaporan('Tanggal', JenisKolom::Tanggal, 14), new KolomLaporan('Nomor penerimaan', JenisKolom::Teks, 24), new KolomLaporan('Surat jalan', JenisKolom::Teks, 20),
+            new KolomLaporan('Pemasok', JenisKolom::Teks, 26), new KolomLaporan('Outlet', JenisKolom::Teks, 22), new KolomLaporan('Jenis', JenisKolom::Teks, 16),
+            new KolomLaporan('Faktur', JenisKolom::Teks, 22), new KolomLaporan('Barang', JenisKolom::Teks, 32), new KolomLaporan('SKU', JenisKolom::Teks, 16),
+            new KolomLaporan('Jumlah', JenisKolom::Kuantitas, 14), new KolomLaporan('Satuan', JenisKolom::Teks, 10),
+            new KolomLaporan('Harga', JenisKolom::Uang, 16), new KolomLaporan('Diskon', JenisKolom::Uang, 14, true), new KolomLaporan('Nilai barang', JenisKolom::Uang, 18, true),
+        ], static fn (): array => $isi, true, self::CatatanBatas('Belanja barang per nota penerimaan yang tercatat pada periode. Nilai barang belum termasuk ongkir dan pajak nota', $data['Terpotong'], 20000));
     }
 
     // ------------------------------------------------------------------------------------------------ bantuan

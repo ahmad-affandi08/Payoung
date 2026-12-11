@@ -268,4 +268,27 @@ describe('F-05f HTTP back-office', function (): void {
             'Alasan' => 'Rusak',
         ])->assertForbidden();
     });
+
+    it('D-401 buku Excel Pemasukan & Pengeluaran memuat lembar Bahan terbuang dengan baris dan nilainya', function (): void {
+        $t = BantuanPersediaan::SiapkanTenant();
+        $p = SiapkanBahanTerbuang($t, $t['Gudang']);
+        CatatTerbuang($t['Gudang'], $p['Menu'], '3', $t['Pemilik']->Id);
+        BantuanPersediaan::MasukSebagai($this, $t['Tenant']->Id);
+
+        $buku = $this->get('/kelola/laporan/pemasukan-pengeluaran/buku?dari=2026-10-01&sampai=2026-10-31&lembar[]=BahanTerbuang')->assertOk()->streamedContent();
+        $path = (string) tempnam(sys_get_temp_dir(), 'bukubt');
+        file_put_contents($path, $buku);
+        $zip = new ZipArchive;
+        expect($zip->open($path))->toBeTrue();
+        $isi = '';
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $isi .= (string) $zip->getFromIndex($i);
+        }
+
+        $zip->close();
+        @unlink($path);
+
+        expect($isi)->toContain('Bahan terbuang')->toContain('Pesanan salah ukuran')->toContain('19800.00');
+    });
 });

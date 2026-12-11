@@ -43,6 +43,11 @@ describe('DialogUnduhBuku (D-255)', () => {
             'Laba rugi',
             'Nilai stok',
             'Penjualan per produk',
+            'Penggajian',
+            'Komisi',
+            'Bahan terbuang',
+            'Refund (void dan retur)',
+            'Belanja per nota',
         ]);
         expect(pendek[0]?.terkunci).toBe(true);
         expect(BuatDaftarLembar(120, true).map((o) => o.judul)).toContain('Per bulan');
@@ -69,8 +74,9 @@ describe('DialogUnduhBuku (D-255)', () => {
         Pasang();
         const kotak = screen.getAllByRole('checkbox');
 
-        expect(kotak).toHaveLength(8);
-        // Laba rugi, Stok, dan Penjualan per produk (memakai HPP) tidak tercentang bawaan, sisanya tercentang.
+        expect(kotak).toHaveLength(13);
+        // Laba rugi, Stok, dan Penjualan per produk (memakai HPP) tidak tercentang bawaan, sisanya tercentang,
+        // termasuk lima lembar rincian (D-401).
         expect(kotak.map((k) => k.getAttribute('aria-checked'))).toEqual([
             'true',
             'true',
@@ -80,6 +86,11 @@ describe('DialogUnduhBuku (D-255)', () => {
             'false',
             'false',
             'false',
+            'true',
+            'true',
+            'true',
+            'true',
+            'true',
         ]);
         expect((kotak[0] as HTMLButtonElement).disabled).toBe(true);
     });
@@ -116,12 +127,22 @@ describe('DialogUnduhBuku (D-255)', () => {
         const alamat = String(tiruanRouter.get.mock.calls[0]?.[0]);
         const lembar = new URL(alamat, 'http://x').searchParams.getAll('lembar[]');
 
-        expect(lembar).toEqual(['Ringkasan', 'Kategori', 'PerPeriode', 'HutangPiutang']);
+        expect(lembar).toEqual([
+            'Ringkasan',
+            'Kategori',
+            'PerPeriode',
+            'HutangPiutang',
+            'Penggajian',
+            'Komisi',
+            'BahanTerbuang',
+            'Refund',
+            'BelanjaPerNota',
+        ]);
         expect(SaatTutup).toHaveBeenCalled();
         expect(JSON.parse(window.localStorage.getItem('Laporan.PemasukanPengeluaran.Lembar') ?? '[]')).toEqual(lembar);
     });
 
-    it('pilihan terakhir diingat saat dialog dibuka lagi', () => {
+    it('pilihan terakhir diingat saat dialog dibuka lagi, dan lembar rincian baru ikut tercentang untuk pilihan lama', () => {
         window.localStorage.setItem('Laporan.PemasukanPengeluaran.Lembar', JSON.stringify(['Ringkasan', 'Kategori']));
         Pasang();
         const kotak = screen.getAllByRole('checkbox');
@@ -130,6 +151,28 @@ describe('DialogUnduhBuku (D-255)', () => {
         expect(kotak[2]?.getAttribute('aria-checked')).toBe('false');
         expect(kotak[3]?.getAttribute('aria-checked')).toBe('false');
         expect(kotak[4]?.getAttribute('aria-checked')).toBe('false');
+        // Pilihan lama belum mengenal lima lembar rincian, jadi ikut tercentang agar langsung terlihat.
+        expect(kotak.slice(8).map((k) => k.getAttribute('aria-checked'))).toEqual([
+            'true',
+            'true',
+            'true',
+            'true',
+            'true',
+        ]);
+    });
+
+    it('lembar rincian yang sengaja dilepas tidak dicentang lagi setelah disimpan', () => {
+        window.localStorage.setItem('Laporan.PemasukanPengeluaran.Lembar', JSON.stringify(['Ringkasan', 'Kategori']));
+        const { unmount: Lepas } = Pasang();
+        fireEvent.click(screen.getByRole('checkbox', { name: /Penggajian/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Siapkan Excel' }));
+        Lepas();
+
+        Pasang();
+        const kotak = screen.getAllByRole('checkbox');
+
+        expect(kotak[8]?.getAttribute('aria-checked')).toBe('false');
+        expect(kotak[9]?.getAttribute('aria-checked')).toBe('true');
     });
 
     it('penyimpanan peramban yang rusak tidak mengganggu: kembali ke pilihan bawaan', () => {

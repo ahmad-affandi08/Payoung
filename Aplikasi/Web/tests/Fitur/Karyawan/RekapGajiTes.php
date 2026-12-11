@@ -247,3 +247,46 @@ describe('F-18 rekap gaji aksi massal', function (): void {
         $this->post($alamat, ['Tambahan' => '10000', 'Uuid' => [$maya->Uuid]])->assertSessionHasErrors('Umum');
     });
 });
+
+it('D-401 buku Excel Pemasukan & Pengeluaran: lembar Penggajian dan Komisi memuat rekap yang dibayar', function (): void {
+    $k = BantuanPenjualan::Siapkan($this, 'Salon Buku Gaji');
+    $produk = BantuanPenjualan::BuatProdukBerstok($k['Gudang'], $k['Pemilik']->Id);
+    $maya = Karyawan::query()->create(['Nama' => 'Maya Lembar Gaji', 'GajiPokok' => '3000000', 'IdOutlet' => $k['Outlet']->Id]);
+    AturanKomisi::query()->create(['Nama' => 'Umum 10%', 'Cakupan' => CakupanKomisi::Semua, 'Jenis' => JenisKomisi::Persen, 'Nilai' => '10']);
+    $item = BantuanPenjualan::Item($k, ['Baris' => [['Produk' => $produk, 'Jumlah' => '2', 'Harga' => '38500.00', 'Staf' => [$maya->Uuid]]]]);
+    expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$item]))->toBe([['Diterima', null]]);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $kas = Akun::query()->where('KasBank', true)->orderBy('Kode')->firstOrFail();
+    $beban = Akun::query()->where('Kode', '6-1000')->firstOrFail();
+
+    BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+    $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $rekap = RekapGaji::query()->sole();
+    $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertRedirect();
+    $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])->assertRedirect();
+
+    $bacaBuku = function (string $lembar): string {
+        $buku = $this->get('/kelola/laporan/pemasukan-pengeluaran/buku?dari=2026-10-01&sampai=2026-10-31&lembar[]='.$lembar)->assertOk()->streamedContent();
+        $path = (string) tempnam(sys_get_temp_dir(), 'bukugaji');
+        file_put_contents($path, $buku);
+        $zip = new ZipArchive;
+        expect($zip->open($path))->toBeTrue();
+        $isi = '';
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $isi .= (string) $zip->getFromIndex($i);
+        }
+
+        $zip->close();
+        @unlink($path);
+
+        return $isi;
+    };
+
+    $gaji = $bacaBuku('Penggajian');
+    $komisi = $bacaBuku('Komisi');
+
+    expect($gaji)->toContain('Maya Lembar Gaji')->toContain('3000000.00')
+        ->and($komisi)->toContain('Maya Lembar Gaji')->not->toContain('3000000.00');
+});
