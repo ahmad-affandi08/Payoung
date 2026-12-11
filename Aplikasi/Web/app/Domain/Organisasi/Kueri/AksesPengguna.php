@@ -122,6 +122,31 @@ final class AksesPengguna
     }
 
     /**
+     * D-404: anggota yang bisa bekerja di aplikasi kasir (jual atau shift, ambil pesanan meja sebagai Pelayan, atau
+     * kunjungan Salesman). Hanya mereka yang perlu PIN kasir; staf pembelian, gudang, atau akuntan tidak.
+     */
+    public function CekBolehPakaiKasir(int $idTenant, int $idPengguna): bool
+    {
+        $akses = $this->Ambil($idTenant, $idPengguna);
+
+        if ($akses === null) {
+            return false;
+        }
+
+        if ($akses['Pemilik']) {
+            return true;
+        }
+
+        foreach ([IzinTenant::PenjualanBuat, IzinTenant::PesananMejaCatat, IzinTenant::SalesmanKunjungan] as $izin) {
+            if (in_array($izin->value, $akses['Izin'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Outlet yang boleh diakses. Null = semua outlet.
      *
      * @return list<int>|null

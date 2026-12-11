@@ -108,6 +108,7 @@ describe('Keamanan akun: panel Google', () => {
                 DuaFaktor={duaFaktor}
                 Aktivasi={null}
                 KodePemulihanBaru={null}
+                BolehPinKasir={true}
                 Google={google}
             />,
         );
@@ -126,6 +127,7 @@ describe('Keamanan akun: panel Google', () => {
                 DuaFaktor={duaFaktor}
                 Aktivasi={null}
                 KodePemulihanBaru={null}
+                BolehPinKasir={true}
                 Google={{ ...google, Tertaut: true, TertautPada: '2026-10-05T01:00:00Z', KataSandiOtomatis: true }}
             />,
         );
@@ -144,6 +146,7 @@ describe('Keamanan akun: panel Google', () => {
                 DuaFaktor={duaFaktor}
                 Aktivasi={null}
                 KodePemulihanBaru={null}
+                BolehPinKasir={true}
                 Google={{ ...google, Tertaut: true, TertautPada: '2026-10-05T01:00:00Z' }}
             />,
         );
@@ -160,6 +163,7 @@ describe('Keamanan akun: panel Google', () => {
                 DuaFaktor={duaFaktor}
                 Aktivasi={null}
                 KodePemulihanBaru={null}
+                BolehPinKasir={true}
                 Google={{ ...google, Tersedia: false }}
             />,
         );

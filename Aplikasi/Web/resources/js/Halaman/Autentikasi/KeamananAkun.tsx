@@ -31,6 +31,8 @@ type PropsKeamananAkun = {
         MasukDenganGoogle: boolean;
     };
     DuaFaktor: { Aktif: boolean; AktifPada: string | null; SisaKodePemulihan: number; Wajib: boolean };
+    /** D-404: PIN kasir hanya untuk anggota yang bisa memakai aplikasi kasir. */
+    BolehPinKasir: boolean;
     Aktivasi: { QrSvg: string; Rahasia: string } | null;
     KodePemulihanBaru: string[] | null;
 };
@@ -46,6 +48,7 @@ export default function HalamanKeamananAkun({
     Aktivasi,
     KodePemulihanBaru,
     Google,
+    BolehPinKasir,
 }: PropsKeamananAkun) {
     const adaGoogle = Google.Tersedia || Google.Tertaut;
     const edisiLisensi = usePage<PropsBersamaAplikasi>().props.Edisi === 'Lisensi';
@@ -54,7 +57,13 @@ export default function HalamanKeamananAkun({
     return (
         <TataLetakAplikasi judul="Keamanan akun">
             <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
-                <RingkasanKeamanan akun={Akun} duaFaktor={DuaFaktor} google={Google} adaGoogle={adaGoogle} />
+                <RingkasanKeamanan
+                    akun={Akun}
+                    duaFaktor={DuaFaktor}
+                    google={Google}
+                    adaGoogle={adaGoogle}
+                    adaPin={BolehPinKasir}
+                />
                 <div className="flex min-w-0 flex-col gap-4">
                     <div id="email" className="scroll-mt-20">
                         <PanelEmail akun={Akun} />
@@ -128,20 +137,25 @@ export default function HalamanKeamananAkun({
                             ) : null}
                         </Panel>
                     </div>
-                    {/* F-02b: PIN kasir untuk masuk cepat di aplikasi kasir. */}
-                    <div id="pin-kasir" className="scroll-mt-20">
-                        <Panel judul="PIN kasir" keterangan="PIN 6 angka untuk masuk cepat di perangkat kasir bersama.">
-                            <div>
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="h-8 pointer-coarse:h-11 text-label font-semibold"
-                                >
-                                    <Link href="/kelola/keamanan/pin">Atur PIN kasir</Link>
-                                </Button>
-                            </div>
-                        </Panel>
-                    </div>
+                    {/* F-02b: PIN kasir untuk masuk cepat di aplikasi kasir (D-404: hanya anggota yang memakai kasir). */}
+                    {BolehPinKasir ? (
+                        <div id="pin-kasir" className="scroll-mt-20">
+                            <Panel
+                                judul="PIN kasir"
+                                keterangan="PIN 6 angka untuk masuk cepat di perangkat kasir bersama."
+                            >
+                                <div>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="h-8 pointer-coarse:h-11 text-label font-semibold"
+                                    >
+                                        <Link href="/kelola/keamanan/pin">Atur PIN kasir</Link>
+                                    </Button>
+                                </div>
+                            </Panel>
+                        </div>
+                    ) : null}
                 </div>
             </div>
             {kodePemulihan.aktif ? (
@@ -158,11 +172,13 @@ function RingkasanKeamanan({
     duaFaktor,
     google,
     adaGoogle,
+    adaPin,
 }: {
     akun: PropsKeamananAkun['Akun'];
     duaFaktor: PropsKeamananAkun['DuaFaktor'];
     google: PropsKeamananAkun['Google'];
     adaGoogle: boolean;
+    adaPin: boolean;
 }) {
     const baris: BarisRingkasan[] = [
         {
@@ -193,7 +209,10 @@ function RingkasanKeamanan({
             jenis: duaFaktor.Aktif ? 'sukses' : duaFaktor.Wajib ? 'peringatan' : 'netral',
             teks: duaFaktor.Aktif ? 'Aktif' : duaFaktor.Wajib ? 'Wajib diaktifkan' : 'Belum aktif',
         },
-        { id: 'pin-kasir', label: 'PIN kasir', jenis: 'netral', teks: 'Opsional' },
+        // D-404: baris PIN kasir hanya untuk anggota yang memakai aplikasi kasir.
+        ...(adaPin
+            ? [{ id: 'pin-kasir', label: 'PIN kasir', jenis: 'netral', teks: 'Opsional' } satisfies BarisRingkasan]
+            : []),
     ];
     // PIN kasir opsional, jadi tidak ikut dihitung.
     const hitung = baris.filter((b) => b.id !== 'pin-kasir');

@@ -29,6 +29,8 @@ final class PinKontroler extends DasarKelolaKontroler
         $idTenant = $this->IdTenant();
         $pelaku = $this->Pelaku();
         $bolehAturUlang = $akses->CekIzin($idTenant, $pelaku->Id, IzinTenant::PenggunaPinAtur);
+        // D-404: PIN kasir hanya untuk anggota yang bisa memakai aplikasi kasir (atau yang mengatur ulang PIN anggota).
+        abort_unless($bolehAturUlang || $akses->CekBolehPakaiKasir($idTenant, $pelaku->Id), 403, 'PIN kasir hanya untuk akun yang memakai aplikasi kasir.');
 
         return Inertia::render('Kelola/Pin', [
             'PinSayaDiatur' => $daftar->CekPinDiatur($idTenant, $pelaku->Id),
@@ -36,8 +38,9 @@ final class PinKontroler extends DasarKelolaKontroler
         ]);
     }
 
-    public function AturSendiri(AturPinPermintaan $permintaan, AturPinSendiri $atur): RedirectResponse
+    public function AturSendiri(AturPinPermintaan $permintaan, AturPinSendiri $atur, AksesPengguna $akses): RedirectResponse
     {
+        abort_unless($akses->CekBolehPakaiKasir($this->IdTenant(), $this->Pelaku()->Id), 403, 'PIN kasir hanya untuk akun yang memakai aplikasi kasir.');
         $atur->Jalankan($this->IdTenant(), $this->Pelaku()->Id, $permintaan->string('Pin')->toString());
 
         return back()->with('Kilat', 'PIN kasir Anda disimpan. Pakai PIN ini untuk masuk di aplikasi kasir.');

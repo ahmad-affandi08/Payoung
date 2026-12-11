@@ -29,13 +29,16 @@ const google = {
     MasukDenganGoogle: false,
 };
 
-function Render(ubah: Partial<{ akun: typeof akun; duaFaktor: typeof duaFaktor; google: typeof google }> = {}) {
+function Render(
+    ubah: Partial<{ akun: typeof akun; duaFaktor: typeof duaFaktor; google: typeof google; bolehPin: boolean }> = {},
+) {
     return RenderUji(
         <HalamanKeamananAkun
             Akun={ubah.akun ?? akun}
             DuaFaktor={ubah.duaFaktor ?? duaFaktor}
             Aktivasi={null}
             KodePemulihanBaru={null}
+            BolehPinKasir={ubah.bolehPin ?? true}
             Google={ubah.google ?? google}
         />,
     );
@@ -118,5 +121,25 @@ describe('panel email akun', () => {
 
         expect(screen.getByText('Maksud Anda ...@gmail.com? Periksa penulisan email Anda.')).toBeTruthy();
         expect(screen.getByText('Kata sandi salah.')).toBeTruthy();
+    });
+});
+
+describe('PIN kasir (D-404)', () => {
+    it('anggota yang memakai kasir melihat panel dan baris ringkasan PIN kasir', () => {
+        Render();
+
+        expect(screen.getByRole('link', { name: 'Atur PIN kasir' })).toBeTruthy();
+        expect(
+            within(screen.getByRole('navigation', { name: 'Ringkasan keamanan' })).getByText('PIN kasir'),
+        ).toBeTruthy();
+    });
+
+    it('staf tanpa akses kasir (misal staf pembelian) tidak melihat PIN kasir sama sekali', () => {
+        Render({ bolehPin: false });
+
+        expect(screen.queryByRole('link', { name: 'Atur PIN kasir' })).toBeNull();
+        expect(
+            within(screen.getByRole('navigation', { name: 'Ringkasan keamanan' })).queryByText('PIN kasir'),
+        ).toBeNull();
     });
 });

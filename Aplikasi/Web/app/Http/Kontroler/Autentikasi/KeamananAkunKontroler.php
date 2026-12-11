@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Autentikasi;
 
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Integrasi\MasukGoogle\KonfigurasiGoogle;
 use App\Domain\Organisasi\Aksi\AktifkanDuaFaktorPengguna;
 use App\Domain\Organisasi\Aksi\KirimTautanGantiEmail;
 use App\Domain\Organisasi\Aksi\MasukDenganGoogle;
 use App\Domain\Organisasi\Aksi\NonaktifkanDuaFaktorPengguna;
+use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Layanan\DuaFaktorPengguna;
 use App\Domain\Organisasi\Layanan\PenentuWajibDuaFaktor;
 use App\Domain\Organisasi\Model\Pengguna;
@@ -38,7 +40,7 @@ final class KeamananAkunKontroler extends Kontroler
         private readonly KonfigurasiGoogle $konfigurasiGoogle,
     ) {}
 
-    public function Tampilkan(Request $permintaan, DuaFaktorPengguna $duaFaktor): Response
+    public function Tampilkan(Request $permintaan, DuaFaktorPengguna $duaFaktor, KonteksTenant $konteks, AksesPengguna $akses): Response
     {
         $pengguna = $this->PenggunaMasuk($permintaan);
         $sesi = $permintaan->session();
@@ -82,6 +84,8 @@ final class KeamananAkunKontroler extends Kontroler
                 'KataSandiOtomatis' => $pengguna->KataSandiOtomatis,
                 'MasukDenganGoogle' => $permintaan->session()->get(SesiAutentikasiTenant::MASUK_GOOGLE) === true,
             ],
+            // D-404: panel PIN kasir hanya untuk anggota yang bisa memakai aplikasi kasir.
+            'BolehPinKasir' => $konteks->Ambil() !== null && $akses->CekBolehPakaiKasir($konteks->Ambil(), $pengguna->Id),
             'Aktivasi' => $aktivasi,
             'KodePemulihanBaru' => is_array($kodeBaru) ? array_values($kodeBaru) : null,
         ]);

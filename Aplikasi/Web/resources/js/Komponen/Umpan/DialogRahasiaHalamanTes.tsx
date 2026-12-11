@@ -135,6 +135,7 @@ const kasus: Kasus[] = [
                     DuaFaktor={{ Aktif: true, AktifPada: '2026-10-11T01:00:00Z', SisaKodePemulihan: 3, Wajib: false }}
                     Aktivasi={null}
                     KodePemulihanBaru={kodePemulihan}
+                    BolehPinKasir={true}
                     Google={{
                         Tersedia: false,
                         Tertaut: false,

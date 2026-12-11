@@ -64,6 +64,30 @@ describe('F-02 langkah 4: pengguna mengatur PIN kasir miliknya', function (): vo
     ]);
 });
 
+describe('D-404: PIN kasir hanya untuk anggota yang memakai aplikasi kasir', function (): void {
+    it('staf pembelian tidak punya halaman PIN, tidak bisa menyimpan PIN, dan panelnya hilang dari Keamanan akun', function (): void {
+        ['Tenant' => $tenant] = BantuanOrganisasi::BuatTenant();
+        $stafPembelian = BantuanOrganisasi::TambahAnggota($tenant->Id, PeranTenantBawaan::StafPembelian);
+
+        BantuanOrganisasi::Masuk($this, $stafPembelian, $tenant->Id)->get('/kelola/keamanan/pin')->assertForbidden();
+        BantuanOrganisasi::Masuk($this, $stafPembelian, $tenant->Id)
+            ->put('/kelola/keamanan/pin', ['Pin' => '482915', 'KonfirmasiPin' => '482915'])
+            ->assertForbidden();
+        expect(PinUjiHash($tenant->Id, $stafPembelian->Id))->toBeNull();
+        BantuanOrganisasi::Masuk($this, $stafPembelian, $tenant->Id)->get('/kelola/keamanan')
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->where('BolehPinKasir', false));
+    });
+
+    it('Kasir, Pelayan, Salesman, dan Pemilik tetap punya PIN kasir', function (PeranTenantBawaan $peran): void {
+        ['Tenant' => $tenant] = BantuanOrganisasi::BuatTenant();
+        $anggota = BantuanOrganisasi::TambahAnggota($tenant->Id, $peran);
+
+        BantuanOrganisasi::Masuk($this, $anggota, $tenant->Id)->get('/kelola/keamanan/pin')->assertOk();
+        BantuanOrganisasi::Masuk($this, $anggota, $tenant->Id)->get('/kelola/keamanan')
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->where('BolehPinKasir', true));
+    })->with([PeranTenantBawaan::Kasir, PeranTenantBawaan::Pelayan, PeranTenantBawaan::Salesman, PeranTenantBawaan::Admin]);
+});
+
 describe('Atur ulang PIN anggota (Pemilik/Admin/Manajer, izin pengguna.pin.atur)', function (): void {
     it('Pemilik mengatur ulang PIN kasir. Halaman hanya menampilkan status, bukan PIN', function (): void {
         ['Tenant' => $tenant, 'Pemilik' => $pemilik] = BantuanOrganisasi::BuatTenant();
