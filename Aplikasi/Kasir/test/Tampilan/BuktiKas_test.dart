@@ -47,9 +47,12 @@ void main() {
       await tester.tap(find.text('Foto bukti / nota (opsional)'));
       await Tunggu(tester);
       expect(find.text('Foto bukti terlampir'), findsOneWidget);
+      // D-402: di HP kas keluar layar penuh yang digulir, jadi tombol di bawah digulir dulu ke layar.
+      await tester.ensureVisible(find.widgetWithText(TextButton, 'Hapus'));
       await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
       await Tunggu(tester);
       expect(find.text('Foto bukti terlampir'), findsNothing);
+      await tester.ensureVisible(find.text('Foto bukti / nota (opsional)'));
       await tester.tap(find.text('Foto bukti / nota (opsional)'));
       await Tunggu(tester);
       expect(kamera.dipanggil, 2);

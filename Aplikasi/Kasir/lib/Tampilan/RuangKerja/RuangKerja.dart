@@ -14,6 +14,7 @@ import '../../Domain/Penjualan/KuotaTransaksiEfektif.dart';
 import '../../Domain/Perangkat/PenjagaLayarMenyala.dart';
 import '../../Domain/Persediaan/LayananGudang.dart';
 import '../../Domain/Sesi/StafLokal.dart';
+import '../../Domain/Shift/LayananShift.dart' show JenisMutasi;
 import '../Komponen/FormatWaktu.dart';
 import '../LayarJual.dart';
 import '../LayarKas.dart';
@@ -80,6 +81,9 @@ class RuangKerja extends ConsumerStatefulWidget {
 
   /// Lebar minimum untuk panel samping; di bawahnya panel tugas tampil sebagai lembar bawah.
   static const double lebarPanelSamping = 1024;
+
+  /// D-402: di bawah lebar ini jendela tugas (kas, pilihan menu) tampil layar penuh, di atasnya jendela di tengah.
+  static const double lebarJendelaTugas = 600;
 
   static const Duration selangSinkron = Duration(seconds: 30);
 
@@ -718,6 +722,34 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
       ),
       _ => ('Rekap sementara', _IsiLaporanX(uuidShift: widget.shift!.Uuid)),
     };
+
+    // D-402: kas masuk, keluar, dan setoran dibuka sebagai jendela di tengah layar (tablet dan desktop) atau layar
+    // penuh (HP), bukan panel samping: nominal, kategori, dan tombol Simpan terlihat sekaligus tanpa digulir jauh.
+    if (const {JenisMutasi.masuk, JenisMutasi.keluar, JenisMutasi.setoran}.contains(jenisKas)) {
+      final layarPenuh = lebar < RuangKerja.lebarJendelaTugas;
+      return Stack(
+        children: [
+          Positioned.fill(child: area),
+          if (layarPenuh)
+            Positioned.fill(
+              child: PanelTugas(judul: judul, saatTutup: _TutupPanel, tataLetak: TataLetakPanel.Layar, anak: formulir),
+            )
+          else ...[
+            Positioned.fill(child: ModalBarrier(dismissible: false, color: warna.teksUtama.withValues(alpha: 0.32))),
+            Positioned.fill(
+              child: Center(
+                child: PanelTugas(
+                  judul: judul,
+                  saatTutup: _TutupPanel,
+                  tataLetak: TataLetakPanel.Dialog,
+                  anak: formulir,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
 
     if (lebar >= RuangKerja.lebarPanelSamping) {
       // Panel samping berdampingan dengan area kerja (area menyempit), bukan menimpa: tombol aksi dan daftar di area

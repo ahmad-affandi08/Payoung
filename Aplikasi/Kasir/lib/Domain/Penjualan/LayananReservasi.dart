@@ -144,6 +144,9 @@ class LayananReservasi {
       baris: [
         if (uuidStaf == null) item else item.Salin(staf: [uuidStaf]),
       ],
+      // D-402: staf reservasi juga jadi staf bawaan keranjang, supaya baris "Dilayani oleh" menampilkannya dan layanan
+      // yang ditambah sesudah check-in ikut staf yang sama.
+      stafBawaan: [?uuidStaf],
       pelanggan: pelanggan,
       reservasi: ReservasiKeranjang(uuid: reservasi.uuid, nomor: reservasi.nomor),
     );

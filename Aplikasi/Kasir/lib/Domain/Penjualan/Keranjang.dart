@@ -117,7 +117,11 @@ class ItemKeranjang {
 
   Uang AmbilHargaPilihan() => pilihan.fold(Uang.Nol(), (total, p) => total.Tambah(p.harga));
 
-  /// Baris yang sama (produk, satuan, pilihan) tanpa catatan & diskon digabung saat produk ditambah lagi.
+  /// Staf yang melayani sama persis (urutan tidak penting). Baris tanpa staf dan baris tanpa staf juga sama.
+  bool _CekStafSama(ItemKeranjang lain) =>
+      staf.length == lain.staf.length && staf.toSet().difference(lain.staf.toSet()).isEmpty;
+
+  /// Baris yang sama (produk, satuan, pilihan, staf) tanpa catatan & diskon digabung saat produk ditambah lagi.
   bool CekBisaDigabung(ItemKeranjang lain) =>
       uuidProduk == lain.uuidProduk &&
       uuidProdukSatuan == lain.uuidProdukSatuan &&
@@ -125,8 +129,7 @@ class ItemKeranjang {
       lain.catatan == null &&
       diskon == null &&
       lain.diskon == null &&
-      staf.isEmpty &&
-      lain.staf.isEmpty &&
+      _CekStafSama(lain) &&
       nomorSeri.isEmpty &&
       lain.nomorSeri.isEmpty &&
       !CekHargaDikunci &&
@@ -672,6 +675,7 @@ class Keranjang {
     this.kanal,
     this.namaPemesan,
     this.tukar,
+    this.stafBawaan = const [],
     Uang? biayaKirim,
     Uang? diskonKirim,
   }) : biayaKirim = biayaKirim ?? Uang.Nol(),
@@ -716,6 +720,10 @@ class Keranjang {
   /// K-11: tukar barang yang sedang berlangsung (null = penjualan biasa).
   final TukarKeranjang? tukar;
 
+  /// F-18 (D-402): staf yang melayani transaksi ini, dipilih sekali di atas keranjang. Baris yang ditambah sesudahnya
+  /// ikut staf ini. Kosong = tanpa staf. Tiap baris tetap menyimpan `staf` sendiri untuk dikirim ke server.
+  final List<String> stafBawaan;
+
   /// F-17 bagian 3: ongkir yang ditagih ke pembeli (nol = tanpa ongkir) dan diskonnya (mis. gratis ongkir). Dipisah
   /// supaya struk tetap bisa menulis ongkirnya beserta potongannya, bukan ongkir yang hilang.
   final Uang biayaKirim;
@@ -749,6 +757,7 @@ class Keranjang {
     KanalPenjualan? Function()? kanal,
     String? Function()? namaPemesan,
     TukarKeranjang? Function()? tukar,
+    List<String>? stafBawaan,
     Uang? biayaKirim,
     Uang? diskonKirim,
   }) => Keranjang(
@@ -767,6 +776,7 @@ class Keranjang {
     kanal: kanal == null ? this.kanal : kanal(),
     namaPemesan: namaPemesan == null ? this.namaPemesan : namaPemesan(),
     tukar: tukar == null ? this.tukar : tukar(),
+    stafBawaan: stafBawaan ?? this.stafBawaan,
     biayaKirim: biayaKirim ?? this.biayaKirim,
     diskonKirim: diskonKirim ?? this.diskonKirim,
   );
@@ -785,15 +795,36 @@ class Keranjang {
     'Laundry': laundry?.KeJson(),
     'Kanal': kanal?.name,
     'NamaPemesan': namaPemesan,
+    'StafBawaan': stafBawaan,
     'BiayaKirim': biayaKirim.KeString(),
     'DiskonKirim': diskonKirim.KeString(),
   };
 
-  static Keranjang DariJson(Map<String, Object?> json) => Keranjang(
-    baris: [
+  /// Draf keranjang dari sebelum D-402 tidak punya `StafBawaan`: bila semua barisnya berstaf sama persis, itulah staf
+  /// bawaannya, supaya baris "Dilayani oleh" tidak tampil kosong untuk baris yang sudah berstaf.
+  static List<String> _AmbilStafBawaanDraf(Map<String, Object?> json, List<ItemKeranjang> baris) {
+    if (json['StafBawaan'] is List) {
+      return [...(json['StafBawaan']! as List<Object?>).whereType<String>()];
+    }
+    if (baris.isEmpty || baris.first.staf.isEmpty) {
+      return const [];
+    }
+    final pertama = baris.first.staf.toSet();
+    return baris.every((b) => b.staf.length == pertama.length && b.staf.toSet().difference(pertama).isEmpty)
+        ? List.of(baris.first.staf)
+        : const [];
+  }
+
+  static Keranjang DariJson(Map<String, Object?> json) {
+    final baris = [
       for (final b in (json['Baris'] as List<Object?>? ?? const []).whereType<Map<String, Object?>>())
         ItemKeranjang.DariJson(b),
-    ],
+    ];
+    return _DariJsonDenganBaris(json, baris);
+  }
+
+  static Keranjang _DariJsonDenganBaris(Map<String, Object?> json, List<ItemKeranjang> baris) => Keranjang(
+    baris: baris,
     diskonPesanan: DiskonManual.DariJson(json['DiskonManualPesanan']),
     penyetuju: PenyetujuDiskon.DariJson(json['Penyetuju']),
     catatan: json['Catatan'] as String?,
@@ -807,6 +838,7 @@ class Keranjang {
     // Kanal yang tidak dikenal aplikasi versi ini = bawaan.
     kanal: KanalPenjualan.values.where((k) => k.name == json['Kanal']).firstOrNull,
     namaPemesan: json['NamaPemesan'] as String?,
+    stafBawaan: _AmbilStafBawaanDraf(json, baris),
     // Keranjang tertahan dari versi sebelum F-17 bagian 3 tidak punya kunci ini; tanpa ongkir.
     biayaKirim: json['BiayaKirim'] is String ? Uang.Dari(json['BiayaKirim']! as String) : null,
     diskonKirim: json['DiskonKirim'] is String ? Uang.Dari(json['DiskonKirim']! as String) : null,

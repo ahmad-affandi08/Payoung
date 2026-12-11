@@ -9,6 +9,7 @@ import 'package:inti/Inti.dart';
 import 'package:kasir/Aplikasi/Penyedia.dart';
 import 'package:kasir/Domain/Sesi/StafLokal.dart';
 import 'package:kasir/Tampilan/LayarJual.dart';
+import 'package:kasir/Tampilan/Komponen/KartuPilihan.dart';
 import 'package:kasir/Tampilan/RuangKerja/RuangKerja.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
@@ -291,15 +292,28 @@ void main() {
 
     await Ketuk(tester, Ubin('Es Kopi Susu Aren'));
     expect(tester.widget<PanelTugas>(find.byType(PanelTugas)).judul, 'Es Kopi Susu Aren');
-    expect(find.text('Level gula | wajib, pilih 1'), findsOneWidget);
-    expect(find.text('Tambahan | opsional, maks. 2'), findsOneWidget);
+    expect(
+      tester.widget<PanelTugas>(find.byType(PanelTugas)).tataLetak,
+      anyOf(TataLetakPanel.Dialog, TataLetakPanel.Layar),
+      reason: 'D-402: pilihan menu bukan lagi panel samping.',
+    );
+    expect(find.text('Dilayani oleh (opsional)'), findsNothing);
+    // D-402: kelompok menjadi kartu besar dengan lencana wajib/opsional, bukan chip dengan judul "wajib, pilih 1".
+    expect(find.text('Level gula'), findsOneWidget);
+    expect(find.text('Wajib, pilih 1'), findsOneWidget);
+    expect(find.text('Tambahan'), findsOneWidget);
+    expect(find.text('Boleh kosong, maks. 2'), findsOneWidget);
+    expect(find.byType(KartuPilihan), findsWidgets);
 
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Tambah ke keranjang'));
     expect(find.text('Pilih minimal 1 untuk "Level gula".'), findsOneWidget);
 
-    await Ketuk(tester, find.widgetWithText(FilterChip, 'Normal'));
-    await Ketuk(tester, find.widgetWithText(FilterChip, 'Kurang manis'));
-    await Ketuk(tester, find.widgetWithText(FilterChip, 'Extra shot +Rp 5.000'));
+    await Ketuk(tester, find.widgetWithText(KartuPilihan, 'Normal'));
+    await Ketuk(tester, find.widgetWithText(KartuPilihan, 'Kurang manis'));
+    expect(find.text('Wajib, pilih 1, terisi'), findsOneWidget, reason: 'Pilih 1: Kurang manis menggantikan Normal.');
+    await Ketuk(tester, find.widgetWithText(KartuPilihan, 'Extra shot'));
+    // Total hidup di tombol-kaki: 18.000 + 5.000 = 23.000.
+    expect(find.text('Rp 23.000'), findsOneWidget);
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Tambah ke keranjang'));
 
     expect(find.byType(PanelTugas), findsNothing);

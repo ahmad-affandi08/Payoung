@@ -14,6 +14,7 @@ class MasukanUang extends StatelessWidget {
     this.saatBerubah,
     this.autofocus = false,
     this.keterangan,
+    this.besar = false,
   });
 
   final TextEditingController pengendali;
@@ -24,6 +25,9 @@ class MasukanUang extends StatelessWidget {
 
   /// Teks bantu di bawah isian (misal asal nilai yang terisi otomatis).
   final String? keterangan;
+
+  /// D-402: nominal besar untuk isian utama sebuah jendela (kas keluar): huruf tebal dan tinggi.
+  final bool besar;
 
   static const int digitMaksimal = 13;
 
@@ -107,7 +111,10 @@ class MasukanUang extends StatelessWidget {
     inputFormatters: [pemformat],
     onChanged: saatBerubah,
     textAlign: TextAlign.right,
-    style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+    style: besar
+        ? Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])
+        : const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
     decoration: InputDecoration(
       labelText: label,
       prefixText: 'Rp ',

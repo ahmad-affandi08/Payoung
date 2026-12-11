@@ -194,115 +194,201 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
     }
   }
 
+  /// Tambah [nilai] ke jumlah yang sedang diketik (pintasan +10 rb, +20 rb, ...).
+  void _TambahJumlah(int nilai) {
+    final sekarang = MasukanUang.AmbilNilai(_jumlah) ?? Uang.Nol();
+    MasukanUang.Isi(_jumlah, sekarang.Tambah(Uang.DariBulat(nilai)));
+    setState(() {
+      _jumlahDiketik = true;
+      _galat = null;
+    });
+  }
+
+  static const List<(String, int)> _pintasanNominal = [
+    ('+10 rb', 10000),
+    ('+20 rb', 20000),
+    ('+50 rb', 50000),
+    ('+100 rb', 100000),
+  ];
+
+  /// D-402: jendela di tengah layar (tablet) atau layar penuh (HP), bukan panel samping. Isi digulir, tombol Simpan dan
+  /// jumlahnya menempel di kaki supaya selalu terlihat.
   @override
   Widget build(BuildContext context) {
+    final teks = Theme.of(context).textTheme;
+    final warna = TokenWarna.AmbilDari(context);
     final kategori = widget.jenis == JenisMutasi.setoran ? null : ref.watch(penyediaKategori(widget.jenis));
     final bisaFoto = widget.jenis != JenisMutasi.setoran && ref.watch(penyediaKameraBukti).CekTersedia();
     final belanjaLaci = widget.jenis == JenisMutasi.keluar && _CekBelanjaLaci();
-    return Padding(
-      padding: const EdgeInsets.all(TokenJarak.jarak24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (kategori != null)
-            kategori.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (galat, _) => Text('$galat'),
-              data: (daftar) => daftar.isEmpty
-                  ? const Text('Belum ada kategori. Minta admin menambahkannya di back-office menu Shift & kas.')
-                  : _PilihanKategori(
-                      daftar: daftar,
-                      terpilih: _uuidKategori ?? (daftar.length == 1 ? daftar.single.Uuid : null),
-                      galat: _galatKategori,
-                      saatDipilih: (uuid) => setState(() {
-                        _uuidKategori = uuid;
-                        _galatKategori = null;
+    final pertanyaan = switch (widget.jenis) {
+      JenisMutasi.keluar => 'Berapa uang yang keluar?',
+      JenisMutasi.masuk => 'Berapa uang yang masuk?',
+      _ => 'Berapa uang yang disetor?',
+    };
+    final namaJenis = LembarMutasiKas.AmbilJudul(widget.jenis);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(TokenJarak.jarak24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(pertanyaan, style: teks.labelLarge),
+                const SizedBox(height: TokenJarak.jarak8),
+                MasukanUang(
+                  pengendali: _jumlah,
+                  label: belanjaLaci ? 'Uang keluar dari laci' : 'Jumlah',
+                  galat: _galat,
+                  autofocus: true,
+                  besar: true,
+                  keterangan: belanjaLaci && !_jumlahDiketik && (_barang.isNotEmpty || _biaya.isNotEmpty)
+                      ? 'Terisi otomatis dari total barang dan biaya. Ubah bila uang yang keluar lebih besar.'
+                      : null,
+                  saatBerubah: (teks) => setState(() => _jumlahDiketik = teks.trim().isNotEmpty),
+                ),
+                if (!belanjaLaci) ...[
+                  const SizedBox(height: TokenJarak.jarak8),
+                  Wrap(
+                    spacing: TokenJarak.jarak8,
+                    runSpacing: TokenJarak.jarak8,
+                    children: [
+                      for (final (label, nilai) in _pintasanNominal)
+                        ActionChip(label: Text(label), onPressed: _sibuk ? null : () => _TambahJumlah(nilai)),
+                    ],
+                  ),
+                ],
+                if (kategori != null) ...[
+                  const SizedBox(height: TokenJarak.jarak16),
+                  kategori.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (galat, _) => Text('$galat'),
+                    data: (daftar) => daftar.isEmpty
+                        ? const Text('Belum ada kategori. Minta admin menambahkannya di back-office menu Shift & kas.')
+                        : _PilihanKategori(
+                            daftar: daftar,
+                            terpilih: _uuidKategori ?? (daftar.length == 1 ? daftar.single.Uuid : null),
+                            galat: _galatKategori,
+                            saatDipilih: (uuid) => setState(() {
+                              _uuidKategori = uuid;
+                              _galatKategori = null;
+                            }),
+                          ),
+                  ),
+                ],
+                if (belanjaLaci) ...[
+                  const SizedBox(height: TokenJarak.jarak16),
+                  ListenableBuilder(
+                    listenable: _jumlah,
+                    builder: (_, _) => BagianBarangBelanjaLaci(
+                      barang: _barang,
+                      biaya: _biaya,
+                      kategoriBiaya: [
+                        for (final k in ref.watch(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[])
+                          if (!LayananShift.namaKategoriBelanjaLaci.contains(k.Nama)) k,
+                      ],
+                      uangKeluar: MasukanUang.AmbilNilai(_jumlah),
+                      nonaktif: _sibuk,
+                      saatBerubah: (daftar) => setState(() {
+                        _barang = daftar;
+                        _galat = null;
+                        _IsiJumlahDariBarang();
+                      }),
+                      saatBiayaBerubah: (daftar) => setState(() {
+                        _biaya = daftar;
+                        _galat = null;
+                        _IsiJumlahDariBarang();
                       }),
                     ),
-            ),
-          const SizedBox(height: 12),
-          MasukanUang(
-            pengendali: _jumlah,
-            label: belanjaLaci ? 'Uang keluar dari laci' : 'Jumlah',
-            galat: _galat,
-            autofocus: true,
-            keterangan: belanjaLaci && !_jumlahDiketik && (_barang.isNotEmpty || _biaya.isNotEmpty)
-                ? 'Terisi otomatis dari total barang dan biaya. Ubah bila uang yang keluar lebih besar.'
-                : null,
-            saatBerubah: (teks) => setState(() => _jumlahDiketik = teks.trim().isNotEmpty),
-          ),
-          if (belanjaLaci) ...[
-            const SizedBox(height: 12),
-            ListenableBuilder(
-              listenable: _jumlah,
-              builder: (_, _) => BagianBarangBelanjaLaci(
-                barang: _barang,
-                biaya: _biaya,
-                kategoriBiaya: [
-                  for (final k in ref.watch(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[])
-                    if (!LayananShift.namaKategoriBelanjaLaci.contains(k.Nama)) k,
-                ],
-                uangKeluar: MasukanUang.AmbilNilai(_jumlah),
-                nonaktif: _sibuk,
-                saatBerubah: (daftar) => setState(() {
-                  _barang = daftar;
-                  _galat = null;
-                  _IsiJumlahDariBarang();
-                }),
-                saatBiayaBerubah: (daftar) => setState(() {
-                  _biaya = daftar;
-                  _galat = null;
-                  _IsiJumlahDariBarang();
-                }),
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          TextField(
-            controller: _catatan,
-            maxLength: 255,
-            decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()),
-          ),
-          if (bisaFoto) ...[
-            if (_bukti case final foto?)
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
-                    child: Image.memory(foto, width: 56, height: 56, fit: BoxFit.cover),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(child: Text('Foto bukti terlampir')),
-                  TextButton(
-                    onPressed: _sibuk ? null : () => setState(() => _bukti = null),
-                    child: const Text('Hapus'),
                   ),
                 ],
-              )
-            else
-              OutlinedButton.icon(
-                onPressed: _sibuk ? null : _AmbilBukti,
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Foto bukti / nota (opsional)'),
-              ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 56,
-            child: FilledButton(
-              onPressed: _sibuk ? null : _Simpan,
-              child: Text(_sibuk ? 'Menyimpan…' : 'Simpan ${LembarMutasiKas.AmbilJudul(widget.jenis).toLowerCase()}'),
+                const SizedBox(height: TokenJarak.jarak16),
+                TextField(
+                  controller: _catatan,
+                  maxLength: 255,
+                  decoration: const InputDecoration(labelText: 'Catatan (opsional)', border: OutlineInputBorder()),
+                ),
+                if (bisaFoto)
+                  if (_bukti case final foto?)
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(TokenJarak.radiusKontrol),
+                          child: Image.memory(foto, width: 56, height: 56, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(child: Text('Foto bukti terlampir')),
+                        TextButton(
+                          onPressed: _sibuk ? null : () => setState(() => _bukti = null),
+                          child: const Text('Hapus'),
+                        ),
+                      ],
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _sibuk ? null : _AmbilBukti,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: const Text('Foto bukti / nota (opsional)'),
+                      ),
+                    ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+        KakiPanelTugas(
+          anak: Row(
+            children: [
+              ListenableBuilder(
+                listenable: _jumlah,
+                builder: (_, _) {
+                  final nilai = MasukanUang.AmbilNilai(_jumlah);
+                  if (nilai == null || nilai.Bandingkan(Uang.Nol()) <= 0) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(right: TokenJarak.jarak16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.jenis == JenisMutasi.masuk ? 'Uang masuk' : 'Uang keluar',
+                          style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                        ),
+                        Text(
+                          nilai.FormatRupiah(),
+                          style: teks.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              Expanded(
+                child: SizedBox(
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: _sibuk ? null : _Simpan,
+                    child: Text(_sibuk ? 'Menyimpan…' : 'Simpan ${namaJenis.toLowerCase()}'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Kategori kas sebagai chip (audit kemudahan pakai #8): satu ketukan, terlihat semua tanpa membuka dropdown.
+/// Kategori kas sebagai ubin besar berikon (D-402): satu ketukan, semua terlihat tanpa membuka dropdown. Tetap
+/// `ChoiceChip` supaya terbaca sebagai pilihan tunggal oleh pembaca layar.
 class _PilihanKategori extends StatelessWidget {
   const _PilihanKategori({
     required this.daftar,
@@ -316,28 +402,93 @@ class _PilihanKategori extends StatelessWidget {
   final String? galat;
   final ValueChanged<String> saatDipilih;
 
+  /// Ikon menurut kata di nama kategori; kategori buatan sendiri memakai ikon umum.
+  static IconData AmbilIkon(String nama) {
+    final n = nama.toLowerCase();
+    if (n.contains('belanja') || n.contains('stok') || n.contains('bahan')) {
+      return Icons.shopping_bag_outlined;
+    }
+    if (n.contains('parkir') || n.contains('bensin') || n.contains('transport') || n.contains('kirim')) {
+      return Icons.local_shipping_outlined;
+    }
+    if (n.contains('bersih') || n.contains('sampah')) {
+      return Icons.cleaning_services_outlined;
+    }
+    if (n.contains('upah') || n.contains('gaji') || n.contains('kasbon')) {
+      return Icons.person_outline;
+    }
+    if (n.contains('listrik') || n.contains('air') || n.contains('pulsa') || n.contains('internet')) {
+      return Icons.bolt_outlined;
+    }
+    if (n.contains('setor') || n.contains('modal')) {
+      return Icons.account_balance_wallet_outlined;
+    }
+    return Icons.receipt_long_outlined;
+  }
+
   @override
   Widget build(BuildContext context) {
     final warna = TokenWarna.AmbilDari(context);
+    final teks = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       label: 'Kategori',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Kategori', style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final k in daftar)
-                ChoiceChip(
-                  label: Text(k.Nama, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  selected: k.Uuid == terpilih,
-                  onSelected: (_) => saatDipilih(k.Uuid),
-                ),
-            ],
+          Text('Untuk apa?', style: teks.labelLarge),
+          const SizedBox(height: TokenJarak.jarak8),
+          LayoutBuilder(
+            builder: (context, batas) {
+              const jarak = TokenJarak.jarak8;
+              final kolom = batas.maxWidth >= 520 ? 3 : 2;
+              final lebar = (batas.maxWidth - jarak * (kolom - 1)) / kolom;
+              return Wrap(
+                spacing: jarak,
+                runSpacing: jarak,
+                children: [
+                  for (final k in daftar)
+                    SizedBox(
+                      width: lebar,
+                      height: 84,
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        selected: k.Uuid == terpilih,
+                        onSelected: (_) => saatDipilih(k.Uuid),
+                        selectedColor: warna.brand,
+                        backgroundColor: warna.permukaan,
+                        side: BorderSide(color: k.Uuid == terpilih ? warna.brand : warna.garisInput, width: 1.5),
+                        padding: const EdgeInsets.all(TokenJarak.jarak8),
+                        labelPadding: EdgeInsets.zero,
+                        label: SizedBox(
+                          width: lebar - TokenJarak.jarak16 - 3,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                AmbilIkon(k.Nama),
+                                size: 26,
+                                color: k.Uuid == terpilih ? Theme.of(context).colorScheme.onPrimary : warna.brand,
+                              ),
+                              const SizedBox(height: TokenJarak.jarak4),
+                              Text(
+                                k.Nama,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: teks.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: k.Uuid == terpilih ? Theme.of(context).colorScheme.onPrimary : warna.teksUtama,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           if (galat != null) ...[const SizedBox(height: 4), Text(galat!, style: TextStyle(color: warna.bahaya))],
         ],

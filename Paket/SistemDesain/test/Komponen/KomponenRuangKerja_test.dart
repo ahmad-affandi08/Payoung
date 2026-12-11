@@ -73,4 +73,53 @@ void main() {
     );
     expect(tester.getSize(find.byType(PanelTugas)).width, 360);
   });
+
+  testWidgets(
+    'PanelTugas Dialog (D-402): jendela di tengah selebar maks. 720, isi mengatur gulir dan kakinya sendiri',
+    (tester) async {
+      await Pasang(
+        tester,
+        Center(
+          child: PanelTugas(
+            judul: 'Kas keluar',
+            saatTutup: () {},
+            tataLetak: TataLetakPanel.Dialog,
+            anak: Column(
+              children: [
+                Expanded(child: SingleChildScrollView(child: Container(height: 2000))),
+                const KakiPanelTugas(anak: Text('Simpan')),
+              ],
+            ),
+          ),
+        ),
+        lebar: 1280,
+      );
+      final kotak = tester.getRect(find.byType(PanelTugas));
+      expect(kotak.width, PanelTugas.lebarDialog);
+      expect(kotak.height, lessThanOrEqualTo(PanelTugas.tinggiDialogMaks));
+      expect(kotak.center.dx, closeTo(640, 1), reason: 'Berada di tengah layar.');
+      expect(find.text('Simpan'), findsOneWidget, reason: 'Kaki tetap terlihat walau isi 2000dp.');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('PanelTugas Layar (D-402): memenuhi seluruh area, tanpa bentuk lembar', (tester) async {
+    await Pasang(
+      tester,
+      PanelTugas(
+        judul: 'Es Kopi Susu Aren',
+        saatTutup: () {},
+        tataLetak: TataLetakPanel.Layar,
+        anak: Column(
+          children: [
+            const Expanded(child: SizedBox.shrink()),
+            const KakiPanelTugas(anak: Text('Tambah')),
+          ],
+        ),
+      ),
+    );
+    final layar = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getSize(find.byType(PanelTugas)), layar);
+    expect(find.text('Tambah'), findsOneWidget);
+  });
 }

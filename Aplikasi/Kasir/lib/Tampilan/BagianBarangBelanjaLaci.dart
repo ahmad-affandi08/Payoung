@@ -63,101 +63,111 @@ class BagianBarangBelanjaLaci extends StatelessWidget {
     final total = totalBarang.Tambah(totalBiaya);
     final sisa = uangKeluar?.Kurangi(total);
     final lebih = sisa != null && sisa.Bandingkan(Uang.Nol()) < 0;
-    return Column(
-      key: const ValueKey('BarangBelanjaLaci'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Barang yang dibeli (opsional)', style: teks.titleSmall),
-        const SizedBox(height: TokenJarak.jarak4),
-        Text(
-          'Catat sekarang supaya stoknya langsung bertambah. Bisa juga dicatat nanti di back-office.',
-          style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
-        ),
-        for (final (i, b) in barang.indexed)
-          ListTile(
-            minTileHeight: TokenJarak.targetSentuh,
-            contentPadding: EdgeInsets.zero,
-            title: Text(b.namaProduk, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${FormatJumlah(b.jumlah)} ${b.namaSatuan}'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  b.total.FormatRupiah(),
-                  style: teks.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
-                IconButton(
-                  tooltip: 'Hapus ${b.namaProduk}',
-                  onPressed: nonaktif ? null : () => saatBerubah([...barang]..removeAt(i)),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: warna.brandTint,
+        borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+        border: Border.all(color: warna.garis, width: TokenJarak.tebalGaris),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(TokenJarak.jarak16),
+        child: Column(
+          key: const ValueKey('BarangBelanjaLaci'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Barang yang dibeli', style: teks.titleSmall),
+            const SizedBox(height: TokenJarak.jarak4),
+            Text(
+              'Boleh dikosongkan. Catat sekarang supaya stoknya langsung bertambah, atau nanti di back-office.',
+              style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
             ),
-          ),
-        const SizedBox(height: TokenJarak.jarak8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: nonaktif || barang.length >= LayananShift.batasBarangBelanja ? null : () => _Tambah(context),
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah barang'),
-          ),
-        ),
-        if (kategoriBiaya.isNotEmpty && saatBiayaBerubah != null) ...[
-          const SizedBox(height: TokenJarak.jarak16),
-          Text('Biaya parkir, bensin (opsional)', style: teks.titleSmall),
-          const SizedBox(height: TokenJarak.jarak4),
-          Text(
-            'Dibayar dari uang yang sama. Masuk biaya, bukan stok.',
-            style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
-          ),
-          for (final (i, b) in biaya.indexed)
-            ListTile(
-              minTileHeight: TokenJarak.targetSentuh,
-              contentPadding: EdgeInsets.zero,
-              title: Text(b.namaKategori, maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    b.jumlah.FormatRupiah(),
-                    style: teks.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
-                  IconButton(
-                    tooltip: 'Hapus biaya ${b.namaKategori}',
-                    onPressed: nonaktif ? null : () => saatBiayaBerubah!([...biaya]..removeAt(i)),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
+            for (final (i, b) in barang.indexed)
+              ListTile(
+                minTileHeight: TokenJarak.targetSentuh,
+                contentPadding: EdgeInsets.zero,
+                title: Text(b.namaProduk, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${FormatJumlah(b.jumlah)} ${b.namaSatuan}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      b.total.FormatRupiah(),
+                      style: teks.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus ${b.namaProduk}',
+                      onPressed: nonaktif ? null : () => saatBerubah([...barang]..removeAt(i)),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: TokenJarak.jarak8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: nonaktif || barang.length >= LayananShift.batasBarangBelanja ? null : () => _Tambah(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah barang'),
               ),
             ),
-          const SizedBox(height: TokenJarak.jarak8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: nonaktif || biaya.length >= LayananShift.batasBarangBelanja
-                  ? null
-                  : () => _TambahBiaya(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah biaya'),
-            ),
-          ),
-        ],
-        if (barang.isNotEmpty || biaya.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: TokenJarak.jarak8),
-            child: Text(
-              [
-                if (barang.isNotEmpty) 'Barang ${totalBarang.FormatRupiah()}',
-                if (biaya.isNotEmpty) 'Biaya ${totalBiaya.FormatRupiah()}',
-                if (sisa != null && !lebih && sisa.Bandingkan(Uang.Nol()) > 0) 'Sisa uang ${sisa.FormatRupiah()}',
-                if (lebih) 'Melebihi uang yang keluar',
-              ].join(' | '),
-              key: const ValueKey('RingkasanBarangBelanja'),
-              style: teks.bodyMedium?.copyWith(color: lebih ? warna.bahaya : warna.teksSekunder),
-            ),
-          ),
-      ],
+            if (kategoriBiaya.isNotEmpty && saatBiayaBerubah != null) ...[
+              const SizedBox(height: TokenJarak.jarak16),
+              Text('Biaya lain, misal parkir atau bensin', style: teks.titleSmall),
+              const SizedBox(height: TokenJarak.jarak4),
+              Text(
+                'Boleh dikosongkan. Dibayar dari uang yang sama, masuk biaya dan bukan stok.',
+                style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+              ),
+              for (final (i, b) in biaya.indexed)
+                ListTile(
+                  minTileHeight: TokenJarak.targetSentuh,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(b.namaKategori, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        b.jumlah.FormatRupiah(),
+                        style: teks.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                      IconButton(
+                        tooltip: 'Hapus biaya ${b.namaKategori}',
+                        onPressed: nonaktif ? null : () => saatBiayaBerubah!([...biaya]..removeAt(i)),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: TokenJarak.jarak8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: nonaktif || biaya.length >= LayananShift.batasBarangBelanja
+                      ? null
+                      : () => _TambahBiaya(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Tambah biaya'),
+                ),
+              ),
+            ],
+            if (barang.isNotEmpty || biaya.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: TokenJarak.jarak8),
+                child: Text(
+                  [
+                    if (barang.isNotEmpty) 'Barang ${totalBarang.FormatRupiah()}',
+                    if (biaya.isNotEmpty) 'Biaya ${totalBiaya.FormatRupiah()}',
+                    if (sisa != null && !lebih && sisa.Bandingkan(Uang.Nol()) > 0) 'Sisa uang ${sisa.FormatRupiah()}',
+                    if (lebih) 'Melebihi uang yang keluar',
+                  ].join(' | '),
+                  key: const ValueKey('RingkasanBarangBelanja'),
+                  style: teks.bodyMedium?.copyWith(color: lebih ? warna.bahaya : warna.teksSekunder),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -106,24 +106,35 @@ void main() {
       // Layar tetap menyala selama shift terbuka.
       expect(penjagaLayar.menyala, isTrue);
 
-      // Kas → Kas masuk: panel samping di ≥ 1024dp, lembar bawah di bawahnya; area kerja tetap di belakangnya.
+      // Kas → Kas masuk (D-402): layar penuh di HP (< 600dp), jendela di tengah layar di tablet dan desktop, bukan
+      // panel samping. Area kerja tetap ada di belakangnya.
       await tester.tap(find.text('Kas'));
       await Tunggu(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Kas masuk'));
       await Tunggu(tester);
       final panel = tester.widget<PanelTugas>(find.byType(PanelTugas));
       expect(panel.judul, 'Kas masuk');
-      expect(panel.tataLetak, ukuran.width >= 1024 ? TataLetakPanel.Samping : TataLetakPanel.Lembar);
+      expect(panel.tataLetak, ukuran.width < 600 ? TataLetakPanel.Layar : TataLetakPanel.Dialog);
       expect(find.widgetWithText(TextField, 'Jumlah'), findsOneWidget);
       expect(find.text('Kas awal'), findsOneWidget, reason: 'Layar Kas tetap ada di bawah panel.');
-      if (ukuran.width >= 1024) {
-        // Panel samping berdampingan dengan area kerja: tidak saling menimpa dan setinggi area kerja.
-        final kotakPanel = tester.getRect(find.byType(PanelTugas));
+      // Nominal besar dengan pintasan tambah cepat, dan tombol Simpan di kaki yang selalu terlihat.
+      expect(find.widgetWithText(ActionChip, '+50 rb'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Simpan kas masuk'), findsOneWidget);
+      final kotakPanel = tester.getRect(find.byType(PanelTugas));
+      final layar = tester.view.physicalSize / tester.view.devicePixelRatio;
+      if (ukuran.width < 600) {
+        expect(kotakPanel.width, closeTo(layar.width, 1), reason: 'HP: layar penuh selebar layar.');
+      } else {
+        expect(kotakPanel.width, lessThan(layar.width), reason: 'Tablet: jendela di tengah, bukan selebar layar.');
         final kotakArea = tester.getRect(find.byType(IsiAreaKerja));
-        expect(kotakArea.right, lessThanOrEqualTo(kotakPanel.left + 0.5), reason: 'Area kerja berhenti di tepi panel.');
-        expect(kotakPanel.top, kotakArea.top, reason: 'Panel mulai sejajar atas area kerja.');
-        expect(kotakPanel.bottom, closeTo(kotakArea.bottom, 1), reason: 'Panel setinggi area kerja.');
+        expect(kotakPanel.center.dx, closeTo(kotakArea.center.dx, 2), reason: 'Jendela di tengah area kerja.');
+        final kotakSimpan = tester.getRect(find.widgetWithText(FilledButton, 'Simpan kas masuk'));
+        expect(kotakSimpan.bottom, lessThanOrEqualTo(kotakPanel.bottom + 0.5), reason: 'Tombol Simpan terlihat.');
       }
+      // Pintasan +50 rb mengisi nominal.
+      await tester.tap(find.widgetWithText(ActionChip, '+50 rb'));
+      await tester.pump();
+      expect(find.widgetWithText(TextField, '50.000'), findsOneWidget);
       await tester.tap(find.byTooltip('Tutup'));
       await Tunggu(tester);
       expect(find.byType(PanelTugas), findsNothing);

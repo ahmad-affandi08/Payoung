@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:klien_api/KlienApi.dart' show KunciFlagFitur;
+import 'package:klien_api/KlienApi.dart' show KaryawanPos, KunciFlagFitur;
 import 'package:mesin_kasir/MesinKasir.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
@@ -87,6 +87,9 @@ class LayarJual extends ConsumerStatefulWidget {
 
   /// Lebar area kerja minimum untuk katalog + keranjang berdampingan.
   static const double lebarDuaPanel = 600;
+
+  /// D-402: di bawah lebar ini pilihan menu tampil layar penuh, di atasnya jendela di tengah layar.
+  static const double lebarJendelaItem = 600;
   static const Duration selangKatalog = Duration(seconds: 60);
 
   /// F-17 BR-17.2: daftar produk habis lebih ringan daripada katalog, jadi disegarkan lebih sering supaya produk yang
@@ -1984,6 +1987,38 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       ref.read(penyediaKeranjang).baris.isNotEmpty ||
       pesanan.baris.any((b) => !b.dibatalkan && !b.dikirimKeDapur && b.kursus == null);
 
+  /// F-18: staf yang bisa dipilih sebagai pelayan transaksi. D-183: komisi staf pelayan hanya untuk jasa dan F&B;
+  /// retail dan grosir tidak memilih staf. Tanpa data karyawan = tidak ditampilkan.
+  List<({String uuid, String nama})> _AmbilStafTampil() {
+    final sektorCocok =
+        ref.watch(penyediaKonteksPenjualan).value?.CekSesuaiSektor(KonteksPenjualan.sektorKomisiStaf) ?? true;
+    if (!sektorCocok) {
+      return const [];
+    }
+    final karyawan = ref.watch(penyediaKaryawanPos).value ?? const <KaryawanPos>[];
+    return [for (final k in karyawan) (uuid: k.uuid, nama: k.nama)];
+  }
+
+  /// Ketuk avatar = pilih atau lepas staf untuk seluruh keranjang (maks. 5, komisi dibagi rata).
+  void _GantiStaf(String uuid) {
+    final keranjang = ref.read(penyediaKeranjang);
+    // Hanya staf yang masih tampil di baris avatar: staf yang sudah dinonaktifkan tidak bisa dilepas kasir, jadi
+    // dibuang saat pilihan diubah.
+    final tampil = {for (final s in _AmbilStafTampil()) s.uuid};
+    final baru = [
+      for (final s in keranjang.stafBawaan)
+        if (tampil.contains(s)) s,
+    ];
+    if (baru.contains(uuid)) {
+      baru.remove(uuid);
+    } else if (baru.length < 5) {
+      baru.add(uuid);
+    } else {
+      return;
+    }
+    ref.read(penyediaKeranjang.notifier).Ganti(ref.read(penyediaLayananPenjualan).AturStafSemua(keranjang, baru));
+  }
+
   Widget _BangunKeranjang(HitunganKeranjang? hitungan, {bool tampilKepala = true}) {
     final keranjang = ref.watch(penyediaKeranjangEfektif);
     final pesanan = keranjang.pesananMeja;
@@ -2004,6 +2039,10 @@ class _LayarJualState extends ConsumerState<LayarJual> {
         for (final b in keranjang.baris)
           b.uuidProduk: ?LencanaObat.Buat(ref.watch(penyediaKatalog).value?.CariProduk(b.uuidProduk)),
       },
+      // D-402: "Dilayani oleh" dipilih sekali di atas keranjang untuk semua item (dulu per item di panel item).
+      staf: _AmbilStafTampil(),
+      stafTerpilih: keranjang.stafBawaan,
+      saatStaf: _GantiStaf,
       statusBaris: {for (final b in pesanan?.baris ?? const <BarisPesananMeja>[]) b.uuid: b.AmbilLabelStatus()},
       labelTahan: switch ((pesanan, widget.modePelayan)) {
         (null, true) => 'Pilih meja',
@@ -2486,6 +2525,46 @@ class _LayarJualState extends ConsumerState<LayarJual> {
           final tutup = _panel == _JenisPanel.Selesai ? _TransaksiBaru : _TutupPanel;
           if (_halamanPenuh.contains(_panel)) {
             return _BangunHalamanPembayaran(context, panel);
+          }
+          if (_panel == _JenisPanel.Item) {
+            // D-402: pilihan menu dibuka sebagai jendela di tengah layar (tablet) atau layar penuh (HP), bukan panel samping.
+            final layarPenuh = lebarLayar < LayarJual.lebarJendelaItem;
+            return Stack(
+              children: [
+                Positioned.fill(child: isi),
+                if (layarPenuh)
+                  Positioned.fill(
+                    child: PanelTugas(
+                      judul: panel.judul,
+                      saatTutup: tutup,
+                      tataLetak: TataLetakPanel.Layar,
+                      anak: panel.isi,
+                    ),
+                  )
+                else ...[
+                  Positioned.fill(
+                    child: Semantics(
+                      label: 'Tutup ${panel.judul}',
+                      button: true,
+                      child: GestureDetector(
+                        onTap: tutup,
+                        child: ColoredBox(color: warna.teksUtama.withValues(alpha: 0.32)),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: Center(
+                      child: PanelTugas(
+                        judul: panel.judul,
+                        saatTutup: tutup,
+                        tataLetak: TataLetakPanel.Dialog,
+                        anak: panel.isi,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
           }
           return Stack(
             children: [

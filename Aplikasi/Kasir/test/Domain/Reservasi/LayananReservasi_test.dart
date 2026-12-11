@@ -66,6 +66,8 @@ void main() {
 
     final keranjang = u.reservasi.MuatKeKeranjang(hadir, katalog, k);
     expect(keranjang.baris.single.staf, ['01K5KARYAWAN00000000000001']);
+    // D-402: staf reservasi juga jadi staf bawaan keranjang (baris "Dilayani oleh" menampilkannya, layanan tambahan ikut).
+    expect(keranjang.stafBawaan, ['01K5KARYAWAN00000000000001']);
     expect(keranjang.pelanggan?.nama, 'Ibu Ratna Sari');
     expect(Keranjang.DariJson(keranjang.KeJson()).reservasi?.nomor, 'RS/2026/09/0001');
 

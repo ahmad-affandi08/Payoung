@@ -43,6 +43,9 @@ class PanelKeranjang extends StatelessWidget {
     this.saatKirimKursus,
     this.uuidSorot,
     this.lencanaProduk = const {},
+    this.staf = const [],
+    this.stafTerpilih = const [],
+    this.saatStaf,
   });
 
   final Keranjang keranjang;
@@ -110,6 +113,12 @@ class PanelKeranjang extends StatelessWidget {
   /// Apotek bagian 2: lencana golongan obat per Uuid produk (produk bukan obat tidak ada di peta). Artinya juga tampil
   /// sebagai rincian berteks ("Obat keras, wajib resep").
   final Map<String, LencanaTeks> lencanaProduk;
+
+  /// D-402: staf yang bisa melayani transaksi ini (jasa dan F&B, sektor komisi staf) dan yang sedang dipilih. Dipilih
+  /// sekali di atas daftar item dan berlaku untuk semua item. Kosong atau [saatStaf] null = tidak ditampilkan.
+  final List<({String uuid, String nama})> staf;
+  final List<String> stafTerpilih;
+  final ValueChanged<String>? saatStaf;
 
   /// v3.29: isi ongkir penjualan kanal Antar. Null = tidak ditampilkan (kanal lain, pesanan online, mode Pelayan).
   final VoidCallback? saatOngkir;
@@ -548,6 +557,7 @@ class PanelKeranjang extends StatelessWidget {
                 ),
               ),
             ),
+          if (staf.isNotEmpty && saatStaf != null) _BarisStaf(staf: staf, terpilih: stafTerpilih, saatKetuk: saatStaf!),
           Expanded(
             child: kosong
                 ? Center(
@@ -902,6 +912,126 @@ class _PanelOpsiState extends State<_PanelOpsi> {
         ),
         if (_terbuka) ...widget.children,
       ],
+    );
+  }
+}
+
+/// D-402: "Dilayani oleh" sebagai satu baris avatar di atas daftar item. Ketuk avatar untuk memilih atau melepas
+/// (maks. 5, komisi dibagi rata, sama dengan server). Berlaku untuk semua item di keranjang.
+class _BarisStaf extends StatelessWidget {
+  const _BarisStaf({required this.staf, required this.terpilih, required this.saatKetuk});
+
+  final List<({String uuid, String nama})> staf;
+  final List<String> terpilih;
+  final ValueChanged<String> saatKetuk;
+
+  static String AmbilInisial(String nama) {
+    final bagian = nama.trim().split(RegExp(r'\s+')).where((b) => b.isNotEmpty).toList();
+    if (bagian.isEmpty) {
+      return '?';
+    }
+    return bagian.first.substring(0, 1).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = TokenWarna.AmbilDari(context);
+    final teks = Theme.of(context).textTheme;
+    return Container(
+      key: const ValueKey('BarisStaf'),
+      padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16, vertical: TokenJarak.jarak8),
+      decoration: BoxDecoration(
+        color: warna.brandTint,
+        border: Border(
+          bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+        ),
+      ),
+      child: Row(
+        children: [
+          Text('Dilayani oleh', style: teks.labelLarge),
+          const SizedBox(width: TokenJarak.jarak12),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final s in staf)
+                    Padding(
+                      padding: const EdgeInsets.only(right: TokenJarak.jarak12),
+                      child: _AvatarStaf(
+                        nama: s.nama,
+                        inisial: AmbilInisial(s.nama),
+                        terpilih: terpilih.contains(s.uuid),
+                        saatKetuk: () => saatKetuk(s.uuid),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvatarStaf extends StatelessWidget {
+  const _AvatarStaf({required this.nama, required this.inisial, required this.terpilih, required this.saatKetuk});
+
+  final String nama;
+  final String inisial;
+  final bool terpilih;
+  final VoidCallback saatKetuk;
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = TokenWarna.AmbilDari(context);
+    final teks = Theme.of(context).textTheme;
+    final namaDepan = nama.trim().split(RegExp(r'\s+')).first;
+    return Semantics(
+      button: true,
+      selected: terpilih,
+      label: 'Dilayani oleh $nama',
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('Staf-$nama'),
+        borderRadius: BorderRadius.circular(TokenJarak.radiusPanel),
+        onTap: saatKetuk,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 56, minHeight: TokenJarak.targetSentuh),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: terpilih ? warna.brand : warna.permukaan,
+                  border: Border.all(color: terpilih ? warna.aksen : warna.garisInput, width: terpilih ? 2.5 : 1.5),
+                ),
+                child: Text(
+                  inisial,
+                  style: teks.titleSmall?.copyWith(
+                    color: terpilih ? Theme.of(context).colorScheme.onPrimary : warna.brand,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                namaDepan,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: teks.bodySmall?.copyWith(
+                  fontWeight: terpilih ? FontWeight.w700 : FontWeight.w400,
+                  color: terpilih ? warna.teksUtama : warna.teksSekunder,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

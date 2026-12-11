@@ -11,7 +11,7 @@ import '../Pendukung/KatalogUji.dart';
 import '../Pendukung/LingkunganUji.dart';
 import '../Pendukung/PasangAplikasi.dart';
 
-/// F-18 bagian 2 di layar Jual: kasir memilih staf yang melayani baris lewat panel item; penjualan membawa `Baris.Staf`.
+/// F-18 bagian 2 di layar Jual: kasir memilih staf yang melayani sekali di atas keranjang (D-402); penjualan membawa `Baris.Staf`.
 void main() {
   final dataAwal = DataAwalUji(
     karyawan: [
@@ -21,7 +21,7 @@ void main() {
   );
 
   for (final (nama, ukuran) in [('800', const Size(800, 1280)), ('1280', const Size(1280, 900))]) {
-    testWidgets('pilih dua staf di panel item → outbox Baris.Staf ($nama dp)', (tester) async {
+    testWidgets('pilih dua staf di atas keranjang → outbox Baris.Staf ($nama dp)', (tester) async {
       final u = LingkunganUji.Buat();
       await tester.runAsync(() async {
         await u.SiapkanAktif(dataAwal: dataAwal);
@@ -51,11 +51,21 @@ void main() {
         await Tunggu(tester);
       }
 
-      await Ketuk(find.byWidgetPredicate((w) => w is UbinProduk && w.nama == 'Americano Panas'));
+      final americano = find.byWidgetPredicate((w) => w is UbinProduk && w.nama == 'Americano Panas');
+      await Ketuk(americano);
+      // D-402: "Dilayani oleh" dipilih sekali di atas keranjang untuk semua item, bukan di panel item.
+      expect(find.byKey(const ValueKey('BarisStaf')), findsOneWidget);
+      expect(find.text('Dilayani oleh'), findsOneWidget);
+      await Ketuk(find.byKey(const ValueKey('Staf-Maya Senior')));
+      await Ketuk(find.byKey(const ValueKey('Staf-Dewi Junior')));
+      // Produk yang ditambah sesudahnya ikut staf yang sama dan menyatu dengan baris yang ada (jumlah jadi 2).
+      await Ketuk(americano);
+      expect(
+        find.descendant(of: find.byType(BarisKeranjang), matching: find.textContaining('Americano')),
+        findsOneWidget,
+      );
       await Ketuk(find.descendant(of: find.byType(BarisKeranjang), matching: find.textContaining('Americano')));
-      expect(find.text('Dilayani oleh (opsional)'), findsOneWidget);
-      await Ketuk(find.widgetWithText(FilterChip, 'Maya Senior | Barista'));
-      await Ketuk(find.widgetWithText(FilterChip, 'Dewi Junior'));
+      expect(find.text('Dilayani oleh (opsional)'), findsNothing, reason: 'Panel item tidak lagi memuat pilihan staf.');
       await Ketuk(find.widgetWithText(FilledButton, 'Simpan perubahan'));
 
       await Ketuk(find.widgetWithText(FilledButton, 'Bayar'));
@@ -67,6 +77,7 @@ void main() {
       final data = jsonDecode(outbox!.firstWhere((o) => o.Jenis == 'Penjualan.Buat').Data) as Map<String, Object?>;
       final baris = (data['Baris']! as List<Object?>).single! as Map<String, Object?>;
       expect(baris['Staf'], ['01K5KRY0000000000000000001', '01K5KRY0000000000000000002']);
+      expect(baris['Jumlah'], '2.0000');
       expect(tester.takeException(), isNull);
       await Lepas(tester, u);
     });

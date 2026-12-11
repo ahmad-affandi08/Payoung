@@ -558,7 +558,17 @@ class LayananPenjualan {
     }
   }
 
-  Keranjang TambahBaris(Keranjang keranjang, ItemKeranjang baru, KatalogLokal katalog, KonteksPenjualan k) {
+  /// D-402: pilih staf yang melayani transaksi ini sekali untuk semua baris (kosong = tanpa staf). Baris yang
+  /// ditambahkan sesudahnya ikut staf ini lewat [TambahBaris].
+  Keranjang AturStafSemua(Keranjang keranjang, List<String> staf) => keranjang.Salin(
+    stafBawaan: List.of(staf),
+    baris: [for (final b in keranjang.baris) b.Salin(staf: List.of(staf))],
+  );
+
+  Keranjang TambahBaris(Keranjang keranjang, ItemKeranjang baruAsal, KatalogLokal katalog, KonteksPenjualan k) {
+    final baru = baruAsal.staf.isEmpty && keranjang.stafBawaan.isNotEmpty
+        ? baruAsal.Salin(staf: List.of(keranjang.stafBawaan))
+        : baruAsal;
     final indeks = keranjang.baris.indexWhere((b) => b.CekBisaDigabung(baru));
     if (indeks < 0) {
       PastikanStokCukup(
