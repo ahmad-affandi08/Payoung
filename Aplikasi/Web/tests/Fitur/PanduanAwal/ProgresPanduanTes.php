@@ -158,6 +158,19 @@ describe('F-01 langkah 7 (D-24: kini butir "Persiapan toko" di Kotak Tindakan): 
         expect(AmbilLangkahUji($kasir, $tenant->Id))->toBe([]);
     });
 
+    it('D-404: butir "Atur PIN kasir Anda" tidak ditawarkan kepada staf pembelian, gudang, akuntan, dan karyawan', function (): void {
+        ['Tenant' => $tenant] = BantuanPanduanAwal::BuatTenant();
+
+        foreach ([PeranTenantBawaan::StafPembelian, PeranTenantBawaan::StafGudang, PeranTenantBawaan::Akuntan, PeranTenantBawaan::Karyawan] as $peran) {
+            $anggota = BantuanOrganisasi::TambahAnggota($tenant->Id, $peran);
+
+            expect(collect(AmbilLangkahUji($anggota, $tenant->Id))->pluck('Kunci')->all())->not->toContain('AturPin');
+        }
+
+        $pelayan = BantuanOrganisasi::TambahAnggota($tenant->Id, PeranTenantBawaan::Pelayan);
+        expect(collect(AmbilLangkahUji($pelayan, $tenant->Id))->pluck('Kunci')->all())->toContain('AturPin');
+    });
+
     it('F-05a butir "Isi stok awal": tampil bila ada produk berstok & izin persediaan.kelola. Selesai hanya bila ada stok awal Diposting', function (): void {
         ['Tenant' => $tenant, 'Pemilik' => $pemilik, 'Outlet' => $outlet] = BantuanPanduanAwal::BuatTenant();
         $kasir = BantuanOrganisasi::TambahAnggota($tenant->Id, PeranTenantBawaan::Kasir);

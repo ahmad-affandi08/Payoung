@@ -117,7 +117,8 @@ final class LangkahBerikutnya
             ];
         }
 
-        if (! $tanpaKasir) {
+        // D-404: PIN kasir hanya ditawarkan kepada anggota yang bisa memakai aplikasi kasir (bukan staf pembelian dsb.).
+        if (! $tanpaKasir && $this->akses->CekBolehPakaiKasir($idTenant, $idPengguna)) {
             $item[] = [
                 'Kunci' => 'AturPin',
                 'Judul' => 'Atur PIN kasir Anda',
