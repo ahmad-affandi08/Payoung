@@ -359,6 +359,91 @@ void main() {
       },
     );
 
+    test('D-405 tujuan cetak ulang di Riwayat: dinamis menurut menu transaksi dan printer yang tersimpan', () async {
+      await Siapkan();
+      await u.shift.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+      final jual = await JualLangsung();
+
+      // Tanpa printer dapur tersimpan: tidak ada tombol sama sekali.
+      expect(await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog), isEmpty);
+
+      // Hanya printer Bar tersimpan: hanya Bar (Es Kopi Susu), Dapur (Croissant) tidak muncul.
+      await PrinterDapur.SimpanSemua(u.repositori, {bar: const PrinterDapur.Struk()});
+      var tujuan = await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog);
+      expect(tujuan.map((t) => (t.stasiun.nama, t.jumlahBaris)), [('Bar', 1)]);
+
+      // Bar + Dapur tersimpan: keduanya, tanpa checker karena belum ada printer checker.
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        bar: const PrinterDapur.Struk(),
+        dapur: const PrinterDapur.Struk(),
+      });
+      tujuan = await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog);
+      expect(tujuan.map((t) => t.stasiun.nama), ['Bar', 'Dapur']);
+
+      // Checker perangkat tersimpan: ikut muncul, memuat semua baris transaksi.
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        bar: const PrinterDapur.Struk(),
+        dapur: const PrinterDapur.Struk(),
+        PrinterDapur.kunciChecker: const PrinterDapur.Sendiri(ProfilPrinter(alamat: '192.168.1.70')),
+      });
+      tujuan = await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog);
+      expect(tujuan.map((t) => (t.stasiun.nama, t.stasiun.salinan, t.jumlahBaris)), [
+        ('Bar', false, 1),
+        ('Dapur', false, 1),
+        ('Checker', true, 2),
+      ]);
+    });
+
+    test('D-405 checker tidak muncul bila tidak ada menu yang diarahkan ke stasiun mana pun', () async {
+      await u.SiapkanAktif();
+      await u.SiapkanKatalog();
+      katalog = await u.MuatKatalog();
+      k = await u.MuatKonteks();
+      rina = await u.Staf('Rina Wulandari');
+      layanan = LayananTiketDapur(repositori: u.repositori, struk: u.struk, penjualan: u.repositoriPenjualan);
+      await const ProfilPrinter(alamat: '192.168.1.50').Simpan(u.repositori);
+      await u.shift.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        PrinterDapur.kunciChecker: const PrinterDapur.Sendiri(ProfilPrinter(alamat: '192.168.1.70')),
+      });
+      final jual = await JualLangsung();
+
+      // Outlet tanpa stasiun dapur: tidak ada rute, jadi checker pun tidak ditawarkan.
+      expect(await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog), isEmpty);
+    });
+
+    test('D-405 transaksi yang dibatalkan tidak punya tujuan cetak ulang', () async {
+      await Siapkan();
+      await u.shift.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        bar: const PrinterDapur.Struk(),
+        dapur: const PrinterDapur.Struk(),
+      });
+      final jual = await JualLangsung();
+      expect(await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog), hasLength(2));
+
+      await u.db.customStatement('UPDATE "Penjualan" SET "Status" = \'Void\' WHERE "Uuid" = ?', [jual.uuid]);
+
+      expect(await layanan.HitungTujuanPenjualan(jual.uuid, katalog: katalog), isEmpty);
+    });
+
+    test('D-405 cetak ulang satu stasiun saja: hanya tiket itu yang keluar, bertanda CETAK ULANG', () async {
+      await Siapkan();
+      await u.shift.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+      await PrinterDapur.SimpanSemua(u.repositori, {
+        bar: const PrinterDapur.Struk(),
+        dapur: const PrinterDapur.Struk(),
+      });
+      final jual = await JualLangsung();
+
+      final hasil = await layanan.CetakPenjualan(jual.uuid, katalog: katalog, cetakUlang: true, hanya: {dapur});
+
+      expect(hasil.map((h) => h.stasiun.nama), ['Dapur']);
+      expect(u.printer.kiriman, hasLength(1));
+      expect(u.printer.AmbilTeks(), contains('CETAK ULANG'));
+      expect(u.printer.AmbilTeks(), contains('1 x Croissant'));
+    });
+
     test('outlet tanpa stasiun dapur: penjualan tidak dikirim ke dapur', () async {
       await u.SiapkanAktif();
       await u.SiapkanKatalog();

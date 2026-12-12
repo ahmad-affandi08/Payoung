@@ -16,6 +16,7 @@ import 'Komponen/FormatAngka.dart';
 import 'Komponen/FormatWaktu.dart';
 import 'RuangKerja/BagianKerja.dart';
 import 'RuangKerja/IsiAreaKerja.dart';
+import 'Struk/BagianCetakUlangTiket.dart';
 import 'Struk/TombolKirimStruk.dart';
 import 'Struk/TombolStrukTamu.dart';
 
@@ -1024,6 +1025,8 @@ class _TombolRincian extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TombolCetakUlang(uuidPenjualan: uuid),
+        // D-405: tiket dapur, bar, dan checker, hanya untuk stasiun yang aktif dan dituju menu transaksi ini.
+        BagianCetakUlangTiket(uuidPenjualan: uuid),
         if (tengah.isNotEmpty) ...[
           const SizedBox(height: TokenJarak.jarak8),
           Row(

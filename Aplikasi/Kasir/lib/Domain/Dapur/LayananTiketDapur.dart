@@ -204,6 +204,40 @@ class HasilTiketDapur {
   final String? galat;
 }
 
+/// D-405: satu tujuan tiket untuk sebuah penjualan: stasiun yang menerima tiketnya, dan jumlah baris menu di dalamnya.
+/// Hanya ada bila menu di penjualan itu memang diarahkan ke stasiun tersebut (atau, untuk checker, ada menu yang
+/// diarahkan ke stasiun mana pun) dan printernya sudah disimpan di perangkat ini.
+class TujuanTiketDapur {
+  const TujuanTiketDapur(this.stasiun, this.jumlahBaris);
+
+  final StasiunDapurLokal stasiun;
+  final int jumlahBaris;
+}
+
+/// Hasil pengelompokan baris pesanan menurut stasiun (dipakai mencetak dan menghitung tujuan).
+class _Kelompok {
+  const _Kelompok({
+    required this.printer,
+    required this.rute,
+    required this.perStasiun,
+    required this.kelompokSalinan,
+    required this.urutStasiun,
+  });
+
+  final Map<String, PrinterDapur> printer;
+  final RuteDapur rute;
+  final Map<StasiunDapurLokal, List<BarisPesananMeja>> perStasiun;
+  final Map<String, ({String nama, List<BarisPesananMeja> baris})> kelompokSalinan;
+  final Map<String, int> urutStasiun;
+
+  /// Stasiun checker (salinan) yang berprinter di perangkat ini: dari back-office, atau checker milik perangkat (D-377).
+  List<StasiunDapurLokal> get checker => [
+    ...rute.salinan.where((s) => printer.containsKey(s.uuid)),
+    if (printer.containsKey(PrinterDapur.kunciChecker))
+      const StasiunDapurLokal(PrinterDapur.kunciChecker, 'Checker', salinan: true),
+  ];
+}
+
 /// Cetak tiket dapur per stasiun (cetak struk bagian 4c, §17.2.5 "tiket dapur dikirim ke printer per station") saat
 /// pesanan meja dikirim ke dapur. Hanya stasiun yang punya printer di perangkat ini yang dicetak (stasiun lain memakai
 /// layar dapur/KDS atau perangkat lain). Semua dari data lokal sehingga jalan offline; gagal cetak tidak membatalkan
@@ -218,17 +252,15 @@ class LayananTiketDapur {
   /// Apakah ada printer dapur di perangkat ini.
   Future<bool> CekAdaPrinter() async => (await PrinterDapur.MuatSemua(repositori)).isNotEmpty;
 
-  /// Tiket dapur penjualan langsung (mode cepat, bayar dulu): semua baris penjualan [uuidPenjualan]; judul tiket =
-  /// nama pelanggan atau kanal ("Bawa pulang"/"Makan di tempat").
-  Future<List<HasilTiketDapur>> CetakPenjualan(
+  /// Pesanan sementara berisi semua baris penjualan [uuidPenjualan] (penjualan langsung tidak punya pesanan meja
+  /// lagi setelah dibayar); null bila penjualannya tidak ada. Judul tiket = nama pelanggan atau kanal.
+  Future<({PesananMeja pesanan, String status, DateTime waktu, String? namaKasir})?> _SusunPesananPenjualan(
     String uuidPenjualan, {
-    required KatalogLokal katalog,
     String? namaPelanggan,
-    bool cetakUlang = false,
   }) async {
     final jual = await penjualan.CariPenjualan(uuidPenjualan);
     if (jual == null) {
-      return const [];
+      return null;
     }
     final detail = await penjualan.AmbilDetail(uuidPenjualan);
     final baris = [
@@ -267,14 +299,62 @@ class LayananTiketDapur {
       dikunciBayar: false,
       baris: baris,
     );
+    return (pesanan: pesanan, status: jual.Status, waktu: jual.DibuatPada, namaKasir: jual.NamaKasir);
+  }
+
+  /// Tiket dapur penjualan langsung (mode cepat, bayar dulu): semua baris penjualan [uuidPenjualan]; judul tiket =
+  /// nama pelanggan atau kanal ("Bawa pulang"/"Makan di tempat"). [hanya] (D-405) membatasi ke stasiun dengan Uuid
+  /// itu (Uuid stasiun checker untuk salinan checker); null = semua tujuan.
+  Future<List<HasilTiketDapur>> CetakPenjualan(
+    String uuidPenjualan, {
+    required KatalogLokal katalog,
+    String? namaPelanggan,
+    bool cetakUlang = false,
+    Set<String>? hanya,
+  }) async {
+    final bahan = await _SusunPesananPenjualan(uuidPenjualan, namaPelanggan: namaPelanggan);
+    if (bahan == null) {
+      return const [];
+    }
     return Cetak(
-      pesanan: pesanan,
-      uuidBaris: baris.map((b) => b.uuid),
+      pesanan: bahan.pesanan,
+      uuidBaris: bahan.pesanan.baris.map((b) => b.uuid),
       katalog: katalog,
-      waktu: jual.DibuatPada,
-      namaKasir: jual.NamaKasir,
+      waktu: bahan.waktu,
+      namaKasir: bahan.namaKasir,
       cetakUlang: cetakUlang,
+      hanya: hanya,
     );
+  }
+
+  /// D-405: tujuan tiket yang berlaku untuk penjualan [uuidPenjualan] di perangkat ini, untuk tombol cetak ulang di
+  /// Riwayat. Dinamis: stasiun hanya ada bila ada menu di penjualan itu yang diarahkan ke sana DAN printernya sudah
+  /// disimpan di Pengaturan; checker hanya ada bila printernya tersimpan dan ada menu yang diarahkan ke stasiun mana
+  /// pun. Penjualan yang dibatalkan tidak punya tujuan (dapur tidak boleh membuat pesanan yang sudah batal).
+  Future<List<TujuanTiketDapur>> HitungTujuanPenjualan(String uuidPenjualan, {required KatalogLokal katalog}) async {
+    final bahan = await _SusunPesananPenjualan(uuidPenjualan);
+    if (bahan == null || bahan.status == StatusPenjualanLokal.divoid) {
+      return const [];
+    }
+    final kelompok = await _Kelompokkan(
+      pesanan: bahan.pesanan,
+      uuidBaris: bahan.pesanan.baris.map((b) => b.uuid),
+      katalog: katalog,
+    );
+    if (kelompok == null) {
+      return const [];
+    }
+    final stasiun = kelompok.perStasiun.entries.toList()
+      ..sort(
+        (a, b) => (kelompok.urutStasiun[a.key.uuid] ?? 1 << 20).compareTo(kelompok.urutStasiun[b.key.uuid] ?? 1 << 20),
+      );
+    final adaMenuDirute = kelompok.kelompokSalinan.keys.any((kunci) => kunci.isNotEmpty);
+    final totalBaris = kelompok.kelompokSalinan.values.fold<int>(0, (jumlah, e) => jumlah + e.baris.length);
+    return [
+      for (final e in stasiun) TujuanTiketDapur(e.key, e.value.length),
+      if (adaMenuDirute)
+        for (final checker in kelompok.checker) TujuanTiketDapur(checker, totalBaris),
+    ];
   }
 
   static List<Map<String, Object?>> _UraiPilihan(String teks) {
@@ -286,14 +366,12 @@ class LayananTiketDapur {
     }
   }
 
-  /// Cetak baris [uuidBaris] pesanan [pesanan] ke printer stasiunnya.
-  Future<List<HasilTiketDapur>> Cetak({
+  /// Kelompokkan baris [uuidBaris] menurut stasiun memasaknya (hanya yang berprinter di perangkat ini) dan untuk
+  /// salinan checker (semua baris yang dikirim, per stasiun). Null bila perangkat ini tidak punya printer dapur.
+  Future<_Kelompok?> _Kelompokkan({
     required PesananMeja pesanan,
     required Iterable<String> uuidBaris,
     required KatalogLokal katalog,
-    required DateTime waktu,
-    String? namaKasir,
-    bool cetakUlang = false,
   }) async {
     // D-377: printer fisik yang sama dipakai dengan profil yang tampil di Pengaturan (satu kartu = satu lebar kertas).
     // Data lama bisa menyimpan salinan profil berbeda untuk printer yang sama, misal dapur 80 mm di printer struk 58 mm.
@@ -301,7 +379,7 @@ class LayananTiketDapur {
       DaftarPrinter.Gabung(await struk.AmbilProfil(), await PrinterDapur.MuatSemua(repositori)),
     ).dapur;
     if (printer.isEmpty) {
-      return const [];
+      return null;
     }
     final rute = await RuteDapur.Muat(repositori);
     final induk = {for (final k in katalog.kategori) k.Uuid: k.UuidInduk};
@@ -326,9 +404,36 @@ class LayananTiketDapur {
       final kunciKelompok = stasiun?.uuid ?? '';
       (kelompokSalinan[kunciKelompok] ??= (nama: stasiun?.nama ?? 'Tanpa stasiun', baris: [])).baris.add(b);
     }
+    return _Kelompok(
+      printer: printer,
+      rute: rute,
+      perStasiun: perStasiun,
+      kelompokSalinan: kelompokSalinan,
+      urutStasiun: urutStasiun,
+    );
+  }
 
+  /// Cetak baris [uuidBaris] pesanan [pesanan] ke printer stasiunnya. [hanya] (D-405) membatasi ke stasiun dengan
+  /// Uuid itu, termasuk checker; null = semua.
+  Future<List<HasilTiketDapur>> Cetak({
+    required PesananMeja pesanan,
+    required Iterable<String> uuidBaris,
+    required KatalogLokal katalog,
+    required DateTime waktu,
+    String? namaKasir,
+    bool cetakUlang = false,
+    Set<String>? hanya,
+  }) async {
+    final kelompok = await _Kelompokkan(pesanan: pesanan, uuidBaris: uuidBaris, katalog: katalog);
+    if (kelompok == null) {
+      return const [];
+    }
+    final printer = kelompok.printer;
     final hasil = <HasilTiketDapur>[];
-    for (final MapEntry(key: stasiun, value: baris) in perStasiun.entries) {
+    for (final MapEntry(key: stasiun, value: baris) in kelompok.perStasiun.entries) {
+      if (hanya != null && !hanya.contains(stasiun.uuid)) {
+        continue;
+      }
       final dokumen = PenyusunDokumenKasir.SusunTiketDapur(
         namaStasiun: stasiun.nama,
         pesanan: pesanan,
@@ -346,13 +451,11 @@ class LayananTiketDapur {
     }
 
     // D-310: stasiun checker mencetak satu tiket salinan berisi semua baris yang dikirim, dikelompokkan per stasiun.
+    final kelompokSalinan = kelompok.kelompokSalinan;
     if (kelompokSalinan.isNotEmpty) {
       final urut = kelompokSalinan.entries.toList()
-        ..sort((a, b) => (urutStasiun[a.key] ?? 1 << 20).compareTo(urutStasiun[b.key] ?? 1 << 20));
-      final checkerPerangkat = printer.containsKey(PrinterDapur.kunciChecker)
-          ? const [StasiunDapurLokal(PrinterDapur.kunciChecker, 'Checker', salinan: true)]
-          : const <StasiunDapurLokal>[];
-      for (final checker in [...rute.salinan.where((s) => printer.containsKey(s.uuid)), ...checkerPerangkat]) {
+        ..sort((a, b) => (kelompok.urutStasiun[a.key] ?? 1 << 20).compareTo(kelompok.urutStasiun[b.key] ?? 1 << 20));
+      for (final checker in kelompok.checker.where((c) => hanya == null || hanya.contains(c.uuid))) {
         final dokumen = PenyusunDokumenKasir.SusunTiketDapur(
           namaStasiun: checker.nama,
           pesanan: pesanan,

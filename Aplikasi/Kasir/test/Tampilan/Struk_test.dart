@@ -22,7 +22,13 @@ import '../Pendukung/PasangAplikasi.dart';
 /// Cetak struk di aplikasi (PRD v1.79): atur printer di Pengaturan (cetak uji sebelum simpan), cetak otomatis setelah
 /// bayar tunai (plus buka laci), cetak ulang bertanda, galat printer tampil tanpa membatalkan transaksi, bilah status.
 void main() {
-  Future<LingkunganUji> Masuk(WidgetTester tester, Size ukuran, {ProfilPrinter? printer, bool meja = false}) async {
+  Future<LingkunganUji> Masuk(
+    WidgetTester tester,
+    Size ukuran, {
+    ProfilPrinter? printer,
+    bool meja = false,
+    Map<String, PrinterDapur>? dapur,
+  }) async {
     final u = LingkunganUji.Buat();
     await tester.runAsync(() async {
       await u.SiapkanAktif();
@@ -31,6 +37,9 @@ void main() {
         await u.SiapkanMeja();
       }
       await printer?.Simpan(u.repositori);
+      if (dapur != null) {
+        await PrinterDapur.SimpanSemua(u.repositori, dapur);
+      }
       await u.shift.BukaShift(kasir: await u.Staf('Rina Wulandari'), kasAwal: Uang.DariBulat(500000));
     });
     u.server.penangan = (p) async {
@@ -179,6 +188,62 @@ void main() {
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Cetak ulang struk'));
     expect(find.text('Struk dicetak ulang.'), findsOneWidget);
     expect(u.printer.AmbilTeks(), contains('CETAK ULANG'));
+    await Lepas(tester, u);
+  });
+
+  // D-405: cetak ulang tiket dapur, bar, dan checker dari Riwayat, dinamis menurut menu transaksi dan printer tersimpan.
+  const stasiunBar = '01K5STAS1VN000000000BAR001';
+  for (final ukuran in const [Size(1280, 900), Size(360, 740)]) {
+    testWidgets(
+      'D-405 Riwayat: tombol tiket hanya untuk stasiun yang dituju menu dan berprinter (${ukuran.width.toInt()} dp)',
+      (tester) async {
+        final u = await Masuk(
+          tester,
+          ukuran,
+          printer: const ProfilPrinter(alamat: '192.168.1.50'),
+          meja: true,
+          dapur: {stasiunBar: const PrinterDapur.Struk()},
+        );
+        await BayarUangPas(tester, ukuran);
+        await Ketuk(tester, find.widgetWithText(FilledButton, 'Transaksi baru'));
+        await Ketuk(tester, find.text('Riwayat').last);
+        await Ketuk(tester, find.textContaining('INV/SLB/').first);
+
+        // Americano diarahkan ke Bar dan hanya printer Bar tersimpan: satu tombol, tanpa "semua tiket", tanpa Dapur/Checker.
+        expect(find.byKey(const ValueKey('CetakUlangTiket')), findsOneWidget);
+        expect(find.text('Bar | 1 menu'), findsOneWidget);
+        expect(find.byKey(const ValueKey('CetakTiket-Dapur')), findsNothing);
+        expect(find.byKey(const ValueKey('CetakTiket-Checker')), findsNothing);
+        expect(find.text('Cetak ulang semua tiket'), findsNothing);
+
+        final sebelum = u.printer.kiriman.length;
+        await Ketuk(tester, find.byKey(const ValueKey('CetakTiket-Bar')));
+        expect(find.text('Tiket Bar dicetak ulang.'), findsOneWidget);
+        expect(u.printer.kiriman.length, sebelum + 1);
+        expect(u.printer.AmbilTeks(), contains('CETAK ULANG'));
+        expect(u.printer.AmbilTeks(), contains('Americano'));
+        await Lepas(tester, u);
+      },
+    );
+  }
+
+  testWidgets('D-405 Riwayat: tanpa printer dapur tersimpan, bagian Tiket pesanan tidak tampil sama sekali', (
+    tester,
+  ) async {
+    final u = await Masuk(
+      tester,
+      const Size(1280, 900),
+      printer: const ProfilPrinter(alamat: '192.168.1.50'),
+      meja: true,
+    );
+    await BayarUangPas(tester, const Size(1280, 900));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Transaksi baru'));
+    await Ketuk(tester, find.text('Riwayat').last);
+    await Ketuk(tester, find.textContaining('INV/SLB/').first);
+
+    expect(find.widgetWithText(FilledButton, 'Cetak ulang struk'), findsOneWidget);
+    expect(find.byKey(const ValueKey('CetakUlangTiket')), findsNothing);
+    expect(find.text('Tiket pesanan'), findsNothing);
     await Lepas(tester, u);
   });
 
