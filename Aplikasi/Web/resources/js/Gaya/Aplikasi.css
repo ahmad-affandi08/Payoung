@@ -644,6 +644,172 @@
 }
 
 /*
+ * Gaya back-office tenant (D-406, mengikuti back-office Paper.id): menu samping bergradasi, latar sangat terang,
+ * tombol kapsul, kartu dan baris tabel putih berbayang lembut, isian terisi bergaris bawah. Dipasang di sini lewat
+ * `.tata-kelola` (hanya tata letak tenant, bukan konsol, situs, atau panduan awal) supaya halaman tidak disunting satu
+ * per satu. `body:has(...)` dipakai karena dialog, lembar, dan popover dirender langsung di body. Di luar `@layer`
+ * agar mengalahkan utilitas Tailwind pada elemen yang sama. Di bawah 640px badan halaman tetap mengikuti D-285.
+ */
+body:has(.tata-kelola) {
+    --color-latar: color-mix(in oklab, var(--color-brand) 5%, var(--color-permukaan));
+    --color-bayangan-kartu: color-mix(in oklab, var(--color-brand-gelap) 9%, transparent);
+    --bayangan-kartu: 0 6px 20px var(--color-bayangan-kartu);
+}
+
+/* Menu samping: satu gradasi dari kepala sampai bawah. Teks aktif tetap putih (kontras), ikonnya apricot. */
+body:has(.tata-kelola) [data-sidebar='sidebar'] {
+    background-image: linear-gradient(
+        180deg,
+        var(--color-brand-gelap),
+        color-mix(in oklab, var(--color-brand) 55%, var(--color-brand-gelap))
+    );
+}
+
+body:has(.tata-kelola) [data-slot='sidebar-header'] {
+    border-bottom-width: 0;
+    background: transparent;
+}
+
+body:has(.tata-kelola) [data-sidebar='menu-button'][data-active='true'] {
+    background-color: var(--color-brand-gelap-sorot);
+    color: var(--color-permukaan);
+
+    & > svg:first-of-type {
+        color: var(--color-aksen);
+    }
+}
+
+/*
+ * Tombol kapsul. Dipilih lewat `data-variant` (bukan `data-slot`, yang ditimpa pemicu sheet, popover, dan dropdown).
+ * Pemicu dropdown (combobox), butir menu, dan tombol setinggi isi (kartu pilihan) tidak ikut.
+ */
+body:has(.tata-kelola)
+    :is(button, a)[data-variant]:not(
+        [role='combobox'],
+        [role='menuitem'],
+        [data-slot='badge'],
+        [data-slot='item'],
+        .h-auto
+    ) {
+    border-radius: 999px;
+}
+
+/* Tautan yang dirakit sebagai tombol (`<a class="h-8 rounded-kontrol ...">`, misal "Kerjakan") ikut kapsul. */
+body:has(.tata-kelola) a.rounded-kontrol:is(.h-8, .h-9, .h-10, .h-11) {
+    border-radius: 999px;
+}
+
+/* Isian terisi bergaris bawah. `--tw-shadow` dikosongkan, bukan `box-shadow`, supaya cincin fokus tetap ada. */
+body:has(.tata-kelola)
+    :is([data-slot='input'], [data-slot='textarea'], [data-slot='input-group'], [data-slot='button'][role='combobox']) {
+    --tw-shadow: 0 0 var(--color-bayangan-tipis);
+    border-width: 0 0 1.5px;
+    border-radius: var(--radius-kontrol) var(--radius-kontrol) 0 0;
+    background-color: var(--color-permukaan-redup);
+}
+
+@media (min-width: 640px) {
+    .tata-kelola > header {
+        border-bottom-color: transparent;
+        background: var(--color-latar);
+    }
+
+    .tata-kelola [data-slot='card']:not(.border-brand, .border-dashed) {
+        border-color: transparent;
+        border-radius: calc(var(--radius-panel) + 4px);
+        box-shadow: var(--bayangan-kartu);
+    }
+
+    /* Halaman form dan teks: satu lembar putih berbayang. */
+    .tata-kelola .badan-halaman {
+        border-color: transparent;
+        border-radius: calc(var(--radius-panel) + 4px);
+        box-shadow: var(--bayangan-kartu);
+    }
+
+    /* Halaman daftar dan halaman berkartu: judul di atas latar, tiap bagian jadi kartunya sendiri. */
+    .tata-kelola
+        .badan-halaman:has(
+            > section[data-slot='tabel-data'],
+            > [data-slot='card'] ~ [data-slot='card'],
+            > .grid > [data-slot='card']
+        ) {
+        background: transparent;
+        box-shadow: none;
+        padding-bottom: 0;
+
+        & > h1 {
+            padding-inline: 0;
+        }
+
+        & > :is(h1 + p, h1 + [aria-live] + p) {
+            padding-inline: 0;
+        }
+
+        & > :not(h1, [aria-live], section[data-slot='tabel-data'], :is(h1 + p, h1 + [aria-live] + p)) {
+            margin-inline: 0;
+        }
+
+        & > section[data-slot='tabel-data'] > :not([data-slot='kartu-tabel']) {
+            margin-inline: 0;
+        }
+
+        & > section[data-slot='tabel-data'] > [data-slot='kartu-tabel'] {
+            margin-bottom: 0;
+        }
+    }
+
+    /* Tabel data: bilah alat di atas latar, tiap baris satu kartu. */
+    .tata-kelola .badan-halaman > section[data-slot='tabel-data'] > [data-slot='kartu-tabel'] {
+        overflow: visible;
+        border-width: 0;
+        border-radius: 0;
+        background: transparent;
+
+        & > div {
+            border-width: 0;
+            padding-inline: 0;
+        }
+
+        & table {
+            border-collapse: separate;
+            border-spacing: 0 var(--spacing);
+        }
+
+        & thead :is(tr, th) {
+            border-width: 0;
+            background: var(--color-latar);
+        }
+
+        & tbody tr {
+            box-shadow: var(--bayangan-kartu);
+        }
+
+        & tbody td {
+            border-width: 0;
+            padding-block: calc(var(--spacing) * 3);
+
+            &:first-child {
+                border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+            }
+
+            &:last-child {
+                border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+            }
+        }
+
+        /* Kotak cari di bilah alat: kapsul putih. */
+        & > div:first-of-type :is([data-slot='input'], [data-slot='input-group']) {
+            border-width: 0;
+            border-radius: 999px;
+            background-color: var(--color-permukaan);
+            --tw-shadow: var(--bayangan-kartu);
+            box-shadow: var(--bayangan-kartu);
+        }
+    }
+}
+
+/*
  * Di HP (D-285): kontainer terluar rapat sampai tepi layar (menembus gutter `px-4` tata letak) supaya isian dan tabel
  * leluasa, dan tidak ada kontainer di dalam kontainer. Kartu apa pun di dalamnya (`Card`/`Panel`, `kartu-tabel`,
  * kotak `rounded-panel`/`rounded-xl` berborder) diratakan: tanpa border, sudut, bayangan, dan latar. Kartu yang

@@ -1640,17 +1640,6 @@ function BannerLangganan({ tenant, bolehBayar }: { tenant: TenantAktif; bolehBay
     return null;
 }
 
-const KunciModeSederhana = 'Navigasi.ModeSederhana';
-
-/** Audit #33: pilihan "Mode sederhana" disimpan per peramban; bawaan mati. */
-function BacaModeSederhana(): boolean {
-    try {
-        return window.localStorage.getItem(KunciModeSederhana) === '1';
-    } catch {
-        return false;
-    }
-}
-
 /**
  * Tata letak back-office tenant (/kelola): bilah menu samping shadcn/ui berbasis izin (bisa diciutkan menjadi ikon,
  * menjadi Sheet di layar sempit), bilah atas dengan remah roti & menu akun, lalu banner status dan isi halaman.
@@ -1669,15 +1658,12 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
     const { props, url } = usePage<PropsBersamaAplikasi>();
     const tenantAktif = props.TenantAktif;
     const sektorOutlet = props.SektorOutlet ?? [];
-    const [sederhana, AturSederhana] = useState(BacaModeSederhana);
     const whatsappPlatformAktif = props.WhatsappPlatformAktif === true;
     const menuTerlihat = SaringMenuTerlihat(props.Akses, {
         sektorOutlet,
-        sederhana,
         edisi: props.Edisi,
         whatsappPlatformAktif,
     });
-    // Ctrl+K tetap menemukan menu lanjutan walau mode sederhana aktif.
     const pencarian = SusunPencarian(
         SaringMenuTerlihat(props.Akses, { sektorOutlet, edisi: props.Edisi, whatsappPlatformAktif }),
         props.Akses,
@@ -1685,14 +1671,6 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
         sektorOutlet,
         whatsappPlatformAktif,
     );
-    const UbahSederhana = (aktif: boolean) => {
-        AturSederhana(aktif);
-        try {
-            window.localStorage.setItem(KunciModeSederhana, aktif ? '1' : '0');
-        } catch {
-            // Penyimpanan peramban tidak tersedia: pilihan hanya berlaku di halaman ini.
-        }
-    };
     const namaInduk = tenantAktif?.Nama ?? props.NamaAplikasi;
     // D-23: fitur di luar paket (gembok di menu) dan dialog penawarannya.
     const terkunci = props.FiturPaket?.Terkunci ?? {};
@@ -1738,25 +1716,15 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
                             </SidebarGroup>
                         </nav>
                     ) : null}
-                    {tenantAktif && props.Akses ? (
-                        <div className="mt-auto px-4 pb-3 group-data-[collapsible=icon]:hidden">
-                            <label className="flex cursor-pointer items-center gap-2 text-keterangan text-sidebar-foreground">
-                                <input
-                                    type="checkbox"
-                                    checked={sederhana}
-                                    onChange={(peristiwa) => UbahSederhana(peristiwa.target.checked)}
-                                    className="size-4 accent-brand"
-                                />
-                                Mode sederhana (sembunyikan menu lanjutan)
-                            </label>
-                        </div>
-                    ) : null}
                 </SidebarContent>
                 {/* D-27: Keamanan akun pindah ke menu akun di kanan atas, tempat orang mencarinya. */}
                 {/* Rel hanya pintasan tetikus (tabIndex -1); tombol di bilah atas adalah kontrol yang diumumkan. */}
                 <SidebarRail aria-hidden="true" aria-label={undefined} title="Buka atau tutup menu samping" />
             </Sidebar>
-            <div data-slot="sidebar-inset" className="relative flex w-full min-w-0 flex-1 flex-col bg-latar">
+            <div
+                data-slot="sidebar-inset"
+                className="tata-kelola relative flex w-full min-w-0 flex-1 flex-col bg-latar"
+            >
                 {props.AksesDukungan ? (
                     <BannerAksesDukungan sesi={props.AksesDukungan} namaUsaha={tenantAktif?.Nama ?? null} />
                 ) : null}
