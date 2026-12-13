@@ -10,7 +10,6 @@ use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Tenant\Layanan\PemeriksaFiturTenant;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
-use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -57,12 +56,10 @@ final class AturanKehadiranKontroler extends DasarKelolaKontroler
             'BatasJamMingguan' => ['sometimes', 'nullable', 'integer'],
             'JedaIstirahatMinimalJam' => ['sometimes', 'nullable', 'integer'],
             'JadwalPerluTerbit' => ['sometimes', 'boolean'],
-            'TargetPersenBiayaStaf' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,3}(\.\d{1,2})?$/'],
             'TransaksiPerStafPerJam' => ['sometimes', 'nullable', 'integer'],
             // D-369: tidak dikirim = nilai tersimpan tidak berubah, null = tidak dipakai.
             'LiburMinimalPerMinggu' => ['sometimes', 'nullable', 'integer'],
         ], [
-            'TargetPersenBiayaStaf.regex' => 'Isi persen dengan angka, misal 25 atau 22.5.',
             '*.required' => 'Lengkapi isian ini.',
             '*.integer' => 'Isi dengan bilangan bulat (menit).',
         ]);
@@ -84,7 +81,6 @@ final class AturanKehadiranKontroler extends DasarKelolaKontroler
             'BatasJamMingguan' => array_key_exists('BatasJamMingguan', $data) ? self::BulatAtauKosong($data['BatasJamMingguan']) : $saatIni['BatasJamMingguan'],
             'JedaIstirahatMinimalJam' => array_key_exists('JedaIstirahatMinimalJam', $data) ? self::BulatAtauKosong($data['JedaIstirahatMinimalJam']) : $saatIni['JedaIstirahatMinimalJam'],
             'JadwalPerluTerbit' => (bool) ($data['JadwalPerluTerbit'] ?? $saatIni['JadwalPerluTerbit']),
-            'TargetPersenBiayaStaf' => array_key_exists('TargetPersenBiayaStaf', $data) ? (($data['TargetPersenBiayaStaf'] ?? '') === '' ? null : (string) BigDecimal::of((string) $data['TargetPersenBiayaStaf'])->toScale(2)) : $saatIni['TargetPersenBiayaStaf'],
             'TransaksiPerStafPerJam' => array_key_exists('TransaksiPerStafPerJam', $data) ? self::BulatAtauKosong($data['TransaksiPerStafPerJam']) : $saatIni['TransaksiPerStafPerJam'],
             'LiburMinimalPerMinggu' => array_key_exists('LiburMinimalPerMinggu', $data) ? self::BulatAtauKosong($data['LiburMinimalPerMinggu']) : $saatIni['LiburMinimalPerMinggu'],
         ], $this->Pelaku()->Id);

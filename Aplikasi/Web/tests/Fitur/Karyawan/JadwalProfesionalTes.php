@@ -289,17 +289,16 @@ describe('susun otomatis', function (): void {
 });
 
 describe('aturan jadwal dan data pembanding', function (): void {
-    it('aturan baru tersimpan, kosong berarti tanpa batas, target di atas 100 ditolak', function (): void {
+    it('aturan baru tersimpan, kosong berarti tanpa batas', function (): void {
         [$k] = SiapkanJadwalD361($this);
         $dasar = ['WajibJadwal' => false, 'MasukPalingAwalMenit' => 60, 'ToleransiTerlambatMenit' => 5, 'ToleransiPulangCepatMenit' => 5, 'LemburSetelahMenit' => 30, 'PengingatShiftAktif' => false, 'PengingatShiftMenitSebelum' => 30, 'PeringatanPengelolaAktif' => false, 'PeringatanPengelolaSetelahMenit' => 15];
 
-        $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'TargetPersenBiayaStaf' => '150'])->assertSessionHasErrors('TargetPersenBiayaStaf');
-        $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'BatasJamMingguan' => null, 'JedaIstirahatMinimalJam' => 10, 'JadwalPerluTerbit' => true, 'TargetPersenBiayaStaf' => '22.5', 'TransaksiPerStafPerJam' => 15])->assertSessionHasNoErrors();
+        $this->put('/kelola/karyawan/aturan-kehadiran', [...$dasar, 'BatasJamMingguan' => null, 'JedaIstirahatMinimalJam' => 10, 'JadwalPerluTerbit' => true, 'TransaksiPerStafPerJam' => 15])->assertSessionHasNoErrors();
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         $aturan = AturanKehadiran::query()->sole();
 
-        expect([$aturan->BatasJamMingguan, $aturan->JedaIstirahatMinimalJam, $aturan->JadwalPerluTerbit, (string) $aturan->TargetPersenBiayaStaf, $aturan->TransaksiPerStafPerJam])
-            ->toBe([null, 10, true, '22.50', 15]);
+        expect([$aturan->BatasJamMingguan, $aturan->JedaIstirahatMinimalJam, $aturan->JadwalPerluTerbit, $aturan->TransaksiPerStafPerJam])
+            ->toBe([null, 10, true, 15]);
     });
 
     it('pengguna yang tidak memegang outlet mana pun tetap bisa membuka halaman jadwal (keadaan kosong)', function (): void {
@@ -311,17 +310,15 @@ describe('aturan jadwal dan data pembanding', function (): void {
             ->has('HariIni'));
     });
 
-    it('upah sejam untuk perkiraan biaya hanya terkirim bagi yang boleh mengelola gaji', function (): void {
+    it('upah sejam tidak ikut terkirim ke halaman jadwal', function (): void {
         [$k] = SiapkanJadwalD361($this);
         $this->get('/kelola/karyawan/jadwal?minggu=2026-09-21')->assertInertia(fn (AssertableInertia $h) => $h
-            ->where('Izin.Gaji', true)
-            ->where('Jadwal.Baris.1.UpahSejam', '20000.00')
-            ->has('Penjualan.PerkiraanHarian'));
+            ->missing('Jadwal.Baris.1.UpahSejam')
+            ->has('Penjualan.SaranPerJam'));
 
-        // Supervisor boleh melihat jadwal tetapi tidak mengelola gaji.
+        // Juga bagi Supervisor, yang tidak mengelola gaji.
         BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Supervisor);
         $this->get('/kelola/karyawan/jadwal?minggu=2026-09-21')->assertInertia(fn (AssertableInertia $h) => $h
-            ->where('Izin.Gaji', false)
-            ->where('Jadwal.Baris.1.UpahSejam', null));
+            ->missing('Jadwal.Baris.1.UpahSejam'));
     });
 });

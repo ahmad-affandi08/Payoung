@@ -36,8 +36,7 @@ use Inertia\Response;
  * karyawan, simpan, dan salin minggu lalu. Lihat `karyawan.lihat`; ubah `karyawan.kelola`. Outlet di luar akses = 404.
  *
  * D-361: terbitkan draf (opsional langsung dikirim lewat WhatsApp), susun otomatis sebagai draf, shift kosong, dan
- * data pembanding: perkiraan penjualan per hari + saran staf per jam dari penjualan 4 minggu terakhir (hanya bagi yang
- * boleh melihat laporan penjualan) dan upah sejam untuk perkiraan biaya staf (hanya bagi yang boleh mengelola gaji).
+ * saran staf per jam dari penjualan 4 minggu terakhir (hanya bagi yang boleh melihat laporan penjualan).
  */
 final class JadwalKerjaKontroler extends DasarKelolaKontroler
 {
@@ -49,7 +48,6 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
         $idOutlet = $outlet === null ? ($opsi[0]['Id'] ?? null) : $outlet->Id;
         $senin = self::AmbilSenin($permintaan->query('minggu'), $idOutlet);
         $akses = app(AksesPengguna::class);
-        $izinGaji = $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanGajiKelola);
         $izinPenjualan = $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::LaporanPenjualanLihat);
 
         return Inertia::render('Kelola/Karyawan/Jadwal', [
@@ -57,11 +55,10 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
             'UuidOutlet' => $outlet === null ? ($opsi[0]['Uuid'] ?? null) : $outlet->Uuid,
             'Senin' => $senin->toDateString(),
             'HariIni' => ($idOutlet === null ? app(TanggalBisnisOutlet::class)->Hitung(null) : app(TanggalBisnisOutlet::class)->HitungKalender($idOutlet))->toDateString(),
-            'Jadwal' => $idOutlet === null ? null : $jadwal->Ambil($idOutlet, $senin, $izinGaji),
+            'Jadwal' => $idOutlet === null ? null : $jadwal->Ambil($idOutlet, $senin),
             'Penjualan' => $idOutlet === null || ! $izinPenjualan ? null : self::SusunSaran($idOutlet),
             'Izin' => [
                 'Kelola' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola),
-                'Gaji' => $izinGaji,
                 'Penjualan' => $izinPenjualan,
             ],
         ]);

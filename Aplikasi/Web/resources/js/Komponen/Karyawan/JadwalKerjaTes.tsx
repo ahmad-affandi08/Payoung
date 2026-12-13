@@ -41,7 +41,6 @@ function BarisJadwalUji(): BarisJadwal {
         Cuti: { '2026-09-23': { Jenis: 'Sakit', Berbayar: true } },
         TidakBisa: [],
         HariLibur: [],
-        UpahSejam: null,
         Jadwal: {
             ...Object.fromEntries(Hari.map((t) => [t, []])),
             '2026-09-21': [
@@ -92,12 +91,11 @@ function PropsUji(sambungan: Partial<DataJadwalMingguan> = {}, lain: Partial<Pro
                 JedaIstirahatMinimalJam: 8,
                 JadwalPerluTerbit: false,
                 LiburMinimalPerMinggu: null,
-                TargetPersenBiayaStaf: null,
             },
             ...sambungan,
         },
         Penjualan: null,
-        Izin: { Kelola: true, Gaji: false, Penjualan: false },
+        Izin: { Kelola: true, Penjualan: false },
         ...lain,
     };
 }
@@ -258,7 +256,6 @@ describe('Jadwal kerja (F-18, D-251)', () => {
                         BatasJamMingguan: null,
                         JedaIstirahatMinimalJam: null,
                         JadwalPerluTerbit: false,
-                        TargetPersenBiayaStaf: null,
                         LiburMinimalPerMinggu: 2,
                     },
                 })}
@@ -467,39 +464,5 @@ describe('Jadwal kerja (F-18, D-251)', () => {
             },
             expect.anything(),
         );
-    });
-
-    it('D-361: biaya staf dan persen penjualan hanya tampil bagi yang berhak', () => {
-        const baris = { ...BarisJadwalUji(), UpahSejam: '20000.00' };
-        RenderUji(
-            <HalamanJadwalKerja
-                {...PropsUji(
-                    {
-                        Baris: [baris],
-                        Aturan: {
-                            BatasJamMingguan: 40,
-                            JedaIstirahatMinimalJam: 8,
-                            JadwalPerluTerbit: false,
-                            LiburMinimalPerMinggu: null,
-                            TargetPersenBiayaStaf: '25.00',
-                        },
-                    },
-                    {
-                        Izin: { Kelola: true, Gaji: true, Penjualan: true },
-                        Penjualan: {
-                            PerkiraanHarian: { '1': '640000.00' },
-                            SaranPerJam: [],
-                            TransaksiPerStafPerJam: null,
-                        },
-                    },
-                )}
-            />,
-        );
-        expect(screen.getByText('Perkiraan biaya staf')).toBeTruthy();
-        expect(screen.getByText('Rp 160.000')).toBeTruthy();
-        expect(screen.getByText('Gaji 25% dari jual')).toBeTruthy();
-        // Hari tanpa jadwal: satu baris redup, tanpa deretan angka nol.
-        expect(screen.getAllByText('Belum ada jadwal').length).toBeGreaterThan(0);
-        expect(screen.queryByText('Gaji ± Rp 0')).toBeNull();
     });
 });

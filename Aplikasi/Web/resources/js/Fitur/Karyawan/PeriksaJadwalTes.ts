@@ -4,21 +4,18 @@ import { BuatIsian } from '@/Fitur/Karyawan/LogikaJadwal';
 import {
     CariJamKurangStaf,
     FormatDurasi,
-    HitungBiayaMenit,
     HitungHariKerja,
     HitungMenitMinggu,
-    HitungPersenBiaya,
     LabelMinggu,
     PeriksaBatasJam,
     PeriksaLiburMinimal,
     PeriksaSel,
     SusunBlokSel,
-    SusunRingkasanHari,
 } from '@/Fitur/Karyawan/PeriksaJadwal';
 import type { BarisJadwal, DataJadwalMingguan, SelJadwal } from '@/Tipe/Karyawan';
 
 /*
- * F-18 D-361: peringatan jadwal (batas jam seminggu, jeda istirahat, cuti, waktu tidak bisa), perkiraan biaya staf
+ * F-18 D-361: peringatan jadwal (batas jam seminggu, jeda istirahat, cuti, waktu tidak bisa)
  * terhadap penjualan, dan jam ramai yang kurang staf. Semua peringatan, bukan penolakan.
  */
 
@@ -48,7 +45,6 @@ function Karyawan(jadwal: Record<string, SelJadwal[]>, tambahan: Partial<BarisJa
         Cuti: {},
         TidakBisa: [],
         HariLibur: [],
-        UpahSejam: null,
         ...tambahan,
     };
 }
@@ -68,7 +64,6 @@ function DataUji(baris: BarisJadwal[], aturan: Partial<DataJadwalMingguan['Atura
             JedaIstirahatMinimalJam: 8,
             LiburMinimalPerMinggu: null,
             JadwalPerluTerbit: false,
-            TargetPersenBiayaStaf: null,
             ...aturan,
         },
     };
@@ -152,51 +147,6 @@ describe('Periksa jadwal (D-361)', () => {
         expect(PeriksaLiburMinimal(7, null)).toBeNull();
     });
 
-    it('biaya staf = upah sejam × jam, dibulatkan ke sen, dan persen terhadap penjualan', () => {
-        expect(HitungBiayaMenit('20000.00', 450)).toBe('150000.00');
-        expect(HitungBiayaMenit('17341.04', 1)).toBe('289.02');
-        expect(HitungPersenBiaya('150000.00', '600000.00')).toBe('25.0');
-        expect(HitungPersenBiaya('100000.00', '300000.00')).toBe('33.3');
-        expect(HitungPersenBiaya('100000.00', '0.00')).toBeNull();
-    });
-
-    it('ringkasan hari: staf, jam, biaya (hanya upah yang diketahui), penjualan, dan tanda melewati target', () => {
-        const a = Karyawan({ '2026-12-07': [Shift('08:00', '16:00')] }, { UpahSejam: '20000.00' });
-        const b = Karyawan(
-            { '2026-12-07': [Shift('12:00', '20:00')] },
-            { Uuid: '01J9KRY0000000000000000002', UpahSejam: null },
-        );
-        const data = DataUji([a, b], { TargetPersenBiayaStaf: '20.00' });
-        const ringkasan = SusunRingkasanHari(
-            data,
-            BuatIsian([a, b]),
-            { PerkiraanHarian: { '1': '500000.00' }, SaranPerJam: [], TransaksiPerStafPerJam: null },
-            true,
-        );
-
-        expect(ringkasan[0]).toEqual({
-            Tanggal: '2026-12-07',
-            Staf: 2,
-            Menit: 960,
-            Biaya: '160000.00',
-            Penjualan: '500000.00',
-            Persen: '32.0',
-            LewatTarget: true,
-        });
-        expect(ringkasan[1]).toMatchObject({
-            Staf: 0,
-            Biaya: '0.00',
-            Penjualan: '0.00',
-            Persen: null,
-            LewatTarget: false,
-        });
-        expect(SusunRingkasanHari(data, BuatIsian([a, b]), null, false)[0]).toMatchObject({
-            Biaya: null,
-            Penjualan: null,
-            Persen: null,
-        });
-    });
-
     it('jam ramai kurang staf: jam berurutan digabung, yang cuti tidak dihitung', () => {
         const a = Karyawan({ '2026-12-07': [Shift('08:00', '16:00')] });
         const b = Karyawan(
@@ -207,7 +157,6 @@ describe('Periksa jadwal (D-361)', () => {
 
         expect(
             CariJamKurangStaf(DataUji([a, b]), BuatIsian([a, b]), {
-                PerkiraanHarian: {},
                 SaranPerJam: saran,
                 TransaksiPerStafPerJam: 15,
             }),

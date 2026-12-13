@@ -19,16 +19,14 @@ final class PenyusunSaranStaf
 {
     /**
      * @param  list<array{Hari: int, Jam: int, Bersih: string, JumlahTransaksi: int}>  $sel
-     * @return array{PerkiraanHarian: array<int, string>, SaranPerJam: list<array{HariKe: int, Jam: int, RataTransaksi: string, Saran: int}>}
+     * @return array{SaranPerJam: list<array{HariKe: int, Jam: int, RataTransaksi: string, Saran: int}>}
      */
     public static function Susun(array $sel, int $jumlahMinggu, ?int $transaksiPerStaf): array
     {
         $minggu = max(1, $jumlahMinggu);
-        $bersih = [];
         $saran = [];
 
         foreach ($sel as $s) {
-            $bersih[$s['Hari']] = ($bersih[$s['Hari']] ?? BigDecimal::zero())->plus(BigDecimal::of($s['Bersih']));
 
             if ($transaksiPerStaf !== null && $transaksiPerStaf > 0 && $s['JumlahTransaksi'] > 0) {
                 $kapasitas = $minggu * $transaksiPerStaf;
@@ -41,15 +39,9 @@ final class PenyusunSaranStaf
             }
         }
 
-        $perkiraan = [];
-
-        for ($hari = 1; $hari <= 7; $hari++) {
-            $perkiraan[$hari] = (string) ($bersih[$hari] ?? BigDecimal::zero())->dividedBy($minggu, 2, RoundingMode::HalfUp);
-        }
-
         usort($saran, fn (array $a, array $b): int => [$a['HariKe'], $a['Jam']] <=> [$b['HariKe'], $b['Jam']]);
 
-        return ['PerkiraanHarian' => $perkiraan, 'SaranPerJam' => $saran];
+        return ['SaranPerJam' => $saran];
     }
 
     /**

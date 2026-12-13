@@ -10,7 +10,7 @@ use App\Domain\Karyawan\Model\AturanKehadiran;
 final class AturanKehadiranTenant
 {
     /**
-     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}
+     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}
      */
     public function Ambil(): array
     {
@@ -18,7 +18,7 @@ final class AturanKehadiranTenant
     }
 
     /**
-     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}
+     * @return array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}
      */
     public static function Petakan(AturanKehadiran $a): array
     {
@@ -40,7 +40,6 @@ final class AturanKehadiranTenant
             'BatasJamMingguan' => $a->BatasJamMingguan,
             'JedaIstirahatMinimalJam' => $a->JedaIstirahatMinimalJam,
             'JadwalPerluTerbit' => $a->JadwalPerluTerbit,
-            'TargetPersenBiayaStaf' => $a->TargetPersenBiayaStaf === null ? null : (string) $a->TargetPersenBiayaStaf,
             'TransaksiPerStafPerJam' => $a->TransaksiPerStafPerJam,
             'LiburMinimalPerMinggu' => $a->LiburMinimalPerMinggu,
         ];

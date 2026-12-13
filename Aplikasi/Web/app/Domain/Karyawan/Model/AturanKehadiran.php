@@ -30,7 +30,6 @@ use App\Domain\Bersama\Tenant\MilikTenant;
  * @property int|null $BatasJamMingguan D-361: peringatan jadwal melewati jam kerja seminggu (null = tanpa batas)
  * @property int|null $JedaIstirahatMinimalJam D-361: peringatan jeda antar shift terlalu pendek (null = tanpa batas)
  * @property bool $JadwalPerluTerbit D-361: ubahan jadwal jadi draf dulu dan baru terlihat karyawan setelah diterbitkan
- * @property string|null $TargetPersenBiayaStaf D-361: target biaya staf terhadap penjualan (persen)
  * @property int|null $TransaksiPerStafPerJam D-361: berapa transaksi yang sanggup dilayani satu staf per jam (saran staf)
  * @property int|null $LiburMinimalPerMinggu D-369: paling sedikit hari libur seminggu (null = tidak dipakai)
  */
@@ -61,7 +60,6 @@ final class AturanKehadiran extends ModelDasar
         'BatasJamMingguan' => 40,
         'JedaIstirahatMinimalJam' => 8,
         'JadwalPerluTerbit' => false,
-        'TargetPersenBiayaStaf' => null,
         'TransaksiPerStafPerJam' => null,
         'LiburMinimalPerMinggu' => 1,
     ];
@@ -89,7 +87,6 @@ final class AturanKehadiran extends ModelDasar
             'BatasJamMingguan' => 'integer',
             'JedaIstirahatMinimalJam' => 'integer',
             'JadwalPerluTerbit' => 'boolean',
-            'TargetPersenBiayaStaf' => 'decimal:2',
             'TransaksiPerStafPerJam' => 'integer',
             'LiburMinimalPerMinggu' => 'integer',
         ];

@@ -33,7 +33,6 @@ function Props(ubah: Partial<PropsAturanKehadiran> = {}): PropsAturanKehadiran {
             BatasJamMingguan: 40,
             JedaIstirahatMinimalJam: 8,
             JadwalPerluTerbit: false,
-            TargetPersenBiayaStaf: null,
             TransaksiPerStafPerJam: null,
             LiburMinimalPerMinggu: 1,
         },
@@ -102,9 +101,6 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
         expect(screen.queryByText(/48 jam seminggu/)).toBeNull();
         fireEvent.change(screen.getByLabelText('Istirahat paling sedikit'), { target: { value: '10' } });
         expect(screen.getByText('Contoh: pulang 23.00, paling cepat masuk lagi 09.00 tanpa tanda.')).toBeTruthy();
-        fireEvent.click(screen.getByRole('switch', { name: 'Target biaya gaji dari penjualan' }));
-        fireEvent.change(screen.getByLabelText('Paling banyak'), { target: { value: '22,5' } });
-        expect(screen.getByText(/paling banyak Rp 450\.000\./)).toBeTruthy();
         fireEvent.click(screen.getByRole('switch', { name: 'Sarankan jumlah karyawan per jam' }));
         fireEvent.change(screen.getByLabelText('Satu karyawan melayani'), { target: { value: '15x' } });
         expect(screen.getByText('Contoh: jam ramai 40 pembeli, disarankan 3 karyawan.')).toBeTruthy();
@@ -116,7 +112,6 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
             data: {
                 BatasJamMingguan: '',
                 JedaIstirahatMinimalJam: '10',
-                TargetPersenBiayaStaf: '22.5',
                 TransaksiPerStafPerJam: '15',
                 JadwalPerluTerbit: true,
             },
@@ -130,7 +125,6 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
         expect(SusunContohAturan('JedaIstirahatMinimalJam', '8')).toBe(
             'Contoh: pulang 23.00, paling cepat masuk lagi 07.00 tanpa tanda.',
         );
-        expect(SusunContohAturan('TargetPersenBiayaStaf', '25')).toContain('Rp 500.000');
         expect(SusunContohAturan('LiburMinimalPerMinggu', '1')).toBe(
             'Contoh: karyawan paling banyak masuk 6 hari seminggu, yang ke-7 diberi tanda.',
         );

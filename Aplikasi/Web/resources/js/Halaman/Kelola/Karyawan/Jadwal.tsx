@@ -29,17 +29,7 @@ import {
     type BarisIsian,
     type Isian,
 } from '@/Fitur/Karyawan/LogikaJadwal';
-import {
-    CariJamKurangStaf,
-    FormatDurasi,
-    HitungPersenBiaya,
-    LabelMinggu,
-    PeriksaSel,
-    SusunBlokSel,
-    SusunRingkasanHari,
-} from '@/Fitur/Karyawan/PeriksaJadwal';
-import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
-import { JumlahkanDesimal } from '@/Pustaka/HitungDesimal';
+import { CariJamKurangStaf, LabelMinggu, PeriksaSel, SusunBlokSel } from '@/Fitur/Karyawan/PeriksaJadwal';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
@@ -66,7 +56,6 @@ const jadwalKosong: DataJadwalMingguan = {
         BatasJamMingguan: null,
         JedaIstirahatMinimalJam: null,
         JadwalPerluTerbit: false,
-        TargetPersenBiayaStaf: null,
         LiburMinimalPerMinggu: null,
     },
 };
@@ -75,8 +64,7 @@ const jadwalKosong: DataJadwalMingguan = {
  * F-18 EMP-02, D-251, D-361: jadwal kerja mingguan per outlet dalam kisi karyawan × Senin–Minggu. Klik sel untuk mengubah
  * shift, lalu Simpan jadwal. Peringatan jam seminggu, jeda istirahat, cuti, dan waktu tidak bisa tampil langsung.
  * Draf diterbitkan sekaligus (opsional dikirim WhatsApp), jadwal bisa disusun otomatis dari kebutuhan staf atau
- * penjualan, dan shift kosong bisa diambil karyawan. Ringkasan per hari memuat biaya staf dan perkiraan penjualan
- * bagi yang berhak melihatnya.
+ * penjualan, dan shift kosong bisa diambil karyawan.
  */
 export default function HalamanJadwalKerja({
     OpsiOutlet,
@@ -106,7 +94,6 @@ export default function HalamanJadwalKerja({
     const [kirimWa, AturKirimWa] = useState(false);
     const berubah = SusunSelBerubah(Jadwal.Baris, isian);
     const galatLokal = AdaGalatJam(berubah);
-    const ringkasan = SusunRingkasanHari(Jadwal, isian, Penjualan, Izin.Gaji);
     const jamKurang = CariJamKurangStaf(Jadwal, isian, Penjualan);
     const shiftDitolak: ShiftDitolak[] = Jadwal.Baris.flatMap((b) =>
         Object.entries(b.Jadwal).flatMap(([tanggal, daftar]) =>
@@ -121,10 +108,6 @@ export default function HalamanJadwalKerja({
                 })),
         ),
     );
-    const totalBiaya = Izin.Gaji ? JumlahkanDesimal(ringkasan.map((r) => r.Biaya ?? '0')) : null;
-    const totalJual = Penjualan ? JumlahkanDesimal(ringkasan.map((r) => r.Penjualan ?? '0')) : null;
-    const persenMinggu = totalBiaya !== null && totalJual !== null ? HitungPersenBiaya(totalBiaya, totalJual) : null;
-    const totalMenit = ringkasan.reduce((m, r) => m + r.Menit, 0);
     const bolehUbah = Izin.Kelola && UuidOutlet !== null && data !== null;
     const tanggalKosong = Jadwal.Hari.filter((t) => t >= HariIni);
     const Buka = (uuidOutlet: string | null, senin: string) =>
@@ -257,47 +240,6 @@ export default function HalamanJadwalKerja({
                 </div>
             </div>
 
-            {data !== null && Jadwal.Baris.length > 0 ? (
-                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ringkasan minggu ini">
-                    <div className="flex flex-col">
-                        <dt className="text-keterangan text-teks-sekunder">Jam kerja terjadwal</dt>
-                        <dd className="text-subjudul font-semibold tabular-nums text-teks-utama">
-                            {FormatDurasi(totalMenit)}
-                        </dd>
-                    </div>
-                    {totalBiaya !== null ? (
-                        <div className="flex flex-col">
-                            <dt className="text-keterangan text-teks-sekunder">Perkiraan biaya staf</dt>
-                            <dd className="text-subjudul font-semibold tabular-nums text-teks-utama">
-                                {FormatRupiah(totalBiaya)}
-                            </dd>
-                        </div>
-                    ) : null}
-                    {totalJual !== null ? (
-                        <div className="flex flex-col">
-                            <dt className="text-keterangan text-teks-sekunder">Perkiraan penjualan</dt>
-                            <dd className="text-subjudul font-semibold tabular-nums text-teks-utama">
-                                {FormatRupiah(totalJual)}
-                            </dd>
-                        </div>
-                    ) : null}
-                    {persenMinggu !== null ? (
-                        <div className="flex flex-col">
-                            <dt className="text-keterangan text-teks-sekunder">Biaya staf dari penjualan</dt>
-                            <dd className="text-subjudul font-semibold tabular-nums text-teks-utama">
-                                {FormatPersen(persenMinggu)}%
-                                {Jadwal.Aturan.TargetPersenBiayaStaf ? (
-                                    <span className="text-keterangan font-normal text-teks-sekunder">
-                                        {' '}
-                                        | target {FormatPersen(Jadwal.Aturan.TargetPersenBiayaStaf)}%
-                                    </span>
-                                ) : null}
-                            </dd>
-                        </div>
-                    ) : null}
-                </dl>
-            ) : null}
-
             {Jadwal.JumlahDraf > 0 ? (
                 <Pemberitahuan jenis="info" judul={`${Jadwal.JumlahDraf} shift masih draf`}>
                     Karyawan belum melihatnya dan absensi belum memakainya sampai Anda menerbitkannya.
@@ -328,7 +270,6 @@ export default function HalamanJadwalKerja({
                     isian={isian}
                     hariIni={HariIni}
                     bolehKelola={bolehUbah}
-                    ringkasan={ringkasan}
                     saatBukaSel={(uuid, tanggal) => AturDialog({ jenis: 'sel', uuid, tanggal })}
                     saatBuatShiftKosong={(tanggal) => AturDialog({ jenis: 'kosong', tanggal })}
                     saatBatalkanShiftKosong={(uuid) =>

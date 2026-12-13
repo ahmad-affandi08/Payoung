@@ -5,18 +5,11 @@ import {
     NamaHariDariTanggal,
     type Isian,
 } from '@/Fitur/Karyawan/LogikaJadwal';
-import {
-    BacaDesimal,
-    BandingkanDesimal,
-    BulatkanDesimal,
-    JumlahkanDesimal,
-    TulisDesimal,
-} from '@/Pustaka/HitungDesimal';
 import type { BarisJadwal, DataJadwalMingguan, PenjualanJadwal, TidakBisaKerja } from '@/Tipe/Karyawan';
 
 /**
  * Pemeriksaan jadwal mingguan di layar (F-18, D-361): jam kerja seminggu, jeda istirahat antar shift, bentrok cuti dan
- * waktu "tidak bisa" karyawan, hari libur tetap dan libur minimal per minggu (D-369), perkiraan biaya staf, serta jam yang staf terjadwalnya di bawah saran dari penjualan.
+ * waktu "tidak bisa" karyawan, hari libur tetap dan libur minimal per minggu (D-369), serta jam yang staf terjadwalnya di bawah saran dari penjualan.
  * Semuanya peringatan (jadwal tetap boleh disimpan), dihitung dari isian yang sedang diketik supaya langsung terlihat.
  * Uang memakai desimal berbasis BigInt, tidak pernah number (CLAUDE.md #7). Server tetap sumber kebenaran.
  */
@@ -175,80 +168,6 @@ export function PeriksaLiburMinimal(hariKerja: number, liburMinimal: number | nu
     }
 
     return { Jenis: 'KurangLibur', Teks: `Masuk ${hariKerja} hari, libur kurang dari ${liburMinimal} hari` };
-}
-
-/** Upah sejam × menit ÷ 60, dibulatkan ke sen setengah ke atas. */
-export function HitungBiayaMenit(upahSejam: string, menit: number): string {
-    const upah = BacaDesimal(BulatkanDesimal(upahSejam, 2));
-    const pembilang = upah.nilai * BigInt(menit);
-
-    return TulisDesimal((pembilang * 2n + 60n) / 120n, 2);
-}
-
-/** Biaya staf (perkiraan) satu tanggal di outlet ini, hanya karyawan yang upahnya diketahui. */
-export function HitungBiayaHari(baris: BarisJadwal[], isian: Isian, tanggal: string): string {
-    return JumlahkanDesimal(
-        baris
-            .filter((b) => b.UpahSejam !== null)
-            .map((b) => {
-                const menit = BarisTerisi(isian[b.Uuid]?.[tanggal] ?? [])
-                    .filter((s) => CekJam(s.JamMulai) && CekJam(s.JamSelesai))
-                    .reduce((m, s) => m + DurasiShift(s), 0);
-
-                return HitungBiayaMenit(b.UpahSejam ?? '0', menit);
-            }),
-    );
-}
-
-/** Biaya ÷ penjualan × 100, satu desimal. Null bila penjualan nol. */
-export function HitungPersenBiaya(biaya: string, penjualan: string): string | null {
-    const b = BacaDesimal(BulatkanDesimal(biaya, 2)).nilai;
-    const p = BacaDesimal(BulatkanDesimal(penjualan, 2)).nilai;
-
-    if (p <= 0n) {
-        return null;
-    }
-
-    return TulisDesimal((b * 2000n + p) / (2n * p), 1);
-}
-
-export type RingkasanHari = {
-    Tanggal: string;
-    Staf: number;
-    Menit: number;
-    Biaya: string | null;
-    Penjualan: string | null;
-    Persen: string | null;
-    /** Persen biaya melewati target. */
-    LewatTarget: boolean;
-};
-
-/** Ringkasan tiap hari di outlet ini: jumlah staf, jam kerja, biaya, penjualan, persen biaya terhadap penjualan. */
-export function SusunRingkasanHari(
-    jadwal: DataJadwalMingguan,
-    isian: Isian,
-    penjualan: PenjualanJadwal | null,
-    denganBiaya: boolean,
-): RingkasanHari[] {
-    return jadwal.Hari.map((tanggal) => {
-        const shift = jadwal.Baris.map((b) =>
-            BarisTerisi(isian[b.Uuid]?.[tanggal] ?? []).filter((s) => CekJam(s.JamMulai) && CekJam(s.JamSelesai)),
-        );
-        const biaya = denganBiaya ? HitungBiayaHari(jadwal.Baris, isian, tanggal) : null;
-        const jual = penjualan ? (penjualan.PerkiraanHarian[String(HariKeDariTanggal(tanggal))] ?? '0.00') : null;
-        const persen = biaya !== null && jual !== null ? HitungPersenBiaya(biaya, jual) : null;
-        const target = jadwal.Aturan.TargetPersenBiayaStaf;
-
-        return {
-            Tanggal: tanggal,
-            Staf: shift.filter((s) => s.length > 0).length,
-            Menit: shift.flat().reduce((m, s) => m + DurasiShift(s), 0),
-            Biaya: biaya,
-            Penjualan: jual,
-            Persen: persen,
-            LewatTarget: persen !== null && target !== null && BandingkanDesimal(persen, target) > 0,
-        };
-    });
 }
 
 export type JamKurangStaf = { Tanggal: string; JamMulai: string; JamSelesai: string; Saran: number; Terjadwal: number };

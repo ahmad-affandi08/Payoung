@@ -103,8 +103,6 @@ export type BarisJadwal = {
     TidakBisa: TidakBisaKerja[];
     /** D-369: hari libur tetap mingguan (1 = Senin … 7 = Minggu), diatur pengelola. */
     HariLibur: number[];
-    /** D-361: upah sejam (string desimal) untuk perkiraan biaya staf. Hanya bagi yang boleh mengelola gaji. */
-    UpahSejam: string | null;
 };
 
 /** D-361: shift kosong di outlet yang bisa diambil karyawan. */
@@ -121,7 +119,6 @@ export type ShiftKosong = {
 
 /** D-361: perkiraan penjualan per hari (1 = Senin) dan saran staf per jam dari penjualan 4 minggu terakhir. */
 export type PenjualanJadwal = {
-    PerkiraanHarian: Record<string, string>;
     SaranPerJam: { HariKe: number; Jam: number; RataTransaksi: string; Saran: number }[];
     TransaksiPerStafPerJam: number | null;
 };
@@ -172,7 +169,6 @@ export type DataJadwalMingguan = {
         BatasJamMingguan: number | null;
         JedaIstirahatMinimalJam: number | null;
         JadwalPerluTerbit: boolean;
-        TargetPersenBiayaStaf: string | null;
         /** D-369: libur paling sedikit seminggu (null = tidak dipakai). */
         LiburMinimalPerMinggu: number | null;
     };
@@ -187,7 +183,7 @@ export type PropsJadwalKerja = {
     /** Kosong bila belum ada outlet. */
     Jadwal: DataJadwalMingguan | null;
     Penjualan: PenjualanJadwal | null;
-    Izin: { Kelola: boolean; Gaji: boolean; Penjualan: boolean };
+    Izin: { Kelola: boolean; Penjualan: boolean };
 };
 
 export type StatusKehadiran = 'TepatWaktu' | 'Terlambat' | 'PulangCepat' | 'Lembur' | 'TanpaJadwal' | 'BelumKeluar';
@@ -561,8 +557,6 @@ export type AturanKehadiran = {
     JedaIstirahatMinimalJam: number | null;
     /** D-361: ubahan jadwal jadi draf dan baru terlihat karyawan setelah diterbitkan. */
     JadwalPerluTerbit: boolean;
-    /** D-361: target biaya staf terhadap penjualan, persen (string desimal). */
-    TargetPersenBiayaStaf: string | null;
     /** D-361: transaksi yang sanggup dilayani satu staf per jam, dasar saran jumlah staf. */
     TransaksiPerStafPerJam: number | null;
     /** D-369: libur paling sedikit seminggu (null = tidak dipakai). */

@@ -8,7 +8,6 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Karyawan\Kueri\AturanKehadiranTenant;
 use App\Domain\Karyawan\Model\AturanKehadiran;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * peringatan pengelola 5–240 menit setelah jam mulai dan tidak lebih awal dari toleransi terlambat (peringatan
  * "belum masuk" yang datang sebelum batas terlambat akan keliru). D-180: saklar simpan foto bukti dan tolak absen di luar
  * radius. D-250: saklar tutup otomatis absensi yang lupa keluar dan batas tunggunya, 0–720 menit setelah jam selesai
- * jadwal. D-361: batas jam seminggu 1–84 jam, jeda istirahat 1–24 jam, target biaya staf 1–100 persen, dan transaksi per
+ * jadwal. D-361: batas jam seminggu 1–84 jam, jeda istirahat 1–24 jam, dan transaksi per
  * staf per jam 1–500 (semuanya boleh kosong = tidak dipakai). Audit `aturan-kehadiran.simpan`.
  */
 final class SimpanAturanKehadiran
@@ -25,7 +24,7 @@ final class SimpanAturanKehadiran
     public function __construct(private readonly PencatatAudit $audit) {}
 
     /**
-     * @param  array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TargetPersenBiayaStaf: string|null, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}  $nilai
+     * @param  array{WajibJadwal: bool, MasukPalingAwalMenit: int, ToleransiTerlambatMenit: int, ToleransiPulangCepatMenit: int, LemburSetelahMenit: int, PengingatShiftAktif: bool, PengingatShiftMenitSebelum: int, PeringatanPengelolaAktif: bool, PeringatanPengelolaSetelahMenit: int, SimpanFotoBukti: bool, TolakDiLuarRadius: bool, TerimaKeaslianRendah: bool, TutupOtomatisAktif: bool, TutupOtomatisSetelahMenit: int, BatasJamMingguan: int|null, JedaIstirahatMinimalJam: int|null, JadwalPerluTerbit: bool, TransaksiPerStafPerJam: int|null, LiburMinimalPerMinggu: int|null}  $nilai
      */
     public function Jalankan(array $nilai, int $idPengguna): AturanKehadiran
     {
@@ -63,12 +62,6 @@ final class SimpanAturanKehadiran
             if ($v !== null && (! is_int($v) || $v < $min || $v > $maks)) {
                 throw new PelanggaranAturanBisnis('NilaiAturanTidakValid', "{$nama} harus {$min}–{$maks} {$satuan}, atau dikosongkan.", $kunci);
             }
-        }
-
-        $target = $nilai['TargetPersenBiayaStaf'] ?? null;
-
-        if ($target !== null && (! is_string($target) || ! preg_match('/^\d{1,3}(\.\d{1,2})?$/', $target) || BigDecimal::of($target)->isLessThan(1) || BigDecimal::of($target)->isGreaterThan(100))) {
-            throw new PelanggaranAturanBisnis('NilaiAturanTidakValid', 'Target biaya staf harus 1–100 persen, atau dikosongkan.', 'TargetPersenBiayaStaf');
         }
 
         $batas = [

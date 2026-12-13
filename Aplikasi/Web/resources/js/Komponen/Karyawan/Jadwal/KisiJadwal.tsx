@@ -12,10 +12,7 @@ import {
     PeriksaSel,
     SusunBlokSel,
     type BlokSel,
-    type RingkasanHari,
 } from '@/Fitur/Karyawan/PeriksaJadwal';
-import { FormatPersen, FormatRupiahRingkas } from '@/Pustaka/Format';
-import { BandingkanDesimal } from '@/Pustaka/HitungDesimal';
 import { useLebarLayar } from '@/Komponen/TabelData/useLebarLayar';
 import { cn } from '@/Komponen/Ui/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Komponen/Ui/dropdown-menu';
@@ -27,7 +24,6 @@ type Props = {
     isian: Isian;
     hariIni: string;
     bolehKelola: boolean;
-    ringkasan: RingkasanHari[];
     saatBukaSel: (uuidKaryawan: string, tanggal: string) => void;
     saatBuatShiftKosong: (tanggal: string) => void;
     saatBatalkanShiftKosong: (uuid: string) => void;
@@ -280,54 +276,12 @@ function ShiftKosongHari({ tanggal, props }: { tanggal: string; props: Props }) 
     );
 }
 
-/**
- * Ringkasan satu hari. Hari tanpa jadwal cukup satu baris redup, angka nol tidak dipajang. Gaji, perkiraan
- * penjualan, dan persen hanya tampil bila ada isinya.
- */
-function RingkasanSatuHari({ r }: { r: RingkasanHari }) {
-    const jual = r.Penjualan !== null && BandingkanDesimal(r.Penjualan, '0') > 0 ? r.Penjualan : null;
-
-    if (r.Staf === 0) {
-        return (
-            <div className="flex min-w-0 flex-col text-keterangan text-teks-sekunder tabular-nums">
-                <span>Belum ada jadwal</span>
-                {jual !== null ? <span>Jual ± {FormatRupiahRingkas(jual)}</span> : null}
-            </div>
-        );
-    }
-
-    return (
-        <div className="flex min-w-0 flex-col text-keterangan tabular-nums">
-            <span className="font-semibold text-teks-utama">
-                {r.Staf} orang | {FormatDurasi(r.Menit)}
-            </span>
-            {r.Biaya !== null ? (
-                <span className="text-teks-sekunder">Gaji ± {FormatRupiahRingkas(r.Biaya)}</span>
-            ) : null}
-            {jual !== null ? <span className="text-teks-sekunder">Jual ± {FormatRupiahRingkas(jual)}</span> : null}
-            {r.Persen !== null && r.Biaya !== null && BandingkanDesimal(r.Biaya, '0') > 0 ? (
-                <span
-                    className={cn(
-                        'flex items-center gap-1',
-                        r.LewatTarget ? 'font-semibold text-teks-utama' : 'text-teks-sekunder',
-                    )}
-                >
-                    {r.LewatTarget ? (
-                        <TriangleAlertIcon aria-hidden="true" className="size-3 shrink-0 text-peringatan" />
-                    ) : null}
-                    Gaji {FormatPersen(r.Persen)}% dari jual
-                </span>
-            ) : null}
-        </div>
-    );
-}
-
 const kolom = 'grid grid-cols-[minmax(10rem,1.3fr)_repeat(7,minmax(0,1fr))] gap-1.5';
 
 /**
  * Kisi jadwal mingguan (F-18, D-361) bergaya aplikasi penjadwalan: baris karyawan × kolom Senin–Minggu, blok shift
  * berwarna per shift bernama, draf dan belum disimpan bergaris putus, sel kosong bergaris putus tipis, hari ini berona lembut. Di bawahnya baris shift
- * kosong dan ringkasan per hari (staf, jam, biaya, penjualan). Di bawah 1024px (`useLebarLayar`) tampil per hari (pilih hari lalu daftar
+ * kosong. Di bawah 1024px (`useLebarLayar`) tampil per hari (pilih hari lalu daftar
  * karyawan) supaya tetap terbaca di HP.
  */
 export default function KisiJadwal(props: Props) {
@@ -337,7 +291,6 @@ export default function KisiJadwal(props: Props) {
     const awal = Math.max(0, jadwal.Hari.indexOf(props.hariIni));
     const [hariHp, AturHariHp] = useState(awal);
     const tanggalHp = jadwal.Hari[hariHp] ?? jadwal.Hari[0] ?? '';
-    const ringkasHp = props.ringkasan[hariHp];
     const lebar = useLebarLayar();
 
     if (lebar === 'desktop') {
@@ -386,12 +339,6 @@ export default function KisiJadwal(props: Props) {
                         <ShiftKosongHari key={tanggal} tanggal={tanggal} props={props} />
                     ))}
                 </div>
-                <div className={cn(kolom, 'border-t border-garis pt-1.5')}>
-                    <p className="self-center text-isi font-semibold text-teks-utama">Per hari</p>
-                    {props.ringkasan.map((r) => (
-                        <RingkasanSatuHari key={r.Tanggal} r={r} />
-                    ))}
-                </div>
             </div>
         );
     }
@@ -416,11 +363,6 @@ export default function KisiJadwal(props: Props) {
                     </button>
                 ))}
             </div>
-            {ringkasHp ? (
-                <div className="rounded-kontrol bg-permukaan-redup p-2">
-                    <RingkasanSatuHari r={ringkasHp} />
-                </div>
-            ) : null}
             <ul
                 className="flex flex-col gap-2"
                 aria-label={`Jadwal ${NamaHari[hariHp] ?? ''} ${FormatTanggalPendek(tanggalHp)}`}

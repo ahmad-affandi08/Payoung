@@ -6,28 +6,22 @@ import { Label } from '@/Komponen/Ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Komponen/Ui/radio-group';
 import { Switch } from '@/Komponen/Ui/switch';
 import { cn } from '@/Komponen/Ui/utils';
-import { FormatRupiah } from '@/Pustaka/Format';
-import { BulatkanDesimal, CekDesimalValid, KalikanDesimal } from '@/Pustaka/HitungDesimal';
+import { CekDesimalValid } from '@/Pustaka/HitungDesimal';
 
 export type KunciAturanJadwal =
-    | 'BatasJamMingguan'
-    | 'JedaIstirahatMinimalJam'
-    | 'LiburMinimalPerMinggu'
-    | 'TargetPersenBiayaStaf'
-    | 'TransaksiPerStafPerJam';
+    'BatasJamMingguan' | 'JedaIstirahatMinimalJam' | 'LiburMinimalPerMinggu' | 'TransaksiPerStafPerJam';
 
 /** Nilai yang langsung terisi saat aturan dinyalakan (sama dengan bawaan server untuk dua aturan pertama). */
 export const NilaiAwalAturanJadwal: Record<KunciAturanJadwal, string> = {
     BatasJamMingguan: '40',
     JedaIstirahatMinimalJam: '8',
     LiburMinimalPerMinggu: '1',
-    TargetPersenBiayaStaf: '25',
     TransaksiPerStafPerJam: '15',
 };
 
 /**
  * Kalimat contoh dampak aturan dari angka yang sedang diisi (D-361 v2), supaya pemilik toko langsung paham akibatnya.
- * Kosong bila angkanya belum sah. Uang dihitung dengan desimal BigInt, tidak pernah float.
+ * Kosong bila angkanya belum sah.
  */
 export function SusunContohAturan(kunci: KunciAturanJadwal, nilai: string): string {
     if (nilai === '' || !CekDesimalValid(nilai) || Number(nilai) <= 0) {
@@ -49,9 +43,6 @@ export function SusunContohAturan(kunci: KunciAturanJadwal, nilai: string): stri
                 ? ''
                 : `Contoh: karyawan paling banyak masuk ${kerja} hari seminggu, yang ke-${kerja + 1} diberi tanda.`;
         }
-        case 'TargetPersenBiayaStaf':
-            // Rp 2.000.000 x persen / 100 = Rp 20.000 x persen.
-            return `Contoh: penjualan sehari Rp 2.000.000, gaji staf sehari sebaiknya paling banyak ${FormatRupiah(BulatkanDesimal(KalikanDesimal('20000', nilai, 2), 0))}.`;
         case 'TransaksiPerStafPerJam':
             return `Contoh: jam ramai 40 pembeli, disarankan ${Math.ceil(40 / Number(nilai))} karyawan.`;
     }

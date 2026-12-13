@@ -38,7 +38,6 @@ function BuatIsian(a: AturanKehadiran): Isian {
         BatasJamMingguan: a.BatasJamMingguan === null ? '' : String(a.BatasJamMingguan),
         JedaIstirahatMinimalJam: a.JedaIstirahatMinimalJam === null ? '' : String(a.JedaIstirahatMinimalJam),
         JadwalPerluTerbit: a.JadwalPerluTerbit,
-        TargetPersenBiayaStaf: a.TargetPersenBiayaStaf ?? '',
         TransaksiPerStafPerJam: a.TransaksiPerStafPerJam === null ? '' : String(a.TransaksiPerStafPerJam),
         LiburMinimalPerMinggu: a.LiburMinimalPerMinggu === null ? '' : String(a.LiburMinimalPerMinggu),
     };
@@ -181,15 +180,6 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
 
                 <Panel judul="Saran dari penjualan" keterangan="Dihitung dari penjualan 4 minggu terakhir outlet itu.">
                     <div className="grid gap-3 lg:grid-cols-2">
-                        <KartuAturan
-                            kunci="TargetPersenBiayaStaf"
-                            judul="Target biaya gaji dari penjualan"
-                            keterangan="Hari yang perkiraan gaji stafnya melewati persen ini dari perkiraan penjualan diberi tanda."
-                            labelAngka="Paling banyak"
-                            satuan="%"
-                            desimal
-                            {...PropsAturan('TargetPersenBiayaStaf')}
-                        />
                         <KartuAturan
                             kunci="TransaksiPerStafPerJam"
                             judul="Sarankan jumlah karyawan per jam"
