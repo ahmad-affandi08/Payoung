@@ -90,7 +90,7 @@ describe('Pencarian cepat di kepala halaman', () => {
         const aksesProduk = { Pemilik: false, Izin: ['produk.lihat'] };
         const denganProduk = SusunPencarian(SaringMenuTerlihat(aksesProduk), aksesProduk);
         expect(denganProduk.sumber.map((s) => s.id)).toContain('produk');
-        expect(denganProduk.halaman.find((h) => h.href === '/kelola/produk')?.grup).toBe('Produk');
+        expect(denganProduk.halaman.find((h) => h.href === '/kelola/produk')?.grup).toBe('Produk & stok');
     });
 
     it('halaman yang pindah ke Pengaturan tetap bisa ditemukan lewat pencarian (D-27)', () => {

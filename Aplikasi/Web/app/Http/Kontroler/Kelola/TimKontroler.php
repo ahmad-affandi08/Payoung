@@ -107,7 +107,7 @@ final class TimKontroler extends DasarKelolaKontroler
             $this->PastikanOutletKaryawanBerizin($rincian->uuidOutlet);
             $karyawan = $simpan->Jalankan($rincian);
 
-            return redirect()->route('kelola.tim.daftar')->with('Kilat', "{$karyawan->Nama} ditambahkan ke tim tanpa akun masuk. Atur jadwal dan gajinya di menu Tim. Kasih akses masuk kapan saja dari daftar tim.");
+            return redirect()->route('kelola.tim.daftar')->with('Kilat', "{$karyawan->Nama} ditambahkan ke tim tanpa akun masuk. Atur jadwal dan gajinya di menu Karyawan. Kasih akses masuk kapan saja dari daftar tim.");
         }
 
         abort_unless($boleh(IzinTenant::PenggunaUndang), 403);

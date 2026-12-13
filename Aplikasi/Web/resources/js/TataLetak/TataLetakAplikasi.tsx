@@ -47,6 +47,7 @@ import {
     MenuAkun,
     PemberitahuanMelayang,
 } from './BagianTataLetak';
+import TabTautan from '@/Komponen/Navigasi/TabTautan';
 import KepalaSidebarMerek from './KepalaSidebarMerek';
 import LonceNotifikasi from './LonceNotifikasi';
 import TombolBantuan from '@/Komponen/Bantuan/TombolBantuan';
@@ -898,6 +899,160 @@ export function CariMenuProdukAktif(url: string): string | null {
     return CariSubMenuAktif(menuProduk, url);
 }
 
+/*
+ * D-407: peta menu samping. Tiap entri di dalam grup adalah satu kumpulan halaman, dan halaman-halamannya tampil sebagai
+ * tab di atas halaman. Definisi izin, sektor, dan fitur tetap di daftar butir di atas, di sini hanya nama entri dan
+ * urutan alamatnya. Butir yang lupa dipetakan tetap tampil di akhir (tidak pernah hilang) dan ditolak `AnggaranNavigasiTes`.
+ */
+export function SusunTab(butir: ItemMenu[], peta: [nama: string, alamat: string[]][]): ItemMenu[] {
+    const terpetakan = peta.flatMap(([nama, alamat]) =>
+        alamat.flatMap((href): ItemMenu[] =>
+            butir.filter((b) => b.href === `/kelola/${href}`).map((b) => ({ ...b, kelompok: nama })),
+        ),
+    );
+    const sudah = new Set(terpetakan.map((b) => b.href));
+
+    return [
+        ...terpetakan,
+        ...butir
+            .filter((b) => !sudah.has(b.href))
+            .map((b): ItemMenu => {
+                const tanpaKelompok = { ...b };
+                delete tanpaKelompok.kelompok;
+
+                return tanpaKelompok;
+            }),
+    ];
+}
+
+const tabPenjualan = SusunTab(menuPenjualan, [
+    ['Daftar penjualan', ['penjualan', 'kasir/shift', 'kasir/tutup-harian']],
+    ['Pesanan masuk', ['toko-online', 'pengiriman', 'pre-order', 'reservasi', 'reservasi-meja', 'laundry']],
+    [
+        'Atur kasir',
+        [
+            'kasir/pengaturan',
+            'perangkat',
+            'kasir/struk',
+            'kasir/pajak',
+            'panduan-awal/metode-pembayaran',
+            'pembayaran/gerbang',
+            'kasir/kategori-kas',
+        ],
+    ],
+]);
+
+// D-167: jasa profesional dan kontraktor tidak mengelola stok, jadi halaman stok disaring per butir di grup gabungan.
+const tabProdukStok = SusunTab(
+    [
+        ...menuProduk,
+        ...menuPersediaan.map((b): ItemMenu => ({
+            ...b,
+            kecualiSektor: [...(b.kecualiSektor ?? []), 'BIZ-JSA', 'BIZ-KTR'],
+        })),
+    ],
+    [
+        ['Produk', ['produk', 'daftar-harga', 'paket-sesi', 'produk/impor']],
+        [
+            'Stok',
+            [
+                'persediaan/saldo',
+                'persediaan/kartu-stok',
+                'persediaan/penyesuaian',
+                'persediaan/transfer',
+                'persediaan/permintaan',
+                'persediaan/opname',
+            ],
+        ],
+        ['Produksi & terbuang', ['persediaan/produksi', 'persediaan/bahan-terbuang']],
+        [
+            'Atur produk',
+            ['kategori', 'satuan', 'kelompok-pilihan', 'kelompok-pajak', 'produk/harga-otomatis', 'stasiun-dapur'],
+        ],
+        [
+            'Atur stok',
+            ['persediaan/stok-awal', 'persediaan/stok-awal/impor', 'persediaan/rak', 'persediaan/pengaturan'],
+        ],
+    ],
+);
+
+const tabPembelian = SusunTab(menuPembelian, [
+    ['Belanja stok', ['pembelian/belanja-stok']],
+    ['Pesanan beli', ['pembelian/pesanan', 'pembelian/permintaan', 'pembelian/penerimaan']],
+    [
+        'Tagihan pemasok',
+        [
+            'pembelian/hutang',
+            'pembelian/faktur',
+            'pembelian/retur',
+            'pembelian/nota-debit',
+            'pembelian/biaya-tambahan',
+            'pembelian/konsinyasi',
+        ],
+    ],
+    ['Data pemasok', ['pembelian/pemasok', 'pembelian/pengaturan']],
+]);
+
+const tabGrosir = SusunTab(menuGrosir, [
+    ['Pesanan & faktur', ['grosir/pesanan', 'grosir/surat-jalan', 'grosir/faktur', 'grosir/retur']],
+    ['Salesman & kanvas', ['grosir/kunjungan', 'grosir/kanvas', 'grosir/armada']],
+]);
+
+const tabPelanggan = SusunTab(menuPelanggan, [
+    ['Data pelanggan', ['pelanggan', 'pelanggan/tier', 'pelanggan/isi-deposit', 'pelanggan/saldo-sesi']],
+    ['Tagihan', ['piutang', 'piutang/pelunasan', 'invoice']],
+    ['Promo & poin', ['promo', 'pelanggan/loyalti', 'promo/klaim-pemasok']],
+    ['Pesan WhatsApp', ['pelanggan/whatsapp', 'pelanggan/kampanye']],
+]);
+
+const tabKaryawan = SusunTab(menuKaryawan, [
+    ['Tim & akses', ['tim', 'peran', 'log-audit']],
+    ['Jadwal & absensi', ['karyawan/jadwal', 'karyawan/absensi', 'karyawan/cuti', 'karyawan/aturan-kehadiran']],
+    [
+        'Gaji & komisi',
+        [
+            'karyawan/gaji',
+            'karyawan/kasbon',
+            'karyawan/komisi/laporan',
+            'karyawan/komisi',
+            'karyawan/target',
+            'karyawan/aturan-gaji',
+        ],
+    ],
+]);
+
+const tabKeuangan = SusunTab(menuAkuntansi, [
+    [
+        'Kas & bank',
+        [
+            'akuntansi/kas-bank',
+            'akuntansi/pencairan',
+            'akuntansi/rekonsiliasi',
+            'akuntansi/giro',
+            'akuntansi/qris-tanpa-penjualan',
+        ],
+    ],
+    [
+        'Pembukuan',
+        ['akuntansi/jurnal', 'akuntansi/laporan/buku-besar', 'akuntansi/laporan/neraca-saldo', 'akuntansi/tutup-buku'],
+    ],
+    ['Akun & aset', ['akuntansi/akun', 'akuntansi/pemetaan', 'akuntansi/anggaran', 'akuntansi/aset-tetap']],
+]);
+
+const tabLaporan = SusunTab(menuLaporan, [
+    ['Laporan usaha', ['laporan/penjualan', 'laporan/stok', 'laporan/pembelian', 'laporan/pajak', 'laporan/apotek']],
+    [
+        'Laporan uang',
+        [
+            'laporan/pemasukan-pengeluaran',
+            'akuntansi/laporan/laba-rugi',
+            'akuntansi/laporan/neraca',
+            'akuntansi/laporan/arus-kas',
+        ],
+    ],
+    ['Unduhan', ['unduhan']],
+]);
+
 // Menu back-office tenant berbasis izin (hanya UX; server tetap memeriksa izin lewat WajibIzinTenant).
 /*
  * Menu back-office tenant berbasis izin (hanya UX; server tetap memeriksa izin lewat WajibIzinTenant).
@@ -913,32 +1068,23 @@ export const daftarMenu: (ItemMenu | GrupMenu)[] = [
     // D-23 C: semua yang perlu ditindaklanjuti (butir disaring izin di server).
     { label: 'Kotak tindakan', href: '/kelola/tindakan', izin: null, ikon: 'KotakMasuk' },
     {
-        label: 'Penjualan & kasir',
+        label: 'Penjualan',
         href: '/kelola/penjualan',
         izin: null,
         // D-167: usaha tanpa kasir (sektor Perusahaan) menagih lewat Invoice, bukan lewat kasir.
         kecualiSektor: ['BIZ'],
         ikon: 'Struk',
-        labelSub: 'Menu penjualan & kasir',
-        sub: menuPenjualan,
+        labelSub: 'Menu penjualan',
+        sub: tabPenjualan,
     },
+    // D-407: Produk dan Persediaan satu grup.
     {
-        label: 'Persediaan',
-        href: '/kelola/persediaan/saldo',
-        izin: null,
-        // D-167: jasa profesional dan kontraktor tidak mengelola stok; manufaktur (BIZ-MFG) tetap.
-        kecualiSektor: ['BIZ-JSA', 'BIZ-KTR'],
-        ikon: 'Gudang',
-        labelSub: 'Menu persediaan',
-        sub: menuPersediaan,
-    },
-    {
-        label: 'Produk',
+        label: 'Produk & stok',
         href: '/kelola/produk',
-        izin: IzinTenant.ProdukLihat,
+        izin: null,
         ikon: 'Produk',
-        labelSub: 'Menu produk',
-        sub: menuProduk,
+        labelSub: 'Menu produk & stok',
+        sub: tabProdukStok,
     },
     // F-04 fase 1: pembelian & hutang pemasok.
     {
@@ -947,7 +1093,7 @@ export const daftarMenu: (ItemMenu | GrupMenu)[] = [
         izin: null,
         ikon: 'Pembelian',
         labelSub: 'Menu pembelian',
-        sub: menuPembelian,
+        sub: tabPembelian,
     },
     // Grosir: penjualan besar ke pengecer, bersebelahan dengan Pembelian karena bentuk dokumennya cermin.
     {
@@ -955,10 +1101,9 @@ export const daftarMenu: (ItemMenu | GrupMenu)[] = [
         href: '/kelola/grosir/pesanan',
         izin: IzinTenant.GrosirKelola,
         sektor: ['WHS', 'RTL-BLD', 'BIZ-MFG'],
-        lanjutan: true,
         ikon: 'Pengiriman',
         labelSub: 'Menu grosir',
-        sub: menuGrosir,
+        sub: tabGrosir,
     },
     {
         label: 'Pelanggan',
@@ -966,33 +1111,32 @@ export const daftarMenu: (ItemMenu | GrupMenu)[] = [
         izin: null,
         ikon: 'Pelanggan',
         labelSub: 'Menu pelanggan',
-        sub: menuPelanggan,
+        sub: tabPelanggan,
     },
-    // F-14a: laporan yang dibaca pemilik, termasuk laporan keuangan. D-27: kerja berkala, jadi di bawah menu operasional harian.
+    {
+        label: 'Karyawan',
+        href: '/kelola/tim',
+        izin: null,
+        ikon: 'Karyawan',
+        labelSub: 'Menu karyawan',
+        sub: tabKaryawan,
+    },
+    {
+        label: 'Keuangan',
+        href: '/kelola/akuntansi/jurnal',
+        izin: null,
+        ikon: 'Akuntansi',
+        labelSub: 'Menu keuangan',
+        sub: tabKeuangan,
+    },
+    // F-14a: laporan yang dibaca pemilik. D-27: kerja berkala, jadi di bawah menu operasional harian.
     {
         label: 'Laporan',
         href: '/kelola/laporan/penjualan',
         izin: null,
         ikon: 'Laporan',
         labelSub: 'Menu laporan',
-        sub: menuLaporan,
-    },
-    {
-        label: 'Tim',
-        href: '/kelola/tim',
-        izin: null,
-        ikon: 'Karyawan',
-        labelSub: 'Menu tim',
-        sub: menuKaryawan,
-    },
-    {
-        label: 'Akuntansi',
-        href: '/kelola/akuntansi/jurnal',
-        izin: null,
-        lanjutan: true,
-        ikon: 'Akuntansi',
-        labelSub: 'Menu akuntansi',
-        sub: menuAkuntansi,
+        sub: tabLaporan,
     },
     // Pemisah: di bawah sini bukan kerja harian lagi.
     { label: 'Pengaturan', href: '/kelola/pengaturan', izin: null, ikon: 'Pengaturan', pemisah: true },
@@ -1122,7 +1266,7 @@ const halamanTurunan: (HalamanPencarian & { induk: string; izin?: KunciIzinTenan
         induk: '/kelola/persediaan/kartu-stok',
         label: 'Riwayat nomor seri / IMEI',
         href: '/kelola/persediaan/kartu-stok/nomor-seri',
-        grup: 'Persediaan',
+        grup: 'Produk & stok',
         ikon: 'Gudang',
         sektor: ['RTL-ELC', 'SVC-WRK', 'WHS'],
     },
@@ -1132,7 +1276,7 @@ const halamanTurunan: (HalamanPencarian & { induk: string; izin?: KunciIzinTenan
         induk: '/kelola/penjualan',
         label: 'Perintah kerja servis',
         href: '/kelola/bengkel/perintah-kerja',
-        grup: 'Penjualan & kasir',
+        grup: 'Penjualan',
         ikon: 'Struk',
         izin: IzinTenant.BengkelKelola,
         sektor: ['SVC-WRK', 'RTL-ELC'],
@@ -1141,7 +1285,7 @@ const halamanTurunan: (HalamanPencarian & { induk: string; izin?: KunciIzinTenan
         induk: '/kelola/penjualan',
         label: 'Kendaraan & perangkat pelanggan',
         href: '/kelola/bengkel/kendaraan',
-        grup: 'Penjualan & kasir',
+        grup: 'Penjualan',
         ikon: 'Struk',
         izin: IzinTenant.BengkelKelola,
         sektor: ['SVC-WRK', 'RTL-ELC'],
@@ -1394,6 +1538,33 @@ export function BagiKelompokSub(sub: ItemMenu[]): BagianSubMenu[] {
     );
 }
 
+/**
+ * D-407: tab kumpulan halaman untuk URL ini, atau null bila bukan halaman kumpulan. Hanya di halaman daftarnya
+ * (alamat butir atau `awalanLain`), bukan di formulir atau rincian yang sudah punya jejak untuk kembali.
+ */
+export function SusunTabHalaman(url: string, menuTerlihat: MenuTerlihat[]): { judul: string; item: ItemMenu[] } | null {
+    const jalur = url.split('?')[0] ?? url;
+
+    for (const { sub } of menuTerlihat) {
+        const href = CariSubMenuAktif(sub, jalur);
+        const butir = sub.find((b) => b.href === href);
+
+        if (butir === undefined) {
+            continue;
+        }
+
+        if (butir.kelompok === undefined || (jalur !== butir.href && !(butir.awalanLain ?? []).includes(jalur))) {
+            return null;
+        }
+
+        const item = sub.filter((b) => b.kelompok === butir.kelompok);
+
+        return item.length < 2 ? null : { judul: butir.kelompok, item };
+    }
+
+    return null;
+}
+
 type PropsButirSub = {
     item: ItemMenu;
     aktif: boolean;
@@ -1429,11 +1600,10 @@ function ButirSubMenu({ item, aktif, terkunci, saatTerkunci }: PropsButirSub) {
 }
 
 /**
- * Subgrup di dalam grup menu (D-252): judul yang bisa dilipat dengan halaman-halamannya menjorok di bawahnya. Terbuka
- * sejak awal dan otomatis terbuka bila berisi halaman yang sedang dibuka, selain itu tertutup supaya grup yang panjang
- * tetap bisa dipindai.
+ * Satu kumpulan halaman di dalam grup (D-407): satu tautan ke halaman pertamanya yang tidak terkunci, halaman lainnya
+ * jadi tab di atas halaman. Kalau semua terkunci paket, tombolnya membuka dialog naik paket.
  */
-function KelompokSubMenu({
+function KumpulanSubMenu({
     judul,
     item,
     subAktif,
@@ -1444,52 +1614,15 @@ function KelompokSubMenu({
     item: ItemMenu[];
     subAktif: string | null;
 }) {
-    const berisiAktif = item.some((butir) => butir.href === subAktif);
-    const [terbuka, AturTerbuka] = useState(berisiAktif);
-    const [aktifSebelumnya, AturAktifSebelumnya] = useState(berisiAktif);
+    const tujuan = item.find((b) => b.fitur === undefined || !(b.fitur in terkunci)) ?? item[0];
 
-    // Halaman aktif pindah ke subgrup ini (tautan, Ctrl+K): buka, tanpa mengganggu pilihan pengguna selama tetap di sini.
-    if (berisiAktif !== aktifSebelumnya) {
-        AturAktifSebelumnya(berisiAktif);
-
-        if (berisiAktif) {
-            AturTerbuka(true);
-        }
-    }
-
-    return (
-        <Collapsible asChild open={terbuka} onOpenChange={AturTerbuka}>
-            <SidebarMenuSubItem>
-                <CollapsibleTrigger asChild>
-                    <button
-                        type="button"
-                        className="group/kelompok flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-label font-semibold text-sidebar-foreground transition-[background-color,color] duration-200 ease-out hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    >
-                        <span className="min-w-0 flex-1 truncate">{judul}</span>
-                        <ChevronRightIcon
-                            aria-hidden="true"
-                            className="size-3.5 shrink-0 transition-transform duration-200 ease-out group-data-[state=open]/kelompok:rotate-90"
-                        />
-                    </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-                    <ul
-                        aria-label={judul}
-                        className="mt-1 ml-2.5 flex min-w-0 flex-col gap-1 border-l border-sidebar-border pl-2"
-                    >
-                        {item.map((butir) => (
-                            <ButirSubMenu
-                                key={butir.href}
-                                item={butir}
-                                aktif={subAktif === butir.href}
-                                terkunci={terkunci}
-                                saatTerkunci={saatTerkunci}
-                            />
-                        ))}
-                    </ul>
-                </CollapsibleContent>
-            </SidebarMenuSubItem>
-        </Collapsible>
+    return tujuan === undefined ? null : (
+        <ButirSubMenu
+            item={{ ...tujuan, label: judul }}
+            aktif={item.some((b) => b.href === subAktif)}
+            terkunci={terkunci}
+            saatTerkunci={saatTerkunci}
+        />
     );
 }
 
@@ -1584,7 +1717,7 @@ function ItemMenuSidebar({
                                         />
                                     ))
                                 ) : (
-                                    <KelompokSubMenu
+                                    <KumpulanSubMenu
                                         key={bagian.kelompok}
                                         judul={bagian.kelompok}
                                         item={bagian.item}
@@ -1672,6 +1805,8 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
         whatsappPlatformAktif,
     );
     const namaInduk = tenantAktif?.Nama ?? props.NamaAplikasi;
+    const tabHalaman = tenantAktif && props.Akses ? SusunTabHalaman(url, menuTerlihat) : null;
+    const hrefTabAktif = tabHalaman === null ? null : CariSubMenuAktif(tabHalaman.item, url.split('?')[0] ?? url);
     // D-23: fitur di luar paket (gembok di menu) dan dialog penawarannya.
     const terkunci = props.FiturPaket?.Terkunci ?? {};
     const [kunciPenawaran, AturKunciPenawaran] = useState<string | null>(null);
@@ -1803,6 +1938,21 @@ function IsiTataLetakAplikasi({ judul, jejak = [], tanpaJejak = false, children 
                             bolehBayar={PunyaIzinTenant(props.Akses, IzinTenant.LanggananKelola)}
                         />
                     ) : null}
+                    {tabHalaman === null ? null : (
+                        <TabTautan
+                            label={`Halaman ${tabHalaman.judul}`}
+                            tab={tabHalaman.item.map((b) => {
+                                const kunci = b.fitur !== undefined && b.fitur in terkunci ? b.fitur : null;
+
+                                return {
+                                    label: b.label,
+                                    href: b.href,
+                                    aktif: b.href === hrefTabAktif,
+                                    saatKunci: kunci === null ? undefined : () => AturKunciPenawaran(kunci),
+                                };
+                            })}
+                        />
+                    )}
                     {/* D-277: judul dan isi halaman satu badan. Halaman yang hanya berisi keterangan, aksi, dan tabel tampil sebagai satu kartu (Gaya/Aplikasi.css). */}
                     <div data-slot="badan-halaman" className="badan-halaman">
                         <JudulHalaman>{judul}</JudulHalaman>

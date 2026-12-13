@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { cn } from '@/Komponen/Ui/utils';
@@ -127,7 +127,8 @@ export function JalurGulirTab({ children, className }: { children: ReactNode; cl
     );
 }
 
-export type ItemTabTautan = { label: string; href: string; aktif: boolean };
+/** `saatKunci` = halaman di luar paket: tab jadi tombol bergembok yang membuka penawaran, bukan tautan. */
+export type ItemTabTautan = { label: string; href: string; aktif: boolean; saatKunci?: (() => void) | undefined };
 
 type PropsTabTautan = {
     label: string;
@@ -142,17 +143,33 @@ export default function TabTautan({ label, tab, pertahankanGulir = false, classN
     return (
         <JalurGulirTab className={className}>
             <nav aria-label={label} className={kelasDaftarTab}>
-                {tab.map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        preserveScroll={pertahankanGulir}
-                        aria-current={item.aktif ? 'page' : undefined}
-                        className={KelasItemTab(item.aktif)}
-                    >
-                        {item.label}
-                    </Link>
-                ))}
+                {tab.map((item) =>
+                    item.saatKunci === undefined ? (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            preserveScroll={pertahankanGulir}
+                            aria-current={item.aktif ? 'page' : undefined}
+                            className={KelasItemTab(item.aktif)}
+                        >
+                            {item.label}
+                        </Link>
+                    ) : (
+                        <button
+                            key={item.href}
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-label={`${item.label} (perlu naik paket)`}
+                            // Halaman di luar paket masih bisa dibaca, jadi tabnya tetap ditandai saat sedang dibuka.
+                            aria-current={item.aktif ? 'page' : undefined}
+                            onClick={item.saatKunci}
+                            className={cn(KelasItemTab(item.aktif), 'inline-flex items-center gap-1.5')}
+                        >
+                            {item.label}
+                            <Lock aria-hidden="true" className="size-3.5" />
+                        </button>
+                    ),
+                )}
             </nav>
         </JalurGulirTab>
     );

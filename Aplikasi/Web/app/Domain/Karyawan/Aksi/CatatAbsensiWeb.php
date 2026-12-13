@@ -204,7 +204,7 @@ final class CatatAbsensiWeb
         }
 
         if (! $karyawan->IkutAbsensi) {
-            throw new PelanggaranAturanBisnis('TidakIkutAbsensi', "{$karyawan->Nama} tidak diwajibkan absen. Pengelola bisa mengubahnya di menu Tim.", 'Karyawan');
+            throw new PelanggaranAturanBisnis('TidakIkutAbsensi', "{$karyawan->Nama} tidak diwajibkan absen. Pengelola bisa mengubahnya di menu Karyawan.", 'Karyawan');
         }
     }
 

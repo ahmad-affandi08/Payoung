@@ -53,6 +53,6 @@ describe('Pustaka/MenuSektor (audit #33: ringkasan menu menurut jenis usaha)', (
     it('sektor Perusahaan (BIZ) menyembunyikan menu kasir lewat kecualiSektor', () => {
         const hasil = TentukanMenuSektor(butir, ['BIZ-JSA']);
 
-        expect(Label(hasil.Disembunyikan)).toEqual(expect.arrayContaining(['Promo', 'Penjualan & kasir']));
+        expect(Label(hasil.Disembunyikan)).toEqual(expect.arrayContaining(['Promo', 'Penjualan', 'Saldo stok']));
     });
 });

@@ -39,7 +39,7 @@ final class LengkapiAkunDariTemplate
             ?? (($kode = $this->templateTerbit->AmbilKode()[0] ?? null) === null ? null : $this->templateTerbit->Cari($kode));
 
         if ($versi === null) {
-            throw new PelanggaranAturanBisnis('TemplateTidakAda', 'Belum ada template akun yang bisa dipakai. Minta Akuntan memetakan akun di menu Akuntansi › Pemetaan akun.');
+            throw new PelanggaranAturanBisnis('TemplateTidakAda', 'Belum ada template akun yang bisa dipakai. Minta Akuntan memetakan akun di menu Keuangan › Pemetaan akun.');
         }
 
         return DB::transaction(function () use ($versi): array {

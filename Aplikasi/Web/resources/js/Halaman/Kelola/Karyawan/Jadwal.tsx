@@ -320,7 +320,7 @@ export default function HalamanJadwalKerja({
                 </Pemberitahuan>
             ) : Jadwal.Baris.length === 0 ? (
                 <Pemberitahuan jenis="info" judul="Belum ada karyawan di outlet ini">
-                    Tambahkan karyawan dengan outlet utama ini di menu Tim.
+                    Tambahkan karyawan dengan outlet utama ini di menu Karyawan.
                 </Pemberitahuan>
             ) : (
                 <KisiJadwal

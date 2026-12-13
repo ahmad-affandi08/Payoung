@@ -192,7 +192,8 @@ describe('F8 susun anggaran', () => {
         RenderUji(<HalamanSusunAnggaran {...PropsSusun()} />);
 
         fireEvent.change(screen.getByLabelText('Penjualan Maret'), { target: { value: '2500000' } });
-        const barisPenjualan = screen.getByText('Penjualan').closest('tr') as HTMLElement;
+        // Dibatasi ke isi halaman: menu samping juga punya entri "Penjualan" (D-407).
+        const barisPenjualan = within(screen.getByRole('main')).getByText('Penjualan').closest('tr') as HTMLElement;
         expect(within(barisPenjualan).getAllByText('Rp 2.500.000').length).toBeGreaterThan(0);
         expect(screen.getByRole('status', { name: '' }).textContent ?? '').toContain('belum disimpan');
         expect(screen.getByRole('combobox', { name: /Tahun/ }).hasAttribute('disabled')).toBe(true);

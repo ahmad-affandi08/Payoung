@@ -14,7 +14,7 @@ paths:
 - [ ] Warna hanya untuk aksi utama & status; status selalu disertai teks/ikon.
 - [ ] Tanpa gradien (kecuali sidebar merek `BrandGelap` → `Brand`, D-15, di back-office tenant sepanjang menu samping, D-406), efek kaca, bayangan dekoratif (kecuali bayangan lembut kartu & baris tabel back-office tenant yang dipasang terpusat di `Gaya/Aplikasi.css` `.tata-kelola`, D-406), emoji, ilustrasi dekoratif (ilustrasi merek penjelas keadaan kosong diizinkan, D-68; ilustrasi jenis usaha di pemilih sektor diizinkan, D-178; ilustrasi merek Aplikasi Owner diizinkan, D-231).
 - [ ] Tidak ada kartu yang lebih jelas bila dijadikan baris tabel.
-- [ ] Halaman punya **satu rumah**: menu samping (kerja harian dan pengaturan khusus satu modul) atau Pengaturan (hanya Usaha dan Integrasi & API, D-253), tidak keduanya; anggaran navigasi §17.4.10 masih terpenuhi (maks. 13 entri level utama, 8 entri langsung dan 16 halaman per grup).
+- [ ] Halaman punya **satu rumah**: menu samping (kerja harian dan pengaturan khusus satu modul) atau Pengaturan (hanya Usaha dan Integrasi & API, D-253), tidak keduanya; anggaran navigasi §17.4.10 masih terpenuhi (maks. 13 entri level utama, 6 entri per grup, 7 tab per entri, D-407).
 - [ ] Web: setiap kelas `text-*` berasal dari token `@theme` (D-28); tidak ada kelas semantik karangan sendiri.
 - [ ] Web: tombol aksi bisnis memakai `Tombol` (spinner & `aria-busy`), bukan `Button` shadcn mentah (D-28).
 - [ ] Web: bilah yang menempel di `bottom-0` memakai `tepi-bawah-aman` supaya tidak tertimpa indikator home (D-28).

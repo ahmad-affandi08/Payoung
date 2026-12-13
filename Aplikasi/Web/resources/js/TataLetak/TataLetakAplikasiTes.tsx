@@ -10,6 +10,7 @@ import TataLetakAplikasi, {
     CariSubMenuAktif,
     CekMenuAktif,
     SaringMenuTerlihat,
+    SusunTabHalaman,
     type ItemMenu,
 } from './TataLetakAplikasi';
 
@@ -213,22 +214,25 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(screen.queryByText('Tagihan langganan belum dibayar')).toBeNull();
     });
 
-    it('F-03: grup menu Produk tampil sebagai sub-menu berisi kerja katalog harian', () => {
+    it('F-03: grup Produk & stok berisi satu entri per kumpulan, halaman lainnya jadi tab (D-407)', () => {
         propsHalaman = BuatProps({}, ['produk.lihat']);
         urlHalaman = '/kelola/kategori';
         render(<TataLetakAplikasi judul="Kategori">isi</TataLetakAplikasi>);
 
         const utama = screen.getByRole('navigation', { name: 'Menu utama' });
-        const grupProduk = within(utama).getByRole('button', { name: 'Produk' });
+        const grupProduk = within(utama).getByRole('button', { name: 'Produk & stok' });
         expect(grupProduk.getAttribute('data-active')).toBe('true');
         expect(grupProduk.getAttribute('aria-expanded')).toBe('true');
-        const sub = screen.getByRole('navigation', { name: 'Menu produk' });
-        // D-253: Kelompok pajak dan Stasiun dapur pindah dari Pengaturan ke subgrup "Atur produk". D-266: Harga otomatis (paket Pro).
-        // Impor produk hanya untuk pemegang produk.kelola, jadi tidak tampil bagi produk.lihat saja.
-        expect(Array.from(sub.querySelectorAll('a')).map((a) => a.textContent)).toEqual([
-            'Produk',
-            'Daftar harga',
-            'Paket sesi',
+        const sub = screen.getByRole('navigation', { name: 'Menu produk & stok' });
+        // Entri = nama kumpulan, tautannya halaman pertama yang boleh. Entri berisi halaman aktif menyala.
+        expect(Array.from(sub.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+            ['Produk', '/kelola/produk'],
+            ['Atur produk', '/kelola/kategori'],
+        ]);
+        expect(sub.querySelector('a[aria-current="page"]')?.textContent).toBe('Atur produk');
+        // Tab halaman: semua halaman kumpulan yang boleh dibuka. Impor produk butuh produk.kelola, jadi tidak di sini.
+        const tab = screen.getByRole('navigation', { name: 'Halaman Atur produk' });
+        expect(Array.from(tab.querySelectorAll('a')).map((a) => a.textContent)).toEqual([
             'Kategori',
             'Satuan',
             'Pilihan (modifier)',
@@ -236,7 +240,17 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
             'Harga otomatis',
             'Stasiun dapur',
         ]);
-        expect(sub.querySelector('a[aria-current="page"]')?.textContent).toBe('Kategori');
+        expect(tab.querySelector('a[aria-current="page"]')?.textContent).toBe('Kategori');
+    });
+
+    it('D-407: tab hanya di halaman daftar kumpulan, bukan di formulir atau rincian', () => {
+        const menu = SaringMenuTerlihat({ Pemilik: true, Izin: [] });
+
+        expect(SusunTabHalaman('/kelola/pembelian/hutang?cari=cv', menu)?.judul).toBe('Tagihan pemasok');
+        expect(SusunTabHalaman('/kelola/pembelian/hutang/01J9', menu)).toBeNull();
+        expect(SusunTabHalaman('/kelola/produk/buat', menu)).toBeNull();
+        expect(SusunTabHalaman('/kelola/pembelian/belanja-stok', menu)).toBeNull();
+        expect(SusunTabHalaman('/kelola', menu)).toBeNull();
     });
 
     it('F-03: sub-menu memilih awalan terpanjang dan tersembunyi di luar grup Produk', () => {
@@ -259,12 +273,12 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
 
         propsHalaman = BuatProps({}, ['produk.lihat']);
         render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
-        expect(screen.queryByRole('navigation', { name: 'Menu produk' })).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'Menu produk & stok' })).toBeNull();
     });
 
     it('Staf Gudang (pengiriman.kelola tanpa toko-online.kelola) menjangkau halaman Pengiriman; Pemilik tidak melihat menu ganda', () => {
         const SubPenjualan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
-            (menu.find(({ menu: m }) => m.label === 'Penjualan & kasir')?.sub ?? []).map((m) => m.label);
+            (menu.find(({ menu: m }) => m.label === 'Penjualan')?.sub ?? []).map((m) => m.label);
 
         const gudang = SaringMenuTerlihat({ Pemilik: false, Izin: ['pengiriman.kelola', 'laporan.penjualan.lihat'] });
         expect(SubPenjualan(gudang)).toContain('Pengiriman');
@@ -279,7 +293,7 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         const akses = { Pemilik: true, Izin: [] };
         const Label = (menu: ReturnType<typeof SaringMenuTerlihat>) => menu.map(({ menu: m }) => m.label);
         const SubPenjualan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
-            (menu.find(({ menu: m }) => m.label === 'Penjualan & kasir')?.sub ?? []).map((m) => m.label);
+            (menu.find(({ menu: m }) => m.label === 'Penjualan')?.sub ?? []).map((m) => m.label);
 
         const jasa = SaringMenuTerlihat(akses, { sektorOutlet: ['BIZ-JSA'] });
         expect(Label(jasa)).not.toContain('Grosir');
@@ -295,13 +309,13 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         const akses = { Pemilik: true, Izin: [] };
         const Label = (menu: ReturnType<typeof SaringMenuTerlihat>) => menu.map(({ menu: m }) => m.label);
         const SubPenjualan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
-            (menu.find(({ menu: m }) => m.label === 'Penjualan & kasir')?.sub ?? []).map((m) => m.label);
+            (menu.find(({ menu: m }) => m.label === 'Penjualan')?.sub ?? []).map((m) => m.label);
 
         // Sektor belum diketahui: semua tampil (perilaku lama).
         expect(Label(SaringMenuTerlihat(akses))).toContain('Grosir');
         // Produksi (juga dipakai toko retail/sembako untuk pecah kemasan): tidak untuk jasa murni.
         const SubPersediaan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
-            (menu.find(({ menu: m }) => m.label === 'Persediaan')?.sub ?? []).map((m) => m.label);
+            (menu.find(({ menu: m }) => m.label === 'Produk & stok')?.sub ?? []).map((m) => m.label);
         expect(SubPersediaan(SaringMenuTerlihat(akses, { sektorOutlet: ['RTL-FRS'] }))).toContain('Produksi');
         expect(SubPersediaan(SaringMenuTerlihat(akses, { sektorOutlet: ['RTL-GEN'] }))).toContain('Produksi');
         expect(SubPersediaan(SaringMenuTerlihat(akses, { sektorOutlet: ['SVC-SLN'] }))).not.toContain('Produksi');
@@ -314,9 +328,7 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         // D-145: usaha FnB murni melihat Reservasi meja (halaman lain); salon tetap Reservasi; FnB + salon tetap Reservasi.
         expect(SubPenjualan(kafe)).toContain('Reservasi meja');
         const HrefReservasi = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
-            menu
-                .find(({ menu: m }) => m.label === 'Penjualan & kasir')
-                ?.sub.find((m) => m.label.startsWith('Reservasi'))?.href;
+            menu.find(({ menu: m }) => m.label === 'Penjualan')?.sub.find((m) => m.label.startsWith('Reservasi'))?.href;
         expect(HrefReservasi(kafe)).toBe('/kelola/reservasi-meja');
         expect(HrefReservasi(SaringMenuTerlihat(akses, { sektorOutlet: ['SVC-SLN'] }))).toBe('/kelola/reservasi');
         expect(HrefReservasi(SaringMenuTerlihat(akses, { sektorOutlet: ['FNB-CAF', 'SVC-SLN'] }))).toBe(
@@ -327,13 +339,10 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(Label(campur)).toContain('Grosir');
         expect(SubPenjualan(campur)).toContain('Laundry');
         expect(SubPenjualan(campur)).toContain('Reservasi');
-        // Mode sederhana.
+        // Fungsi saring masih mendukung penyembunyian menu `lanjutan` (sakelarnya sudah dicabut, D-406).
         const sederhana = SaringMenuTerlihat(akses, { sederhana: true });
-        expect(Label(sederhana)).not.toContain('Akuntansi');
-        expect(Label(sederhana)).not.toContain('Grosir');
+        expect(Label(sederhana)).toContain('Produk & stok');
         expect(SubPenjualan(sederhana)).not.toContain('Tutup harian');
-        expect(Label(sederhana)).toContain('Produk');
-        // D-394: Mode sederhana menyembunyikan Neraca dan Arus kas, tetapi uang masuk dan keluar serta Laba rugi tetap ada.
         const SubLaporan = (menu: ReturnType<typeof SaringMenuTerlihat>) =>
             (menu.find(({ menu: m }) => m.label === 'Laporan')?.sub ?? []).map((m) => m.label);
         expect(SubLaporan(SaringMenuTerlihat(akses))).toEqual(expect.arrayContaining(['Neraca', 'Arus kas']));
@@ -346,9 +355,9 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         propsHalaman = BuatProps({}, ['produk.lihat']);
         render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
 
-        const grup = screen.getByRole('button', { name: 'Produk' });
+        const grup = screen.getByRole('button', { name: 'Produk & stok' });
         expect(grup.getAttribute('aria-expanded')).toBe('false');
-        expect(screen.queryByRole('navigation', { name: 'Menu produk' })).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'Menu produk & stok' })).toBeNull();
 
         fireEvent.click(grup);
         expect(grup.getAttribute('aria-expanded')).toBe('true');
@@ -356,7 +365,7 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(grup.querySelector('svg:last-child')?.getAttribute('class')).toContain(
             'group-data-[state=open]/grup:rotate-90',
         );
-        expect(screen.getByRole('navigation', { name: 'Menu produk' })).toBeTruthy();
+        expect(screen.getByRole('navigation', { name: 'Menu produk & stok' })).toBeTruthy();
         expect(tiruanRouter.visit).not.toHaveBeenCalled();
 
         fireEvent.click(grup);
@@ -368,58 +377,47 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         propsHalaman = BuatProps({}, ['produk.lihat']);
         render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Produk' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Produk & stok' }));
         expect(tiruanRouter.visit).toHaveBeenCalledWith('/kelola/produk');
     });
 
-    it('F-05a: grup Persediaan untuk persediaan.lihat berisi kerja stok harian saja', () => {
+    it('F-05a: persediaan.lihat melihat kumpulan Stok dan Produksi, halaman stok jadi tab', () => {
         propsHalaman = BuatProps({}, ['persediaan.lihat']);
         urlHalaman = '/kelola/persediaan/kartu-stok?produk=01J9ZC5V7Q8R2T4W6Y8A0B2C4D';
         render(<TataLetakAplikasi judul="Kartu stok">isi</TataLetakAplikasi>);
 
         const utama = screen.getByRole('navigation', { name: 'Menu utama' });
-        const induk = within(utama).getByRole('button', { name: 'Persediaan' });
+        const induk = within(utama).getByRole('button', { name: 'Produk & stok' });
         expect(induk.getAttribute('data-active')).toBe('true');
-        expect(induk.getAttribute('aria-expanded')).toBe('true');
-        expect(SaringMenuTerlihat(propsHalaman.Akses).find(({ menu }) => menu.label === 'Persediaan')?.menu.href).toBe(
-            '/kelola/persediaan/saldo',
-        );
-        const sub = screen.getByRole('navigation', { name: 'Menu persediaan' });
-        // D-252: lima pekerjaan mengubah stok dikelompokkan di subgrup "Ubah stok" yang tertutup sampai dibuka.
-        const subgrup = within(sub).getByRole('button', { name: 'Ubah stok' });
-        expect(subgrup.getAttribute('aria-expanded')).toBe('false');
-        expect(Array.from(sub.querySelectorAll('a')).map((a) => a.textContent)).toEqual(['Saldo stok', 'Kartu stok']);
-        fireEvent.click(subgrup);
-        expect(subgrup.getAttribute('aria-expanded')).toBe('true');
-        // D-27: stok awal, impornya, dan pengaturan persediaan pindah ke Pengaturan (kegiatan menyiapkan toko).
-        expect(Array.from(sub.querySelectorAll('a')).map((a) => a.textContent)).toEqual([
+        const sub = screen.getByRole('navigation', { name: 'Menu produk & stok' });
+        expect(Array.from(sub.querySelectorAll('a')).map((a) => a.textContent)).toContain('Stok');
+        expect(sub.querySelector('a[aria-current="page"]')?.textContent).toBe('Stok');
+        const tab = screen.getByRole('navigation', { name: 'Halaman Stok' });
+        expect(Array.from(tab.querySelectorAll('a')).map((a) => a.textContent)).toEqual([
             'Saldo stok',
             'Kartu stok',
             'Penyesuaian stok',
             'Transfer stok',
-            // D-252: halaman yang dulu hanya terjangkau lewat tombol di Transfer stok.
             'Permintaan stok',
             'Stok opname',
-            'Produksi',
-            'Bahan terbuang',
         ]);
-        expect(sub.querySelector('a[aria-current="page"]')?.textContent).toBe('Kartu stok');
-        expect(within(utama).queryByRole('button', { name: 'Akuntansi' })).toBeNull();
+        expect(tab.querySelector('a[aria-current="page"]')?.textContent).toBe('Kartu stok');
+        expect(within(utama).queryByRole('button', { name: 'Keuangan' })).toBeNull();
     });
 
-    it('D-27: halaman penyiapan stok tidak lagi di menu Persediaan meski izinnya lengkap', () => {
+    it('D-27: halaman penyiapan stok tidak bercampur dengan tab stok harian meski izinnya lengkap', () => {
         propsHalaman = BuatProps({}, ['persediaan.lihat', 'persediaan.kelola', 'akuntansi.kelola']);
         urlHalaman = '/kelola/persediaan/saldo';
         render(<TataLetakAplikasi judul="Saldo stok">isi</TataLetakAplikasi>);
 
-        const sub = screen.getByRole('navigation', { name: 'Menu persediaan' });
-        fireEvent.click(within(sub).getByRole('button', { name: 'Ubah stok' }));
-        const alamat = Array.from(sub.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+        const alamat = Array.from(screen.getByRole('navigation', { name: 'Halaman Stok' }).querySelectorAll('a')).map(
+            (a) => a.getAttribute('href'),
+        );
 
         expect(alamat).not.toContain('/kelola/persediaan/stok-awal');
         expect(alamat).not.toContain('/kelola/persediaan/stok-awal/impor');
         expect(alamat).not.toContain('/kelola/persediaan/pengaturan');
-        expect(alamat).toHaveLength(8);
+        expect(alamat).toHaveLength(6);
     });
 
     it('D-27: menu Pengaturan menyala saat membuka halaman yang rumahnya di sana', () => {
@@ -428,8 +426,11 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         render(<TataLetakAplikasi judul="Profil usaha">isi</TataLetakAplikasi>);
 
         const utama = screen.getByRole('navigation', { name: 'Menu utama' });
-        // D-253: Pengaturan persediaan kini di grup Persediaan (izin akuntansi.kelola), tetapi grupnya tidak menyala.
-        expect(within(utama).getByRole('button', { name: 'Persediaan' }).getAttribute('data-active')).not.toBe('true');
+        // D-253: Pengaturan persediaan kini di grup Produk & stok (izin akuntansi.kelola), tetapi grupnya tidak menyala.
+        // Hanya satu halaman yang terlihat di grup itu untuk izin ini, jadi tidak ada tab kumpulan.
+        expect(within(utama).getByRole('button', { name: 'Produk & stok' }).getAttribute('data-active')).not.toBe(
+            'true',
+        );
         expect(within(utama).getByRole('link', { name: 'Pengaturan' }).getAttribute('aria-current')).toBe('page');
         expect(CekMenuAktif('/kelola/pengaturan', '/kelola/outlet/01J9')).toBe(true);
         // D-253: pengaturan modul pindah ke menu modulnya, jadi Pengaturan tidak lagi menyala untuk halaman itu.
@@ -440,26 +441,23 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(CekMenuAktif('/kelola/pengaturan', '/kelola/produk')).toBe(false);
     });
 
-    it('F-05a: menu Akuntansi › Jurnal hanya untuk laporan.keuangan.lihat', () => {
+    it('F-05a: menu Keuangan › Jurnal hanya untuk laporan.keuangan.lihat', () => {
         propsHalaman = BuatProps({}, ['laporan.keuangan.lihat']);
         urlHalaman = '/kelola/akuntansi/jurnal/01J9ZC5V7Q8R2T4W6Y8A0B2C4D';
         render(<TataLetakAplikasi judul="Jurnal">isi</TataLetakAplikasi>);
 
         const utama = screen.getByRole('navigation', { name: 'Menu utama' });
-        expect(within(utama).getByRole('button', { name: 'Akuntansi' }).getAttribute('data-active')).toBe('true');
-        expect(SaringMenuTerlihat(propsHalaman.Akses).find(({ menu }) => menu.label === 'Akuntansi')?.menu.href).toBe(
-            '/kelola/akuntansi/jurnal',
-        );
-        expect(within(utama).queryByRole('button', { name: 'Persediaan' })).toBeNull();
-        const sub = screen.getByRole('navigation', { name: 'Menu akuntansi' });
-        expect(within(sub).getByRole('link', { name: 'Jurnal' }).getAttribute('aria-current')).toBe('page');
+        expect(within(utama).getByRole('button', { name: 'Keuangan' }).getAttribute('data-active')).toBe('true');
+        const sub = screen.getByRole('navigation', { name: 'Menu keuangan' });
+        expect(within(sub).getByRole('link', { name: 'Pembukuan' }).getAttribute('aria-current')).toBe('page');
+        expect(within(utama).queryByRole('button', { name: 'Produk & stok' })).toBeNull();
         cleanup();
 
         propsHalaman = BuatProps({}, ['produk.lihat', 'persediaan.lihat']);
         urlHalaman = '/kelola';
         render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
-        expect(screen.queryByRole('button', { name: 'Akuntansi' })).toBeNull();
-        expect(screen.queryByRole('navigation', { name: 'Menu persediaan' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Keuangan' })).toBeNull();
+        expect(screen.queryByRole('navigation', { name: 'Menu produk & stok' })).toBeNull();
     });
 
     it('F-05a: Pemilik melihat seluruh menu. Urutannya dari yang paling sering dipakai (D-27)', () => {
@@ -468,19 +466,19 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(SaringMenuTerlihat({ Pemilik: true, Izin: [] }).map(({ menu }) => menu.label)).toEqual([
             'Beranda',
             'Kotak tindakan',
-            'Penjualan & kasir',
-            'Persediaan',
-            'Produk',
+            'Penjualan',
+            // D-407: Persediaan dan Produk satu grup.
+            'Produk & stok',
             // F-04: pembelian & hutang pemasok.
             'Pembelian',
             // F-12 §9.7: grosir (pesanan, surat jalan, faktur penjualan) — cermin Pembelian di sisi jual.
             'Grosir',
             // F-16a: data pelanggan.
             'Pelanggan',
+            'Karyawan',
+            'Keuangan',
             // F-14a: laporan yang dibaca pemilik; kerja berkala, jadi di bawah menu operasional harian (D-27).
             'Laporan',
-            'Tim',
-            'Akuntansi',
             'Pengaturan',
             'Bantuan',
         ]);
@@ -490,18 +488,18 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
             'Kotak tindakan',
             'Pengaturan',
         ]);
-        expect(CekMenuAktif('/kelola/persediaan/saldo', '/kelola/persediaan/kartu-stok?produk=01J9')).toBe(true);
-        expect(CekMenuAktif('/kelola/persediaan/saldo', '/kelola/produk')).toBe(false);
+        expect(CekMenuAktif('/kelola/produk', '/kelola/persediaan/kartu-stok?produk=01J9')).toBe(true);
+        expect(CekMenuAktif('/kelola/produk', '/kelola/pembelian/pesanan')).toBe(false);
         expect(CekMenuAktif('/kelola/akuntansi/jurnal', '/kelola/akuntansi/jurnal/01J9')).toBe(true);
         // F-04: grup Pembelian tampil untuk pembelian.kelola (beserta Laporan pembelian, §10.10); pengaturan pembelian hanya untuk pembelian.po.setujui.
         expect(
             SaringMenuTerlihat({ Pemilik: false, Izin: ['pembelian.kelola'] }).map(({ menu }) => menu.label),
         ).toEqual(['Beranda', 'Kotak tindakan', 'Pembelian', 'Laporan', 'Pengaturan']);
         expect(CekMenuAktif('/kelola/pembelian/pesanan', '/kelola/pembelian/faktur/01J9')).toBe(true);
-        // F-07b/F-06: menu "Penjualan & kasir" (termasuk shift & tutup harian) ikut izin laporan.penjualan.lihat.
+        // F-07b/F-06: menu "Penjualan" (termasuk shift & tutup harian) ikut izin laporan.penjualan.lihat.
         expect(
             SaringMenuTerlihat({ Pemilik: false, Izin: ['laporan.penjualan.lihat'] }).map(({ menu }) => menu.label),
-        ).toEqual(['Beranda', 'Kotak tindakan', 'Penjualan & kasir', 'Laporan', 'Pengaturan']);
+        ).toEqual(['Beranda', 'Kotak tindakan', 'Penjualan', 'Laporan', 'Pengaturan']);
         expect(CekMenuAktif('/kelola/penjualan', '/kelola/penjualan/01J9')).toBe(true);
         // F-16a: menu Pelanggan ikut izin pelanggan.lihat.
         expect(SaringMenuTerlihat({ Pemilik: false, Izin: ['pelanggan.lihat'] }).map(({ menu }) => menu.label)).toEqual(
@@ -523,14 +521,14 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         const utama = screen.getByRole('navigation', { name: 'Menu utama' });
         const aktif = Array.from(utama.querySelectorAll('a[aria-current="page"]'));
         expect(aktif.map((a) => a.textContent)).toEqual(['Pengaturan']);
-        // D-253: Peran & izin pindah ke grup Tim, yang menyala dan Pengaturan tidak.
+        // D-253: Peran & izin pindah ke grup Karyawan, yang menyala dan Pengaturan tidak.
         cleanup();
         urlHalaman = '/kelola/peran/01J9';
         render(<TataLetakAplikasi judul="Peran">isi</TataLetakAplikasi>);
         const utamaPeran = screen.getByRole('navigation', { name: 'Menu utama' });
-        // Tim hanya punya satu halaman terlihat untuk izin ini, jadi tampil sebagai satu tautan bernama halamannya.
+        // D-407: Peran & izin satu kumpulan dengan Daftar tim, jadi yang menyala entri kumpulannya.
         expect(Array.from(utamaPeran.querySelectorAll('a[aria-current="page"]')).map((a) => a.textContent)).toEqual([
-            'Peran & izin',
+            'Tim & akses',
         ]);
         expect(CekMenuAktif('/kelola', '/kelola/outlet')).toBe(false);
     });
@@ -577,22 +575,24 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         urlHalaman = '/kelola/kelompok-pajak';
         render(<TataLetakAplikasi judul="Kelompok pajak">isi</TataLetakAplikasi>);
         const jejakPajak = screen.getByRole('navigation', { name: 'Jejak halaman' });
-        expect(within(jejakPajak).getByText('Produk')).toBeTruthy();
+        expect(within(jejakPajak).getByText('Produk & stok')).toBeTruthy();
         expect(within(jejakPajak).queryByRole('link', { name: 'Pengaturan' })).toBeNull();
     });
 
-    it('D-27: halaman di dalam grup menu menampilkan nama grupnya; /kelola/peran ikut grup Tim (D-253)', () => {
+    it('D-27: halaman di dalam grup menu menampilkan nama grupnya; /kelola/peran ikut grup Karyawan (D-253)', () => {
         propsHalaman = BuatProps({}, ['persediaan.lihat']);
         urlHalaman = '/kelola/persediaan/opname';
         render(<TataLetakAplikasi judul="Stok opname">isi</TataLetakAplikasi>);
-        expect(within(screen.getByRole('navigation', { name: 'Jejak halaman' })).getByText('Persediaan')).toBeTruthy();
+        expect(
+            within(screen.getByRole('navigation', { name: 'Jejak halaman' })).getByText('Produk & stok'),
+        ).toBeTruthy();
         cleanup();
 
         propsHalaman = BuatProps({}, ['pengguna.lihat']);
         urlHalaman = '/kelola/peran/01J9';
         render(<TataLetakAplikasi judul="Peran">isi</TataLetakAplikasi>);
         const jejakPeran = screen.getByRole('navigation', { name: 'Jejak halaman' });
-        expect(within(jejakPeran).getByText('Tim')).toBeTruthy();
+        expect(within(jejakPeran).getByText('Karyawan')).toBeTruthy();
         expect(within(jejakPeran).queryByRole('link', { name: 'Pengaturan' })).toBeNull();
     });
 
@@ -619,12 +619,12 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         ).toBeNull();
         cleanup();
 
-        // Nama grup sama dengan nama halaman induknya (grup Produk berisi halaman Produk): satu tautan, bukan "Produk › Produk".
+        // Halaman produk yang lebih dalam menautkan balik ke daftar Produk di grup Produk & stok.
         propsHalaman = BuatProps({}, ['produk.lihat']);
         urlHalaman = '/kelola/produk/0190aaaa-0000-7000-8000-000000000001';
         render(<TataLetakAplikasi judul="Americano">isi</TataLetakAplikasi>);
         const jejakProduk = screen.getByRole('navigation', { name: 'Jejak halaman' });
-        expect(within(jejakProduk).getAllByText('Produk')).toHaveLength(1);
+        expect(within(jejakProduk).getByText('Produk & stok')).toBeTruthy();
         expect(within(jejakProduk).getByRole('link', { name: 'Produk' }).getAttribute('href')).toBe('/kelola/produk');
         cleanup();
 
@@ -731,14 +731,17 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
                 },
             },
         };
-        render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
+        // Entri "Promo & poin" menuju halaman pertama yang tidak terkunci; Promo yang terkunci tampil sebagai tab bergembok.
+        urlHalaman = '/kelola/pelanggan/loyalti';
+        render(<TataLetakAplikasi judul="Pengaturan loyalti">isi</TataLetakAplikasi>);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Pelanggan' }));
-        expect(screen.getByRole('link', { name: 'Daftar pelanggan' })).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'Promo & loyalti' }));
-        expect(screen.queryByRole('link', { name: 'Promo' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Promo & poin' }).getAttribute('href')).toBe(
+            '/kelola/pelanggan/loyalti',
+        );
+        const tab = screen.getByRole('navigation', { name: 'Halaman Promo & poin' });
+        expect(within(tab).queryByRole('link', { name: 'Promo' })).toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Promo (perlu naik paket)' }));
+        fireEvent.click(within(tab).getByRole('button', { name: 'Promo (perlu naik paket)' }));
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).getByText('Mesin promo belum termasuk paket Starter')).toBeTruthy();
         expect(within(dialog).getByText(/mulai Rp\s?199\.000\/bulan/)).toBeTruthy();
@@ -768,8 +771,9 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
 
         fireEvent.click(screen.getByRole('button', { name: 'Grosir' }));
-        expect(screen.queryByRole('link', { name: 'Pesanan grosir' })).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: 'Pesanan grosir (perlu naik paket)' }));
+        // Semua halaman kumpulan terkunci: entrinya sendiri bergembok.
+        expect(screen.queryByRole('link', { name: 'Pesanan & faktur' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Pesanan & faktur (perlu naik paket)' }));
         expect(within(screen.getByRole('dialog')).getByText('Piutang & grosir belum termasuk paket Pro')).toBeTruthy();
     });
 
@@ -787,75 +791,73 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
                 },
             },
         };
-        render(<TataLetakAplikasi judul="Beranda">isi</TataLetakAplikasi>);
+        urlHalaman = '/kelola/pelanggan';
+        render(<TataLetakAplikasi judul="Pelanggan">isi</TataLetakAplikasi>);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Pelanggan' }));
-        // D-253: Deposit & gift card butir langsung di Pelanggan, tidak di dalam subgrup.
+        // D-407: Deposit & gift card adalah tab di kumpulan Data pelanggan.
+        // Tab bergembok yang halamannya sedang dibuka tetap ditandai aktif (halaman di luar paket masih bisa dibaca).
+        urlHalaman = '/kelola/pelanggan/isi-deposit';
+        cleanup();
+        render(<TataLetakAplikasi judul="Deposit">isi</TataLetakAplikasi>);
+        expect(
+            screen.getByRole('button', { name: 'Deposit & gift card (perlu naik paket)' }).getAttribute('aria-current'),
+        ).toBe('page');
+
         fireEvent.click(screen.getByRole('button', { name: 'Deposit & gift card (perlu naik paket)' }));
         const dialog = screen.getByRole('dialog');
         expect(within(dialog).getByText('Minta Pemilik usaha untuk naik paket atau menambah add-on.')).toBeTruthy();
         expect(within(dialog).queryByRole('link', { name: /Lihat paket/ })).toBeNull();
     });
 
-    it('D-252: subgrup tertutup sampai dibuka, terbuka sendiri bila berisi halaman aktif, dan tetap bisa dilipat', () => {
+    it('D-407: halaman aktif menyalakan entri kumpulannya dan tabnya, tanpa subgrup yang dibuka-tutup', () => {
         propsHalaman = BuatProps({}, ['laporan.keuangan.lihat', 'laporan.penjualan.lihat']);
         urlHalaman = '/kelola/akuntansi/laporan/arus-kas';
         render(<TataLetakAplikasi judul="Arus kas">isi</TataLetakAplikasi>);
 
         const sub = screen.getByRole('navigation', { name: 'Menu laporan' });
-        const subgrup = within(sub).getByRole('button', { name: 'Laporan keuangan' });
-        // Halaman aktif ada di dalamnya, jadi sudah terbuka dan hanya subgrup itu yang menyala.
-        expect(subgrup.getAttribute('aria-expanded')).toBe('true');
-        expect(within(sub).getByRole('link', { name: 'Arus kas' }).getAttribute('aria-current')).toBe('page');
-        expect(within(sub).getByRole('link', { name: 'Laporan penjualan' })).toBeTruthy();
-        fireEvent.click(subgrup);
-        expect(subgrup.getAttribute('aria-expanded')).toBe('false');
-        expect(within(sub).queryByRole('link', { name: 'Arus kas' })).toBeNull();
+        expect(within(sub).queryAllByRole('button')).toHaveLength(0);
+        expect(within(sub).getByRole('link', { name: 'Laporan uang' }).getAttribute('aria-current')).toBe('page');
+        const tab = screen.getByRole('navigation', { name: 'Halaman Laporan uang' });
+        expect(within(tab).getByRole('link', { name: 'Arus kas' }).getAttribute('aria-current')).toBe('page');
+        expect(within(tab).getByRole('link', { name: 'Laba rugi' })).toBeTruthy();
     });
 
-    it('D-252: subgrup yang hanya menyisakan satu butir terlihat tampil rata tanpa judul', () => {
-        // Hanya laporan.penjualan.lihat: Laporan keuangan butuh izin lain, jadi subgrupnya kosong dan tidak muncul.
-        propsHalaman = BuatProps({}, ['laporan.penjualan.lihat']);
-        urlHalaman = '/kelola/laporan/penjualan';
-        render(<TataLetakAplikasi judul="Laporan penjualan">isi</TataLetakAplikasi>);
+    it('D-407: kumpulan yang hanya menyisakan satu halaman terlihat tampil sebagai tautan halaman itu, tanpa tab', () => {
+        // Hanya persediaan.lihat: di Laporan yang boleh dibuka cuma Laporan stok.
+        propsHalaman = BuatProps({}, ['persediaan.lihat']);
+        urlHalaman = '/kelola/laporan/stok';
+        render(<TataLetakAplikasi judul="Laporan stok">isi</TataLetakAplikasi>);
 
         const sub = screen.getByRole('navigation', { name: 'Menu laporan' });
-        expect(within(sub).queryByRole('button', { name: 'Laporan keuangan' })).toBeNull();
-        expect(within(sub).getByRole('link', { name: 'Laporan penjualan' })).toBeTruthy();
+        expect(within(sub).queryByRole('link', { name: 'Laporan usaha' })).toBeNull();
+        expect(within(sub).getByRole('link', { name: 'Laporan stok' })).toBeTruthy();
+        expect(screen.queryByRole('navigation', { name: /^Halaman Laporan/ })).toBeNull();
     });
 
-    it('D-252: halaman giro dan rekonsiliasi punya tempat di subgrup Kas, bank & giro', () => {
+    it('D-407: halaman giro dan rekonsiliasi jadi tab kumpulan Kas & bank', () => {
         propsHalaman = BuatProps({}, ['laporan.keuangan.lihat']);
         urlHalaman = '/kelola/akuntansi/giro';
         render(<TataLetakAplikasi judul="Giro & cek mundur">isi</TataLetakAplikasi>);
 
-        const sub = screen.getByRole('navigation', { name: 'Menu akuntansi' });
-        expect(within(sub).getByRole('button', { name: 'Kas, bank & giro' }).getAttribute('aria-expanded')).toBe(
-            'true',
-        );
-        expect(within(sub).getByRole('link', { name: 'Giro & cek mundur' }).getAttribute('aria-current')).toBe('page');
-        expect(within(sub).getByRole('link', { name: 'Rekonsiliasi bank' }).getAttribute('href')).toBe(
+        const tab = screen.getByRole('navigation', { name: 'Halaman Kas & bank' });
+        expect(within(tab).getByRole('link', { name: 'Giro & cek mundur' }).getAttribute('aria-current')).toBe('page');
+        expect(within(tab).getByRole('link', { name: 'Rekonsiliasi bank' }).getAttribute('href')).toBe(
             '/kelola/akuntansi/rekonsiliasi',
         );
-        expect(within(sub).getByRole('link', { name: 'QRIS tanpa penjualan' })).toBeTruthy();
-        // Catatan keuangan tidak berisi halaman aktif, jadi tertutup.
-        expect(within(sub).getByRole('button', { name: 'Catatan keuangan' }).getAttribute('aria-expanded')).toBe(
-            'false',
-        );
+        expect(within(tab).getByRole('link', { name: 'QRIS tanpa penjualan' })).toBeTruthy();
     });
 
-    it('D-252: grup Pembelian punya subgrup Beli barang dan Hutang & retur, Pemasok tetap rata', () => {
+    it('D-407: hutang, retur, dan nota debit jadi tab Tagihan pemasok, Belanja stok tetap entri sendiri', () => {
         propsHalaman = BuatProps({}, ['pembelian.kelola']);
         urlHalaman = '/kelola/pembelian/nota-debit';
         render(<TataLetakAplikasi judul="Nota debit">isi</TataLetakAplikasi>);
 
         const sub = screen.getByRole('navigation', { name: 'Menu pembelian' });
-        expect(within(sub).getByRole('button', { name: 'Hutang & retur' }).getAttribute('aria-expanded')).toBe('true');
-        expect(within(sub).getByRole('link', { name: 'Nota debit' }).getAttribute('aria-current')).toBe('page');
-        expect(within(sub).getByRole('button', { name: 'Beli barang' }).getAttribute('aria-expanded')).toBe('false');
-        expect(within(sub).getByRole('link', { name: 'Pemasok' })).toBeTruthy();
-        fireEvent.click(within(sub).getByRole('button', { name: 'Beli barang' }));
-        expect(within(sub).getByRole('link', { name: 'Permintaan pembelian' })).toBeTruthy();
+        expect(within(sub).getByRole('link', { name: 'Tagihan pemasok' }).getAttribute('aria-current')).toBe('page');
+        expect(within(sub).getByRole('link', { name: 'Belanja stok' })).toBeTruthy();
+        const tab = screen.getByRole('navigation', { name: 'Halaman Tagihan pemasok' });
+        expect(within(tab).getByRole('link', { name: 'Nota debit' }).getAttribute('aria-current')).toBe('page');
+        expect(within(tab).getByRole('link', { name: 'Hutang pemasok' })).toBeTruthy();
     });
 
     it('D-252: BagiKelompokSub menggabungkan butir berurutan sekelompok dan meratakan subgrup satu butir', () => {

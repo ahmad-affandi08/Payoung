@@ -23,7 +23,7 @@ function AlamatGrup(label: string): string[] {
  */
 describe('Pemindahan butir dari Pengaturan (v6.49)', () => {
     it('butir sering dipakai punya rumah baru di menu samping', () => {
-        expect(AlamatGrup('Produk')).toEqual(
+        expect(AlamatGrup('Produk & stok')).toEqual(
             expect.arrayContaining([
                 '/kelola/daftar-harga',
                 '/kelola/satuan',
@@ -31,9 +31,9 @@ describe('Pemindahan butir dari Pengaturan (v6.49)', () => {
                 '/kelola/produk/impor',
             ]),
         );
-        expect(AlamatGrup('Penjualan & kasir')).toContain('/kelola/perangkat');
+        expect(AlamatGrup('Penjualan')).toContain('/kelola/perangkat');
         expect(AlamatGrup('Laporan')).toContain('/kelola/unduhan');
-        expect(AlamatGrup('Tim')).toContain('/kelola/log-audit');
+        expect(AlamatGrup('Karyawan')).toContain('/kelola/log-audit');
     });
 
     it('butir yang pindah tidak lagi ada di Pengaturan (satu rumah)', () => {
@@ -62,10 +62,10 @@ describe('Pemindahan butir dari Pengaturan (v6.49)', () => {
         const alamat = new Set(daftarPengaturan.flatMap(({ butir }) => butir.map((satu) => satu.href)));
 
         expect(daftarPengaturan.map(({ judul }) => judul)).toEqual(['Usaha', 'Integrasi & API']);
-        expect(AlamatGrup('Penjualan & kasir')).toEqual(
+        expect(AlamatGrup('Penjualan')).toEqual(
             expect.arrayContaining(['/kelola/kasir/pengaturan', '/kelola/kasir/struk']),
         );
-        expect(AlamatGrup('Akuntansi')).toEqual(
+        expect(AlamatGrup('Keuangan')).toEqual(
             expect.arrayContaining(['/kelola/akuntansi/akun', '/kelola/akuntansi/pemetaan']),
         );
         expect(alamat.has('/kelola/kasir/pengaturan')).toBe(false);

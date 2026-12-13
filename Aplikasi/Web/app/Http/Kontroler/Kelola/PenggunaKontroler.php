@@ -64,7 +64,7 @@ final class PenggunaKontroler extends DasarKelolaKontroler
             idPengguna: $this->Pelaku()->Id,
         ));
 
-        return back()->with('Kilat', "{$model->Nama} dicatat sebagai karyawan. Atur jadwal dan gajinya di menu Tim.");
+        return back()->with('Kilat', "{$model->Nama} dicatat sebagai karyawan. Atur jadwal dan gajinya di menu Karyawan.");
     }
 
     public function Undang(UndangPenggunaPermintaan $permintaan, UndangPengguna $undang, RingkasanTenant $ringkasan): RedirectResponse

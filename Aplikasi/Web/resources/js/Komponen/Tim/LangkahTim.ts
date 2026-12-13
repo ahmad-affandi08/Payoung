@@ -26,7 +26,7 @@ const keteranganLangkah: Record<KunciLangkahTim, string> = {
     Akun: 'Data untuk masuk. Berikan ke orangnya setelah disimpan.',
     Peran: 'Tugasnya menentukan menu yang bisa dibuka, dan outlet mana yang boleh ia akses.',
     Outlet: 'Orang ini tidak punya akun masuk, jadi hanya dicatat untuk jadwal, absensi, dan gaji.',
-    Gaji: 'Dipakai rekap gaji dan aturan komisi. Semua boleh dikosongkan dan diisi nanti di menu Tim.',
+    Gaji: 'Dipakai rekap gaji dan aturan komisi. Semua boleh dikosongkan dan diisi nanti di menu Karyawan.',
     Tinjau: 'Periksa ringkasan di bawah. Ubah bagian yang perlu, lalu tambahkan ke tim.',
 };
 

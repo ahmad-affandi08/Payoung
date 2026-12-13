@@ -96,29 +96,25 @@ const propsBagan: PropsBaganAkun = {
 describe('F-13a menu Akuntansi', () => {
     it('laporan.keuangan.lihat membuka pekerjaan pembukuan. Laporan keuangan pindah ke menu Laporan (D-27)', () => {
         const menu = SaringMenuTerlihat({ Pemilik: false, Izin: ['laporan.keuangan.lihat'] });
-        const akuntansi = menu.find(({ menu: induk }) => induk.label === 'Akuntansi');
+        const akuntansi = menu.find(({ menu: induk }) => induk.label === 'Keuangan');
 
-        expect(akuntansi?.menu.href).toBe('/kelola/akuntansi/jurnal');
-        // D-27: Akuntansi berisi pekerjaan pembukuan. D-253: Bagan akun, Pemetaan akun, dan Anggaran ikut pindah ke sini.
-        // D-252: Jurnal, Buku besar, dan Neraca saldo satu subgrup "Catatan keuangan", jadi berurutan.
+        expect(akuntansi?.menu.href).toBe('/kelola/akuntansi/kas-bank');
+        // D-27: grup Keuangan berisi pekerjaan pembukuan. D-253: Bagan akun, Pemetaan akun, dan Anggaran ikut di sini.
+        // D-407: urutannya per kumpulan tab: Kas & bank, lalu Pembukuan, lalu Akun & aset.
         expect(akuntansi?.sub.map((m) => m.label)).toEqual([
-            'Jurnal',
-            'Buku besar',
-            'Neraca saldo',
             'Kas & bank',
-            // F-08 BR-08.4 (v2.83): pencairan dana non-tunai, pekerjaan pembukuan sejenis Kas & bank.
             'Pencairan dana',
-            // D-252: tiga halaman yang dulu hanya terjangkau lewat tombol di Kas & bank dan Ctrl+K.
             'Rekonsiliasi bank',
             'Giro & cek mundur',
             'QRIS tanpa penjualan',
-            // D-253: pengaturan akuntansi pindah dari Pengaturan ke subgrup "Akun & anggaran".
+            'Jurnal',
+            'Buku besar',
+            'Neraca saldo',
+            'Tutup buku',
             'Bagan akun',
             'Pemetaan akun',
             'Anggaran',
-            // FIN-10 (v3.38): aset tetap & penyusutan, pekerjaan pembukuan berkala.
             'Aset tetap',
-            'Tutup buku',
         ]);
         // Laba rugi, Neraca, dan Arus kas dicari pemilik sebagai laporan, jadi rumahnya di menu Laporan.
         expect(menu.find(({ menu: induk }) => induk.label === 'Laporan')?.sub.map((m) => m.label)).toEqual([

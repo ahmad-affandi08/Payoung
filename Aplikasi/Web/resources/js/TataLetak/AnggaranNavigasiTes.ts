@@ -29,23 +29,14 @@ import { daftarMenu } from './TataLetakAplikasi';
  */
 const BATAS_LEVEL_SATU = 13;
 /*
- * 8 sub-menu per grup sejak v6.49 (penyesuaian D-27 atas permintaan pemilik produk: "pengaturannya terlalu banyak").
- * Tiga halaman yang dibuka berkala pindah dari Pengaturan ke grup yang menjawab pertanyaannya: Perangkat kasir ke
- * Penjualan & kasir, Pusat Unduhan ke Laporan, Log audit ke Tim. Alternatif yang ditolak: menggabungkan entri mirip di
- * grup yang penuh, karena tanpa data pemakaian tidak ada yang aman digabung. Langganan & tagihan dan Keamanan akun
- * pindah ke menu akun (avatar), yang tidak memakai kuota ini. Grup lain tetap di 7; yang melewatinya harus
- * menjelaskan alasannya di sini, bukan sekadar menaikkan angkanya lagi.
+ * D-407 (permintaan pemilik produk: menu pendek dan mudah dipakai): tiap grup menu samping berisi paling banyak
+ * `BATAS_ENTRI` entri, dan tiap entri adalah satu kumpulan halaman yang tampil sebagai tab (paling banyak
+ * `BATAS_TAB`). Yang dipindai mata adalah entrinya, jadi anggaran entri lebih ketat daripada D-252 (8), sedangkan jumlah
+ * halaman per grup tidak lagi dibatasi karena halaman tidak menambah panjang menu. Setiap butir wajib masuk satu
+ * kumpulan lewat `SusunTab`, kalau tidak ia muncul sebagai entri liar di bawah menu.
  */
-const BATAS_SUB_MENU = 8;
-/*
- * D-252: subgrup di dalam grup ("Ubah stok" di Persediaan, "Gaji & insentif" di Tim). Yang dipindai mata tetap
- * `BATAS_SUB_MENU` entri langsung (butir tanpa subgrup + judul subgrupnya), sedangkan jumlah halaman seluruhnya boleh
- * tumbuh sampai `BATAS_HALAMAN_GRUP`, dan tiap subgrup memuat paling banyak `BATAS_SUBGRUP` halaman. Subgrup baru wajib
- * berisi minimal tiga halaman, kalau tidak jadikan butir biasa. Menaikkan angka-angka ini butuh alasan setingkat D-252.
- */
-const BATAS_HALAMAN_GRUP = 16;
-const BATAS_SUBGRUP = 8;
-const MINIMAL_ISI_SUBGRUP = 3;
+const BATAS_ENTRI = 6;
+const BATAS_TAB = 7;
 
 type Butir = { label: string; href: string; kelompok?: string; sub?: Butir[] };
 
@@ -88,41 +79,33 @@ describe('Anggaran navigasi back-office (D-27)', () => {
         expect(menu.map((butir) => butir.label).length).toBeLessThanOrEqual(BATAS_LEVEL_SATU);
     });
 
-    it(`setiap grup maksimal ${String(BATAS_SUB_MENU)} entri langsung dan ${String(BATAS_HALAMAN_GRUP)} halaman`, () => {
-        const kelebihan = grup
-            .filter(
-                (butir) =>
-                    BagiEntri(butir.sub).langsung.length > BATAS_SUB_MENU || butir.sub.length > BATAS_HALAMAN_GRUP,
-            )
-            .map(
-                (butir) =>
-                    `${butir.label}: ${String(BagiEntri(butir.sub).langsung.length)} entri, ${String(butir.sub.length)} halaman`,
-            );
+    it(`setiap grup maksimal ${String(BATAS_ENTRI)} entri, tiap entri maksimal ${String(BATAS_TAB)} tab (D-407)`, () => {
+        const kelebihan = grup.flatMap((butir) => {
+            const { langsung, subgrup } = BagiEntri(butir.sub);
+
+            return [
+                ...(langsung.length > BATAS_ENTRI ? [`${butir.label}: ${String(langsung.length)} entri`] : []),
+                ...[...subgrup]
+                    .filter(([, isi]) => isi.length > BATAS_TAB)
+                    .map(([nama, isi]) => `${butir.label} › ${nama}: ${String(isi.length)} tab`),
+            ];
+        });
 
         expect(kelebihan).toEqual([]);
     });
 
-    it(`subgrup (D-252): butir sekelompok berurutan, minimal ${String(MINIMAL_ISI_SUBGRUP)} halaman, maksimal ${String(BATAS_SUBGRUP)}, namanya tidak kembar`, () => {
-        const masalah: string[] = [];
-
-        for (const butir of grup) {
+    it('setiap halaman menu masuk satu kumpulan, berurutan, dan nama kumpulan tidak sama dengan nama grupnya', () => {
+        const masalah = grup.flatMap((butir) => {
             const { subgrup, terpecah } = BagiEntri(butir.sub);
-            const labelHalaman = new Set(butir.sub.map((s) => s.label));
 
-            for (const kelompok of terpecah) {
-                masalah.push(`${butir.label}: subgrup "${kelompok}" terputus oleh butir lain`);
-            }
-
-            for (const [kelompok, isi] of subgrup) {
-                if (isi.length < MINIMAL_ISI_SUBGRUP || isi.length > BATAS_SUBGRUP) {
-                    masalah.push(`${butir.label}: subgrup "${kelompok}" berisi ${String(isi.length)} halaman`);
-                }
-
-                if (kelompok === butir.label || labelHalaman.has(kelompok)) {
-                    masalah.push(`${butir.label}: nama subgrup "${kelompok}" sama dengan nama grup atau halaman`);
-                }
-            }
-        }
+            return [
+                ...butir.sub.filter((s) => s.kelompok === undefined).map((s) => `${butir.label}: "${s.label}" lepas`),
+                ...terpecah.map((nama) => `${butir.label}: kumpulan "${nama}" terputus`),
+                ...[...subgrup.keys()]
+                    .filter((nama) => nama === butir.label)
+                    .map(() => `${butir.label}: nama kumpulan sama dengan grup`),
+            ];
+        });
 
         expect(masalah).toEqual([]);
     });
