@@ -36,9 +36,11 @@ return [
 
     'stores' => [
 
+        // Menyerialisasi seperti cache sungguhan (database/file), supaya tes menangkap objek yang tidak bisa dibaca
+        // kembali karena `serializable_classes` = false.
         'array' => [
             'driver' => 'array',
-            'serialize' => false,
+            'serialize' => true,
         ],
 
         'database' => [

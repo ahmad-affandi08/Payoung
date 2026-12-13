@@ -112,6 +112,11 @@ final class FlagFiturTenant
     {
         // Tabel kecil yang sama untuk semua tenant dan dibaca di setiap polling kasir: cache 30 detik, dibatalkan otomatis
         // oleh `FlagFitur` saat berubah (kill switch tetap seketika bila diubah lewat aplikasi).
-        return $this->aturan ??= array_values(Cache::remember(FlagFitur::KUNCI_CACHE_ATURAN, 30, fn (): array => FlagFitur::query()->orderBy('Id')->get()->all()));
+        // Yang disimpan baris mentahnya: cache tidak boleh berisi objek (`serializable_classes` = false).
+        return $this->aturan ??= array_values(FlagFitur::hydrate(Cache::remember(
+            FlagFitur::KUNCI_CACHE_ATURAN,
+            30,
+            fn (): array => FlagFitur::query()->orderBy('Id')->get()->map(fn (FlagFitur $f): array => $f->getAttributes())->all(),
+        ))->all());
     }
 }

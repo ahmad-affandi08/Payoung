@@ -10,7 +10,6 @@ use App\Domain\Tenant\Enum\PenandaTenant;
 use App\Domain\Tenant\Enum\StatusRilis;
 use App\Domain\Tenant\Model\RilisAplikasi;
 use App\Domain\Tenant\Model\Tenant;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -33,18 +32,21 @@ final class VersiAplikasiPerangkat
     public function Tentukan(AplikasiRilis $aplikasi, string $platform, int $idTenant, string $uuidPerangkat): array
     {
         $cadangan = self::AmbilCadangan($aplikasi, $platform);
-        /** @var Collection<int, RilisAplikasi> $rilis */
         // Daftar rilis sama untuk semua tenant dan dibaca di setiap polling `konfigurasi-aplikasi` (tiga platform per
-        // panggilan): cache 30 detik, dibatalkan otomatis oleh `RilisAplikasi` saat berubah.
-        $rilis = Cache::remember(
+        // panggilan): cache 30 detik, dibatalkan otomatis oleh `RilisAplikasi` saat berubah. Yang disimpan baris
+        // mentahnya, karena cache tidak boleh berisi objek (`serializable_classes` = false).
+        $baris = Cache::remember(
             RilisAplikasi::KunciCache($aplikasi->value, $platform),
             30,
-            fn (): Collection => RilisAplikasi::query()
+            fn (): array => RilisAplikasi::query()
                 ->where('Aplikasi', $aplikasi->value)
                 ->where('Platform', $platform)
                 ->where('Status', '!=', StatusRilis::Draf->value)
-                ->get(),
+                ->get()
+                ->map(fn (RilisAplikasi $r): array => $r->getAttributes())
+                ->all(),
         );
+        $rilis = RilisAplikasi::hydrate($baris);
 
         $ember = self::HitungEmber($uuidPerangkat);
         $beta = $this->CekTenantBeta($idTenant);
