@@ -699,9 +699,17 @@ body:has(.tata-kelola) a.rounded-kontrol:is(.h-8, .h-9, .h-10, .h-11) {
     border-radius: 999px;
 }
 
-/* Isian terisi bergaris bawah. `--tw-shadow` dikosongkan, bukan `box-shadow`, supaya cincin fokus tetap ada. */
+/*
+ * Isian terisi bergaris bawah. `--tw-shadow` dikosongkan, bukan `box-shadow`, supaya cincin fokus tetap ada.
+ * Dropdown dan grup isian tidak dikenali lewat `data-slot` miliknya sendiri, karena pembungkus popover menimpanya.
+ */
 body:has(.tata-kelola)
-    :is([data-slot='input'], [data-slot='textarea'], [data-slot='input-group'], [data-slot='button'][role='combobox']) {
+    :is(
+        [data-slot='input'],
+        [data-slot='textarea'],
+        [role='group']:has(> [data-slot='input-group-control'], > [data-slot='input-group-addon']),
+        button[role='combobox']
+    ) {
     --tw-shadow: 0 0 var(--color-bayangan-tipis);
     border-width: 0 0 1.5px;
     border-radius: var(--radius-kontrol) var(--radius-kontrol) 0 0;
