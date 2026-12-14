@@ -50,6 +50,9 @@ class PesananTerbuka extends Table {
   /// Skema 24 (K-12): tamu minta tagihan sejak waktu ini; null = belum.
   DateTimeColumn get MintaBillPada => dateTime().nullable()();
 
+  /// Skema 34: jenis pesanan tanpa meja (nama `KanalPenjualan`); null = tidak dipilih.
+  TextColumn get Kanal => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {Uuid};
 }

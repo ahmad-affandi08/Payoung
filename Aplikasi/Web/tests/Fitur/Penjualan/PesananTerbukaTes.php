@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Organisasi\Enum\JenisPerangkat;
 use App\Domain\Organisasi\Model\Meja;
@@ -11,8 +12,10 @@ use App\Domain\Pemenuhan\Enum\StatusBarisTiket;
 use App\Domain\Pemenuhan\Enum\StatusTiketDapur;
 use App\Domain\Pemenuhan\Model\TiketDapur;
 use App\Domain\Pemenuhan\Model\TiketDapurDetail;
+use App\Domain\Penjualan\Enum\KanalPenjualan;
 use App\Domain\Penjualan\Enum\StatusBarisPesanan;
 use App\Domain\Penjualan\Enum\StatusPesananTerbuka;
+use App\Domain\Penjualan\Kueri\PesananTerbukaOutlet;
 use App\Domain\Penjualan\Model\Penjualan;
 use App\Domain\Penjualan\Model\PesananTerbuka;
 use App\Domain\Penjualan\Model\PesananTerbukaDetail;
@@ -279,6 +282,24 @@ describe('F-07 mode meja: pesanan terbuka', function (): void {
         $tanpa = BantuanPenjualan::Item($k, ['Baris' => [['Produk' => $k['Kopi'], 'Jumlah' => '1', 'Harga' => '25000.00']]], ['UuidPesananTerbuka' => BantuanKasir::Uuid()]);
         expect(KirimPesanan($this, $k, [$tanpa]))->toBe([['Diterima', null]])
             ->and((string) Penjualan::query()->where('Uuid', $tanpa['Uuid'])->value('AlasanTinjauan'))->toContain('PesananTidakDikenal');
+    });
+
+    it('v7.255 jenis pesanan tanpa meja tersimpan, bisa diubah, ikut snapshot. Nilai tak dikenal ditolak', function (): void {
+        $k = SiapkanRestoran($this);
+        $buka = BantuanPesananTerbuka::Item($k, 'Buka', BantuanKasir::Uuid(), ['Nomor' => 'OB/A/260924/K01-0001', 'Label' => 'Budi', 'Kanal' => 'MakanDiTempat'], 'DibukaPada', waktu: CarbonImmutable::now()->subMinutes(10));
+        expect(KirimPesanan($this, $k, [$buka]))->toBe([['Diterima', null]])
+            ->and(PesananTerbuka::query()->where('Uuid', $buka['Uuid'])->sole()->Kanal)->toBe(KanalPenjualan::MakanDiTempat);
+
+        $ubah = BantuanPesananTerbuka::Item($k, 'Ubah', $buka['Uuid'], ['Kanal' => 'BawaPulang'], 'DiubahPada', waktu: CarbonImmutable::now()->subMinutes(5));
+        expect(KirimPesanan($this, $k, [$ubah]))->toBe([['Diterima', null]]);
+        $pesanan = PesananTerbuka::query()->where('Uuid', $buka['Uuid'])->sole();
+        expect($pesanan->Kanal)->toBe(KanalPenjualan::BawaPulang)->and($pesanan->Label)->toBe('Budi');
+
+        app(KonteksTenant::class)->Atur($pesanan->IdTenant);
+        expect(app(PesananTerbukaOutlet::class)->Ambil($pesanan->IdOutlet)['Pesanan'][0]['Kanal'])->toBe('BawaPulang');
+
+        $salah = BantuanPesananTerbuka::Item($k, 'Ubah', $buka['Uuid'], ['Kanal' => 'Drone'], 'DiubahPada');
+        expect(KirimPesanan($this, $k, [$salah])[0][0])->toBe('Ditolak');
     });
 
     it('kunci bayar online: perangkat lain 409 sampai dilepas. Mode cepat KirimDapur membuat tiket dari penjualan', function (): void {

@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:inti/Inti.dart';
 import 'package:klien_api/KlienApi.dart';
 import 'package:mesin_kasir/MesinKasir.dart';
 
@@ -60,6 +59,7 @@ class LayananPesananMeja {
     String? label,
     int jumlahTamu = 1,
     String? uuid,
+    KanalPenjualan? kanal,
   }) async {
     if (!kasir.CekBolehCatatPesanan()) {
       throw GalatKasir('TanpaIzin', '${kasir.nama} tidak punya izin membuat pesanan.');
@@ -85,6 +85,10 @@ class LayananPesananMeja {
     final t = k.HitungTanggalBisnis(sekarang);
     final yymmdd = '${t.substring(2, 4)}${t.substring(5, 7)}${t.substring(8, 10)}';
     final uuidPesanan = uuid ?? _ulid.Buat();
+    // Pesanan tanpa meja di outlet berjenis pesanan mengingat jenisnya; awalnya mengikuti bawaan outlet.
+    final jenis = meja != null || k.jenisPesanan.isEmpty
+        ? null
+        : (kanal ?? k.jenisPesananBawaan ?? KanalPenjualan.BawaPulang).name;
     return repositoriMeja.SimpanPesananBaru(
       kodePerangkat: kodePerangkat,
       tanggal: yymmdd,
@@ -98,6 +102,7 @@ class LayananPesananMeja {
             UuidMeja: Value(meja?.Uuid),
             NamaMeja: Value(meja?.Nama),
             Label: Value(rapi),
+            Kanal: Value(jenis),
             JumlahTamu: Value(jumlahTamu),
             DibukaOleh: Value(kasir.nama),
             DibukaPada: sekarang,
@@ -112,6 +117,7 @@ class LayananPesananMeja {
               'Nomor': nomor,
               'UuidMeja': meja?.Uuid,
               'Label': rapi,
+              'Kanal': ?jenis,
               'JumlahTamu': jumlahTamu,
               'UuidPengguna': kasir.uuid,
               'DibukaPada': sekarang.toIso8601String(),
@@ -167,6 +173,27 @@ class LayananPesananMeja {
       ],
       sekarang,
     );
+  }
+
+  /// Ganti jenis pesanan tanpa meja supaya tidak hilang saat pesanan dibuka lagi.
+  Future<PesananMeja> AturJenis({
+    required String uuidPesanan,
+    required StafLokal kasir,
+    required KanalPenjualan kanal,
+  }) async {
+    final sekarang = _jam().toUtc();
+    return _Simpan(uuidPesanan, (_) => PesananTerbukaCompanion(Kanal: Value(kanal.name), DiubahPada: Value(sekarang)), [
+      ItemOutbox(
+        jenis: jenisUbah,
+        uuid: _ulid.Buat(),
+        data: {
+          'UuidPesanan': uuidPesanan,
+          'Kanal': kanal.name,
+          'UuidPengguna': kasir.uuid,
+          'DiubahPada': sekarang.toIso8601String(),
+        },
+      ),
+    ], sekarang);
   }
 
   /// K-12 (§9.1): tandai tamu minta tagihan ([minta] true) atau hapus tandanya. Waktu pertama dipertahankan supaya
@@ -573,7 +600,16 @@ class LayananPesananMeja {
         'Sisakan minimal satu item di tagihan ini, atau bayar langsung tanpa pisah.',
       );
     }
-    final baru = await Buka(kasir: kasir, k: k, label: label, jumlahTamu: jumlahTamu);
+    // Tamu di meja yang memisah tagihan tetap makan di tempat.
+    final baru = await Buka(
+      kasir: kasir,
+      k: k,
+      label: label,
+      jumlahTamu: jumlahTamu,
+      kanal: asal.uuidMeja != null
+          ? KanalPenjualan.MakanDiTempat
+          : KanalPenjualan.values.where((j) => j.name == asal.kanal).firstOrNull,
+    );
     final hasil = await PindahBaris(
       uuidAsal: uuidAsal,
       uuidTujuan: baru.uuid,

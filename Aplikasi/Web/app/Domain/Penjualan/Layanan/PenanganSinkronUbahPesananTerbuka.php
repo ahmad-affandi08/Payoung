@@ -7,6 +7,8 @@ namespace App\Domain\Penjualan\Layanan;
 use App\Domain\Bersama\Sinkron\Data\DataKonteksSinkron;
 use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
 use App\Domain\Penjualan\Aksi\UbahPesananTerbukaPos;
+use App\Domain\Penjualan\Enum\KanalPenjualan;
+use Illuminate\Validation\Rule;
 
 /**
  * `PesananTerbuka.Ubah {UuidPesanan, UuidMeja?, Label?, JumlahTamu?, MintaBill?, UuidPengguna, DiubahPada}`: hanya bidang yang
@@ -28,6 +30,7 @@ final class PenanganSinkronUbahPesananTerbuka extends PenanganSinkronPesananTerb
             'UuidMeja' => ['sometimes', 'nullable', 'string', 'ulid'],
             'Label' => ['sometimes', 'nullable', 'string', 'max:60'],
             'JumlahTamu' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999'],
+            'Kanal' => ['sometimes', 'nullable', Rule::enum(KanalPenjualan::class)],
             'MintaBill' => ['sometimes', 'boolean'],
         ], 'DiubahPada');
 
@@ -37,6 +40,7 @@ final class PenanganSinkronUbahPesananTerbuka extends PenanganSinkronPesananTerb
             'ubahLabel' => array_key_exists('Label', $data),
             'label' => self::Teks($valid['Label'] ?? null),
             'jumlahTamu' => is_int($valid['JumlahTamu'] ?? null) ? $valid['JumlahTamu'] : null,
+            'kanal' => KanalPenjualan::tryFrom((string) ($valid['Kanal'] ?? '')),
             'mintaBill' => array_key_exists('MintaBill', $valid) ? (bool) $valid['MintaBill'] : null,
         ]));
     }

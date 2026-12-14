@@ -193,6 +193,7 @@ class PesananTerbukaPos {
     required this.dikunciBayar,
     required this.baris,
     this.mintaBillPada,
+    this.kanal,
   });
 
   final String uuid;
@@ -209,6 +210,9 @@ class PesananTerbukaPos {
   /// K-12: tamu minta tagihan sejak waktu ini (server v3.63+); null = belum / server lama.
   final DateTime? mintaBillPada;
 
+  /// Jenis pesanan tanpa meja (server v7.255+); null = tidak dipilih / server lama.
+  final String? kanal;
+
   static PesananTerbukaPos DariJson(Map<String, Object?> json) => PesananTerbukaPos(
     uuid: UraiJson.AmbilTeks(json['Uuid']),
     nomor: UraiJson.AmbilTeks(json['Nomor']),
@@ -221,6 +225,7 @@ class PesananTerbukaPos {
     dikunciBayar: UraiJson.AmbilBenar(json['DikunciBayar']),
     baris: UraiJson.AmbilDaftarPeta(json['Baris']).map(BarisPesananTerbukaPos.DariJson).toList(),
     mintaBillPada: DateTime.tryParse(UraiJson.AmbilTeksAtauNull(json['MintaBillPada']) ?? ''),
+    kanal: UraiJson.AmbilTeksAtauNull(json['Kanal']),
   );
 }
 

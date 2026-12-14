@@ -15,6 +15,7 @@ class IdentitasStruk {
     this.alamat,
     this.telepon,
     this.logo,
+    this.adaJenisPesanan = false,
   });
 
   final StrukPos pengaturan;
@@ -23,6 +24,9 @@ class IdentitasStruk {
   final String? alamat;
   final String? telepon;
   final GambarMonokrom? logo;
+
+  /// Outlet punya jenis pesanan (FnB): struk juga menulis "Bawa pulang".
+  final bool adaJenisPesanan;
 
   static Future<IdentitasStruk> Muat(RepositoriKasir repositori) async {
     String? Teks(String? nilai) => nilai == null || nilai.trim().isEmpty ? null : nilai.trim();
@@ -39,8 +43,10 @@ class IdentitasStruk {
 
     final pengaturan =
         StrukPos.DariJson(Json(await repositori.AmbilPengaturan(KunciPengaturan.struk))) ?? const StrukPos();
+    final jenis = Json(await repositori.AmbilPengaturan(KunciPengaturan.jenisPesanan));
     return IdentitasStruk(
       pengaturan: pengaturan,
+      adaJenisPesanan: jenis is List && jenis.isNotEmpty,
       namaUsaha: Teks(pengaturan.namaUsaha) ?? Teks(await repositori.AmbilPengaturan(KunciPengaturan.namaUsaha)) ?? '',
       namaOutlet: Teks(await repositori.AmbilPengaturan(KunciPengaturan.namaOutlet)),
       alamat: Teks(await repositori.AmbilPengaturan(KunciPengaturan.alamatOutlet)),

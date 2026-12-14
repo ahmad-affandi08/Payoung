@@ -228,6 +228,7 @@ class RepositoriPesananMeja {
               Status: StatusPesananMeja.terbuka,
               DikunciBayar: Value(p.dikunciBayar),
               MintaBillPada: Value(p.mintaBillPada),
+              Kanal: Value(p.kanal),
               Baris: SusunJsonBaris(p.baris.map(BarisPesananMeja.DariServer).toList()),
               DiubahPada: sekarang,
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mesin_kasir/MesinKasir.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
 import '../../Aplikasi/Penyedia.dart';
@@ -88,7 +89,13 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
         .Ganti(
           draf.pesananMeja?.uuid == pesanan.uuid
               ? draf.Salin(pesananMeja: () => KonteksPesananMeja.DariPesanan(pesanan))
-              : Keranjang(pesananMeja: KonteksPesananMeja.DariPesanan(pesanan)),
+              : Keranjang(
+                  pesananMeja: KonteksPesananMeja.DariPesanan(pesanan),
+                  // Bawa pulang = null (bawaan keranjang). Pesanan bermeja selalu makan di tempat.
+                  kanal: KanalPenjualan.values
+                      .where((k) => k.name == pesanan.kanal && k != KanalPenjualan.BawaPulang)
+                      .firstOrNull,
+                ),
         );
     // D-385: pesan "Pesanan … disimpan" dari layar Jual jangan menutupi tombol Bayar saat pesanan dibuka lagi.
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();

@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:adaptor_perangkat/AdaptorPerangkat.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
 import 'package:kasir/Data/PesananMeja.dart';
 import 'package:kasir/Domain/Dapur/LayananTiketDapur.dart';
 import 'package:kasir/Domain/Katalog/KatalogLokal.dart';
@@ -358,6 +360,20 @@ void main() {
         expect(u.printer.AmbilTeks(), contains('Bu Ani'));
       },
     );
+
+    test('penjualan bernomor antrian: tiket dapur tetap menulis jenis pesanannya', () async {
+      await Siapkan();
+      await u.shift.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+      await PrinterDapur.SimpanSemua(u.repositori, {bar: const PrinterDapur.Struk()});
+      final jual = await JualLangsung();
+      await (u.db.update(
+        u.db.penjualan,
+      )..where((p) => p.Uuid.equals(jual.uuid))).write(const PenjualanCompanion(NomorAntrian: Value('007')));
+
+      await layanan.CetakPenjualan(jual.uuid, katalog: katalog);
+      expect(u.printer.AmbilTeks(0), contains('#007'));
+      expect(u.printer.AmbilTeks(0), contains('BAWA PULANG'));
+    });
 
     test('D-405 tujuan cetak ulang di Riwayat: dinamis menurut menu transaksi dan printer yang tersimpan', () async {
       await Siapkan();

@@ -155,6 +155,7 @@ class PesananMeja {
     required this.dikunciBayar,
     required this.baris,
     this.mintaBillPada,
+    this.kanal,
   });
 
   final String uuid;
@@ -171,6 +172,9 @@ class PesananMeja {
 
   /// K-12: tamu minta tagihan sejak waktu ini; null = belum.
   final DateTime? mintaBillPada;
+
+  /// Jenis pesanan tanpa meja (nama `KanalPenjualan`); null = tidak dipilih. Pesanan bermeja selalu makan di tempat.
+  final String? kanal;
 
   List<BarisPesananMeja> AmbilBarisAktif() => baris.where((b) => !b.dibatalkan).toList();
 
@@ -197,6 +201,7 @@ class PesananMeja {
       status: b.Status,
       dikunciBayar: b.DikunciBayar,
       mintaBillPada: b.MintaBillPada,
+      kanal: b.Kanal,
       baris: [
         if (isi is List<Object?>)
           for (final json in isi.whereType<Map<String, Object?>>()) BarisPesananMeja.DariJson(json),

@@ -126,8 +126,11 @@ abstract final class PenyusunStrukPenjualan {
           tebal: true,
         ),
       );
-    } else if (kanal case KanalPenjualan.MakanDiTempat || KanalPenjualan.Antar) {
-      // v3.51: jenis pesanan FnB dicetak supaya pramusaji/kurir tahu pesanan disajikan atau diantar.
+    } else if (kanal == KanalPenjualan.MakanDiTempat ||
+        kanal == KanalPenjualan.Antar ||
+        (kanal == KanalPenjualan.BawaPulang && identitas.adaJenisPesanan)) {
+      // v3.51: jenis pesanan FnB dicetak supaya pramusaji/kurir tahu pesanan disajikan, diantar, atau dibungkus.
+      // Toko tanpa jenis pesanan tidak ikut menulis "Bawa pulang".
       baris.add(BarisTeks(LayananPenjualan.AmbilLabelKanal(kanal!), tebal: true));
     }
     // v3.52 (§9.2), D-362: nama pemesan | nomor antrian di struk bayar-dulu, bergaris tengah dan tinggi ganda supaya

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Penjualan\Data;
 
+use App\Domain\Penjualan\Enum\KanalPenjualan;
 use Carbon\CarbonImmutable;
 
 /**
@@ -39,5 +40,6 @@ final readonly class DataPesananTerbukaPos
         public bool $tutupAsal = false,
         public ?bool $mintaBill = null,
         public bool $catatTerbuang = false,
+        public ?KanalPenjualan $kanal = null,
     ) {}
 }

@@ -6,6 +6,7 @@ namespace App\Domain\Penjualan\Model;
 
 use App\Domain\Bersama\Model\ModelDasar;
 use App\Domain\Bersama\Tenant\MilikTenant;
+use App\Domain\Penjualan\Enum\KanalPenjualan;
 use App\Domain\Penjualan\Enum\StatusPesananTerbuka;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $IdMeja
  * @property string $Nomor
  * @property string|null $Label
+ * @property KanalPenjualan|null $Kanal jenis pesanan tanpa meja; null = tidak dipilih (v7.255)
  * @property int $JumlahTamu
  * @property StatusPesananTerbuka $Status
  * @property int $IdPengguna
@@ -59,6 +61,7 @@ final class PesananTerbuka extends ModelDasar
     {
         return [
             'Status' => StatusPesananTerbuka::class,
+            'Kanal' => KanalPenjualan::class,
             'JumlahTamu' => 'integer',
             'DibukaPada' => 'datetime',
             'HeaderDiubahPada' => 'datetime',

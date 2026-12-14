@@ -292,6 +292,8 @@ class LayananTiketDapur {
           LayananPenjualan.AmbilLabelKanal(
             KanalPenjualan.values.where((k) => k.name == jual.Kanal).firstOrNull ?? KanalPenjualan.BawaPulang,
           ),
+      // Judul tiket memakai nomor antrian, jadi jenis pesanan dicetak sebagai baris sendiri.
+      kanal: jual.NomorAntrian == null ? null : jual.Kanal,
       jumlahTamu: 0,
       dibukaOleh: jual.UuidPengguna,
       dibukaPada: jual.DibuatPada,

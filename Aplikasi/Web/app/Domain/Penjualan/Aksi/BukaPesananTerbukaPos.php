@@ -60,6 +60,7 @@ final class BukaPesananTerbukaPos
                     'IdMeja' => $idMeja,
                     'Nomor' => (string) $data->nomor,
                     'Label' => $data->label,
+                    'Kanal' => $data->kanal,
                     'JumlahTamu' => $data->jumlahTamu ?? 1,
                     'Status' => StatusPesananTerbuka::Terbuka,
                     'IdPengguna' => $pelaku->id,

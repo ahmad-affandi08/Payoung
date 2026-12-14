@@ -8,13 +8,13 @@ import 'package:klien_api/KlienApi.dart';
 /// D-362: blok nama pemesan | nomor antrian di struk bayar-dulu, bergaris tengah dan tinggi ganda, bisa dimatikan di
 /// pengaturan struk back-office (per outlet).
 void main() {
-  BarisPenjualan Jual({String? antrian, String? nama}) => BarisPenjualan(
+  BarisPenjualan Jual({String? antrian, String? nama, String kanal = 'MakanDiTempat'}) => BarisPenjualan(
     Uuid: '01KC8Z3V7Q2M4N6P8R0T2V4X6Z',
     Nomor: 'KS01-20261207-0042',
     UuidShift: 'S',
     UuidPengguna: 'P',
     NamaKasir: 'Rina Wulandari',
-    Kanal: 'MakanDiTempat',
+    Kanal: kanal,
     DibuatPada: DateTime(2026, 12, 7, 12, 35),
     TanggalBisnis: '2026-12-07',
     Status: 'Lunas',
@@ -32,13 +32,20 @@ void main() {
     NamaPemesan: nama,
   );
 
-  List<BarisCetak> Susun({String? antrian = 'A-042', String? nama = 'Budi', bool tampil = true}) {
+  List<BarisCetak> Susun({
+    String? antrian = 'A-042',
+    String? nama = 'Budi',
+    bool tampil = true,
+    String kanal = 'MakanDiTempat',
+    bool fnb = true,
+  }) {
     final identitas = IdentitasStruk(
       pengaturan: StrukPos(namaUsaha: 'Kopi Senja', tampilkanAntrian: tampil),
       namaUsaha: 'Kopi Senja',
+      adaJenisPesanan: fnb,
     );
     final data = DataStrukPenjualan(
-      penjualan: Jual(antrian: antrian, nama: nama),
+      penjualan: Jual(antrian: antrian, nama: nama, kanal: kanal),
       detail: const [],
       pembayaran: const [],
     );
@@ -65,6 +72,14 @@ void main() {
   test('saklar dimatikan atau penjualan tanpa nomor antrian: blok tidak dicetak', () {
     expect(Blok(Susun(tampil: false)), isEmpty);
     expect(Blok(Susun(antrian: null)), isEmpty);
+  });
+
+  test('bawa pulang tercetak di struk outlet berjenis pesanan, juga tanpa nomor antrian. Toko tidak', () {
+    Iterable<String> Teks(List<BarisCetak> baris) => baris.whereType<BarisCetakTeks>().map((b) => b.teks.trim());
+    expect(Teks(Susun(kanal: 'BawaPulang')), contains('Bawa pulang'));
+    expect(Teks(Susun(kanal: 'BawaPulang', antrian: null)), contains('Bawa pulang'));
+    expect(Teks(Susun(kanal: 'BawaPulang', fnb: false)), isNot(contains('Bawa pulang')));
+    expect(Teks(Susun()), contains('Makan di tempat'));
   });
 
   test('server lama tanpa TampilkanAntrian: tetap tercetak (kompatibel mundur)', () {

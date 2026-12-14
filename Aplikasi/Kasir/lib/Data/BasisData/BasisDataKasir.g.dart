@@ -15109,6 +15109,15 @@ class $PesananTerbukaTable extends PesananTerbuka with TableInfo<$PesananTerbuka
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _KanalMeta = const VerificationMeta('Kanal');
+  @override
+  late final GeneratedColumn<String> Kanal = GeneratedColumn<String>(
+    'Kanal',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     Uuid,
@@ -15124,6 +15133,7 @@ class $PesananTerbukaTable extends PesananTerbuka with TableInfo<$PesananTerbuka
     Baris,
     DiubahPada,
     MintaBillPada,
+    Kanal,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15188,6 +15198,9 @@ class $PesananTerbukaTable extends PesananTerbuka with TableInfo<$PesananTerbuka
         MintaBillPada.isAcceptableOrUnknown(data['MintaBillPada']!, _MintaBillPadaMeta),
       );
     }
+    if (data.containsKey('Kanal')) {
+      context.handle(_KanalMeta, Kanal.isAcceptableOrUnknown(data['Kanal']!, _KanalMeta));
+    }
     return context;
   }
 
@@ -15210,6 +15223,7 @@ class $PesananTerbukaTable extends PesananTerbuka with TableInfo<$PesananTerbuka
       Baris: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}Baris'])!,
       DiubahPada: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}DiubahPada'])!,
       MintaBillPada: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}MintaBillPada']),
+      Kanal: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}Kanal']),
     );
   }
 
@@ -15235,6 +15249,9 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
 
   /// Skema 24 (K-12): tamu minta tagihan sejak waktu ini; null = belum.
   final DateTime? MintaBillPada;
+
+  /// Skema 34: jenis pesanan tanpa meja (nama `KanalPenjualan`); null = tidak dipilih.
+  final String? Kanal;
   const BarisPesananTerbuka({
     required this.Uuid,
     required this.Nomor,
@@ -15249,6 +15266,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
     required this.Baris,
     required this.DiubahPada,
     this.MintaBillPada,
+    this.Kanal,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15276,6 +15294,9 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
     if (!nullToAbsent || MintaBillPada != null) {
       map['MintaBillPada'] = Variable<DateTime>(MintaBillPada);
     }
+    if (!nullToAbsent || Kanal != null) {
+      map['Kanal'] = Variable<String>(Kanal);
+    }
     return map;
   }
 
@@ -15294,6 +15315,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
       Baris: Value(Baris),
       DiubahPada: Value(DiubahPada),
       MintaBillPada: MintaBillPada == null && nullToAbsent ? const Value.absent() : Value(MintaBillPada),
+      Kanal: Kanal == null && nullToAbsent ? const Value.absent() : Value(Kanal),
     );
   }
 
@@ -15313,6 +15335,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
       Baris: serializer.fromJson<String>(json['Baris']),
       DiubahPada: serializer.fromJson<DateTime>(json['DiubahPada']),
       MintaBillPada: serializer.fromJson<DateTime?>(json['MintaBillPada']),
+      Kanal: serializer.fromJson<String?>(json['Kanal']),
     );
   }
   @override
@@ -15332,6 +15355,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
       'Baris': serializer.toJson<String>(Baris),
       'DiubahPada': serializer.toJson<DateTime>(DiubahPada),
       'MintaBillPada': serializer.toJson<DateTime?>(MintaBillPada),
+      'Kanal': serializer.toJson<String?>(Kanal),
     };
   }
 
@@ -15349,6 +15373,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
     String? Baris,
     DateTime? DiubahPada,
     Value<DateTime?> MintaBillPada = const Value.absent(),
+    Value<String?> Kanal = const Value.absent(),
   }) => BarisPesananTerbuka(
     Uuid: Uuid ?? this.Uuid,
     Nomor: Nomor ?? this.Nomor,
@@ -15363,6 +15388,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
     Baris: Baris ?? this.Baris,
     DiubahPada: DiubahPada ?? this.DiubahPada,
     MintaBillPada: MintaBillPada.present ? MintaBillPada.value : this.MintaBillPada,
+    Kanal: Kanal.present ? Kanal.value : this.Kanal,
   );
   BarisPesananTerbuka copyWithCompanion(PesananTerbukaCompanion data) {
     return BarisPesananTerbuka(
@@ -15379,6 +15405,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
       Baris: data.Baris.present ? data.Baris.value : this.Baris,
       DiubahPada: data.DiubahPada.present ? data.DiubahPada.value : this.DiubahPada,
       MintaBillPada: data.MintaBillPada.present ? data.MintaBillPada.value : this.MintaBillPada,
+      Kanal: data.Kanal.present ? data.Kanal.value : this.Kanal,
     );
   }
 
@@ -15397,7 +15424,8 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
           ..write('DikunciBayar: $DikunciBayar, ')
           ..write('Baris: $Baris, ')
           ..write('DiubahPada: $DiubahPada, ')
-          ..write('MintaBillPada: $MintaBillPada')
+          ..write('MintaBillPada: $MintaBillPada, ')
+          ..write('Kanal: $Kanal')
           ..write(')'))
         .toString();
   }
@@ -15417,6 +15445,7 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
     Baris,
     DiubahPada,
     MintaBillPada,
+    Kanal,
   );
   @override
   bool operator ==(Object other) =>
@@ -15434,7 +15463,8 @@ class BarisPesananTerbuka extends DataClass implements Insertable<BarisPesananTe
           other.DikunciBayar == this.DikunciBayar &&
           other.Baris == this.Baris &&
           other.DiubahPada == this.DiubahPada &&
-          other.MintaBillPada == this.MintaBillPada);
+          other.MintaBillPada == this.MintaBillPada &&
+          other.Kanal == this.Kanal);
 }
 
 class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
@@ -15451,6 +15481,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
   final Value<String> Baris;
   final Value<DateTime> DiubahPada;
   final Value<DateTime?> MintaBillPada;
+  final Value<String?> Kanal;
   final Value<int> rowid;
   const PesananTerbukaCompanion({
     this.Uuid = const Value.absent(),
@@ -15466,6 +15497,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
     this.Baris = const Value.absent(),
     this.DiubahPada = const Value.absent(),
     this.MintaBillPada = const Value.absent(),
+    this.Kanal = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PesananTerbukaCompanion.insert({
@@ -15482,6 +15514,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
     required String Baris,
     required DateTime DiubahPada,
     this.MintaBillPada = const Value.absent(),
+    this.Kanal = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : Uuid = Value(Uuid),
        Nomor = Value(Nomor),
@@ -15503,6 +15536,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
     Expression<String>? Baris,
     Expression<DateTime>? DiubahPada,
     Expression<DateTime>? MintaBillPada,
+    Expression<String>? Kanal,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15519,6 +15553,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
       if (Baris != null) 'Baris': Baris,
       if (DiubahPada != null) 'DiubahPada': DiubahPada,
       if (MintaBillPada != null) 'MintaBillPada': MintaBillPada,
+      if (Kanal != null) 'Kanal': Kanal,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15537,6 +15572,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
     Value<String>? Baris,
     Value<DateTime>? DiubahPada,
     Value<DateTime?>? MintaBillPada,
+    Value<String?>? Kanal,
     Value<int>? rowid,
   }) {
     return PesananTerbukaCompanion(
@@ -15553,6 +15589,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
       Baris: Baris ?? this.Baris,
       DiubahPada: DiubahPada ?? this.DiubahPada,
       MintaBillPada: MintaBillPada ?? this.MintaBillPada,
+      Kanal: Kanal ?? this.Kanal,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15599,6 +15636,9 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
     if (MintaBillPada.present) {
       map['MintaBillPada'] = Variable<DateTime>(MintaBillPada.value);
     }
+    if (Kanal.present) {
+      map['Kanal'] = Variable<String>(Kanal.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15621,6 +15661,7 @@ class PesananTerbukaCompanion extends UpdateCompanion<BarisPesananTerbuka> {
           ..write('Baris: $Baris, ')
           ..write('DiubahPada: $DiubahPada, ')
           ..write('MintaBillPada: $MintaBillPada, ')
+          ..write('Kanal: $Kanal, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -29094,6 +29135,7 @@ typedef $$PesananTerbukaTableCreateCompanionBuilder = PesananTerbukaCompanion Fu
   required String Baris,
   required DateTime DiubahPada,
   Value<DateTime?> MintaBillPada,
+  Value<String?> Kanal,
   Value<int> rowid,
 });
 typedef $$PesananTerbukaTableUpdateCompanionBuilder = PesananTerbukaCompanion Function({
@@ -29110,6 +29152,7 @@ typedef $$PesananTerbukaTableUpdateCompanionBuilder = PesananTerbukaCompanion Fu
   Value<String> Baris,
   Value<DateTime> DiubahPada,
   Value<DateTime?> MintaBillPada,
+  Value<String?> Kanal,
   Value<int> rowid,
 });
 
@@ -29158,6 +29201,9 @@ class $$PesananTerbukaTableFilterComposer extends Composer<_$BasisDataKasir, $Pe
 
   ColumnFilters<DateTime> get MintaBillPada =>
       $composableBuilder(column: $table.MintaBillPada, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get Kanal =>
+      $composableBuilder(column: $table.Kanal, builder: (column) => ColumnFilters(column));
 }
 
 class $$PesananTerbukaTableOrderingComposer extends Composer<_$BasisDataKasir, $PesananTerbukaTable> {
@@ -29206,6 +29252,9 @@ class $$PesananTerbukaTableOrderingComposer extends Composer<_$BasisDataKasir, $
 
   ColumnOrderings<DateTime> get MintaBillPada =>
       $composableBuilder(column: $table.MintaBillPada, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get Kanal =>
+      $composableBuilder(column: $table.Kanal, builder: (column) => ColumnOrderings(column));
 }
 
 class $$PesananTerbukaTableAnnotationComposer extends Composer<_$BasisDataKasir, $PesananTerbukaTable> {
@@ -29245,6 +29294,8 @@ class $$PesananTerbukaTableAnnotationComposer extends Composer<_$BasisDataKasir,
 
   GeneratedColumn<DateTime> get MintaBillPada =>
       $composableBuilder(column: $table.MintaBillPada, builder: (column) => column);
+
+  GeneratedColumn<String> get Kanal => $composableBuilder(column: $table.Kanal, builder: (column) => column);
 }
 
 class $$PesananTerbukaTableTableManager
@@ -29285,6 +29336,7 @@ class $$PesananTerbukaTableTableManager
                 Value<String> Baris = const Value.absent(),
                 Value<DateTime> DiubahPada = const Value.absent(),
                 Value<DateTime?> MintaBillPada = const Value.absent(),
+                Value<String?> Kanal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PesananTerbukaCompanion(
                 Uuid: Uuid,
@@ -29300,6 +29352,7 @@ class $$PesananTerbukaTableTableManager
                 Baris: Baris,
                 DiubahPada: DiubahPada,
                 MintaBillPada: MintaBillPada,
+                Kanal: Kanal,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -29317,6 +29370,7 @@ class $$PesananTerbukaTableTableManager
                 required String Baris,
                 required DateTime DiubahPada,
                 Value<DateTime?> MintaBillPada = const Value.absent(),
+                Value<String?> Kanal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PesananTerbukaCompanion.insert(
                 Uuid: Uuid,
@@ -29332,6 +29386,7 @@ class $$PesananTerbukaTableTableManager
                 Baris: Baris,
                 DiubahPada: DiubahPada,
                 MintaBillPada: MintaBillPada,
+                Kanal: Kanal,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

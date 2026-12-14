@@ -50,6 +50,7 @@ final class PesananTerbukaOutlet
             'UuidMeja' => $p->IdMeja === null ? null : ($meja[$p->IdMeja]['Uuid'] ?? null),
             'NamaMeja' => $p->IdMeja === null ? null : ($meja[$p->IdMeja]['Nama'] ?? null),
             'Label' => $p->Label,
+            'Kanal' => $p->Kanal?->value,
             'JumlahTamu' => $p->JumlahTamu,
             'DibukaOleh' => $namaPengguna[$p->IdPengguna]['Nama'] ?? null,
             'DibukaPada' => $p->DibukaPada->toIso8601ZuluString(),

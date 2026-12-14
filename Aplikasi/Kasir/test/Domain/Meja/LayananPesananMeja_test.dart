@@ -154,6 +154,30 @@ void main() {
     });
   });
 
+  test('jenis pesanan tanpa meja ikut bawaan outlet, bisa diganti, dan tidak hilang saat dibuka lagi', () async {
+    await Siapkan();
+    await u.repositori.SimpanPengaturan(KunciPengaturan.jenisPesanan, jsonEncode(['MakanDiTempat', 'BawaPulang']));
+    await u.repositori.SimpanPengaturan(KunciPengaturan.jenisPesananBawaan, 'MakanDiTempat');
+    k = await u.MuatKonteks();
+
+    final pesanan = await u.pesananMeja.Buka(kasir: rina, k: k, label: 'Budi');
+    expect(pesanan.kanal, 'MakanDiTempat');
+    expect(Data((await Outbox()).single)['Kanal'], 'MakanDiTempat');
+
+    final ubah = await u.pesananMeja.AturJenis(
+      uuidPesanan: pesanan.uuid,
+      kasir: rina,
+      kanal: KanalPenjualan.BawaPulang,
+    );
+    expect(ubah.kanal, 'BawaPulang');
+    expect((await u.repositoriMeja.CariPesanan(pesanan.uuid))!.kanal, 'BawaPulang');
+    expect(Data((await Outbox()).last)['Kanal'], 'BawaPulang');
+
+    // Pesanan di meja selalu makan di tempat, jadi tidak menyimpan jenis.
+    final diMeja = await u.pesananMeja.Buka(kasir: rina, k: k, meja: await Meja(mejaD01));
+    expect(diMeja.kanal, isNull);
+  });
+
   group('baris, ronde & dapur', () {
     test(
       'kirim ke dapur = ronde 1 terkirim. Simpan tanpa kirim = ronde 2. Kirim berikutnya memakai KirimDapur',

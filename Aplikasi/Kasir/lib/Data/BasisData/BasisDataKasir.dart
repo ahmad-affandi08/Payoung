@@ -214,7 +214,7 @@ class BasisDataKasir extends _$BasisDataKasir {
   /// terbuka); 26 = Modul Salesman bagian 2 (pelanggan salesman, kunjungan, pesanan grosir lokal); 27 = Bengkel & Apotek
   /// bagian 2 (golongan obat produk, perintah kerja & ringkasan resep penjualan); 31 = POS-03 (letak meja di denah); 32 = D-189 (teks QRIS statis di metode pembayaran); 33 = X8 (harga pilihan tambahan per kanal ojol).
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -445,6 +445,15 @@ class BasisDataKasir extends _$BasisDataKasir {
       }
       if (dari < 24) {
         await m.createTable(mejaPerluDibersihkan);
+      }
+      // Skema 34: jenis pesanan tanpa meja. Tabel dari skema < 6 sudah berkolom lengkap.
+      if (dari >= 6 && dari < 34) {
+        final kolom = await customSelect(
+          "SELECT COUNT(*) AS Jumlah FROM pragma_table_info('PesananTerbuka') WHERE name = 'Kanal'",
+        ).map((r) => r.read<int>('Jumlah')).getSingle();
+        if (kolom == 0) {
+          await m.addColumn(pesananTerbuka, pesananTerbuka.Kanal);
+        }
       }
       // Skema 25 (K-25): item harga terbuka. Kursor katalog dihapus supaya sinkron berikutnya memuat ulang produk beserta
       // benderanya; tanpa itu produk harga terbuka lama terjual dengan harga daftar sampai produknya diubah.

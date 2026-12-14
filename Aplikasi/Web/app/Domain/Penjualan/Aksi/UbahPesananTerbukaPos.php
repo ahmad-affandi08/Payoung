@@ -51,6 +51,10 @@ final class UbahPesananTerbukaPos
                 $isian['Label'] = $data->label;
             }
 
+            if ($data->kanal !== null) {
+                $isian['Kanal'] = $data->kanal;
+            }
+
             if ($data->jumlahTamu !== null) {
                 $isian['JumlahTamu'] = $data->jumlahTamu;
             }

@@ -1189,6 +1189,9 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     ref
         .read(penyediaKeranjang.notifier)
         .Ganti(ref.read(penyediaLayananPenjualan).GantiKanal(keranjang, kanal, katalog, k));
+    if (keranjang.pesananMeja case final meja?) {
+      unawaited(_SimpanJenisPesanan(meja.uuid, kanal));
+    }
     if (!keranjang.CekKosong) {
       _TampilPesan('${LayananPenjualan.AmbilLabelKanal(kanal)}. Harga keranjang disesuaikan.', galat: false);
     }
@@ -2072,10 +2075,10 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       kursusDitahan: pesanan == null ? const [] : LayananPesananMeja.AmbilKursusDitahan(pesanan.baris),
       saatKirimKursus: (k) => unawaited(_KirimKursus(k)),
       // X8: kanal (GoFood, GrabFood, …) untuk penjualan langsung; pesanan meja selalu makan di tempat.
-      // v3.51: jenis pesanan outlet (FnB) sebagai tombol segmen; pesanan meja selalu makan di tempat.
+      // v3.51: jenis pesanan outlet (FnB) sebagai tombol segmen; pesanan bermeja selalu makan di tempat.
       jenisPesanan:
           widget.modePelayan ||
-              pesanan != null ||
+              pesanan?.uuidMeja != null ||
               keranjang.praPesan != null ||
               keranjang.reservasi != null ||
               keranjang.perintahKerja != null
@@ -2130,6 +2133,16 @@ class _LayarJualState extends ConsumerState<LayarJual> {
           ? null
           : () => setState(() => _panel = _JenisPanel.Racikan),
     );
+  }
+
+  /// Jenis pesanan tanpa meja ikut tersimpan di pesanannya.
+  Future<void> _SimpanJenisPesanan(String uuidPesanan, KanalPenjualan kanal) async {
+    try {
+      await ref.read(penyediaLayananPesananMeja).AturJenis(uuidPesanan: uuidPesanan, kasir: widget.kasir, kanal: kanal);
+      unawaited(ref.read(penyediaSesi.notifier).Sinkronkan());
+    } on GalatKasir catch (galat) {
+      _TampilPesan(galat.pesan);
+    }
   }
 
   /// Bilah bawah HP: ringkasan keranjang (ketuk → lembar keranjang) dan tombol Bayar yang menempel.

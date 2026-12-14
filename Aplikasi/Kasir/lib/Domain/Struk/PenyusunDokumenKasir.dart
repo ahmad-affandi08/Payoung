@@ -1,10 +1,10 @@
 import 'package:adaptor_perangkat/AdaptorPerangkat.dart';
-import 'package:inti/Inti.dart';
 
 import '../../Data/BasisData/BasisDataKasir.dart';
 import '../../Data/RepositoriPenjualan.dart';
 
 import 'package:klien_api/KlienApi.dart';
+import 'package:mesin_kasir/MesinKasir.dart';
 
 import '../../Data/PesananMeja.dart';
 import '../Penjualan/BagianTagihan.dart';
@@ -313,6 +313,14 @@ abstract final class PenyusunDokumenKasir {
       ),
       if (cetakUlang) const BarisTeks('CETAK ULANG', rata: RataStruk.Tengah, tebal: true),
       BarisTeks(pesanan.AmbilJudul(), rata: RataStruk.Tengah, tebal: true, besar: true),
+      if (pesanan.uuidMeja == null)
+        if (KanalPenjualan.values.where((k) => k.name == pesanan.kanal).firstOrNull case final kanal?)
+          BarisTeks(
+            LayananPenjualan.AmbilLabelKanal(kanal).toUpperCase(),
+            rata: RataStruk.Tengah,
+            tebal: true,
+            besar: true,
+          ),
       BarisTeks(pesanan.nomor),
       BarisDuaKolom('Ronde $ronde', '$tanggal $jam'),
       if (namaKasir != null && namaKasir.isNotEmpty) BarisTeks('Kasir: $namaKasir'),
