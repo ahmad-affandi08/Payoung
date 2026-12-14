@@ -183,6 +183,9 @@ describe('Daftar di HP (D-228)', () => {
         const status = within(tehBotol as HTMLElement).getByTestId('status-2');
         expect(status.closest('dl')).toBeNull();
         expect(status.parentElement?.className).toContain('shrink-0');
+        // Status berketerangan panjang harus bisa turun baris, bukan menjepit judul.
+        expect(status.parentElement?.className).toContain('max-w-full');
+        expect(status.parentElement?.parentElement?.className).toContain('flex-wrap');
         expect(within(tehBotol as HTMLElement).getByText('Sosro')).toBeTruthy();
     });
 

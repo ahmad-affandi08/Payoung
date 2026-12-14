@@ -292,13 +292,14 @@ function BarisBertumpuk<T>({ row, alamatDetail }: { row: Row<T>; alamatDetail: (
                 <div className="pt-0.5">{TampilkanIsi(pilih.column.columnDef.cell, pilih.getContext())}</div>
             ) : null}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex min-w-0 items-start justify-between gap-2">
+                {/* flex-wrap: status berketerangan panjang turun ke bawah judul, tidak menjepit nama jadi satu huruf. */}
+                <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                     {/* Subjudul di sel utama (email, keterangan) tetap teks biasa, hanya judulnya yang tebal. */}
                     <div className="min-w-0 text-isi font-semibold text-teks-utama [&_.text-keterangan]:font-normal [&_.text-teks-sekunder]:font-normal">
                         {utama ? TampilkanIsi(utama.column.columnDef.cell, utama.getContext()) : null}
                     </div>
                     {lencana ? (
-                        <div className="shrink-0">
+                        <div className="max-w-full shrink-0">
                             {TampilkanIsi(lencana.column.columnDef.cell, lencana.getContext())}
                         </div>
                     ) : null}
