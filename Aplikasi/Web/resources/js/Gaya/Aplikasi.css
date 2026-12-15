@@ -450,6 +450,76 @@
 }
 
 /*
+ * Cekbox (D-410): persegi 20px bersudut 6px, garis 1,5px, isi slate teal saat tercentang, tanpa bayangan masuk
+ * (dulu `shadow-xs` dan gaya isian membuatnya tampak kotak di dalam kotak). Keadaan sebagian memakai garis datar,
+ * bukan centang. Di kepala tabel gelap (`kepala-tabel`) dibalik: isi putih dengan centang slate. Di luar `@layer`
+ * supaya mengalahkan kelas `size-*` di tiap pemanggil, jadi ukurannya seragam di semua halaman.
+ */
+[data-slot='checkbox'] {
+    position: relative;
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    border: 1.5px solid var(--color-garis-input);
+    border-radius: 6px;
+    background: var(--color-permukaan);
+    box-shadow: none;
+    color: var(--color-brand-teks);
+
+    & svg {
+        width: 0.875rem;
+        height: 0.875rem;
+        stroke-width: 2.2;
+    }
+
+    &[data-state='checked'],
+    &[data-state='indeterminate'] {
+        border-color: var(--color-brand);
+        background: var(--color-brand);
+    }
+
+    &[data-state='indeterminate'] svg {
+        display: none;
+    }
+
+    &[data-state='indeterminate']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 0.625rem;
+        height: 0.125rem;
+        margin: auto;
+        border-radius: 1px;
+        background: currentColor;
+    }
+
+    &:focus-visible {
+        border-color: var(--color-brand);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-aksen) 40%, transparent);
+    }
+
+    &:disabled {
+        border-color: var(--color-garis);
+        background: var(--color-latar);
+        color: var(--color-garis-input);
+        opacity: 1;
+    }
+}
+
+.kepala-tabel [data-slot='checkbox'],
+.tabel-form thead th [data-slot='checkbox'] {
+    border-color: var(--color-brand-teks);
+
+    &[data-state='checked'],
+    &[data-state='indeterminate'] {
+        border-color: var(--color-brand-teks);
+        background: var(--color-brand-teks);
+        color: var(--color-brand);
+    }
+}
+
+/*
  * Tabel dokumen bertumpuk di HP dan tablet (`TabelForm tumpuk`): di bawah 1024px tiap baris menjadi kartu kecil dua kolom, bukan
  * tabel selebar 896px yang harus digeser ke samping. Strukturnya tetap tabel di DOM (isian, fokus, dan id tidak
  * berubah), hanya tampilannya yang diubah. Di luar `@layer` agar mengalahkan `min-w-*` dan `text-right` pada sel.
