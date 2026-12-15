@@ -6,6 +6,7 @@ import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import PesanHanyaLihat from '@/Komponen/Katalog/PesanHanyaLihat';
+import PanelKalibrasiWajah from '@/Komponen/Karyawan/PanelKalibrasiWajah';
 import { KartuAturan, PilihanTerbitJadwal, type KunciAturanJadwal } from '@/Komponen/Karyawan/AturanJadwal';
 import Panel from '@/Komponen/Kelola/Panel';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
@@ -128,6 +129,7 @@ export default function HalamanAturanKehadiran({ Aturan, WhatsappAktif, Izin }: 
                         </div>
                     </div>
                 </Panel>
+                {Izin.Kelola ? <PanelKalibrasiWajah /> : null}
                 <Panel
                     judul="Absen mengikuti jadwal"
                     keterangan="Berlaku untuk absen dari HP pribadi. Absen di aplikasi kasir tetap diterima dan ditandai Di luar jadwal."

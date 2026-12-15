@@ -6,7 +6,6 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
-import PanelKalibrasiWajah from '@/Komponen/Karyawan/PanelKalibrasiWajah';
 import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 import Panel from '@/Komponen/Kelola/Panel';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -296,7 +295,6 @@ export default function HalamanAbsensi({
                 labelBaris={(a) => `absensi ${a.NamaKaryawan ?? ''} ${FormatTanggal(a.TanggalBisnis)}`}
                 kosong={{ ilustrasi: true, judul: 'Belum ada absensi. Karyawan absen dari aplikasi kasir di outlet.' }}
             />
-            {BolehKoreksi ? <PanelKalibrasiWajah /> : null}
             {dialog !== null ? (
                 <FormAbsensi
                     absensi={dialog.jenis === 'koreksi' ? dialog.absensi : null}

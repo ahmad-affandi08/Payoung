@@ -132,6 +132,20 @@ describe('Aturan kehadiran (F-18 bagian 5)', () => {
         expect(SusunContohAturan('TransaksiPerStafPerJam', '')).toBe('');
     });
 
+    it('v7.258: panel kalibrasi wajah ada di halaman ini untuk pemegang karyawan.kelola saja', () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise<Response>(() => undefined)),
+        );
+        RenderUji(<HalamanAturanKehadiran {...Props()} />);
+        expect(screen.getByRole('region', { name: 'Kalibrasi pencocokan wajah' })).toBeTruthy();
+
+        cleanup();
+        RenderUji(<HalamanAturanKehadiran {...Props({ Izin: { Kelola: false } })} />);
+        expect(screen.queryByRole('region', { name: 'Kalibrasi pencocokan wajah' })).toBeNull();
+        vi.unstubAllGlobals();
+    });
+
     it('isian menit hanya menerima angka', () => {
         RenderUji(<HalamanAturanKehadiran {...Props()} />);
         fireEvent.change(screen.getByLabelText(/Lembur dihitung setelah \(menit\)/), { target: { value: '4a5' } });
