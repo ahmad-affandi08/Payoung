@@ -727,3 +727,29 @@ export type JadwalSaya = {
         Alasan: string;
     }[];
 };
+
+/** Satu baris rekap kehadiran per karyawan (`GET /kelola/karyawan/rekap-kehadiran`). */
+export type BarisRekapKehadiran = {
+    Uuid: string;
+    Nama: string;
+    Jabatan: string | null;
+    NamaOutlet: string | null;
+    HariBerjadwal: number;
+    HariHadir: number;
+    KaliTerlambat: number;
+    TerlambatMenit: number;
+    HariTidakMasuk: number;
+    HariCuti: number;
+    JamKerjaMenit: number;
+    LemburMenit: number;
+    DiluarJadwal: number;
+    PerluDicek: number;
+};
+
+export type PropsRekapKehadiran = {
+    Dari: string;
+    Sampai: string;
+    UuidOutlet: string | null;
+    Baris: BarisRekapKehadiran[];
+    OpsiOutlet: OpsiUuidNama[];
+};

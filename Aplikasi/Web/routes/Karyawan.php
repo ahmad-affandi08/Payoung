@@ -14,6 +14,7 @@ use App\Http\Kontroler\Kelola\Karyawan\KaryawanKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\KasbonKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\KomisiKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\RekapGajiKontroler;
+use App\Http\Kontroler\Kelola\Karyawan\RekapKehadiranKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\ShiftKerjaKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\SlipGajiSayaKontroler;
 use App\Http\Kontroler\Kelola\Karyawan\TargetPenjualanKontroler;
@@ -65,6 +66,8 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('slip-gaji')->group(funct
 
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])->prefix('karyawan')->group(function () use ($izin, $ulid): void {
     Route::get('/jadwal', [JadwalKerjaKontroler::class, 'Tampil'])->name('kelola.karyawan.jadwal');
+    Route::get('/rekap-kehadiran', [RekapKehadiranKontroler::class, 'Tampil'])->name('kelola.karyawan.rekap-kehadiran');
+    Route::get('/rekap-kehadiran/ekspor', [RekapKehadiranKontroler::class, 'Ekspor'])->name('kelola.karyawan.rekap-kehadiran.ekspor');
     Route::get('/absensi', [AbsensiKontroler::class, 'Daftar'])->name('kelola.karyawan.absensi.daftar');
     Route::get('/absensi/ekspor', [AbsensiKontroler::class, 'Ekspor'])->middleware(EksporDiLatarBelakang::class)->name('kelola.karyawan.absensi.ekspor');
     // F-18 bagian 5 (D-44): aturan kehadiran (jadwal ↔ absensi ↔ notifikasi).

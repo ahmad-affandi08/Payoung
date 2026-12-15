@@ -507,6 +507,13 @@ const menuKaryawan: ItemMenu[] = [
         izin: IzinTenant.KaryawanLihat,
         kelompok: 'Staf & kehadiran',
     },
+    // Ringkasan per karyawan terhadap jadwal: hadir, terlambat, tidak masuk, cuti, jam kerja, lembur.
+    {
+        label: 'Rekap kehadiran',
+        href: '/kelola/karyawan/rekap-kehadiran',
+        izin: IzinTenant.KaryawanLihat,
+        kelompok: 'Staf & kehadiran',
+    },
     // EMP-03: cuti, sakit, dan izin dicatat pengelola; cuti berbayar bukan "tidak masuk" di rekap gaji.
     {
         label: 'Cuti & izin',
@@ -1007,7 +1014,16 @@ const tabPelanggan = SusunTab(menuPelanggan, [
 
 const tabKaryawan = SusunTab(menuKaryawan, [
     ['Tim & akses', ['tim', 'peran', 'log-audit']],
-    ['Jadwal & absensi', ['karyawan/jadwal', 'karyawan/absensi', 'karyawan/cuti', 'karyawan/aturan-kehadiran']],
+    [
+        'Jadwal & absensi',
+        [
+            'karyawan/jadwal',
+            'karyawan/rekap-kehadiran',
+            'karyawan/absensi',
+            'karyawan/cuti',
+            'karyawan/aturan-kehadiran',
+        ],
+    ],
     [
         'Gaji & komisi',
         [
