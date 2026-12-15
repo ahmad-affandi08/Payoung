@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mesin_kasir/MesinKasir.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
 import '../../Aplikasi/Penyedia.dart';
@@ -12,7 +11,6 @@ import '../../Domain/GalatKasir.dart';
 import '../../Domain/Katalog/KatalogLokal.dart';
 import '../../Domain/Meja/KonteksPesananMeja.dart';
 import '../../Domain/Meja/LayananPesananMeja.dart';
-import '../../Domain/Penjualan/Keranjang.dart';
 import '../../Domain/Sesi/StafLokal.dart';
 import 'BagianPesanSendiri.dart';
 import 'DialogPesananMeja.dart';
@@ -81,22 +79,12 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
     return true;
   }
 
-  void _PasangPesanan(PesananMeja pesanan) {
-    final draf = ref.read(penyediaKeranjang);
-    // Pesanan yang sama sudah di keranjang: pertahankan item draf yang belum dikirim, hanya perbarui isi tersimpannya.
-    ref
-        .read(penyediaKeranjang.notifier)
-        .Ganti(
-          draf.pesananMeja?.uuid == pesanan.uuid
-              ? draf.Salin(pesananMeja: () => KonteksPesananMeja.DariPesanan(pesanan))
-              : Keranjang(
-                  pesananMeja: KonteksPesananMeja.DariPesanan(pesanan),
-                  // Bawa pulang = null (bawaan keranjang). Pesanan bermeja selalu makan di tempat.
-                  kanal: KanalPenjualan.values
-                      .where((k) => k.name == pesanan.kanal && k != KanalPenjualan.BawaPulang)
-                      .firstOrNull,
-                ),
-        );
+  Future<void> _PasangPesanan(PesananMeja pesanan) async {
+    // Pesanan yang sama sudah di keranjang: item draf yang belum dikirim dipertahankan.
+    await ref.read(penyediaKeranjang.notifier).PasangMeja(pesanan);
+    if (!mounted) {
+      return;
+    }
     // D-385: pesan "Pesanan … disimpan" dari layar Jual jangan menutupi tombol Bayar saat pesanan dibuka lagi.
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     widget.saatBukaPesanan();
@@ -125,7 +113,7 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
           .Buka(kasir: widget.kasir, k: k, meja: meja, label: isian.label, jumlahTamu: isian.jumlahTamu);
       if (mounted) {
         setState(() => _pesan = null);
-        _PasangPesanan(pesanan);
+        await _PasangPesanan(pesanan);
       }
       unawaited(ref.read(penyediaSesi.notifier).Sinkronkan());
     } on GalatKasir catch (galat) {
@@ -144,7 +132,7 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
       return;
     }
     setState(() => _pesan = null);
-    _PasangPesanan(pesanan);
+    unawaited(_PasangPesanan(pesanan));
   }
 
   /// v3.53 (§9.1): tagihan sementara (pre-bill) untuk tamu yang minta bill; dihitung dengan mesin yang sama dengan
@@ -153,7 +141,8 @@ class _LayarMejaState extends ConsumerState<LayarMeja> {
     final katalog = ref.read(penyediaKatalog).value ?? KatalogLokal.kosong;
     final konteks = ref.read(penyediaKonteksPenjualan).value;
     final keranjang = LayananPesananMeja.SusunKeranjangEfektif(
-      Keranjang(pesananMeja: KonteksPesananMeja.DariPesanan(pesanan)),
+      // Diskon & pelanggan yang diingat ikut; item yang belum disimpan tidak.
+      (await ref.read(penyediaKeranjang.notifier).AmbilKeranjangMeja(pesanan)).Salin(baris: const []),
       pesanan,
       katalog,
     );

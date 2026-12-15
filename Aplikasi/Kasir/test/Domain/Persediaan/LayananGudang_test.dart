@@ -73,6 +73,8 @@ void main() {
     expect(() => LayananGudang.BacaJumlah('satu', bolehDesimal: true), throwsA(isA<GalatKasir>()));
     expect(LayananGudang.TambahJumlah('2,5'), '3.5');
     expect(LayananGudang.TambahJumlah('', langkah: -1), '0');
+    expect(LayananGudang.NaikkanIsian('2,5'), '3,5');
+    expect(LayananGudang.NaikkanIsian('1.000'), '1.000');
     expect(LayananGudang.FormatJumlah('24.0000'), '24');
   });
 

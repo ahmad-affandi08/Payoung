@@ -8,10 +8,12 @@ use App\Domain\Bersama\Dokumen\Model\RiwayatStatusDokumen;
 use App\Domain\Karyawan\Aksi\AturTautanAbsen;
 use App\Domain\Karyawan\Aksi\UbahStatusKaryawan;
 use App\Domain\Karyawan\Enum\DasarGaji;
+use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use App\Domain\Karyawan\Model\Absensi;
+use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
@@ -151,6 +153,36 @@ describe('D-376 tunjangan tetap & prorata', function (): void {
         $detail = JurnalDetail::query()->where('IdJurnal', $rekap->refresh()->IdJurnal)->get();
         expect((string) $detail->where('IdAkun', $beban->Id)->sum('Debit'))->toBe('4011322.58')
             ->and(bccomp((string) $detail->sum('Debit'), (string) $detail->sum('Kredit'), 2))->toBe(0);
+    });
+
+    it('jadwal di luar masa kerja bukan hari tidak masuk, dan potongan persen memakai gaji prorata', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Kedai Berhenti');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $outlet = $k['Outlet']->Id;
+        $jadwalkan = function (Karyawan $orang, array $tanggal) use ($outlet): void {
+            foreach ($tanggal as $hari) {
+                JadwalKerja::query()->create(['IdKaryawan' => $orang->Id, 'IdOutlet' => $outlet, 'Tanggal' => $hari, 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+            }
+        };
+        $eka = Karyawan::query()->create(['Nama' => 'Eka Berhenti', 'GajiPokok' => '3100000', 'IdOutlet' => $outlet, 'Status' => StatusKaryawan::Nonaktif, 'TanggalBerhentiKerja' => '2026-10-10', 'PotonganTidakMasukPerHari' => '10000']);
+        $jadwalkan($eka, ['2026-10-08', '2026-10-09', '2026-10-12', '2026-10-15']);
+        AbsenHariUji($eka, $outlet, '2026-10-08');
+        $fajar = Karyawan::query()->create(['Nama' => 'Fajar Baru', 'GajiPokok' => '3100000', 'IdOutlet' => $outlet, 'TanggalMulaiKerja' => '2026-10-11', 'PotonganTidakMasukPerHari' => '100', 'SatuanPotonganTidakMasuk' => SatuanTarif::Persen]);
+        $jadwalkan($fajar, ['2026-10-05', '2026-10-12', '2026-10-13']);
+        AbsenHariUji($fajar, $outlet, '2026-10-12');
+
+        BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id);
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $baris = RekapGajiBaris::query()->get()->keyBy('IdKaryawan');
+
+        // Eka: hanya 9 Oktober yang alpa. 12 dan 15 sesudah berhenti.
+        expect($baris[$eka->Id]->HariTidakMasuk)->toBe(1)
+            ->and($baris[$eka->Id]->PotonganTidakMasuk)->toBe('10000.00')
+            // Fajar: 5 Oktober sebelum mulai. Upah sehari = 2.100.000 ÷ 2 hari berjadwal dalam masa kerja.
+            ->and($baris[$fajar->Id]->HariTidakMasuk)->toBe(1)
+            ->and($baris[$fajar->Id]->PotonganTidakMasuk)->toBe('1050000.00')
+            ->and($baris[$fajar->Id]->Bersih)->toBe('1050000.00');
     });
 });
 

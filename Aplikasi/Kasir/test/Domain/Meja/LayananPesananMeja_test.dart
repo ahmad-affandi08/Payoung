@@ -68,6 +68,76 @@ void main() {
   setUp(() => u = LingkunganUji.Buat());
   tearDown(() => u.Tutup());
 
+  test('K-23 mode latihan tidak mengubah pesanan meja sungguhan', () async {
+    await Siapkan();
+    final d01 = await Meja(mejaD01);
+    final pesanan = await u.pesananMeja.Buka(kasir: rina, k: k, meja: d01);
+    final sebelum = (await Outbox()).length;
+    final latihan = LayananPesananMeja(
+      klien: u.klien,
+      repositori: u.repositori,
+      repositoriMeja: u.repositoriMeja,
+      latihan: () => true,
+    );
+
+    await expectLater(
+      () => latihan.SimpanBaris(uuidPesanan: pesanan.uuid, draf: DrafContoh(), kasir: rina, kirimDapur: true),
+      GalatDengan('ModeLatihan'),
+    );
+    await expectLater(() => latihan.Buka(kasir: rina, k: k, label: 'Bu Ani'), GalatDengan('ModeLatihan'));
+
+    expect((await Outbox()).length, sebelum);
+    expect((await u.repositoriMeja.CariPesanan(pesanan.uuid))!.AmbilBarisAktif(), isEmpty);
+  });
+
+  test('F-18 staf yang melayani ikut tersimpan di pesanan meja dan sampai ke keranjang bayar', () async {
+    await Siapkan();
+    final pesanan = await u.pesananMeja.Buka(kasir: rina, k: k, meja: await Meja(mejaD01));
+    final draf = u.penjualan.AturStafSemua(Keranjang(baris: DrafContoh()), const ['STAF-A']);
+    final tersimpan = await u.pesananMeja.SimpanBaris(
+      uuidPesanan: pesanan.uuid,
+      draf: draf.baris,
+      kasir: rina,
+      kirimDapur: false,
+    );
+
+    final tambah = (await Outbox()).last;
+    expect(
+      [for (final b in Data(tambah)['Baris']! as List<Object?>) (b! as Map<String, Object?>)['Staf']],
+      [
+        ['STAF-A'],
+        ['STAF-A'],
+      ],
+    );
+    expect(LayananPesananMeja.AmbilStafBersama(tersimpan), ['STAF-A']);
+
+    Keranjang Pasang(PesananMeja p) => Keranjang().Salin(pesananMeja: () => KonteksPesananMeja.DariPesanan(p));
+    Keranjang Efektif(Keranjang d, [PesananMeja? p]) =>
+        LayananPesananMeja.SusunKeranjangEfektif(d, p ?? tersimpan, katalog);
+    expect(Efektif(Pasang(tersimpan)).baris.map((b) => b.staf), everyElement(['STAF-A']));
+    // Diganti atau dilepas kasir saat membayar: pilihannya yang berlaku.
+    final diganti = u.penjualan.AturStafSemua(Pasang(tersimpan), const ['STAF-B']);
+    expect(Efektif(diganti).baris.map((b) => b.staf), everyElement(['STAF-B']));
+    expect(
+      Efektif(u.penjualan.AturStafSemua(Pasang(tersimpan), const [])).baris.map((b) => b.staf),
+      everyElement(isEmpty),
+    );
+
+    // Item yang ditambahkan pelayan sesudah kasir memilih tetap memakai stafnya sendiri.
+    final lanjut = await u.pesananMeja.SimpanBaris(
+      uuidPesanan: pesanan.uuid,
+      draf: u.penjualan.AturStafSemua(Keranjang(baris: DrafContoh()), const ['STAF-C']).baris,
+      kasir: rina,
+      kirimDapur: false,
+    );
+    expect(Efektif(diganti, lanjut).baris.map((b) => b.staf), [
+      ['STAF-B'],
+      ['STAF-B'],
+      ['STAF-C'],
+      ['STAF-C'],
+    ]);
+  });
+
   group('buka & ubah pesanan', () {
     test('BR-07.1 nomor OB per perangkat. Outbox Buka ber-Uuid pesanan. Meja terisi & label wajib ditolak', () async {
       await Siapkan();

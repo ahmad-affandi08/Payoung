@@ -5,12 +5,14 @@ import 'package:klien_api/KlienApi.dart';
 import 'package:mesin_kasir/MesinKasir.dart';
 
 import '../../Data/BasisData/BasisDataKasir.dart';
+import '../../Data/PesananMeja.dart';
 import '../../Data/RepositoriKasir.dart';
 import '../../Data/RepositoriPelanggan.dart';
 import '../../Data/RepositoriPenjualan.dart';
 import '../GalatKasir.dart';
 import '../Katalog/KatalogLokal.dart';
 import '../Katalog/LayananStokTersedia.dart';
+import '../Meja/KonteksPesananMeja.dart';
 import '../Sesi/StafLokal.dart';
 import 'AturanApotek.dart';
 import 'BagianTagihan.dart';
@@ -559,9 +561,11 @@ class LayananPenjualan {
   }
 
   /// D-402: pilih staf yang melayani transaksi ini sekali untuk semua baris (kosong = tanpa staf). Baris yang
-  /// ditambahkan sesudahnya ikut staf ini lewat [TambahBaris].
-  Keranjang AturStafSemua(Keranjang keranjang, List<String> staf) => keranjang.Salin(
+  /// ditambahkan sesudahnya ikut staf ini lewat [TambahBaris]. Pada pesanan meja hanya item tersimpan yang terlihat di
+  /// [meja] saat dipilih yang stafnya ditimpa; item yang ditambahkan pelayan sesudahnya memakai stafnya sendiri.
+  Keranjang AturStafSemua(Keranjang keranjang, List<String> staf, {KonteksPesananMeja? meja}) => keranjang.Salin(
     stafBawaan: List.of(staf),
+    stafMenimpa: [for (final b in (meja ?? keranjang.pesananMeja)?.baris ?? const <BarisPesananMeja>[]) b.uuid],
     baris: [for (final b in keranjang.baris) b.Salin(staf: List.of(staf))],
   );
 

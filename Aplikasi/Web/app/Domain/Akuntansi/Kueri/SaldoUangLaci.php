@@ -22,9 +22,12 @@ final class SaldoUangLaci
     /**
      * Saldo positif per outlet.
      *
+     * `$kunci` = baca terkunci (data terbaru yang sudah di-commit). Wajib saat saldonya dipakai untuk membatasi
+     * pemakaian: baca biasa di dalam transaksi bisa memakai potret lama sebelum belanja lain selesai.
+     *
      * @return array<int, Uang> Id outlet => saldo
      */
-    public function PerOutlet(): array
+    public function PerOutlet(bool $kunci = false): array
     {
         $idAkun = $this->penentu->CariIdAkun(PeranAkun::KliringBelanjaLaci, null);
 
@@ -39,6 +42,7 @@ final class SaldoUangLaci
             ->whereNotNull('IdOutlet')
             ->selectRaw('`IdOutlet`, CAST(SUM(`Debit` - `Kredit`) AS DECIMAL(20,2)) AS `Saldo`')
             ->groupBy('IdOutlet')
+            ->when($kunci, fn ($kueri) => $kueri->lockForUpdate())
             ->toBase()
             ->get() as $baris) {
             $saldo = Uang::Dari((string) $baris->Saldo);
@@ -51,9 +55,9 @@ final class SaldoUangLaci
         return $hasil;
     }
 
-    public function Outlet(?int $idOutlet): Uang
+    public function Outlet(?int $idOutlet, bool $kunci = false): Uang
     {
-        return $idOutlet === null ? Uang::Nol() : ($this->PerOutlet()[$idOutlet] ?? Uang::Nol());
+        return $idOutlet === null ? Uang::Nol() : ($this->PerOutlet($kunci)[$idOutlet] ?? Uang::Nol());
     }
 
     public function Total(): Uang

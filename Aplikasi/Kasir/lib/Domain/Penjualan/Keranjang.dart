@@ -676,6 +676,7 @@ class Keranjang {
     this.namaPemesan,
     this.tukar,
     this.stafBawaan = const [],
+    this.stafMenimpa = const [],
     Uang? biayaKirim,
     Uang? diskonKirim,
   }) : biayaKirim = biayaKirim ?? Uang.Nol(),
@@ -724,6 +725,10 @@ class Keranjang {
   /// ikut staf ini. Kosong = tanpa staf. Tiap baris tetap menyimpan `staf` sendiri untuk dikirim ke server.
   final List<String> stafBawaan;
 
+  /// True setelah kasir sendiri mengubah "Dilayani oleh": pilihannya (termasuk kosong) menimpa staf baris pesanan meja
+  /// yang sudah tersimpan.
+  final List<String> stafMenimpa;
+
   /// F-17 bagian 3: ongkir yang ditagih ke pembeli (nol = tanpa ongkir) dan diskonnya (mis. gratis ongkir). Dipisah
   /// supaya struk tetap bisa menulis ongkirnya beserta potongannya, bukan ongkir yang hilang.
   final Uang biayaKirim;
@@ -758,6 +763,7 @@ class Keranjang {
     String? Function()? namaPemesan,
     TukarKeranjang? Function()? tukar,
     List<String>? stafBawaan,
+    List<String>? stafMenimpa,
     Uang? biayaKirim,
     Uang? diskonKirim,
   }) => Keranjang(
@@ -777,6 +783,7 @@ class Keranjang {
     namaPemesan: namaPemesan == null ? this.namaPemesan : namaPemesan(),
     tukar: tukar == null ? this.tukar : tukar(),
     stafBawaan: stafBawaan ?? this.stafBawaan,
+    stafMenimpa: stafMenimpa ?? this.stafMenimpa,
     biayaKirim: biayaKirim ?? this.biayaKirim,
     diskonKirim: diskonKirim ?? this.diskonKirim,
   );
@@ -796,6 +803,7 @@ class Keranjang {
     'Kanal': kanal?.name,
     'NamaPemesan': namaPemesan,
     'StafBawaan': stafBawaan,
+    'StafMenimpa': stafMenimpa,
     'BiayaKirim': biayaKirim.KeString(),
     'DiskonKirim': diskonKirim.KeString(),
   };
@@ -839,6 +847,7 @@ class Keranjang {
     kanal: KanalPenjualan.values.where((k) => k.name == json['Kanal']).firstOrNull,
     namaPemesan: json['NamaPemesan'] as String?,
     stafBawaan: _AmbilStafBawaanDraf(json, baris),
+    stafMenimpa: [for (final u in json['StafMenimpa'] as List? ?? const []) u as String],
     // Keranjang tertahan dari versi sebelum F-17 bagian 3 tidak punya kunci ini; tanpa ongkir.
     biayaKirim: json['BiayaKirim'] is String ? Uang.Dari(json['BiayaKirim']! as String) : null,
     diskonKirim: json['DiskonKirim'] is String ? Uang.Dari(json['DiskonKirim']! as String) : null,

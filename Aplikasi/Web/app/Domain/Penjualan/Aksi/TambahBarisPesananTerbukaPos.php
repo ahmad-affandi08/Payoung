@@ -86,6 +86,7 @@ final class TambahBarisPesananTerbukaPos
                     'HargaPilihan' => $b->hargaPilihan,
                     'Pilihan' => $b->pilihan === [] ? null : $b->pilihan,
                     'Catatan' => $b->catatan,
+                    'Staf' => $b->staf === [] ? null : $b->staf,
                     'Ronde' => $data->ronde,
                     'Kursus' => $b->kursus,
                     'Status' => StatusBarisPesanan::Aktif,

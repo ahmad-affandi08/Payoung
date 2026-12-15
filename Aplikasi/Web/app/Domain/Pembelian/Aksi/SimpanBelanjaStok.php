@@ -221,7 +221,7 @@ final class SimpanBelanjaStok
         }
 
         Akun::query()->whereKey($idAkun)->lockForUpdate()->first();
-        $saldo = $this->saldoLaci->Outlet($idOutlet);
+        $saldo = $this->saldoLaci->Outlet($idOutlet, kunci: true);
 
         if ($total->Bandingkan($saldo) > 0) {
             throw new PelanggaranAturanBisnis(

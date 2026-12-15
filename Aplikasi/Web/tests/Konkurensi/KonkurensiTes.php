@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Domain\Akuntansi\Kueri\SaldoUangLaci;
 use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Kasir\Aksi\SiapkanKategoriBiayaBawaan;
+use App\Domain\Kasir\Model\KategoriKas;
 use App\Domain\Katalog\Enum\JenisProduk;
+use App\Domain\Organisasi\Model\Gudang;
 use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\Piutang;
+use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pemenuhan\Model\Reservasi;
 use App\Domain\Penjualan\Aksi\SimpanPesananGrosir;
 use App\Domain\Penjualan\Data\DataBarisPesananGrosir;
@@ -23,6 +28,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
+use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Katalog\BantuanHarga;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
@@ -194,4 +200,27 @@ it('dua pekerja memposting jurnal untuk sumber berbeda bersamaan: tidak ada dead
         ->and($hitung->sum('LainLain'))->toBe(0)
         ->and($hitung->sum('Diposting'))->toBe(500)
         ->and(Jurnal::query()->count())->toBe(500);
+});
+
+it('dua belanja dari uang laci yang sama bersamaan: satu diterima, satu UangLaciTidakCukup. Uang tidak terpakai dua kali', function (): void {
+    $k = BantuanKasir::Siapkan($this);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    app(SiapkanKategoriBiayaBawaan::class)->Jalankan();
+    $kategori = KategoriKas::query()->where('Nama', SiapkanKategoriBiayaBawaan::KATEGORI_BELANJA_LACI)->sole();
+    $shift = BantuanKasir::ItemBukaShift($k['Kasir']);
+    $keluar = BantuanKasir::ItemMutasiKas($shift['Uuid'], $k['Kasir'], 'Keluar', '100000.00', $kategori, ['Catatan' => 'Belanja pasar pagi']);
+    expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$shift, $keluar]))->toBe([['Diterima', null], ['Diterima', null]]);
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $gudang = Gudang::query()->where('IdOutlet', $k['Outlet']->Id)->orderBy('Id')->firstOrFail();
+    $produk = BantuanKatalog::BuatProduk(['Nama' => 'Gula Aren Cair 1 liter'], '40000.00');
+    $isi = ['IdTenant' => $k['Tenant']->Id, 'IdGudang' => $gudang->Id, 'UuidProduk' => $produk->Uuid, 'Harga' => '100000', 'IdPengguna' => $k['Pemilik']->Id];
+
+    $hasil = JalankanBersamaan('belanja-laci', [$isi, $isi]);
+
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    expect(collect($hasil)->pluck('Galat')->filter()->values()->all())->toBe(['UangLaciTidakCukup'])
+        ->and(PenerimaanBarang::query()->count())->toBe(1)
+        ->and(app(SaldoUangLaci::class)->Outlet($k['Outlet']->Id)->BernilaiNol())->toBeTrue()
+        ->and(PemeriksaInvarian::PeriksaSemua($k['Tenant']->Id))->toBe([]);
 });

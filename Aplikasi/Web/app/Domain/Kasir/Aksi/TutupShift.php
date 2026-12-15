@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Kasir\Aksi;
 
+use App\Domain\Akuntansi\Aksi\BalikkanJurnal;
 use App\Domain\Akuntansi\Aksi\PostingJurnal;
+use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
+use App\Domain\Akuntansi\Kueri\JurnalSumberAktif;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
@@ -37,7 +40,9 @@ use Illuminate\Support\Facades\DB;
  * Satu transaksi DB; baris shift dikunci eksklusif sehingga penjualan & kas shift itu tidak masuk di tengah hitungan.
  *
  * - Shift wajib milik perangkat pengirim (`ShiftTidakDikenal`). Sudah `Tertutup`: data sama (penutup, waktu, kas
- *   aktual) = `Duplikat`, selain itu `ShiftSudahDitutup`.
+ *   aktual) = `Duplikat`, selain itu `ShiftSudahDitutup`. **Kecuali** ditutup otomatis (D-341): hitungan kas dari
+ *   perangkat menggantikannya. Tutupan otomatis dibuka ulang dulu (jurnal selisihnya dibalik, nilai lama masuk audit),
+ *   lalu ditutup dengan hitungan perangkat dan ditandai tinjauan.
  * - Penutup: anggota outlet ber-izin `penjualan.buat`; di shift yang bukan bersama (BR-06.2) hanya pembuka shift atau
  *   pemegang `shift.selisih.setujui` (supervisor) (`BukanShiftSendiri`).
  * - `DitutupPada` ≥ `DibukaPada` dan tidak lebih dari 10 menit di masa depan (`WaktuTidakValid`). Hitungan pecahan
@@ -64,6 +69,8 @@ final class TutupShift
         private readonly RingkasanPenjualanShift $ringkasanPenjualan,
         private readonly PenyusunJurnalSelisihKas $penyusun,
         private readonly PostingJurnal $postingJurnal,
+        private readonly JurnalSumberAktif $jurnalAktif,
+        private readonly BalikkanJurnal $balikkan,
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly PencatatAudit $audit,
         private readonly PetaUuidOutlet $petaOutlet,
@@ -93,7 +100,14 @@ final class TutupShift
         // Kiriman ulang dicocokkan dengan Id pengguna walau aksesnya sudah dicabut sejak shift ditutup.
         $idPenutup = $penutup->id ?? $this->anggota->CariDiTenant($idTenant, $data->uuidPenutup, $shift->IdOutlet)[0]->id ?? null;
 
-        if ($shift->Status === StatusShift::Tertutup) {
+        $gantikanOtomatis = $shift->Status === StatusShift::Tertutup && TutupShiftPaksa::CekOtomatis($shift);
+
+        // Kiriman ulang tutup sebelum buka ulang tidak boleh dianggap hitungan baru yang menggantikan tutup otomatis.
+        if ($gantikanOtomatis && $this->CekTutupSebelumBukaUlang($shift, $data, $idPenutup)) {
+            return StatusItemSinkron::Duplikat;
+        }
+
+        if ($shift->Status === StatusShift::Tertutup && ! $gantikanOtomatis) {
             return $this->BandingkanDuplikat($shift, $data, $idPenutup);
         }
 
@@ -102,7 +116,7 @@ final class TutupShift
             return StatusItemSinkron::Duplikat;
         }
 
-        if (! $shift->Status->CekAktif()) {
+        if (! $gantikanOtomatis && ! $shift->Status->CekAktif()) {
             throw new PelanggaranAturanBisnis('ShiftTidakAktif', "Shift ini {$shift->Status->AmbilLabel()}. Tidak bisa ditutup.", 'UuidShift');
         }
 
@@ -129,12 +143,24 @@ final class TutupShift
 
         $tinjauan = [];
 
+        if ($gantikanOtomatis) {
+            // Di depan supaya tidak terpotong batas 255 karakter.
+            $tinjauan[] = 'Hitungan kas dari perangkat menggantikan tutup otomatis';
+        }
+
         if ($shift->AlasanTinjauan !== null) {
             $tinjauan[] = $shift->AlasanTinjauan;
         }
 
         if (! $laporan->kasSeharusnya->SamaDengan($data->ringkasanKasSeharusnya)) {
             $tinjauan[] = "KasSeharusnyaBerbeda: perangkat {$data->ringkasanKasSeharusnya->FormatRupiah()}, server {$laporan->kasSeharusnya->FormatRupiah()}";
+        }
+
+        $bukaUlang = BukaUlangShift::query()->where('IdShift', $shift->Id)->count();
+        $tanggalJurnal = $this->tanggalBisnis->Hitung($shift->IdOutlet, $data->ditutupPada);
+
+        if ($gantikanOtomatis) {
+            $this->BukaTutupanOtomatis($shift, $penutup->id, $bukaUlang + 1);
         }
 
         $statusLama = $shift->Status;
@@ -157,8 +183,12 @@ final class TutupShift
         $shift->save();
 
         // K-18: tutup setelah buka ulang ke-n memakai kunci sumber jurnal tersendiri.
-        $bukaUlang = BukaUlangShift::query()->where('IdShift', $shift->Id)->count();
-        $jurnal = $this->penyusun->Susun($shift, $selisih, $this->tanggalBisnis->Hitung($shift->IdOutlet, $data->ditutupPada), $penutup->id, $bukaUlang === 0 ? 'Utama' : 'Tutup-'.($bukaUlang + 1));
+        $kunci = match (true) {
+            $gantikanOtomatis => 'Perangkat-'.($bukaUlang + 1),
+            $bukaUlang === 0 => 'Utama',
+            default => 'Tutup-'.($bukaUlang + 1),
+        };
+        $jurnal = $this->penyusun->Susun($shift, $selisih, $tanggalJurnal, $penutup->id, $kunci);
 
         if ($jurnal !== null) {
             $this->postingJurnal->Jalankan($jurnal);
@@ -190,9 +220,54 @@ final class TutupShift
             'KasSeharusnya' => $laporan->kasSeharusnya->KeString(),
             'KasAktual' => $data->kasAktual->KeString(),
             'Selisih' => $selisih->KeString(),
-        ], kunci: (string) ($bukaUlang + 1));
+        ], kunci: ($bukaUlang + 1).($gantikanOtomatis ? '-perangkat' : ''));
 
         return StatusItemSinkron::Diterima;
+    }
+
+    /** `Tertutup → DibukaUlang` untuk tutupan otomatis, lewat jalur yang sama dengan buka ulang biasa (K-18). */
+    private function BukaTutupanOtomatis(Shift $shift, int $idPengguna, int $urutan): void
+    {
+        // Pembalik bertanggal sama dengan jurnal tutup otomatisnya, bukan tanggal hitungan perangkat yang lebih awal.
+        $tanggal = $this->tanggalBisnis->Hitung($shift->IdOutlet, CarbonImmutable::parse($shift->DitutupPada));
+        $idJurnal = $this->jurnalAktif->AmbilId(JenisSumberJurnal::TutupShift, $shift->Id);
+
+        if ($idJurnal !== null) {
+            $this->balikkan->Jalankan(
+                $idJurnal,
+                $tanggal,
+                mb_substr("Pembalik selisih kas tutup otomatis ({$shift->Uuid})", 0, 255),
+                JenisSumberJurnal::TutupShift,
+                $shift->Id,
+                "GantiOtomatis-{$urutan}",
+                $idPengguna,
+            );
+        }
+
+        $lama = [
+            'DitutupOleh' => $shift->DitutupOleh,
+            'DitutupPada' => $shift->DitutupPada?->toIso8601ZuluString(),
+            'KasSeharusnya' => $shift->KasSeharusnya,
+            'KasAktual' => $shift->KasAktual,
+            'Selisih' => $shift->Selisih,
+            'AlasanSelisih' => $shift->AlasanSelisih,
+        ];
+        $alasan = 'Hitungan kas dari perangkat menggantikan tutup otomatis';
+
+        $shift->Status = StatusShift::DibukaUlang;
+        $shift->DitutupOleh = null;
+        $shift->DitutupPada = null;
+        $shift->KasSeharusnya = null;
+        $shift->KasAktual = null;
+        $shift->Selisih = null;
+        $shift->PecahanKasAkhir = null;
+        $shift->RingkasanNonTunai = null;
+        $shift->AlasanSelisih = null;
+        $shift->IdPenyetujuSelisih = null;
+        $shift->save();
+
+        $this->riwayat->Catat(Shift::JENIS_DOKUMEN, $shift->Id, StatusShift::Tertutup->value, StatusShift::DibukaUlang->value, $idPengguna, $alasan);
+        $this->audit->Catat('shift.buka-ulang', $shift, nilaiLama: $lama, nilaiBaru: ['Alasan' => $alasan], idPengguna: $idPengguna);
     }
 
     private function PeriksaPecahan(DataTutupShift $data): void

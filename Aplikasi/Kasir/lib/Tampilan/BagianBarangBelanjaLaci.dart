@@ -219,6 +219,7 @@ class _DialogBarangBelanjaLaciState extends ConsumerState<DialogBarangBelanjaLac
     final rapi = _jumlah.text.trim().replaceAll(' ', '').replaceAll(',', '.');
     final nilai = RegExp(r'^\d+(\.\d+)?$').hasMatch(rapi) ? Decimal.tryParse(rapi) : null;
     _galatJumlah = switch (nilai) {
+      _ when Kuantitas.CekTitikAmbigu(_jumlah.text) => Kuantitas.pesanTitikAmbigu,
       null => 'Isi jumlah dengan angka, misal 2 atau 0,5.',
       final n when n <= Decimal.zero => 'Jumlah harus lebih dari 0.',
       final n when n.scale > Kuantitas.skala => 'Jumlah maksimal 4 angka di belakang koma.',

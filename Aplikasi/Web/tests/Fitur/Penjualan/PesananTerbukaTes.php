@@ -24,6 +24,7 @@ use App\Domain\Persediaan\Model\BahanTerbuang;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Katalog\BantuanKatalog;
@@ -65,6 +66,19 @@ function KirimPesanan(TestCase $tes, array $k, array $item, ?string $token = nul
 }
 
 describe('F-07 mode meja: pesanan terbuka', function (): void {
+    it('F-18 staf yang melayani tersimpan per baris dan ikut di snapshot, supaya komisinya tercatat saat dibayar', function (): void {
+        $k = SiapkanRestoran($this);
+        $buka = BantuanPesananTerbuka::ItemBuka($k, $k['Meja']);
+        $tambah = BantuanPesananTerbuka::ItemTambah($k, $buka['Uuid'], [[$k['Kopi'], '1', '25000.00'], [$k['Nasi'], '1', '35000.00']]);
+        $staf = strtoupper((string) Str::ulid());
+        $tambah['Data']['Baris'][0]['Staf'] = [$staf];
+        expect(KirimPesanan($this, $k, [$buka, $tambah]))->toBe([['Diterima', null], ['Diterima', null]]);
+
+        $this->withToken($k['Token'])->getJson('/api/pos/v1/pesanan-terbuka')->assertOk()
+            ->assertJsonPath('Pesanan.0.Baris.0.Staf', [$staf])
+            ->assertJsonPath('Pesanan.0.Baris.1.Staf', []);
+    });
+
     it('buka di meja, kirim ronde 1 ke dapur per stasiun, tahan ronde 2 lalu kirim, tarik snapshot + ETag, bayar menutup pesanan', function (): void {
         $k = SiapkanRestoran($this);
         $buka = BantuanPesananTerbuka::ItemBuka($k, $k['Meja']);

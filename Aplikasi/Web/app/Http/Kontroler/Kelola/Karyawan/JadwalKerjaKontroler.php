@@ -274,9 +274,9 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
     }
 
     /**
-     * Perkiraan penjualan per hari dan saran staf per jam dari penjualan 4 minggu terakhir (sampai kemarin) outlet ini.
+     * Saran staf per jam dari penjualan 4 minggu terakhir (sampai kemarin) outlet ini.
      *
-     * @return array{PerkiraanHarian: array<int, string>, SaranPerJam: list<array{HariKe: int, Jam: int, RataTransaksi: string, Saran: int}>, TransaksiPerStafPerJam: int|null}
+     * @return array{SaranPerJam: list<array{HariKe: int, Jam: int, RataTransaksi: string, Saran: int}>, TransaksiPerStafPerJam: int|null}
      */
     private static function SusunSaran(int $idOutlet): array
     {

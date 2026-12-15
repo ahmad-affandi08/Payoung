@@ -13,6 +13,7 @@ final readonly class DataBarisPesananTerbuka
 {
     /**
      * @param  list<array{UuidPilihan: string, Nama: string, Harga: string}>  $pilihan
+     * @param  list<string>  $staf  Uuid karyawan yang melayani (F-18)
      */
     public function __construct(
         public string $uuid,
@@ -24,5 +25,6 @@ final readonly class DataBarisPesananTerbuka
         public array $pilihan,
         public ?string $catatan,
         public ?KursusPesanan $kursus = null,
+        public array $staf = [],
     ) {}
 }

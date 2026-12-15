@@ -10,6 +10,14 @@ final class Kuantitas implements Comparable<Kuantitas> {
 
   static const int skala = 4;
 
+  static final RegExp _titikAmbigu = RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$');
+
+  static const String pesanTitikAmbigu = 'Jangan pakai titik untuk ribuan: tulis 1000, atau 1,5 untuk satu setengah.';
+
+  /// Isian jumlah seperti `1.000`: kebiasaan Indonesia titik = ribuan, tetapi bisa juga dimaksud desimal. Isian seperti
+  /// ini ditolak, tidak ditebak.
+  static bool CekTitikAmbigu(String teks) => _titikAmbigu.hasMatch(teks.trim().replaceAll(' ', ''));
+
   final Decimal _nilai;
 
   /// Dari string desimal, misal `"2"` atau `"0.125"`.

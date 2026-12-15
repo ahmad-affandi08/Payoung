@@ -129,6 +129,11 @@ void main() {
       reason: 'Dialog tetap terbuka sampai jumlahnya bulat di satuan dasar.',
     );
 
+    // "1.000" tidak ditebak menjadi 1.
+    await tester.enterText(find.byKey(const ValueKey('JumlahBarangBelanja')), '1.000');
+    await Ketuk(tester, find.text('Tambahkan'));
+    expect(find.textContaining('Jangan pakai titik'), findsOneWidget);
+
     await tester.enterText(find.byKey(const ValueKey('JumlahBarangBelanja')), '2');
     await Ketuk(tester, find.text('Tambahkan'));
     expect(find.text('Tambahkan'), findsNothing);

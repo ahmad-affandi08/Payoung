@@ -166,7 +166,7 @@ final class KelolaRekapGaji
 
                 $kotor = $pokok->Tambah($tunj['Total'])->Tambah($nilaiKomisi)->Tambah($lembur);
                 $potTerlambat = PenghitungTarifKehadiran::HitungPotonganTerlambat($k, $h['TerlambatMenit']);
-                $potTidakMasuk = PenghitungTarifKehadiran::HitungPotonganTidakMasuk($k, $h['HariTidakMasuk'], $h['HariBerjadwal']);
+                $potTidakMasuk = PenghitungTarifKehadiran::HitungPotonganTidakMasuk($k, $h['HariTidakMasuk'], $h['HariBerjadwal'], $pokok);
                 // Potongan kehadiran tidak boleh membuat gaji minus: terlambat dulu, lalu tidak masuk, sampai sebatas gaji kotor.
                 $potTerlambat = $potTerlambat->Bandingkan($kotor) > 0 ? $kotor : $potTerlambat;
                 $potTidakMasuk = $potTerlambat->Tambah($potTidakMasuk)->Bandingkan($kotor) > 0 ? $kotor->Kurangi($potTerlambat) : $potTidakMasuk;

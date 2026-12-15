@@ -322,7 +322,7 @@ class _LembarGudangState extends ConsumerState<LembarGudang> {
     if (c == null) {
       return;
     }
-    c.text = LayananGudang.TambahJumlah(c.text, langkah: langkah).replaceAll('.', ',');
+    c.text = LayananGudang.NaikkanIsian(c.text, langkah: langkah);
     setState(() {});
     _Ubah();
   }
@@ -391,7 +391,7 @@ class _LembarGudangState extends ConsumerState<LembarGudang> {
         return;
       }
       final c = _produkBaru.putIfAbsent(uuidProduk, TextEditingController.new);
-      c.text = LayananGudang.TambahJumlah(c.text).replaceAll('.', ',');
+      c.text = LayananGudang.NaikkanIsian(c.text);
       draf.produkBaru[uuidProduk] = c.text;
       setState(() => _pesanPindai = '${produk.nama} tidak ada di lembar hitung. Ditambahkan sebagai baris baru.');
       _Ubah();
@@ -709,7 +709,7 @@ class _LembarGudangState extends ConsumerState<LembarGudang> {
           bolehDesimal: true,
           saatUbah: _Ubah,
           saatTambah: (langkah) {
-            e.value.text = LayananGudang.TambahJumlah(e.value.text, langkah: langkah).replaceAll('.', ',');
+            e.value.text = LayananGudang.NaikkanIsian(e.value.text, langkah: langkah);
             setState(() {});
             _Ubah();
           },

@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:inti/Inti.dart';
+import 'package:kasir/Aplikasi/Penyedia.dart';
 import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
 import 'package:kasir/Data/RepositoriKasir.dart';
 import 'package:kasir/Tampilan/Dapur/LayarKds.dart';
@@ -287,6 +289,51 @@ void main() {
     expect(tambah.data['KirimDapur'], true, reason: 'Tanpa ini es teh yang dibayar tidak pernah sampai ke dapur.');
     expect((tambah.data['Baris']! as List<Object?>), hasLength(1));
 
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Tunai'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Uang pas'));
+    await Tunggu(tester);
+    expect(find.text('Pembayaran berhasil'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('Simpan lalu buka lagi: diskon, catatan, dan Dilayani oleh tidak hilang (1280dp)', (tester) async {
+    final u = await MasukKasir(tester, ukuranDesktop);
+    await Ketuk(tester, find.text('Meja'));
+    await Ketuk(tester, find.text('T-01'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
+    await Ketuk(tester, Ubin('Americano Panas'));
+
+    final wadah = ProviderScope.containerOf(tester.element(find.byType(RuangKerja)));
+    final layanan = wadah.read(penyediaLayananPenjualan);
+    wadah
+        .read(penyediaKeranjang.notifier)
+        .Ganti(
+          layanan.AturStafSemua(wadah.read(penyediaKeranjang).Salin(catatan: () => 'Ulang tahun'), const ['STAF-A']),
+        );
+    await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Simpan'));
+    expect(wadah.read(penyediaKeranjang).catatan, isNull, reason: 'Keranjang bersih untuk tamu berikutnya.');
+
+    await Ketuk(tester, find.text('T-01'));
+    await Tunggu(tester);
+    expect(wadah.read(penyediaKeranjang).catatan, 'Ulang tahun');
+    expect(wadah.read(penyediaKeranjang).stafBawaan, ['STAF-A']);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
+
+  testWidgets('ketuk ganda Bayar tidak menyimpan item meja dua kali (1280dp)', (tester) async {
+    final u = await MasukKasir(tester, ukuranDesktop);
+    await Ketuk(tester, find.text('Meja'));
+    await Ketuk(tester, find.text('T-01'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Buka pesanan'));
+    await Ketuk(tester, Ubin('Americano Panas'));
+
+    final bayar = find.widgetWithText(FilledButton, 'Bayar');
+    await tester.tap(bayar);
+    await tester.tap(bayar, warnIfMissed: false);
+    await Tunggu(tester);
+    expect((await AmbilOutbox(tester, u)).where((o) => o.jenis == 'PesananTerbuka.Tambah'), hasLength(1));
     await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Tunai'));
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Uang pas'));
     await Tunggu(tester);

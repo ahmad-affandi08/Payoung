@@ -10,6 +10,7 @@ use App\Domain\Karyawan\Enum\DasarGaji;
 use App\Domain\Karyawan\Enum\SatuanTarif;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -95,5 +96,14 @@ final class Karyawan extends ModelDasar
     public function scopeWajibAbsen(Builder $kueri): void
     {
         $kueri->where('Status', StatusKaryawan::Aktif->value)->where('IkutAbsensi', true);
+    }
+
+    /** D-376: tanggal ini di dalam masa kerja (kedua batas ikut dihitung, kosong = tak terbatas). */
+    public function CekMasaKerja(CarbonInterface $tanggal): bool
+    {
+        $hari = $tanggal->toDateString();
+
+        return ($this->TanggalMulaiKerja === null || $hari >= $this->TanggalMulaiKerja->toDateString())
+            && ($this->TanggalBerhentiKerja === null || $hari <= $this->TanggalBerhentiKerja->toDateString());
     }
 }

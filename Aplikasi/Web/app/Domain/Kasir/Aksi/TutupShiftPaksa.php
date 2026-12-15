@@ -36,9 +36,14 @@ use Illuminate\Support\Facades\DB;
  * - Shift ditandai `PerluTinjauan` (`DitutupPaksa`) dan dicatat di riwayat status & audit. Penjualan/kas dari
  *   perangkat yang tiba terlambat tetap diterima dengan tinjauan `ShiftSudahDitutup`, sedangkan `Shift.Tutup` dari
  *   perangkat yang sama (data berbeda) ditolak `ShiftSudahDitutup` supaya tidak menimpa penutupan ini.
+ * - **Kecuali tutup otomatis (D-341, alasan berawalan `AWALAN_OTOMATIS`):** itu hanya perkiraan, jadi hitungan kas
+ *   sungguhan dari perangkat yang menyusul menggantikannya (`TutupShift`).
  */
 final class TutupShiftPaksa
 {
+    /** Awalan alasan tutup otomatis D-341. Dipakai `TutupShift` untuk mengenalinya, jadi tidak boleh diketik manual. */
+    public const AWALAN_OTOMATIS = 'Ditutup otomatis:';
+
     private const PANJANG_ALASAN_MINIMAL = 5;
 
     public function __construct(
@@ -52,10 +57,17 @@ final class TutupShiftPaksa
         private readonly PetaUuidOutlet $petaOutlet,
     ) {}
 
+    public static function CekOtomatis(Shift $shift): bool
+    {
+        return str_starts_with((string) $shift->AlasanSelisih, self::AWALAN_OTOMATIS);
+    }
+
     /**
      * @param  list<int>|null  $idOutletBoleh  batas outlet pelaku (null = semua)
+     * @param  Uang|null  $selisihDipertahankan  tutup otomatis shift yang dibuka ulang: selisih hitungan sebelumnya
+     * @param  bool  $otomatis  dipanggil oleh sistem (D-341), bukan supervisor
      */
-    public function Jalankan(string $uuidShift, int $idPelaku, string $alasan, ?Uang $kasAktual, ?array $idOutletBoleh): Shift
+    public function Jalankan(string $uuidShift, int $idPelaku, string $alasan, ?Uang $kasAktual, ?array $idOutletBoleh, ?Uang $selisihDipertahankan = null, bool $otomatis = false): Shift
     {
         $alasan = trim($alasan);
 
@@ -63,7 +75,11 @@ final class TutupShiftPaksa
             throw new PelanggaranAturanBisnis('AlasanDiperlukan', 'Tulis alasan tutup paksa minimal 5 karakter.', 'Alasan');
         }
 
-        return DB::transaction(function () use ($uuidShift, $idPelaku, $alasan, $kasAktual, $idOutletBoleh): Shift {
+        if (! $otomatis && str_starts_with($alasan, self::AWALAN_OTOMATIS)) {
+            throw new PelanggaranAturanBisnis('AlasanTidakValid', 'Tulis alasan dengan kata Anda sendiri.', 'Alasan');
+        }
+
+        return DB::transaction(function () use ($uuidShift, $idPelaku, $alasan, $kasAktual, $idOutletBoleh, $selisihDipertahankan): Shift {
             $idTenant = $this->konteks->Wajib();
             $shift = Shift::query()->where('Uuid', $uuidShift)->lockForUpdate()->first();
 
@@ -77,7 +93,8 @@ final class TutupShiftPaksa
 
             $sekarang = CarbonImmutable::now();
             $laporan = $this->laporan->Hitung($shift);
-            $aktual = $kasAktual ?? $laporan->kasSeharusnya;
+            $aktual = $kasAktual ?? $laporan->kasSeharusnya->Tambah($selisihDipertahankan ?? Uang::Nol());
+            $aktual = $aktual->BernilaiNegatif() ? Uang::Nol() : $aktual;
             $selisih = $aktual->Kurangi($laporan->kasSeharusnya);
             $statusLama = $shift->Status;
 

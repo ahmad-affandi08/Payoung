@@ -41,9 +41,13 @@ class BarisPesananMeja {
     this.dikirimKeDapur = false,
     this.statusDapur,
     this.kursus,
+    this.staf = const [],
   });
 
   final String uuid;
+
+  /// F-18: Uuid karyawan yang melayani, supaya komisinya tercatat saat pesanan dibayar.
+  final List<String> staf;
 
   /// Null hanya untuk baris dari server lama (tanpa `UuidProduk`); baris seperti itu tidak bisa dibayar di perangkat.
   final String? uuidProduk;
@@ -83,6 +87,7 @@ class BarisPesananMeja {
     dikirimKeDapur: dikirimKeDapur ?? this.dikirimKeDapur,
     statusDapur: statusDapur,
     kursus: kursus,
+    staf: staf,
   );
 
   Map<String, Object?> KeJson() => {
@@ -100,6 +105,7 @@ class BarisPesananMeja {
     'DikirimKeDapur': dikirimKeDapur,
     'StatusDapur': statusDapur,
     'Kursus': kursus,
+    'Staf': staf,
   };
 
   /// Bentuk JSON lokal sama dengan snapshot server, jadi keduanya dibaca dengan pengurai yang sama.
@@ -120,6 +126,7 @@ class BarisPesananMeja {
     dikirimKeDapur: b.dikirimKeDapur,
     statusDapur: b.statusDapur,
     kursus: b.kursus,
+    staf: b.staf,
   );
 
   /// Label status untuk kasir: status tiket dapur, "Belum dikirim", "Ditahan | Utama" (K-13), atau "Dibatalkan".

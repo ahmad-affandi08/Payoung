@@ -19,7 +19,7 @@ class PengaliJumlah {
 
   static PengaliJumlah Urai(String masukan) {
     final cocok = _pola.firstMatch(masukan);
-    if (cocok == null) {
+    if (cocok == null || Kuantitas.CekTitikAmbigu(cocok.group(1)!)) {
       return PengaliJumlah._(null, masukan.trim());
     }
     final jumlah = Kuantitas.Dari(cocok.group(1)!.replaceAll(',', '.'));

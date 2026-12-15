@@ -12,6 +12,7 @@ use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Kasir\Data\DataBukaShift;
 use App\Domain\Kasir\Enum\StatusShift;
+use App\Domain\Kasir\Model\BukaUlangShift;
 use App\Domain\Kasir\Model\Shift;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AnggotaOutlet;
@@ -151,12 +152,20 @@ final class BukaShift
             ->get();
 
         foreach ($kedaluwarsa as $lama) {
+            // Shift yang dibuka ulang sudah pernah dihitung: selisihnya (mis. kas kurang) tidak boleh hilang begitu saja.
+            $selisih = $lama->Status === StatusShift::DibukaUlang
+                ? BukaUlangShift::query()->where('IdShift', $lama->Id)->orderByDesc('Urutan')->first()?->SnapshotTutup['Selisih'] ?? null
+                : null;
+            $kas = $selisih === null ? 'Kas dianggap sama dengan kas seharusnya' : 'Selisih hitungan sebelum dibuka ulang dipertahankan';
+
             $this->tutupPaksa->Jalankan(
                 $lama->Uuid,
                 $idPembuka,
-                "Ditutup otomatis: shift tanggal {$lama->TanggalBisnis->toDateString()} lupa ditutup saat shift baru dibuka. Kas dianggap sama dengan kas seharusnya, mohon dicek.",
+                TutupShiftPaksa::AWALAN_OTOMATIS." shift tanggal {$lama->TanggalBisnis->toDateString()} lupa ditutup saat shift baru dibuka. {$kas}, mohon dicek.",
                 null,
                 null,
+                $selisih === null ? null : Uang::Dari($selisih),
+                true,
             );
         }
     }

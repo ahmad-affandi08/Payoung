@@ -29,8 +29,12 @@ class LayananPesananMeja {
     required this.repositoriMeja,
     PembuatUlid? ulid,
     DateTime Function()? jam,
+    bool Function()? latihan,
   }) : _ulid = ulid ?? PembuatUlid(),
-       _jam = jam ?? DateTime.now;
+       _jam = jam ?? DateTime.now,
+       _latihan = latihan ?? (() => false);
+
+  static const String pesanLatihan = 'Mode latihan hidup, jadi pesanan meja tidak diubah. Matikan dulu di Pengaturan.';
 
   static const String jenisBuka = 'PesananTerbuka.Buka';
   static const String jenisTambah = 'PesananTerbuka.Tambah';
@@ -49,6 +53,15 @@ class LayananPesananMeja {
   final RepositoriPesananMeja repositoriMeja;
   final PembuatUlid _ulid;
   final DateTime Function() _jam;
+  final bool Function() _latihan;
+
+  /// K-23: pesanan meja itu dokumen sungguhan (tersimpan & terkirim ke server), jadi mode latihan tidak boleh
+  /// mengubahnya; tanpa ini item percobaan masuk ke tagihan tamu.
+  void _PastikanBukanLatihan() {
+    if (_latihan()) {
+      throw const GalatKasir('ModeLatihan', pesanLatihan);
+    }
+  }
 
   // Buka & ubah --------------------------------------------------------------------------------------------------------
 
@@ -89,6 +102,7 @@ class LayananPesananMeja {
     final jenis = meja != null || k.jenisPesanan.isEmpty
         ? null
         : (kanal ?? k.jenisPesananBawaan ?? KanalPenjualan.BawaPulang).name;
+    _PastikanBukanLatihan();
     return repositoriMeja.SimpanPesananBaru(
       kodePerangkat: kodePerangkat,
       tanggal: yymmdd,
@@ -230,6 +244,7 @@ class LayananPesananMeja {
   /// K-12: meja yang tagihannya sudah dibayar ditandai bersih dan siap dipakai lagi (outbox `Meja.Bersih`).
   Future<void> TandaiMejaBersih({required String uuidMeja, required StafLokal kasir}) async {
     final sekarang = _jam().toUtc();
+    _PastikanBukanLatihan();
     await repositoriMeja.TandaiBersih(
       uuidMeja,
       ItemOutbox(
@@ -292,6 +307,7 @@ class LayananPesananMeja {
           ronde: ronde,
           dikirimKeDapur: kirimDapur,
           kursus: kursus,
+          staf: b.staf,
         ),
     ];
     final outbox = [
@@ -317,6 +333,7 @@ class LayananPesananMeja {
                   'Pilihan': b.pilihan,
                   'Catatan': b.catatan,
                   if (b.kursus != null) 'Kursus': b.kursus,
+                  if (b.staf.isNotEmpty) 'Staf': b.staf,
                 },
             ],
           },
@@ -537,6 +554,7 @@ class LayananPesananMeja {
       throw const GalatKasir('BarisTidakDipilih', 'Pilih minimal satu item yang dipindah.');
     }
     final sekarang = _jam().toUtc();
+    _PastikanBukanLatihan();
     final hasil = await repositoriMeja.UbahDuaPesanan(
       uuidAsal,
       uuidTujuan,
@@ -638,6 +656,18 @@ class LayananPesananMeja {
 
   // Keranjang bayar ----------------------------------------------------------------------------------------------------
 
+  /// Staf yang sama di semua baris aktif pesanan (kosong bila berbeda atau tanpa staf), untuk baris "Dilayani oleh".
+  static List<String> AmbilStafBersama(PesananMeja pesanan) {
+    final aktif = pesanan.AmbilBarisAktif().toList();
+    if (aktif.isEmpty) {
+      return const [];
+    }
+    final pertama = aktif.first.staf.toSet();
+    return aktif.every((b) => b.staf.length == pertama.length && b.staf.toSet().containsAll(pertama))
+        ? aktif.first.staf
+        : const [];
+  }
+
   /// Keranjang yang dibayar/ditampilkan: baris aktif pesanan tersimpan (harga snapshot saat dipesan; pajak & satuan dari
   /// katalog) diikuti baris draf. Keranjang biasa dikembalikan apa adanya.
   static Keranjang SusunKeranjangEfektif(Keranjang draf, PesananMeja? pesanan, KatalogLokal katalog) {
@@ -664,6 +694,8 @@ class LayananPesananMeja {
           hargaSatuan: Uang.Dari(b.hargaSatuan),
           pilihan: [for (final p in b.pilihan) PilihanTerpilih.DariJson(p)],
           catatan: b.catatan,
+          // "Dilayani oleh" yang diubah kasir berlaku untuk seluruh tagihan; selain itu staf tiap baris dipakai.
+          staf: draf.stafMenimpa.contains(b.uuid) ? draf.stafBawaan : b.staf,
           hargaTermasukPajak: produk?.hargaTermasukPajak,
           pajak: produk?.pajak ?? const [],
         ),
@@ -747,6 +779,7 @@ class LayananPesananMeja {
     List<ItemOutbox> outbox,
     DateTime sekarang,
   ) async {
+    _PastikanBukanLatihan();
     final hasil = await repositoriMeja.UbahPesanan(uuid, ubah, outbox, sekarang);
     if (hasil == null) {
       throw const GalatKasir('PesananSudahDitutup', 'Pesanan ini sudah dibayar atau dibatalkan.');

@@ -137,9 +137,13 @@ class BarisPesananTerbukaPos {
     required this.dikirimKeDapur,
     required this.statusDapur,
     this.kursus,
+    this.staf = const [],
   });
 
   final String uuid;
+
+  /// F-18: Uuid karyawan yang melayani baris ini (kosong = tanpa staf, atau server lama).
+  final List<String> staf;
 
   /// Null untuk baris dari server lama (sebelum v1.57 kolom UuidProduk).
   final String? uuidProduk;
@@ -177,6 +181,7 @@ class BarisPesananTerbukaPos {
     dikirimKeDapur: UraiJson.AmbilBenar(json['DikirimKeDapur']),
     statusDapur: UraiJson.AmbilTeksAtauNull(json['StatusDapur']),
     kursus: UraiJson.AmbilTeksAtauNull(json['Kursus']),
+    staf: [...(json['Staf'] as List<Object?>? ?? const []).whereType<String>()],
   );
 }
 

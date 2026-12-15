@@ -9,6 +9,7 @@ use App\Domain\Bersama\Sinkron\Data\DataKonteksSinkron;
 use App\Domain\Bersama\Sinkron\Enum\StatusItemSinkron;
 use App\Domain\Bersama\Sinkron\Kontrak\PenanganItemSinkron;
 use App\Domain\Kasir\Aksi\TutupShift;
+use App\Domain\Kasir\Aksi\TutupShiftPaksa;
 use App\Domain\Kasir\Data\DataTutupShift;
 
 /**
@@ -66,6 +67,11 @@ final class PenanganSinkronTutupShift implements PenanganItemSinkron
         }
 
         $alasan = isset($valid['Alasan']) ? trim((string) $valid['Alasan']) : '';
+
+        // Awalan itu penanda tutup otomatis (D-341): dari perangkat tidak boleh dipakai, supaya tidak bisa ditimpa.
+        if (str_starts_with($alasan, TutupShiftPaksa::AWALAN_OTOMATIS)) {
+            $alasan = mb_substr("Kasir: {$alasan}", 0, 255);
+        }
 
         return $this->tutup->Jalankan(new DataTutupShift(
             idPerangkat: $konteks->idPerangkat,

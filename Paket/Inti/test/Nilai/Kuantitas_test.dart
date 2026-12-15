@@ -36,4 +36,13 @@ void main() {
     expect(Kuantitas.DariPembagian(Decimal.parse('20000'), Decimal.parse('30000')).KeString(), '0.6670');
     expect(() => Kuantitas.DariPembagian(Decimal.one, Decimal.zero), throwsArgumentError);
   });
+
+  test('isian bertitik yang bisa dibaca ribuan ditolak, desimal biasa tidak', () {
+    for (final ambigu in ['1.000', '1.500', '12.000', '1.000.000', ' 2.000 ']) {
+      expect(Kuantitas.CekTitikAmbigu(ambigu), isTrue, reason: ambigu);
+    }
+    for (final jelas in ['1000', '1,000', '1.5', '2.25', '0.500', '1.5000', '1234.567', '']) {
+      expect(Kuantitas.CekTitikAmbigu(jelas), isFalse, reason: jelas);
+    }
+  });
 }

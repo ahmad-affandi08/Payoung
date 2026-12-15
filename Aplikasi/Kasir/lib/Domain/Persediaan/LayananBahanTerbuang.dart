@@ -98,6 +98,9 @@ class LayananBahanTerbuang {
     if (rapi.isEmpty) {
       throw const GalatKasir('JumlahKosong', 'Isi jumlah yang terbuang.');
     }
+    if (Kuantitas.CekTitikAmbigu(teks)) {
+      throw const GalatKasir('JumlahTidakValid', Kuantitas.pesanTitikAmbigu);
+    }
     final nilai = RegExp(r'^\d+(\.\d+)?$').hasMatch(rapi) ? Decimal.tryParse(rapi) : null;
     if (nilai == null) {
       throw const GalatKasir('JumlahTidakValid', 'Jumlah harus berupa angka, misal 2 atau 0,5.');

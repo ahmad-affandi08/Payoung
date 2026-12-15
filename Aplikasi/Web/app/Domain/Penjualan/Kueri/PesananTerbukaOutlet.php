@@ -67,6 +67,7 @@ final class PesananTerbukaOutlet
                 'HargaPilihan' => (string) $b->HargaPilihan,
                 'Pilihan' => $b->Pilihan ?? [],
                 'Catatan' => $b->Catatan,
+                'Staf' => $b->Staf ?? [],
                 'Ronde' => $b->Ronde,
                 'Kursus' => $b->Kursus?->value,
                 'Dibatalkan' => $b->Status === StatusBarisPesanan::Dibatalkan,

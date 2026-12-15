@@ -150,6 +150,9 @@ class _LayarJualState extends ConsumerState<LayarJual> {
   /// Pesanan meja yang kunci bayarnya sedang dipegang perangkat ini.
   String? _uuidKunciBayar;
 
+  /// Disimpan saat kunci diambil: `ref` tidak boleh dipakai di `dispose`.
+  LayananPesananMeja? _layananKunci;
+
   /// K-15: baris keranjang yang baru bertambah lewat pindaian (disorot sebentar).
   String? _uuidSorot;
   Timer? _pewaktuSorot;
@@ -263,7 +266,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     _pewaktuSorot?.cancel();
     final kunci = _uuidKunciBayar;
     if (kunci != null) {
-      unawaited(ref.read(penyediaLayananPesananMeja).LepasKunciBayar(kunci));
+      unawaited(_layananKunci?.LepasKunciBayar(kunci));
     }
     if (_layarPenuhTerkirim) {
       // Bingkai harus kembali bila layar jual dilepas saat layar selesai masih tampil.
@@ -981,7 +984,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
       final adaDapur = ref.read(penyediaKonteksPenjualan).value?.kirimDapurLangsung ?? false;
       final keMeja = widget.saatKeMeja;
       if (keMeja != null) {
-        ref.read(penyediaKeranjang.notifier).Kosongkan();
+        ref.read(penyediaKeranjang.notifier).TinggalkanMeja();
         _TutupPanel();
         keMeja();
       } else {
@@ -1099,7 +1102,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
         return;
       }
     }
-    ref.read(penyediaKeranjang.notifier).Kosongkan();
+    ref.read(penyediaKeranjang.notifier).TinggalkanMeja();
     _TutupPanel();
     widget.saatKeMeja?.call();
   }
@@ -1262,31 +1265,44 @@ class _LayarJualState extends ConsumerState<LayarJual> {
   /// Mode meja: item baru disimpan ke pesanan lalu kunci bayar online diambil agar perangkat lain tidak membayar
   /// pesanan yang sama. Offline tetap bisa bayar. D-384: item baru dan item tersimpan yang belum dikirim (kecuali
   /// kursus yang sengaja ditahan) ikut dikirim ke dapur & tiketnya dicetak; tanpa itu item yang langsung dibayar
-  /// tidak pernah sampai ke dapur. Mode latihan tidak mengirim ke dapur.
+  /// tidak pernah sampai ke dapur. Mode latihan tidak bisa membayar pesanan meja sungguhan.
+  /// Ketuk ganda diabaikan selama penyimpanan belum selesai (penjaga yang sama dengan Simpan), supaya item tidak
+  /// tersimpan dua kali.
   Future<void> _BukaBayarPesanan(KonteksPesananMeja konteks) async {
+    if (_mengirimDapur) {
+      return;
+    }
+    if (ref.read(penyediaModeLatihan)) {
+      _TampilPesan(LayananPesananMeja.pesanLatihan, galat: true);
+      return;
+    }
+    _mengirimDapur = true;
+    try {
+      await _BukaBayarPesananSekali(konteks);
+    } finally {
+      _mengirimDapur = false;
+    }
+  }
+
+  Future<void> _BukaBayarPesananSekali(KonteksPesananMeja konteks) async {
     final layanan = ref.read(penyediaLayananPesananMeja);
     final draf = ref.read(penyediaKeranjang);
-    final kirimDapur = !ref.read(penyediaModeLatihan);
     try {
       final sebelum = await ref.read(penyediaRepositoriPesananMeja).CariPesanan(konteks.uuid);
-      final dikirim = kirimDapur
-          ? {
-              ...draf.baris.map((b) => b.uuid),
-              ...?sebelum?.AmbilBarisAktif().where((b) => !b.dikirimKeDapur && b.kursus == null).map((b) => b.uuid),
-            }
-          : const <String>{};
-      if (!draf.CekKosong || dikirim.isNotEmpty) {
+      final dikirim = {
+        ...draf.baris.map((b) => b.uuid),
+        ...?sebelum?.AmbilBarisAktif().where((b) => !b.dikirimKeDapur && b.kursus == null).map((b) => b.uuid),
+      };
+      if (dikirim.isNotEmpty) {
         final pesanan = await layanan.SimpanBaris(
           uuidPesanan: konteks.uuid,
           draf: draf.baris,
           kasir: widget.kasir,
-          kirimDapur: kirimDapur,
+          kirimDapur: true,
         );
         ref.read(penyediaKeranjang.notifier).Ganti(draf.Salin(baris: const []));
-        if (dikirim.isNotEmpty) {
-          unawaited(ref.read(penyediaSesi.notifier).Sinkronkan());
-          unawaited(_CetakTiketSebelumBayar(pesanan, dikirim));
-        }
+        unawaited(ref.read(penyediaSesi.notifier).Sinkronkan());
+        unawaited(_CetakTiketSebelumBayar(pesanan, dikirim));
       }
       await layanan.KunciBayar(konteks.uuid);
     } on GalatKasir catch (galat) {
@@ -1296,7 +1312,13 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     if (!mounted) {
       return;
     }
+    // Kunci bayar menunggu server: kalau kasir sudah pindah transaksi, jangan buka Bayar untuk keranjang lain.
+    if (ref.read(penyediaKeranjang).pesananMeja?.uuid != konteks.uuid) {
+      unawaited(layanan.LepasKunciBayar(konteks.uuid));
+      return;
+    }
     _uuidKunciBayar = konteks.uuid;
+    _layananKunci = layanan;
     _pewaktuKunciBayar?.cancel();
     _pewaktuKunciBayar = Timer.periodic(LayarJual.selangKunciBayar, (_) {
       final uuid = _uuidKunciBayar;
@@ -2019,7 +2041,10 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     } else {
       return;
     }
-    ref.read(penyediaKeranjang.notifier).Ganti(ref.read(penyediaLayananPenjualan).AturStafSemua(keranjang, baru));
+    final meja = ref.read(penyediaKeranjangEfektif).pesananMeja;
+    ref
+        .read(penyediaKeranjang.notifier)
+        .Ganti(ref.read(penyediaLayananPenjualan).AturStafSemua(keranjang, baru, meja: meja));
   }
 
   Widget _BangunKeranjang(HitunganKeranjang? hitungan, {bool tampilKepala = true}) {

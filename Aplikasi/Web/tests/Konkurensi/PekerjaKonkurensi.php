@@ -13,10 +13,14 @@ declare(strict_types=1);
 use App\Domain\Akuntansi\Aksi\PostingJurnal;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Kuantitas;
+use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Sinkron\Data\DataKonteksSinkron;
 use App\Domain\Bersama\Sinkron\Data\HasilItemSinkron;
 use App\Domain\Bersama\Sinkron\Layanan\PemrosesSinkron;
 use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Pembelian\Aksi\SimpanBelanjaStok;
+use App\Domain\Pembelian\Data\DataBarisPenerimaanBarang;
+use App\Domain\Pembelian\Data\DataBelanjaStok;
 use App\Domain\Pemenuhan\Aksi\BuatReservasi;
 use App\Domain\Pemenuhan\Data\DataReservasi;
 use App\Domain\Pemenuhan\Enum\SumberReservasi;
@@ -74,6 +78,19 @@ try {
             catatan: null,
             sumber: SumberReservasi::BackOffice,
             idPengguna: (int) $data['IdPengguna'],
+        ))->Uuid,
+        'belanja-laci' => app(SimpanBelanjaStok::class)->Jalankan(new DataBelanjaStok(
+            null,
+            (int) $data['IdGudang'],
+            CarbonImmutable::now('Asia/Jakarta')->startOfDay(),
+            '',
+            null,
+            Uang::Nol(),
+            null,
+            [new DataBarisPenerimaanBarang(null, (string) $data['UuidProduk'], null, Kuantitas::Dari('1'), Uang::Dari((string) $data['Harga']), Uang::Nol())],
+            null,
+            (int) $data['IdPengguna'],
+            true,
         ))->Uuid,
         'konfirmasi-so' => app(KonfirmasiPesananGrosir::class)->Jalankan((string) $data['UuidPesanan'], (int) $data['IdPengguna'], false)->Uuid,
         'posting-jurnal' => (function () use ($data): array {

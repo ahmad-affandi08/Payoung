@@ -22,6 +22,7 @@ import '../Data/PemindaiKameraPlatform.dart';
 import '../Data/PemindaiQrPlatform.dart';
 import '../Data/LayarPelanggan/PabrikLayarPelanggan.dart';
 import '../Domain/Diagnostik/LogLokal.dart';
+import '../Domain/Meja/KonteksPesananMeja.dart';
 import '../Domain/Pembaruan/PemasangPembaruan.dart';
 import '../Domain/Perangkat/KameraBukti.dart';
 import '../Domain/Perangkat/NotifikasiBank.dart';
@@ -838,9 +839,67 @@ class PengaturKeranjang extends Notifier<Keranjang> {
 
   /// Mengosongkan keranjang dan menghapus draf **saat itu juga**, tidak menunggu jeda simpan: dipanggil sesudah
   /// penjualan tersimpan, dan aplikasi yang mati dalam jeda itu akan memulihkan keranjang yang sudah dibayar.
+  /// Artinya transaksi ini selesai atau dibuang, jadi ingatan pesanan mejanya ikut dihapus.
   void Kosongkan() {
+    final meja = state.pesananMeja?.uuid;
+    if (meja != null) {
+      unawaited(ref.read(penyediaRepositori).HapusPengaturan(_KunciMeja(meja)));
+    }
     _Atur(_AmbilKosong());
     unawaited(SimpanSekarang());
+  }
+
+  // shortcut: ingatan pesanan yang dibayar di perangkat lain tertinggal di pengaturan lokal (kecil), bersihkan bila
+  // jumlahnya jadi masalah.
+  static String _KunciMeja(String uuidPesanan) => 'TambahanMeja:$uuidPesanan';
+
+  /// Pesanan meja hanya menyimpan item. Pelanggan, diskon, voucher, catatan, dan "Dilayani oleh" diingat di perangkat
+  /// ini per pesanan supaya tidak hilang saat kasir kembali ke Meja.
+  Future<void> _IngatMeja(Keranjang k) async {
+    final meja = k.pesananMeja?.uuid;
+    if (meja != null) {
+      final tanpaItem = k.Salin(baris: const []).KeJson();
+      await ref.read(penyediaRepositori).SimpanPengaturan(_KunciMeja(meja), jsonEncode(tanpaItem));
+    }
+  }
+
+  /// Kembali ke Meja tanpa membayar: keranjang dikosongkan, isian di luar item diingat untuk pesanan itu.
+  void TinggalkanMeja() {
+    unawaited(_IngatMeja(state));
+    _Atur(_AmbilKosong());
+    unawaited(SimpanSekarang());
+  }
+
+  /// Keranjang untuk [pesanan]: yang sedang dibuka, atau isian yang diingat, atau kosong.
+  Future<Keranjang> AmbilKeranjangMeja(PesananMeja pesanan) async {
+    final konteks = KonteksPesananMeja.DariPesanan(pesanan);
+    if (state.pesananMeja?.uuid == pesanan.uuid) {
+      return state.Salin(pesananMeja: () => konteks);
+    }
+    final teks = await ref.read(penyediaRepositori).AmbilPengaturan(_KunciMeja(pesanan.uuid));
+    var keranjang = Keranjang();
+    if (teks != null) {
+      try {
+        keranjang = Keranjang.DariJson(jsonDecode(teks) as Map<String, Object?>);
+      } on Object {
+        // Isian dari versi aplikasi yang tidak bisa dibaca: dibuang.
+      }
+    }
+    return keranjang.Salin(
+      pesananMeja: () => konteks,
+      // Bawa pulang = null (bawaan keranjang). Pesanan bermeja selalu makan di tempat.
+      kanal: () =>
+          KanalPenjualan.values.where((k) => k.name == pesanan.kanal && k != KanalPenjualan.BawaPulang).firstOrNull,
+      stafBawaan: keranjang.stafMenimpa.isNotEmpty ? null : LayananPesananMeja.AmbilStafBersama(pesanan),
+    );
+  }
+
+  /// Buka [pesanan] di keranjang. Isian pesanan meja yang sebelumnya terbuka diingat dulu.
+  Future<void> PasangMeja(PesananMeja pesanan) async {
+    if (state.pesananMeja?.uuid != pesanan.uuid) {
+      await _IngatMeja(state);
+    }
+    _Atur(await AmbilKeranjangMeja(pesanan));
   }
 
   void _Atur(Keranjang keranjang) {
@@ -904,6 +963,10 @@ class PengaturKeranjang extends Notifier<Keranjang> {
     final k = state;
     final repositori = ref.read(penyediaRepositori);
     try {
+      // Diingat tiap berubah, bukan hanya saat kembali ke Meja: keranjang bisa diganti lewat jalan lain atau aplikasi mati.
+      if (k.pesananMeja != null) {
+        await _IngatMeja(k);
+      }
       if (k.CekKosong || k.pesananMeja != null || k.tukar != null) {
         await repositori.HapusPengaturan(kunciDraf);
       } else {
@@ -929,6 +992,7 @@ final penyediaLayananPesananMeja = Provider<LayananPesananMeja>(
     repositori: ref.watch(penyediaRepositori),
     repositoriMeja: ref.watch(penyediaRepositoriPesananMeja),
     jam: ref.watch(penyediaJam),
+    latihan: () => ref.read(penyediaModeLatihan),
   ),
 );
 

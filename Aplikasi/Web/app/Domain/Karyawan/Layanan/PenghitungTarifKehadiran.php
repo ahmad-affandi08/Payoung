@@ -60,7 +60,7 @@ final class PenghitungTarifKehadiran
     /**
      * Karyawan berupah per hari masuk tidak dipotong: hari tidak masuk memang tidak dibayar (D-219).
      */
-    public static function HitungPotonganTidakMasuk(Karyawan $k, int $hari, int $hariBerjadwal): Uang
+    public static function HitungPotonganTidakMasuk(Karyawan $k, int $hari, int $hariBerjadwal, ?Uang $pokokPeriode = null): Uang
     {
         if ($k->PotonganTidakMasukPerHari === null || $hari <= 0 || $k->DasarGaji === DasarGaji::PerHariMasuk) {
             return Uang::Nol();
@@ -74,7 +74,7 @@ final class PenghitungTarifKehadiran
             return Uang::Nol();
         }
 
-        $upahSehari = BigRational::of($k->GajiPokok ?? '0')->dividedBy($hariBerjadwal);
+        $upahSehari = BigRational::of($pokokPeriode?->KeString() ?? $k->GajiPokok ?? '0')->dividedBy($hariBerjadwal);
 
         return self::Bulatkan($upahSehari->multipliedBy(self::Persen($k->PotonganTidakMasukPerHari))->multipliedBy($hari));
     }

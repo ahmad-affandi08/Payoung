@@ -455,6 +455,9 @@ class LayananSalesman {
     if (rapi.isEmpty) {
       throw const GalatKasir('JumlahKosong', 'Isi jumlah pesanan.');
     }
+    if (Kuantitas.CekTitikAmbigu(teks)) {
+      throw const GalatKasir('JumlahTidakValid', Kuantitas.pesanTitikAmbigu);
+    }
     if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(rapi)) {
       throw const GalatKasir('JumlahTidakValid', 'Jumlah harus berupa angka, misal 12 atau 2,5.');
     }

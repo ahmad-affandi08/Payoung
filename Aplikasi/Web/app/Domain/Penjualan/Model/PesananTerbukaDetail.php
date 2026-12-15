@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $HargaPilihan
  * @property list<array{UuidPilihan: string, Nama: string, Harga: string}>|null $Pilihan
  * @property string|null $Catatan
+ * @property list<string>|null $Staf Uuid karyawan yang melayani (F-18)
  * @property int $Ronde
  * @property KursusPesanan|null $Kursus
  * @property StatusBarisPesanan $Status
@@ -56,6 +57,7 @@ final class PesananTerbukaDetail extends ModelDasar
             'HargaSatuan' => 'decimal:2',
             'HargaPilihan' => 'decimal:2',
             'Pilihan' => 'array',
+            'Staf' => 'array',
             'Ronde' => 'integer',
             'Kursus' => KursusPesanan::class,
             'Status' => StatusBarisPesanan::class,

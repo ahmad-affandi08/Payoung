@@ -1,3 +1,4 @@
+import 'package:inti/Inti.dart';
 import 'package:mesin_kasir/MesinKasir.dart';
 
 /// Format angka non-uang untuk tampilan Indonesia (koma desimal, tanpa nol berlebih). Uang memakai
@@ -20,6 +21,6 @@ abstract final class FormatAngka {
   /// Masukan kasir (`10`, `12,5`, `12.5`) → desimal; null bila kosong/tidak valid.
   static Decimal? UraiDesimal(String teks) {
     final rapi = teks.trim().replaceAll(',', '.');
-    return rapi.isEmpty ? null : Decimal.tryParse(rapi);
+    return rapi.isEmpty || Kuantitas.CekTitikAmbigu(teks) ? null : Decimal.tryParse(rapi);
   }
 }

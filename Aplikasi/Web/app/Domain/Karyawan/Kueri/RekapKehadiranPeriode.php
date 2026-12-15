@@ -38,9 +38,12 @@ final class RekapKehadiranPeriode
     {
         $aturan = $this->aturan->Ambil();
         // D-180: karyawan yang tidak ikut absensi (manajer, supervisor, pemilik) tidak pernah dianggap terlambat atau alpa.
+        $peserta = Karyawan::query()->where('IkutAbsensi', true)->get(['Id', 'TanggalMulaiKerja', 'TanggalBerhentiKerja'])->keyBy('Id');
+        // D-376: jadwal yang tertinggal di luar masa kerja (sebelum mulai, sesudah berhenti) bukan hari tidak masuk.
         $jadwal = JadwalKerja::query()->terbit()->whereBetween('Tanggal', [$dari, $sampai])
-            ->whereIn('IdKaryawan', Karyawan::query()->where('IkutAbsensi', true)->select('Id'))
-            ->get();
+            ->whereIn('IdKaryawan', $peserta->keys()->all())
+            ->get()
+            ->filter(fn (JadwalKerja $j): bool => $peserta->get($j->IdKaryawan)?->CekMasaKerja($j->Tanggal) === true);
         $absensi = Absensi::query()->whereBetween('TanggalBisnis', [$dari, $sampai])->orderBy('MasukPada')->get();
         $pertama = [];
 
@@ -128,9 +131,12 @@ final class RekapKehadiranPeriode
         }
 
         $jadwal = [];
+        $masaKerja = Karyawan::query()->get(['Id', 'TanggalMulaiKerja', 'TanggalBerhentiKerja'])->keyBy('Id');
 
         foreach (JadwalKerja::query()->terbit()->whereBetween('Tanggal', [$dari, $sampai])->get(['IdKaryawan', 'Tanggal']) as $j) {
-            $jadwal[$j->IdKaryawan][$j->Tanggal->toDateString()] = true;
+            if ($masaKerja->get($j->IdKaryawan)?->CekMasaKerja($j->Tanggal) === true) {
+                $jadwal[$j->IdKaryawan][$j->Tanggal->toDateString()] = true;
+            }
         }
 
         foreach ($this->cuti->AmbilPerTanggal($dari, $sampai) as $idKaryawan => $hari) {

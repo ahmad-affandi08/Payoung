@@ -123,7 +123,7 @@ class _LembarReturTanpaStrukState extends ConsumerState<LembarReturTanpaStruk> {
 
   Kuantitas? _AmbilJumlah(int i) {
     final teks = _jumlah[i].text.trim().replaceAll(',', '.');
-    final d = Decimal.tryParse(teks);
+    final d = Kuantitas.CekTitikAmbigu(_jumlah[i].text) ? null : Decimal.tryParse(teks);
     // Lebih dari 4 desimal ditolak sebagai isian tak valid (bukan dilempar), seperti di layar retur dari struk.
     return d == null || d.scale > Kuantitas.skala ? null : Kuantitas.DariDesimal(d);
   }

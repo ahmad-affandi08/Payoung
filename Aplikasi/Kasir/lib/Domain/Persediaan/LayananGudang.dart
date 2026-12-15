@@ -200,6 +200,9 @@ class LayananGudang {
     if (rapi.isEmpty) {
       return null;
     }
+    if (Kuantitas.CekTitikAmbigu(teks ?? '')) {
+      throw const GalatKasir('JumlahTidakValid', Kuantitas.pesanTitikAmbigu);
+    }
     final nilai = RegExp(r'^\d{1,14}(\.\d{1,4})?$').hasMatch(rapi) ? Kuantitas.Dari(rapi) : null;
     if (nilai == null) {
       throw GalatKasir('JumlahTidakValid', '"$teks" bukan jumlah yang benar (maksimal 4 angka di belakang koma).');
@@ -219,6 +222,10 @@ class LayananGudang {
     final baru = lama.Tambah(Kuantitas.DariBulat(langkah));
     return (baru.BernilaiNegatif() ? Kuantitas.Nol() : baru).KeDesimal().toString();
   }
+
+  /// Isi kolom jumlah sesudah tombol tambah atau pindai. Isian bertitik ribuan dibiarkan supaya ditolak saat disimpan.
+  static String NaikkanIsian(String teks, {int langkah = 1}) =>
+      Kuantitas.CekTitikAmbigu(teks) ? teks : TambahJumlah(teks, langkah: langkah).replaceAll('.', ',');
 
   static String? _Rapikan(String? teks) {
     final rapi = (teks ?? '').trim().replaceAll(',', '.');
