@@ -182,6 +182,24 @@ describe('D-124 Pusat Unduhan: daftar, unduh, hapus, isolasi', function (): void
         $this->get("/kelola/unduhan/{$berkas->Uuid}/unduh")->assertForbidden();
     });
 
+    it('D-412: buku Excel yang memuat lembar Penggajian mewajibkan izin gaji saat diunduh, lembar lain tidak menambahnya', function (): void {
+        $d = BantuanLaporan::SiapkanDataPenjualan($this);
+        $admin = BantuanOrganisasi::TambahAnggota($d['Tenant']->Id, PeranTenantBawaan::Admin);
+        BantuanOrganisasi::Masuk($this, $admin, $d['Tenant']->Id);
+        $buku = '/kelola/laporan/pemasukan-pengeluaran/buku?dari=2026-10-01&sampai=2026-10-07&format=xlsx&latarbelakang=1';
+
+        $this->get($buku.'&lembar[]=Penggajian&lembar[]=Komisi')->assertRedirect('/kelola/unduhan');
+        $this->get($buku.'&lembar[]=Transaksi')->assertRedirect('/kelola/unduhan');
+        $this->get($buku.'&lembar[]=LabaRugi')->assertRedirect('/kelola/unduhan');
+        BantuanOrganisasi::AturKonteks($d['Tenant']->Id);
+        $izin = BerkasUnduhan::query()->orderBy('Id')->get()->map(fn (BerkasUnduhan $b): array => $b->IzinDiperlukan ?? [])->all();
+
+        expect($izin[0])->toContain('karyawan.gaji.kelola')->toContain('karyawan.lihat')->toContain('laporan.keuangan.lihat')
+            ->and($izin[1])->not->toContain('karyawan.gaji.kelola')
+            // Laba rugi otomatis menyertakan lembar Stok, jadi izin lihat persediaan ikut dicatat.
+            ->and($izin[2])->toContain('persediaan.lihat');
+    });
+
     it('halaman daftar dirender Inertia dengan opsi status dan masa berlaku', function (): void {
         $d = BantuanLaporan::SiapkanDataPenjualan($this);
         BantuanPersediaan::MasukSebagai($this, $d['Tenant']->Id);

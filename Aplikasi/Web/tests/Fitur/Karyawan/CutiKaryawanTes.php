@@ -241,6 +241,31 @@ describe('jadwal kerja menandai hari cuti', function (): void {
 });
 
 describe('D-328 cakupan outlet pengelola karyawan', function (): void {
+    it('D-411: Manajer Outlet melihat dan mengubah gaji pokok karyawan outletnya sendiri saja, rekap gaji tetap tertutup', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Gaji Manajer');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $cabang = BantuanJurnal::BuatOutlet();
+        $rina = Karyawan::query()->create(['Nama' => 'Rina Pusat', 'IdOutlet' => $k['Outlet']->Id, 'GajiPokok' => '3000000']);
+        $dewi = Karyawan::query()->create(['Nama' => 'Dewi Cabang', 'IdOutlet' => $cabang->Id, 'GajiPokok' => '2500000']);
+        $manajer = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::ManajerOutlet, semuaOutlet: false);
+        OutletPengguna::query()->create(['IdOutlet' => $cabang->Id, 'IdPengguna' => $manajer->Id, 'IdPeran' => BantuanOrganisasi::Peran($k['Tenant']->Id, PeranTenantBawaan::ManajerOutlet)->Id]);
+        BantuanOrganisasi::Masuk($this, $manajer, $k['Tenant']->Id);
+
+        // Daftar Tim: hanya karyawan cabangnya, lengkap dengan gaji pokok.
+        $tim = collect($this->get('/kelola/tim')->assertOk()->inertiaProps('Tim'))->pluck('Karyawan')->filter();
+        expect($tim->pluck('Nama')->all())->toBe(['Dewi Cabang'])->and($tim->first()['GajiPokok'])->toBe('2500000.00');
+
+        // Mengubah gaji karyawan cabangnya boleh, karyawan outlet lain 404.
+        $this->put("/kelola/karyawan/{$dewi->Uuid}", ['Nama' => 'Dewi Cabang', 'GajiPokok' => '2700000', 'UuidOutlet' => $cabang->Uuid])->assertSessionHasNoErrors();
+        expect((string) $dewi->refresh()->GajiPokok)->toBe('2700000.00');
+        $this->put("/kelola/karyawan/{$rina->Uuid}", ['Nama' => 'Rina Pusat', 'GajiPokok' => '1', 'UuidOutlet' => $cabang->Uuid])->assertNotFound();
+        expect((string) $rina->refresh()->GajiPokok)->toBe('3000000.00');
+
+        // Rekap gaji dan kasbon (uang seluruh usaha) tetap khusus karyawan.gaji.kelola.
+        $this->get('/kelola/karyawan/gaji')->assertForbidden();
+        $this->get('/kelola/karyawan/kasbon')->assertForbidden();
+    });
+
     it('Manajer Outlet cabang tidak melihat dan tidak bisa mengubah karyawan outlet lain, tetapi mengelola karyawan outletnya sendiri', function (): void {
         $k = BantuanPenjualan::Siapkan($this, 'Salon Cakupan Cuti');
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);

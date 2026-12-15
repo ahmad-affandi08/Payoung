@@ -12,6 +12,7 @@ use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Bersama\Unduhan\Layanan\BatasEksporLaporan;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Model\Outlet;
 use App\Domain\Organisasi\Model\Pengguna;
@@ -52,6 +53,22 @@ abstract class DasarKelolaKontroler extends Kontroler
     protected function IdOutletBoleh(): ?array
     {
         return app(AksesPengguna::class)->AmbilIdOutlet($this->IdTenant(), $this->Pelaku()->Id);
+    }
+
+    /**
+     * Aturan yang berlaku untuk seluruh usaha (tanpa kolom outlet): aturan komisi, aturan kehadiran, dan shift bernama.
+     * Mengubahnya hanya untuk pemegang `karyawan.kelola` yang berakses semua outlet (D-412), supaya satu cabang tidak
+     * mengubah aturan semua cabang. Pengguna yang dibatasi outlet tetap bisa melihatnya.
+     */
+    protected function BolehKelolaAturanUsaha(): bool
+    {
+        return $this->IdOutletBoleh() === null
+            && app(AksesPengguna::class)->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola);
+    }
+
+    protected function PastikanBolehKelolaAturanUsaha(): void
+    {
+        abort_unless($this->BolehKelolaAturanUsaha(), 403, 'Aturan ini berlaku untuk semua outlet. Hanya pengguna dengan akses semua outlet yang bisa mengubahnya.');
     }
 
     /**

@@ -6,8 +6,6 @@ namespace App\Http\Kontroler\Kelola\Karyawan;
 
 use App\Domain\Karyawan\Aksi\SimpanAturanKehadiran;
 use App\Domain\Karyawan\Kueri\AturanKehadiranTenant;
-use App\Domain\Organisasi\Enum\IzinTenant;
-use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Tenant\Layanan\PemeriksaFiturTenant;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use Illuminate\Http\RedirectResponse;
@@ -27,12 +25,14 @@ final class AturanKehadiranKontroler extends DasarKelolaKontroler
         return Inertia::render('Kelola/Karyawan/AturanKehadiran', [
             'Aturan' => $aturan->Ambil(),
             'WhatsappAktif' => $fitur->CekAktif($this->IdTenant(), PemeriksaFiturTenant::KUNCI_WHATSAPP),
-            'Izin' => ['Kelola' => app(AksesPengguna::class)->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola)],
+            'Izin' => ['Kelola' => $this->BolehKelolaAturanUsaha()],
         ]);
     }
 
     public function Simpan(Request $permintaan, SimpanAturanKehadiran $simpan, AturanKehadiranTenant $aturan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $saatIni = $aturan->Ambil();
         $data = $permintaan->validate([
             'WajibJadwal' => ['required', 'boolean'],

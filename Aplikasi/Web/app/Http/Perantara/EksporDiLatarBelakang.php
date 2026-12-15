@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Perantara;
 
+use App\Domain\Akuntansi\Layanan\PenyusunBukuPemasukanPengeluaran as Buku;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Bersama\Unduhan\Aksi\AntrekanBerkasUnduhan;
 use App\Domain\Bersama\Unduhan\Aksi\ProsesBerkasUnduhan;
+use App\Domain\Organisasi\Enum\IzinTenant;
+use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Http\Respons\PenyajiLaporan;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,6 +30,8 @@ final class EksporDiLatarBelakang
     public function __construct(
         private readonly AntrekanBerkasUnduhan $antrekan,
         private readonly ProsesBerkasUnduhan $proses,
+        private readonly AksesPengguna $akses,
+        private readonly KonteksTenant $konteks,
     ) {}
 
     public function handle(Request $permintaan, Closure $lanjut): Response
@@ -40,7 +46,7 @@ final class EksporDiLatarBelakang
         abort_if($pelaku === null, 403);
 
         try {
-            $berkas = $this->antrekan->Jalankan((int) $pelaku->getAuthIdentifier(), $format, $this->JudulAwal($permintaan), $this->IzinRute($permintaan));
+            $berkas = $this->antrekan->Jalankan((int) $pelaku->getAuthIdentifier(), $format, $this->JudulAwal($permintaan), [...$this->IzinRute($permintaan), ...$this->IzinLembar($permintaan, (int) $pelaku->getAuthIdentifier())]);
         } catch (PelanggaranAturanBisnis $galat) {
             return redirect()->route('kelola.unduhan.daftar')->withErrors(['Umum' => $galat->getMessage()]);
         }
@@ -77,6 +83,45 @@ final class EksporDiLatarBelakang
         }
 
         return $izin;
+    }
+
+    /**
+     * Izin tambahan untuk lembar buku Excel yang memuat data sensitif (D-412). Lembar dilewati bila pembuatnya tidak
+     * berizin, jadi izin hanya ditambahkan untuk lembar yang benar-benar ikut dibuat. Tanpa ini, berkas berisi
+     * penggajian tetap bisa diunduh sesudah izin gaji pemiliknya dicabut, karena hanya izin rute yang diperiksa ulang.
+     *
+     * @return list<string>
+     */
+    private function IzinLembar(Request $permintaan, int $idPengguna): array
+    {
+        $diminta = $permintaan->query('lembar', []);
+        $idTenant = $this->konteks->Ambil();
+
+        if (! is_array($diminta) || $idTenant === null) {
+            return [];
+        }
+
+        $peta = [
+            Buku::KODE_PENGGAJIAN => IzinTenant::KaryawanGajiKelola,
+            Buku::KODE_KOMISI => IzinTenant::KaryawanLihat,
+            Buku::KODE_BAHAN_TERBUANG => IzinTenant::PersediaanLihat,
+            Buku::KODE_REFUND => IzinTenant::LaporanPenjualanLihat,
+            Buku::KODE_BELANJA_PER_NOTA => IzinTenant::PembelianKelola,
+            Buku::KODE_STOK => IzinTenant::PersediaanLihat,
+            Buku::KODE_PENJUALAN_PRODUK => IzinTenant::LaporanPenjualanLihat,
+        ];
+        $izin = [];
+
+        // Pilihan dinormalkan seperti di kontroler: Laba rugi otomatis menyertakan lembar Stok.
+        foreach (Buku::NormalkanPilihan(array_values(array_map('strval', $diminta))) as $kode) {
+            $butir = $peta[$kode] ?? null;
+
+            if ($butir !== null && $this->akses->CekIzin($idTenant, $idPengguna, $butir)) {
+                $izin[$butir->value] = $butir->value;
+            }
+        }
+
+        return array_values($izin);
     }
 
     /** "kelola.laporan.penjualan.ekspor" → "Laporan penjualan"; diganti nama berkas sebenarnya setelah selesai. */

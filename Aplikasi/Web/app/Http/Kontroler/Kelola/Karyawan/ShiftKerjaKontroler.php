@@ -11,12 +11,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Shift bernama dan keputusan tukar shift pada halaman Jadwal (F-18, D-251). Semuanya `karyawan.kelola`.
+ * Shift bernama dan keputusan tukar shift pada halaman Jadwal (F-18, D-251). Semuanya `karyawan.kelola`, dan ubah shift bernama (berlaku untuk semua outlet) hanya bagi akses semua outlet (D-412).
  */
 final class ShiftKerjaKontroler extends DasarKelolaKontroler
 {
     public function Simpan(Request $permintaan, SimpanShiftKerja $simpan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $shift = $simpan->Jalankan(null, ...$this->BacaIsian($permintaan), idPengguna: $this->Pelaku()->Id);
 
         return back()->with('Kilat', "Shift {$shift->Nama} ditambahkan.");
@@ -24,6 +26,8 @@ final class ShiftKerjaKontroler extends DasarKelolaKontroler
 
     public function Perbarui(Request $permintaan, string $shift, SimpanShiftKerja $simpan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $baris = $simpan->Jalankan($shift, ...$this->BacaIsian($permintaan), idPengguna: $this->Pelaku()->Id);
 
         return back()->with('Kilat', "Shift {$baris->Nama} disimpan.");
@@ -31,6 +35,8 @@ final class ShiftKerjaKontroler extends DasarKelolaKontroler
 
     public function Hapus(string $shift, SimpanShiftKerja $simpan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $simpan->Hapus($shift, $this->Pelaku()->Id);
 
         return back()->with('Kilat', 'Shift dihapus. Jadwal yang sudah memakainya tidak berubah.');

@@ -82,7 +82,9 @@ final class SimpanTargetPenjualan
             return [$id, null];
         }
 
-        $id = Karyawan::query()->where('Uuid', $uuid)->where('Status', StatusKaryawan::Aktif->value)->value('Id');
+        $id = Karyawan::query()->where('Uuid', $uuid)->where('Status', StatusKaryawan::Aktif->value)
+            ->when($idOutletBoleh !== null, fn ($k) => $k->whereIn('IdOutlet', $idOutletBoleh))
+            ->value('Id');
 
         if ($id === null) {
             throw new PelanggaranAturanBisnis('KaryawanTidakAktif', 'Pilih karyawan yang aktif.', 'Sasaran');

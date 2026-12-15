@@ -105,7 +105,7 @@ final class AbsensiKontroler extends DasarKelolaKontroler
         $idOutlet = $outlet->AmbilIdDariUuid([strtoupper((string) $valid['Outlet'])])[strtoupper((string) $valid['Outlet'])] ?? null;
         $boleh = $this->IdOutletBoleh();
         abort_if($idOutlet === null || ($boleh !== null && ! in_array($idOutlet, $boleh, true)), 404);
-        $karyawan = Karyawan::query()->where('Uuid', strtoupper((string) $valid['Karyawan']))->firstOrFail();
+        $karyawan = $this->PastikanKaryawanBerizin(Karyawan::query()->where('Uuid', strtoupper((string) $valid['Karyawan']))->firstOrFail());
         $simpan->Jalankan(null, $karyawan->Id, $idOutlet, ...self::AmbilJam($valid), idPengguna: $this->Pelaku()->Id);
 
         // D-180: absensi ini jawaban atas permintaan koreksi karyawan, jadi permintaannya ikut ditutup.
@@ -149,7 +149,9 @@ final class AbsensiKontroler extends DasarKelolaKontroler
         $valid = $permintaan->validate(['Status' => ['required', 'in:Selesai,Ditolak']]);
         $baris = PermintaanKoreksiAbsensi::query()->where('Uuid', strtoupper($koreksi))->firstOrFail();
         $boleh = $this->IdOutletBoleh();
-        abort_if($baris->IdOutlet !== null && $boleh !== null && ! in_array($baris->IdOutlet, $boleh, true), 404);
+        // Permintaan tanpa outlet mengikuti outlet karyawannya, bukan terbuka bagi semua pengguna yang dibatasi outlet.
+        $idOutletMinta = $baris->IdOutlet ?? Karyawan::query()->whereKey($baris->IdKaryawan)->value('IdOutlet');
+        abort_if($boleh !== null && ($idOutletMinta === null || ! in_array((int) $idOutletMinta, $boleh, true)), 404);
         $status = StatusPermintaanKoreksi::from((string) $valid['Status']);
         $tutup->Jalankan($baris, $status, $this->Pelaku()->Id);
 

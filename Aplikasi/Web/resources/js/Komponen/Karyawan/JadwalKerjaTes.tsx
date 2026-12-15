@@ -95,7 +95,7 @@ function PropsUji(sambungan: Partial<DataJadwalMingguan> = {}, lain: Partial<Pro
             ...sambungan,
         },
         Penjualan: null,
-        Izin: { Kelola: true, Penjualan: false },
+        Izin: { Kelola: true, KelolaShift: true, Penjualan: false },
         ...lain,
     };
 }

@@ -186,9 +186,11 @@ export default function HalamanJadwalKerja({
                                     Buat shift kosong
                                 </DropdownMenuItem>
                             ) : null}
-                            <DropdownMenuItem onSelect={() => AturDialog({ jenis: 'shift' })}>
-                                Shift kerja
-                            </DropdownMenuItem>
+                            {Izin.KelolaShift ? (
+                                <DropdownMenuItem onSelect={() => AturDialog({ jenis: 'shift' })}>
+                                    Shift kerja
+                                </DropdownMenuItem>
+                            ) : null}
                             <DropdownMenuItem onSelect={() => AturDialog({ jenis: 'kebutuhan' })}>
                                 Kebutuhan staf
                             </DropdownMenuItem>

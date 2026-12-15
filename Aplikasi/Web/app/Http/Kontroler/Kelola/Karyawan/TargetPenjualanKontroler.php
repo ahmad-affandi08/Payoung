@@ -9,6 +9,7 @@ use App\Domain\Karyawan\Aksi\SimpanTargetPenjualan;
 use App\Domain\Karyawan\Enum\CakupanTargetPenjualan;
 use App\Domain\Karyawan\Kueri\DaftarKaryawan;
 use App\Domain\Karyawan\Kueri\ProgresTargetPenjualan;
+use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\TargetPenjualan;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
@@ -65,7 +66,9 @@ final class TargetPenjualanKontroler extends DasarKelolaKontroler
     {
         $model = TargetPenjualan::query()->where('Uuid', $target)->firstOrFail();
         $boleh = $this->IdOutletBoleh();
-        abort_if($model->IdOutlet !== null && $boleh !== null && ! in_array($model->IdOutlet, $boleh, true), 404);
+        // Target karyawan (tanpa outlet sendiri) mengikuti outlet karyawannya.
+        $idOutletSasaran = $model->IdOutlet ?? Karyawan::query()->whereKey($model->IdKaryawan)->value('IdOutlet');
+        abort_if($boleh !== null && ($idOutletSasaran === null || ! in_array((int) $idOutletSasaran, $boleh, true)), 404);
         $simpan->Hapus($model);
 
         return to_route('kelola.karyawan.target', ['periode' => $model->Periode])->with('Kilat', 'Target penjualan dihapus.');

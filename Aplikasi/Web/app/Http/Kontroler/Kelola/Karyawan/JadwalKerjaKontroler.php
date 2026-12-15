@@ -59,6 +59,7 @@ final class JadwalKerjaKontroler extends DasarKelolaKontroler
             'Penjualan' => $idOutlet === null || ! $izinPenjualan ? null : self::SusunSaran($idOutlet),
             'Izin' => [
                 'Kelola' => $akses->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola),
+                'KelolaShift' => $this->BolehKelolaAturanUsaha(),
                 'Penjualan' => $izinPenjualan,
             ],
         ]);

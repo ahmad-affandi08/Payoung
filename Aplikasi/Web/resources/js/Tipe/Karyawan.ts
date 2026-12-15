@@ -183,7 +183,7 @@ export type PropsJadwalKerja = {
     /** Kosong bila belum ada outlet. */
     Jadwal: DataJadwalMingguan | null;
     Penjualan: PenjualanJadwal | null;
-    Izin: { Kelola: boolean; Penjualan: boolean };
+    Izin: { Kelola: boolean; KelolaShift: boolean; Penjualan: boolean };
 };
 
 export type StatusKehadiran = 'TepatWaktu' | 'Terlambat' | 'PulangCepat' | 'Lembur' | 'TanpaJadwal' | 'BelumKeluar';

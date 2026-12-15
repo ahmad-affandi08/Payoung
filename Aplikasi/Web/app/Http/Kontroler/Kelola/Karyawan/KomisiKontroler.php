@@ -18,8 +18,6 @@ use App\Domain\Karyawan\Kueri\DaftarAturanKomisi;
 use App\Domain\Karyawan\Kueri\LaporanKomisi;
 use App\Domain\Karyawan\Model\AturanKomisi;
 use App\Domain\Katalog\Kueri\PohonKategori;
-use App\Domain\Organisasi\Enum\IzinTenant;
-use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use App\Http\Respons\ResponsTabel;
@@ -42,13 +40,15 @@ final class KomisiKontroler extends DasarKelolaKontroler
         return Inertia::render('Kelola/Karyawan/Komisi', [
             'Aturan' => $daftar->Ambil(),
             'OpsiKategori' => array_map(fn (array $k): array => ['Uuid' => $k['Uuid'], 'Nama' => $k['Jalur']], $kategori->AmbilOpsi()),
-            'Izin' => ['Kelola' => app(AksesPengguna::class)->CekIzin($this->IdTenant(), $this->Pelaku()->Id, IzinTenant::KaryawanKelola)],
+            'Izin' => ['Kelola' => $this->BolehKelolaAturanUsaha()],
         ]);
     }
 
     /** Halaman penuh "Tambah aturan komisi" (pola sama dengan Tambah produk). Hanya untuk `karyawan.kelola`. */
     public function Buat(PohonKategori $kategori): Response
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         return Inertia::render('Kelola/Karyawan/BuatAturanKomisi', [
             'OpsiKategori' => array_map(fn (array $k): array => ['Uuid' => $k['Uuid'], 'Nama' => $k['Jalur']], $kategori->AmbilOpsi()),
         ]);
@@ -56,6 +56,8 @@ final class KomisiKontroler extends DasarKelolaKontroler
 
     public function Simpan(Request $permintaan, SimpanAturanKomisi $simpan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $a = $simpan->Jalankan($this->AmbilData($permintaan));
 
         return to_route('kelola.karyawan.komisi')->with('Kilat', "Aturan komisi {$a->Nama} ditambahkan.");
@@ -63,6 +65,8 @@ final class KomisiKontroler extends DasarKelolaKontroler
 
     public function Perbarui(Request $permintaan, string $aturan, SimpanAturanKomisi $simpan): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $a = $simpan->Jalankan($this->AmbilData($permintaan), $this->Cari($aturan));
 
         return back()->with('Kilat', "Aturan komisi {$a->Nama} disimpan. Berlaku untuk penjualan berikutnya.");
@@ -70,6 +74,8 @@ final class KomisiKontroler extends DasarKelolaKontroler
 
     public function Arsipkan(string $aturan, UbahStatusAturanKomisi $ubah): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $a = $ubah->Jalankan($this->Cari($aturan), StatusAturanKomisi::Diarsipkan, $this->Pelaku()->Id);
 
         return back()->with('Kilat', "Aturan komisi {$a->Nama} diarsipkan.");
@@ -77,6 +83,8 @@ final class KomisiKontroler extends DasarKelolaKontroler
 
     public function Pulihkan(string $aturan, UbahStatusAturanKomisi $ubah): RedirectResponse
     {
+        $this->PastikanBolehKelolaAturanUsaha();
+
         $a = $ubah->Jalankan($this->Cari($aturan), StatusAturanKomisi::Aktif, $this->Pelaku()->Id);
 
         return back()->with('Kilat', "Aturan komisi {$a->Nama} aktif kembali.");

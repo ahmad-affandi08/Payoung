@@ -45,7 +45,9 @@ final class ProgresTargetPenjualan
         $akhir = $awal->endOfMonth()->startOfDay();
         $target = TargetPenjualan::query()
             ->where('Periode', $periode)
-            ->when($idOutletBoleh !== null, fn ($k) => $k->where(fn ($k) => $k->whereNull('IdOutlet')->orWhereIn('IdOutlet', $idOutletBoleh)))
+            // Target karyawan tidak punya outlet sendiri: terlihat bila karyawannya bertugas di outlet yang boleh diakses.
+            ->when($idOutletBoleh !== null, fn ($k) => $k->where(fn ($k) => $k->whereIn('IdOutlet', $idOutletBoleh)
+                ->orWhereIn('IdKaryawan', Karyawan::query()->whereIn('IdOutlet', $idOutletBoleh)->select('Id'))))
             ->get();
 
         $idOutlet = array_values(array_unique(array_filter($target->pluck('IdOutlet')->all(), fn ($id): bool => $id !== null)));
