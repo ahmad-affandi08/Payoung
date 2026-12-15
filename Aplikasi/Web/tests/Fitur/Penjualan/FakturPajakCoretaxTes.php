@@ -246,7 +246,7 @@ describe('HTTP ekspor Faktur Pajak Coretax', function (): void {
         $respons = $this->get('/kelola/laporan/pajak/faktur-keluaran/ekspor?dari=2026-09-01&sampai=2026-09-30')->assertOk();
 
         expect($respons->headers->get('Content-Type'))->toContain('application/xml')
-            ->and($respons->headers->get('Content-Disposition'))->toContain('faktur-pajak-keluaran-2026-09-01-2026-09-30.xml')
+            ->and($respons->headers->get('Content-Disposition'))->toContain('Faktur Pajak Keluaran - ')->toContain(' - 01 Sep s.d. 30 Sep 2026.xml')
             ->and(simplexml_load_string($respons->getContent()))->not->toBeFalse();
     });
 

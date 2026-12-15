@@ -42,7 +42,7 @@ describe('Kop laporan seragam (D-43): laporan penjualan', function (): void {
 
         $respons = $this->get('/kelola/laporan/penjualan/ekspor?tab=detail&dari=2026-10-01&sampai=2026-10-07&format=xlsx')->assertOk();
         expect($respons->headers->get('Content-Type'))->toContain('spreadsheetml.sheet')
-            ->and($respons->headers->get('Content-Disposition'))->toContain('laporan-penjualan-detail-2026-10-01-2026-10-07.xlsx');
+            ->and($respons->headers->get('Content-Disposition'))->toContain('Detail Penjualan - ')->toContain(' - 01 Okt s.d. 07 Okt 2026.xlsx');
 
         $bagian = BacaUnduhanXlsx($respons->streamedContent());
         $sheet = $bagian['xl/worksheets/sheet1.xml'];

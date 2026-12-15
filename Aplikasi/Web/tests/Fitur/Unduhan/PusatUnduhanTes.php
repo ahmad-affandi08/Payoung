@@ -42,15 +42,15 @@ describe('D-124 Pusat Unduhan: ekspor ditunda ke latar belakang', function (): v
         $berkas = BerkasUnduhan::query()->sole();
         expect($berkas->Status)->toBe(StatusBerkasUnduhan::Siap)
             ->and($berkas->Format)->toBe('csv')
-            ->and($berkas->NamaBerkas)->toBe('laporan-penjualan-detail-2026-10-01-2026-10-07.csv')
-            ->and($berkas->Judul)->toBe('Laporan penjualan detail 2026 10 01 2026 10 07')
+            ->and($berkas->NamaBerkas)->toStartWith('Detail Penjualan - ')->toEndWith(' - 01 Okt s.d. 07 Okt 2026.csv')
+            ->and($berkas->Judul)->toStartWith('Detail Penjualan - ')
             ->and($berkas->UkuranByte)->toBe(strlen($langsung))
             ->and($berkas->KedaluwarsaPada?->toDateString())->toBe('2026-10-14');
         Storage::disk('local')->assertExists((string) $berkas->PathBerkas);
 
         $unduh = $this->get("/kelola/unduhan/{$berkas->Uuid}/unduh")->assertOk();
         expect($unduh->streamedContent())->toBe($langsung)
-            ->and($unduh->headers->get('Content-Disposition'))->toContain('laporan-penjualan-detail-2026-10-01-2026-10-07.csv');
+            ->and($unduh->headers->get('Content-Disposition'))->toContain('Detail Penjualan - ')->toContain(' - 01 Okt s.d. 07 Okt 2026.csv');
         expect(DB::table('LogAudit')->whereIn('Peristiwa', ['unduhan.minta', 'unduhan.unduh'])->count())->toBe(2);
     });
 

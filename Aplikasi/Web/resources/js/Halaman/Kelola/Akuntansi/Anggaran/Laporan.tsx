@@ -142,6 +142,7 @@ export default function HalamanLaporanAnggaran({
                 ditandai.
             </p>
             <AksiHalaman>
+                <TombolEkspor alamat={`${alamat}/ekspor`} query={queryTersaring} />
                 {Izin.Kelola ? (
                     <Button asChild variant="outline">
                         <Link href={tautanSusun}>Susun anggaran</Link>
@@ -150,7 +151,7 @@ export default function HalamanLaporanAnggaran({
             </AksiHalaman>
             <section
                 aria-label="Filter laporan"
-                className="grid gap-3 rounded-panel border border-garis bg-permukaan p-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+                className="grid gap-3 rounded-panel border border-garis bg-permukaan p-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
             >
                 <BidangPilihan
                     label="Tahun"
@@ -177,9 +178,6 @@ export default function HalamanLaporanAnggaran({
                     {...(SeluruhUsahaBoleh ? { kosong: 'Seluruh usaha' } : {})}
                     saatBerubah={(nilai) => Terapkan({ Outlet: nilai })}
                 />
-                <div className="flex lg:justify-end">
-                    <TombolEkspor alamat={`${alamat}/ekspor`} query={queryTersaring} className="w-full sm:w-auto" />
-                </div>
             </section>
             {!Laporan.AdaAnggaran ? (
                 <p

@@ -15,6 +15,7 @@ import { PakaiSektor } from '@/Pustaka/Sektor';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
 import { IzinTenant, PunyaIzinTenant } from '@/Tipe/Organisasi';
+import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 import type {
     BarisBatchKedaluwarsa,
     BarisPerputaranStok,
@@ -481,16 +482,10 @@ export default function HalamanLaporanStok({
                 ) : null}
             </div>
 
-            <div className="flex flex-wrap items-end justify-between gap-2">
-                <NavigasiTab
-                    label="Jenis laporan stok"
-                    alamat={alamat}
-                    query={query}
-                    tabAktif={Saring.Tab}
-                    tab={tabStok}
-                />
+            <AksiHalaman>
                 <TautanEkspor alamat={`${alamat}/ekspor`} query={{ ...query, tab: Saring.Tab }} eksporBesar />
-            </div>
+            </AksiHalaman>
+            <NavigasiTab label="Jenis laporan stok" alamat={alamat} query={query} tabAktif={Saring.Tab} tab={tabStok} />
 
             {Nilai ? (
                 <>

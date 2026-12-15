@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Katalog\Enum\JenisProduk;
 use Illuminate\Support\Facades\Storage;
 use Tests\Pendukung\Katalog\BantuanImpor;
@@ -23,7 +24,7 @@ describe('F-05a impor stok awal: templat & laporan (anti formula injection)', fu
 
         foreach (['xlsx', 'csv'] as $format) {
             $respons = $masuk->get("/kelola/persediaan/stok-awal/impor/templat?format={$format}")->assertOk()
-                ->assertHeader('Content-Disposition', "attachment; filename=\"templat-stok-awal.{$format}\"");
+                ->assertHeader('Content-Disposition', "attachment; filename=\"Templat Stok Awal - {$t['Tenant']->Nama} - ".NamaBerkasUnduhan::Tanggal(now('Asia/Jakarta')).".{$format}\"");
 
             expect(BantuanImpor::BacaUnduhan($respons, $format))->toBe([BantuanImporStokAwal::JUDUL]);
         }

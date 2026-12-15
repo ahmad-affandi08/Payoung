@@ -103,6 +103,9 @@ export default function HalamanRekapKehadiran({ Dari, Sampai, UuidOutlet, Baris,
                 Berapa kali tiap karyawan masuk dibandingkan jadwalnya. Hari ini belum dihitung tidak masuk karena
                 shiftnya belum selesai. Rincian jam tiap absen ada di halaman Absensi.
             </p>
+            <AksiHalaman>
+                <TombolEkspor alamat={`${alamat}/ekspor`} query={queryEkspor} format={['xlsx', 'csv', 'cetak']} />
+            </AksiHalaman>
             <section className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Periode dan outlet">
                 <PemilihRentangTanggal
                     label="Periode"
@@ -121,9 +124,6 @@ export default function HalamanRekapKehadiran({ Dari, Sampai, UuidOutlet, Baris,
                         saatBerubah={(nilai) => Terapkan(Dari, Sampai, nilai)}
                     />
                 ) : null}
-                <AksiHalaman>
-                    <TombolEkspor alamat={`${alamat}/ekspor`} query={queryEkspor} format={['xlsx', 'csv', 'cetak']} />
-                </AksiHalaman>
             </section>
             <TabelData
                 id="rekap-kehadiran"

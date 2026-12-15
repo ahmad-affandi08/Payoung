@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Katalog\Impor\Layanan;
 
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Color;
@@ -49,7 +50,7 @@ final class PenulisTabel
             $penulis->close();
         }, 200, [
             'Content-Type' => self::TIPE_KONTEN[$format],
-            'Content-Disposition' => 'attachment; filename="'.$namaBerkas.'.'.$format.'"',
+            'Content-Disposition' => NamaBerkasUnduhan::Disposisi(NamaBerkasUnduhan::Rapikan($namaBerkas), $format),
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);

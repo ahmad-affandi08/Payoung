@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Pengelola\Tenant;
 
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Pengelola\Katalog\Kueri\DaftarKatalog;
 use App\Domain\Pengelola\Tenant\Aksi\BuatOverrideTenant;
@@ -90,7 +91,7 @@ final class TenantKontroler extends Kontroler
             }
 
             fclose($keluaran);
-        }, 'tenant-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, NamaBerkasUnduhan::Susun('Daftar Tenant Payoung', NamaBerkasUnduhan::Tanggal(now('Asia/Jakarta'))).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Sel yang diawali rumus ( = + - @ ) diberi apostrof agar tidak dijalankan Excel (CSV injection). */

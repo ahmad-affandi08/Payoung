@@ -140,6 +140,7 @@ final class ProsesBerkasUnduhan
     {
         $tanpaEkstensi = preg_replace('/\.'.preg_quote($format, '/').'$/i', '', $nama) ?? $nama;
 
-        return mb_substr(ucfirst(str_replace(['-', '_'], ' ', $tanpaEkstensi)), 0, 150);
+        // Nama rapi (D-414) sudah terbaca apa adanya. Nama lama berbentuk slug tetap diubah jadi kalimat.
+        return mb_substr(str_contains($tanpaEkstensi, ' ') ? $tanpaEkstensi : ucfirst(str_replace(['-', '_'], ' ', $tanpaEkstensi)), 0, 150);
     }
 }

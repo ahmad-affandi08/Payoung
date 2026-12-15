@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Kontroler\Kelola;
 
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Organisasi\Aksi\PastikanKataSandiPengguna;
 use App\Domain\Tenant\Aksi\AjukanPenghapusanData;
 use App\Domain\Tenant\Aksi\BatalkanPenghapusanData;
@@ -73,7 +74,7 @@ final class DataSayaKontroler extends DasarKelolaKontroler
         $ekspor->update(['DiunduhPada' => now()]);
         $audit->Catat('data.ekspor-unduh', $ekspor, idTenant: $ekspor->IdTenant, idPengguna: $this->Pelaku()->Id);
 
-        return $disk->download($ekspor->PathBerkas, 'data-usaha-'.now('Asia/Jakarta')->format('Ymd-His').'.zip', [
+        return $disk->download($ekspor->PathBerkas, NamaBerkasUnduhan::Rapikan('Data Usaha').'.zip', [
             'Content-Type' => 'application/zip',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',

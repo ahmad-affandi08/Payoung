@@ -83,7 +83,7 @@ final class PenulisXlsxLaporan
 
     public static function Alirkan(DefinisiLaporan $definisi): StreamedResponse
     {
-        return self::AlirkanBerkas(self::Tulis($definisi), $definisi->namaBerkas);
+        return self::AlirkanBerkas(self::Tulis($definisi), NamaBerkasUnduhan::DariDefinisi($definisi));
     }
 
     /**
@@ -114,7 +114,7 @@ final class PenulisXlsxLaporan
             self::Bersihkan($berkas);
         }, 200, [
             'Content-Type' => self::TIPE_KONTEN,
-            'Content-Disposition' => 'attachment; filename="'.self::AmankanNamaBerkas($namaBerkas).'.xlsx"',
+            'Content-Disposition' => NamaBerkasUnduhan::Disposisi($namaBerkas, 'xlsx'),
             'Content-Length' => $ukuran === false ? '' : (string) $ukuran,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',

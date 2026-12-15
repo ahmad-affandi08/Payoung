@@ -177,7 +177,7 @@ describe('Penulis Excel laporan (D-43)', function (): void {
 
         expect($respons)->toBeInstanceOf(StreamedResponse::class)
             ->and($respons->headers->get('Content-Type'))->toBe(PenulisXlsxLaporan::TIPE_KONTEN)
-            ->and($respons->headers->get('Content-Disposition'))->toBe('attachment; filename="detail-penjualan-2026-10-01-2026-10-04.xlsx"')
+            ->and($respons->headers->get('Content-Disposition'))->toBe('attachment; filename="Detail Penjualan - Lil\' Escape Coffee dan Eatery - 01 Okt s.d. 04 Okt 2026.xlsx"')
             ->and($respons->headers->get('X-Content-Type-Options'))->toBe('nosniff');
 
         ob_start();

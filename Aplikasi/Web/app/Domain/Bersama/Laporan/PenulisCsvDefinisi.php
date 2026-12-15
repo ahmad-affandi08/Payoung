@@ -42,7 +42,7 @@ final class PenulisCsvDefinisi
             fclose($keluaran);
         }, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.PenulisXlsxLaporan::AmankanNamaBerkas($d->namaBerkas).'.csv"',
+            'Content-Disposition' => NamaBerkasUnduhan::Disposisi(NamaBerkasUnduhan::DariDefinisi($d), 'csv'),
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);

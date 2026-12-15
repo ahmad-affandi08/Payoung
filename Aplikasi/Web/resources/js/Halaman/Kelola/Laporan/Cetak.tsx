@@ -5,6 +5,7 @@ import JudulHalaman from '@/Komponen/Umpan/JudulHalaman';
 
 type PropsCetak = {
     Judul: string;
+    NamaBerkas: string;
     NamaUsaha: string;
     Cakupan: string;
     Logo: string | null;
@@ -28,7 +29,7 @@ const kelasRata = { kiri: 'text-left', kanan: 'text-right tabular-nums', tengah:
 export default function Cetak(props: PropsCetak) {
     return (
         <main className="mx-auto flex max-w-[1200px] flex-col gap-4 bg-permukaan p-6 text-keterangan text-teks-utama print:max-w-none print:p-0">
-            <Head title={props.Judul} />
+            <Head title={props.NamaBerkas} />
             <style>{'@page { size: A4 landscape; margin: 10mm; }'}</style>
             <div className="flex flex-wrap items-center gap-3 print:hidden">
                 <p className="text-label text-teks-sekunder">

@@ -7,6 +7,7 @@ namespace App\Http\Kontroler\Kelola\Laporan;
 use App\Domain\Bersama\Laporan\ItemRingkasan;
 use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Bersama\Laporan\PembuatDefinisiLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Integrasi\Whatsapp\PesanWhatsapp;
@@ -237,7 +238,7 @@ final class LaporanKontroler extends DasarKelolaKontroler
 
         return response($penulis->Tulis($hasil), 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"faktur-pajak-keluaran-{$periode->dari->toDateString()}-{$periode->sampai->toDateString()}.xml\"",
+            'Content-Disposition' => NamaBerkasUnduhan::Disposisi(NamaBerkasUnduhan::Rapikan('Faktur Pajak Keluaran', NamaBerkasUnduhan::Ringkas($periode->dari->toDateString().' - '.$periode->sampai->toDateString())), 'xml'),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-store',
         ]);
@@ -263,7 +264,7 @@ final class LaporanKontroler extends DasarKelolaKontroler
 
         [$judul, $baris] = $hasil->KeCsv();
 
-        return PenulisCsvLaporan::Alirkan("nota-retur-pajak-{$periode->dari->toDateString()}-{$periode->sampai->toDateString()}", $judul, $baris);
+        return PenulisCsvLaporan::Alirkan('Nota Retur Pajak '.NamaBerkasUnduhan::Ringkas($periode->dari->toDateString().' - '.$periode->sampai->toDateString()), $judul, $baris);
     }
 
     public function Stok(Request $permintaan, LaporanStok $laporan, TanggalBisnisOutlet $tanggal): Response

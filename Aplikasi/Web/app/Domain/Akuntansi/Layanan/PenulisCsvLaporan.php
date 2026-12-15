@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Akuntansi\Layanan;
 
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,7 +37,7 @@ final class PenulisCsvLaporan
             fclose($keluaran);
         }, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$namaBerkas.'.csv"',
+            'Content-Disposition' => NamaBerkasUnduhan::Disposisi(NamaBerkasUnduhan::Rapikan($namaBerkas), 'csv'),
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);

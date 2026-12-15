@@ -11,6 +11,7 @@ import { FormatJumlahStok } from '@/Pustaka/FormatPersediaan';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { BarisPenjualanObatResep, BarisSipnap, PropsLaporanApotek } from '@/Tipe/Laporan';
+import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 
 const alamat = '/kelola/laporan/apotek';
 
@@ -310,10 +311,10 @@ export default function HalamanLaporanApotek({
                                 />
                             </div>
                         ) : null}
-                        <div className="flex items-end">
-                            <TautanEkspor alamat={`${alamat}/sipnap/ekspor`} query={querySipnap} />
-                        </div>
                     </div>
+                    <AksiHalaman>
+                        <TautanEkspor alamat={`${alamat}/sipnap/ekspor`} query={querySipnap} />
+                    </AksiHalaman>
                     <TabelData
                         id="laporan-apotek-sipnap"
                         label="Data pendukung SIPNAP"

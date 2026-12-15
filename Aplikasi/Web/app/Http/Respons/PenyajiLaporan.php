@@ -7,6 +7,7 @@ namespace App\Http\Respons;
 use App\Domain\Bersama\Laporan\DefinisiLaporan;
 use App\Domain\Bersama\Laporan\FormatLaporanId;
 use App\Domain\Bersama\Laporan\JenisKolom;
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Bersama\Laporan\PenulisCsvDefinisi;
 use App\Domain\Bersama\Laporan\PenulisXlsxLaporan;
 use App\Domain\Bersama\Laporan\ZonaLaporan;
@@ -89,6 +90,7 @@ final class PenyajiLaporan
 
         return Inertia::render('Kelola/Laporan/Cetak', [
             'Judul' => $d->judul,
+            'NamaBerkas' => NamaBerkasUnduhan::DariDefinisi($d),
             'NamaUsaha' => $d->namaUsaha,
             'Cakupan' => $d->cakupan,
             'Logo' => $logo,

@@ -10,6 +10,7 @@ use App\Domain\Akuntansi\Layanan\PenyusunBukuPemasukanPengeluaran;
 use App\Domain\Bersama\Laporan\ItemRingkasan;
 use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
+use App\Domain\Bersama\Laporan\NamaBerkasUnduhan;
 use App\Domain\Bersama\Laporan\PenulisXlsxLaporan;
 use App\Domain\Laporan\Kueri\LaporanPenjualan;
 use App\Domain\Laporan\Kueri\LaporanStok;
@@ -157,6 +158,8 @@ final class PemasukanPengeluaranKontroler extends DasarAkuntansiKontroler
 
         $lembar = $penyusun->Susun($this->IdTenant(), $hitungan, $namaOutlet, $dipilih, $this->LabelCakupan($namaDipilih), $tambahan);
 
-        return PenulisXlsxLaporan::AlirkanBuku($lembar, 'laporan-pemasukan-pengeluaran-'.$saring->dari.'-'.$saring->sampai);
+        $tempat = $namaDipilih !== '' ? $namaDipilih : ($lembar[0]->definisi->namaUsaha ?? '');
+
+        return PenulisXlsxLaporan::AlirkanBuku($lembar, NamaBerkasUnduhan::Susun('Laporan Pemasukan dan Pengeluaran', $tempat, NamaBerkasUnduhan::Ringkas($hitungan->saring->dari.' - '.$hitungan->saring->sampai)));
     }
 }
