@@ -86,8 +86,9 @@ export type PropsTabelData<T> = {
 const BATAS_VIRTUAL = 100;
 const TINGGI_BARIS = 44;
 // Ketebalan (tebal) datang dari TableHead; di sini hanya ukuran, warna, dan jarak.
-// D-276: kepala kolom huruf kapital kecil, tanpa warna latar, mengikuti referensi A (kartu bersih).
-const kelasKepala = 'h-auto bg-permukaan px-3 py-3 text-keterangan tracking-wide text-teks-sekunder uppercase';
+// D-409: kepala kolom slate teal gelap, teks putih, garis apricot di bawahnya (kelas `kepala-tabel` di Gaya/Aplikasi.css,
+// dipakai juga oleh TabelForm). Satu gaya huruf untuk semua kolom, termasuk yang dibungkus tombol urut.
+const kelasKepala = 'kepala-tabel h-auto px-3 py-3 text-label';
 
 /** Penyaring kolom mode lokal sesuai jenis definisi saring (nilai dari `saring[...]`). */
 function BuatPenyaringLokal(saring: DefinisiSaring[]): FilterFn<unknown> {
@@ -118,14 +119,14 @@ function BuatPenyaringLokal(saring: DefinisiSaring[]): FilterFn<unknown> {
 
 function IkonUrut({ arah }: { arah: false | 'asc' | 'desc' }) {
     if (arah === 'asc') {
-        return <ArrowUpIcon aria-hidden="true" className="size-4 text-teks-utama" />;
+        return <ArrowUpIcon aria-hidden="true" className="size-4 text-aksen" />;
     }
 
     if (arah === 'desc') {
-        return <ArrowDownIcon aria-hidden="true" className="size-4 text-teks-utama" />;
+        return <ArrowDownIcon aria-hidden="true" className="size-4 text-aksen" />;
     }
 
-    return <ArrowUpDownIcon aria-hidden="true" className="size-4 text-teks-sekunder" />;
+    return <ArrowUpDownIcon aria-hidden="true" className="size-4 opacity-60" />;
 }
 
 function SelKepala<T>({
@@ -160,15 +161,15 @@ function SelKepala<T>({
                     type="button"
                     onClick={header.column.getToggleSortingHandler()}
                     className={cn(
-                        'inline-flex min-h-8 items-center gap-1 rounded-kontrol text-left hover:text-teks-utama focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none',
-                        meta?.angka && 'flex-row-reverse text-right',
+                        'inline-flex min-h-8 items-center gap-1 rounded-kontrol text-left hover:underline focus-visible:ring-2 focus-visible:ring-aksen focus-visible:outline-none',
+                        meta?.angka && 'text-right',
                     )}
                     title="Klik untuk mengurutkan. Shift+klik untuk urut bertingkat."
                 >
                     {isi}
                     <IkonUrut arah={arah} />
                     {arah !== false && jumlahUrut > 1 ? (
-                        <span className="text-keterangan text-teks-sekunder tabular-nums">{indeksUrut + 1}</span>
+                        <span className="text-keterangan tabular-nums">{indeksUrut + 1}</span>
                     ) : null}
                 </button>
             ) : (

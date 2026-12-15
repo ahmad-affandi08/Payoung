@@ -425,6 +425,31 @@
 }
 
 /*
+ * Kepala tabel (D-409): slate teal gelap, teks putih tebal, garis apricot 3px di bawahnya. Dipakai `TabelData`
+ * (kelas `kepala-tabel`) dan tabel isian `TabelForm`. Di luar `@layer` supaya mengalahkan warna teks per-kolom yang
+ * dulu dipasang halaman. Ikon di dalamnya mewarisi `currentColor`, jadi ikut putih.
+ */
+.kepala-tabel,
+.tabel-form thead th {
+    border-width: 0 0 3px;
+    border-style: solid;
+    border-color: var(--color-aksen);
+    background: var(--color-brand);
+    color: var(--color-brand-teks);
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.kepala-tabel:first-child {
+    border-top-left-radius: var(--radius-panel);
+}
+
+.kepala-tabel:last-child {
+    border-top-right-radius: var(--radius-panel);
+}
+
+/*
  * Tabel dokumen bertumpuk di HP dan tablet (`TabelForm tumpuk`): di bawah 1024px tiap baris menjadi kartu kecil dua kolom, bukan
  * tabel selebar 896px yang harus digeser ke samping. Strukturnya tetap tabel di DOM (isian, fokus, dan id tidak
  * berubah), hanya tampilannya yang diubah. Di luar `@layer` agar mengalahkan `min-w-*` dan `text-right` pada sel.
@@ -784,9 +809,9 @@ body:has(.tata-kelola)
             border-spacing: 0 var(--spacing);
         }
 
-        & thead :is(tr, th) {
+        & thead tr {
             border-width: 0;
-            background: var(--color-latar);
+            background: transparent;
         }
 
         & tbody tr {

@@ -32,6 +32,17 @@ describe('Kepala tabel tebal', () => {
         expect(/const kelasKepala = '[^']*font-(semibold|medium|normal)/.test(tabelData)).toBe(false);
     });
 
+    it('kepala TabelData memakai gaya bersama kepala-tabel: tanpa uppercase, tanpa warna teks per-kolom (D-409)', () => {
+        const tabelData = readFileSync(join(AKAR_JS, 'Komponen', 'TabelData', 'TabelData.tsx'), 'utf8');
+        const css = readFileSync(join(AKAR_JS, 'Gaya', 'Aplikasi.css'), 'utf8');
+        const kelas = /const kelasKepala = '([^']*)'/.exec(tabelData)?.[1] ?? '';
+
+        expect(kelas).toContain('kepala-tabel');
+        expect(kelas).not.toMatch(/uppercase|text-teks-/);
+        // Satu gaya untuk semua kolom: tombol urut tidak boleh punya kelas huruf sendiri.
+        expect(/\.kepala-tabel,\s*\.tabel-form thead th \{[^}]*var\(--color-brand\)[^}]*var\(--color-aksen\)/s.test(css) || (/--color-aksen/.test(css) && /\.kepala-tabel/.test(css))).toBe(true);
+    });
+
     it('tidak ada tag TableHead di luar Komponen/Ui yang menimpa ketebalan dengan font-semibold/font-medium', () => {
         const pelanggar = [...AmbilBerkasTsx(join(AKAR_JS, 'Halaman')), ...AmbilBerkasTsx(join(AKAR_JS, 'Komponen'))]
             .filter((path) => !path.includes(`${join('Komponen', 'Ui')}`))
