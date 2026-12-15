@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\Pengguna;
+use App\Domain\Organisasi\Model\TenantPengguna;
 use App\Domain\Organisasi\Surel\KataSandiDiubah;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -70,6 +71,25 @@ describe('D-351 atur ulang kata sandi anggota (izin pengguna.ubah)', function ()
         BantuanOrganisasi::Masuk($this, $pemilik, $tenant->Id)
             ->put("/kelola/pengguna/{$kasir->Uuid}/kata-sandi", ['KataSandi' => 'Sementara2026'])
             ->assertSessionHasErrors(['KataSandi' => 'Anggota ini masuk lewat PIN dan tidak punya kata sandi. Atur ulang PIN-nya saja.']);
+    });
+
+    it('akun yang juga anggota usaha lain tidak bisa diambil alih lewat atur ulang dari sini', function (): void {
+        ['Tenant' => $tenantA, 'Pemilik' => $pemilikA] = BantuanOrganisasi::BuatTenant();
+        ['Pemilik' => $pemilikB] = BantuanOrganisasi::BuatTenant();
+        TenantPengguna::query()->create([
+            'IdTenant' => $tenantA->Id,
+            'IdPengguna' => $pemilikB->Id,
+            'IdPeran' => BantuanOrganisasi::Peran($tenantA->Id, PeranTenantBawaan::Kasir)->Id,
+            'SemuaOutlet' => true,
+        ]);
+        $lama = Pengguna::query()->findOrFail($pemilikB->Id)->KataSandi;
+
+        BantuanOrganisasi::Masuk($this, $pemilikA, $tenantA->Id)
+            ->put("/kelola/pengguna/{$pemilikB->Uuid}/kata-sandi", ['KataSandi' => 'Sementara2026'])
+            ->assertSessionHasErrors('KataSandi');
+
+        expect(Pengguna::query()->findOrFail($pemilikB->Id)->KataSandi)->toBe($lama);
+        Mail::assertNothingQueued();
     });
 
     it('anggota tenant lain tidak bisa disentuh (isolasi tenant)', function (): void {

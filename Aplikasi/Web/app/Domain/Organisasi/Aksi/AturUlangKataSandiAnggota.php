@@ -29,6 +29,7 @@ use Throwable;
  * - Hanya Pemilik yang bisa mengatur ulang kata sandi Pemilik lain.
  * - Pelaku yang aksesnya terbatas outlet hanya untuk anggota yang semua outletnya ada di outlet pelaku.
  * - Akun tanpa email (kasir yang hanya memakai PIN) tidak punya kata sandi untuk diatur ulang.
+ * - Akun yang juga anggota usaha lain ditolak: sandinya hanya bisa diganti pemiliknya (lupa kata sandi lewat email).
  */
 final class AturUlangKataSandiAnggota
 {
@@ -66,8 +67,13 @@ final class AturUlangKataSandiAnggota
             }
         }
 
-        $diubah = DB::transaction(function () use ($anggota, $kataSandi): Pengguna {
+        $diubah = DB::transaction(function () use ($idTenant, $anggota, $kataSandi): Pengguna {
             $pengguna = Pengguna::query()->lockForUpdate()->findOrFail($anggota->IdPengguna);
+
+            // Satu akun dipakai untuk semua usahanya: mengganti sandinya dari sini berarti bisa masuk ke usaha lain itu.
+            if (TenantPengguna::query()->where('IdPengguna', $pengguna->Id)->where('IdTenant', '!=', $idTenant)->exists()) {
+                throw new PelanggaranAturanBisnis('AkunDipakaiUsahaLain', 'Akun ini juga terdaftar di usaha lain. Minta pemilik akun memakai "Lupa kata sandi" di halaman masuk.', 'KataSandi');
+            }
 
             if ($pengguna->Email === null) {
                 throw new PelanggaranAturanBisnis('TanpaEmail', 'Anggota ini masuk lewat PIN dan tidak punya kata sandi. Atur ulang PIN-nya saja.', 'KataSandi');
