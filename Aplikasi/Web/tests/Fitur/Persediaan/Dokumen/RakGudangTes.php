@@ -13,6 +13,7 @@ use App\Domain\Persediaan\Aksi\SimpanRakGudang;
 use App\Domain\Persediaan\Aksi\TetapkanProdukRak;
 use App\Domain\Persediaan\Aksi\UbahStatusRakGudang;
 use App\Domain\Persediaan\Data\DataHitungOpname;
+use App\Domain\Persediaan\Kueri\RakProduk;
 use App\Domain\Persediaan\Model\ProdukRak;
 use App\Domain\Persediaan\Model\RakGudang;
 use App\Domain\Persediaan\Model\StokOpname;
@@ -63,6 +64,17 @@ describe('rak gudang: master dan penempatan produk', function (): void {
         $ubah = app(SimpanRakGudang::class)->Jalankan(0, $t['RakA'], 'a-09', 'Rak Sembako', 5, $t['Pemilik']->Id);
         expect($ubah->Kode)->toBe('A-09')->and($ubah->IdGudang)->toBe($t['Gudang']->Id)
             ->and(B::KodeGalat(fn () => app(SimpanRakGudang::class)->Jalankan(0, $t['RakA'], 'B-01', 'Bentrok', 5, $t['Pemilik']->Id)))->toBe('KodeRakDipakai');
+    });
+
+    it('kode rak per produk untuk label: produk di rak mendapat kodenya, produk tanpa rak tidak muncul, kosong tetap aman', function (): void {
+        $t = SiapkanRak();
+        $stok = $t['Produk']['Stok'];
+        app(TetapkanProdukRak::class)->Jalankan($t['RakA'], [$stok->Id], $t['Pemilik']->Id);
+
+        $hasil = app(RakProduk::class)->KodePerProduk([$stok->Uuid, $t['Produk']['BahanBaku']->Uuid]);
+
+        expect($hasil)->toBe([$stok->Uuid => 'A-01'])
+            ->and(app(RakProduk::class)->KodePerProduk([]))->toBe([]);
     });
 
     it('menempatkan produk: tambah, pindah dari rak lain, lewati yang sudah ada. Hanya produk berstok', function (): void {

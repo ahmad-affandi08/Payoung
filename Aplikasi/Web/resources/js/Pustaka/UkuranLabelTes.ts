@@ -137,6 +137,32 @@ describe('UkuranLabel: tata isi', () => {
         expect(HitungTataIsi(30, IsiLabelBawaan, false).TinggiBarcodeMm).toBe(0);
     });
 
+    it('tanpa gambar barcode nama dan harga diperbesar (label rak), label berbarcode tidak berubah', () => {
+        const polos = HitungTataIsi(25, IsiLabelBawaan, false, 50);
+        const berbarcode = HitungTataIsi(25, IsiLabelBawaan, true, 50);
+
+        expect(polos.HargaPt).toBeGreaterThan(berbarcode.HargaPt);
+        expect(polos.NamaPt).toBeGreaterThan(berbarcode.NamaPt);
+        expect(berbarcode.HargaPt).toBe(8);
+        expect(berbarcode.NamaPt).toBe(5.5);
+    });
+
+    it('harga besar dibatasi lebar stiker supaya harga tujuh digit tetap muat', () => {
+        const sempit = HitungTataIsi(40, IsiLabelBawaan, false, 25);
+        const lebar = HitungTataIsi(40, IsiLabelBawaan, false, 80);
+
+        expect(sempit.HargaPt).toBeLessThan(lebar.HargaPt);
+        expect(lebar.HargaPt).toBeLessThanOrEqual(40);
+    });
+
+    it('butir tambahan (kategori, rak, kode angka, nama usaha) mengurangi tinggi barcode', () => {
+        const semua = { ...IsiLabelBawaan, Kategori: true, Rak: true, KodeAngka: true, NamaUsaha: true };
+
+        expect(HitungTataIsi(40, semua, true).TinggiBarcodeMm).toBeLessThan(
+            HitungTataIsi(40, IsiLabelBawaan, true).TinggiBarcodeMm,
+        );
+    });
+
     it('lebar barcode: selebar ruang tersedia, tetapi modul dibatasi 0,45 mm', () => {
         expect(HitungLebarBarcodeMm(95, 34)).toBe(34);
         expect(HitungLebarBarcodeMm(95, 200)).toBeCloseTo((95 + 20) * 0.45, 2);

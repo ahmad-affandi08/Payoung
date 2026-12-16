@@ -7,6 +7,7 @@ import { HitungLebarBarcodeMm, type IsiLabel, type MediaLabel, type TataIsiLabel
 type PropsStikerLabel = {
     baris: BarisCetak;
     isi: IsiLabel;
+    namaUsaha?: string;
     media: MediaLabel;
     /** Tata isi untuk baris ini (dihitung dengan atau tanpa barcode sesuai baris). */
     tata: TataIsiLabel;
@@ -24,10 +25,13 @@ function JumlahModul(kode: string): number {
  * PRD-10: satu stiker, ukuran persis media (mm). Tanpa barcode (produk belum punya, atau barcode dimatikan) stiker
  * menjadi label harga biasa. Hitam di atas putih; tidak ada warna merek supaya terbaca di printer hitam-putih.
  */
-export default function StikerLabel({ baris, isi, media, tata }: PropsStikerLabel) {
+export default function StikerLabel({ baris, isi, namaUsaha = '', media, tata }: PropsStikerLabel) {
     const kode = isi.Barcode ? AmbilBarcodeCetak(baris) : null;
     const lebarDalamMm = media.LebarMm - tata.PadMm * 2;
     const harga = baris.Harga === null ? null : FormatRupiah(baris.Harga);
+    // Angka kode tanpa garis: hanya bila barcode tidak digambar (kalau digambar, angkanya sudah tercetak di bawah garis).
+    const kodeAngka = isi.KodeAngka && kode === null ? baris.BarcodeDipilih : null;
+    const gayaKecil = { fontSize: `${String(tata.SkuPt)}pt`, width: '100%', overflowWrap: 'anywhere' } as const;
 
     return (
         <div
@@ -67,6 +71,7 @@ export default function StikerLabel({ baris, isi, media, tata }: PropsStikerLabe
                     {baris.Sku}
                 </div>
             ) : null}
+            {isi.Kategori && baris.Kategori !== null ? <div style={gayaKecil}>{baris.Kategori}</div> : null}
             {isi.Harga ? (
                 <div style={{ fontSize: `${String(tata.HargaPt)}pt`, fontWeight: 700, whiteSpace: 'nowrap' }}>
                     {harga ?? '—'}
@@ -76,6 +81,18 @@ export default function StikerLabel({ baris, isi, media, tata }: PropsStikerLabe
                             / {baris.SimbolSatuan}
                         </span>
                     ) : null}
+                </div>
+            ) : null}
+            {isi.Rak && baris.Rak !== null ? <div style={gayaKecil}>Rak {baris.Rak}</div> : null}
+            {kodeAngka !== null ? (
+                <div
+                    style={{
+                        fontSize: `${String(tata.KodePt)}pt`,
+                        fontFamily: 'var(--font-mono, monospace)',
+                        letterSpacing: '0.04em',
+                    }}
+                >
+                    {kodeAngka}
                 </div>
             ) : null}
             {kode !== null ? (
@@ -95,6 +112,11 @@ export default function StikerLabel({ baris, isi, media, tata }: PropsStikerLabe
                         {kode}
                     </div>
                 </>
+            ) : null}
+            {isi.NamaUsaha && namaUsaha !== '' ? (
+                <div style={{ fontSize: `${String(tata.KodePt)}pt`, width: '100%', overflowWrap: 'anywhere' }}>
+                    {namaUsaha}
+                </div>
             ) : null}
         </div>
     );

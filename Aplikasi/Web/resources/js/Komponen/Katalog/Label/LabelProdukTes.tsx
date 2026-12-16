@@ -18,6 +18,8 @@ function BuatBaris(perubahan: Partial<BarisLabelServer> = {}): BarisLabelServer 
         SimbolSatuan: 'pcs',
         KonversiKeDasar: '1.0000',
         Barcode: ['8991234567891'],
+        Kategori: 'Minuman',
+        Rak: 'A-01',
         Harga: '4500.00',
         Jumlah: 3,
         ...perubahan,
@@ -40,6 +42,7 @@ function PropsLabel(perubahan: Partial<PropsLabelProduk> = {}): PropsLabelProduk
         Terpotong: false,
         Batas: { Baris: 500, JumlahPerBaris: 500, Total: 5000 },
         Izin: { Kelola: true },
+        NamaUsaha: 'Raja Sayur',
         ...perubahan,
     };
 }
@@ -189,6 +192,66 @@ describe('Kelola/Produk/Label (PRD-10 cetak label)', () => {
             '50 × 30 mm',
         );
         expect(screen.getByRole('checkbox', { name: 'SKU' }).getAttribute('data-state')).toBe('checked');
+    });
+
+    it('butir label rak: kategori, nomor rak, nama usaha, dan kode angka tercetak di stiker bila dicentang', () => {
+        RenderUji(<HalamanLabelProduk {...PropsLabel()} />);
+        const area = document.getElementById('area-cetak-label') as HTMLElement;
+
+        expect(area.textContent).not.toContain('Minuman');
+        expect(area.textContent).not.toContain('Raja Sayur');
+
+        for (const nama of ['Kategori', 'Nomor rak', 'Nama usaha', 'Kode barcode sebagai angka']) {
+            fireEvent.click(screen.getByRole('checkbox', { name: nama }));
+        }
+        // Barcode dimatikan: garisnya hilang, tetapi kode tetap tercetak sebagai angka.
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Barcode' }));
+
+        expect(area.textContent).toContain('Minuman');
+        expect(area.textContent).toContain('Rak A-01');
+        expect(area.textContent).toContain('Raja Sayur');
+        expect(area.textContent).toContain('8991234567891');
+        expect(area.querySelectorAll('svg')).toHaveLength(0);
+    });
+
+    it('preferensi lama yang belum mengenal butir baru tetap dipulihkan dengan butir baru mati', () => {
+        window.localStorage.setItem(
+            'payoung.cetak-label.v1',
+            JSON.stringify({
+                KodeMedia: 'GULUNG-50x30',
+                Isi: { Nama: true, Sku: true, Harga: true, Satuan: true, Barcode: true },
+                GeserXMm: 0,
+                GeserYMm: 0,
+                Kustom: {
+                    A4: {
+                        Kode: 'KUSTOM-A4',
+                        Nama: 'x',
+                        Jenis: 'A4',
+                        Kolom: 2,
+                        Baris: 2,
+                        LebarMm: 50,
+                        TinggiMm: 30,
+                        JarakXMm: 0,
+                        JarakYMm: 0,
+                    },
+                    Gulung: {
+                        Kode: 'KUSTOM-GULUNG',
+                        Nama: 'x',
+                        Jenis: 'Gulung',
+                        Kolom: 1,
+                        Baris: 1,
+                        LebarMm: 50,
+                        TinggiMm: 30,
+                        JarakXMm: 0,
+                        JarakYMm: 0,
+                    },
+                },
+            }),
+        );
+        RenderUji(<HalamanLabelProduk {...PropsLabel()} />);
+
+        expect(screen.getByRole('checkbox', { name: 'SKU' }).getAttribute('data-state')).toBe('checked');
+        expect(screen.getByRole('checkbox', { name: 'Nomor rak' }).getAttribute('data-state')).toBe('unchecked');
     });
 
     it('penyimpanan rusak diabaikan: kembali ke pilihan bawaan tanpa masalah', () => {

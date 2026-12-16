@@ -33,9 +33,25 @@ export type IsiLabel = {
     Harga: boolean;
     Satuan: boolean;
     Barcode: boolean;
+    /** Kode barcode sebagai angka tanpa garis (label rak: untuk diketik bila pemindai rusak). */
+    KodeAngka: boolean;
+    Kategori: boolean;
+    /** Kode rak gudang tempat produk ditempatkan; kosong bila produk belum dikaitkan ke rak. */
+    Rak: boolean;
+    NamaUsaha: boolean;
 };
 
-export const IsiLabelBawaan: IsiLabel = { Nama: true, Sku: false, Harga: true, Satuan: true, Barcode: true };
+export const IsiLabelBawaan: IsiLabel = {
+    Nama: true,
+    Sku: false,
+    Harga: true,
+    Satuan: true,
+    Barcode: true,
+    KodeAngka: false,
+    Kategori: false,
+    Rak: false,
+    NamaUsaha: false,
+};
 
 export const LebarA4Mm = 210;
 export const TinggiA4Mm = 297;
@@ -357,14 +373,21 @@ function TinggiBarisMm(poin: number, baris = 1): number {
     return poin * mmPerPoin * tinggiBarisNisbi * baris;
 }
 
-/** Ukuran huruf & tinggi barcode untuk sebuah label; `adaBarcode` = baris ini punya barcode yang akan digambar. */
-export function HitungTataIsi(tinggiMm: number, isi: IsiLabel, adaBarcode: boolean): TataIsiLabel {
-    const namaPt = Jepit(tinggiMm * 0.17, 5.5, 10);
+/**
+ * Ukuran huruf & tinggi barcode untuk sebuah label; `adaBarcode` = baris ini punya barcode yang akan digambar.
+ * Tanpa gambar barcode, nama dan harga jadi tokoh utama (label rak): huruf diperbesar mengikuti tinggi stiker dan,
+ * bila `lebarMm` diberikan, dibatasi supaya harga tujuh digit tetap muat selebar stiker.
+ */
+export function HitungTataIsi(tinggiMm: number, isi: IsiLabel, adaBarcode: boolean, lebarMm?: number): TataIsiLabel {
+    const pakaiBarcode = isi.Barcode && adaBarcode;
+    const batasLebarPt = lebarMm === undefined ? 40 : (lebarMm - padMm * 2) / (14 * 0.55 * mmPerPoin);
+    const namaPt = pakaiBarcode ? Jepit(tinggiMm * 0.17, 5.5, 10) : Jepit(tinggiMm * 0.2, 6, 14);
     const namaBaris = tinggiMm >= 30 ? 3 : tinggiMm >= 22 ? 2 : 1;
     const skuPt = Jepit(tinggiMm * 0.12, 4.5, 7);
-    const hargaPt = Jepit(tinggiMm * 0.32, 8, 20);
+    const hargaPt = pakaiBarcode
+        ? Jepit(tinggiMm * 0.32, 8, 20)
+        : Jepit(Math.min(tinggiMm * 0.45, batasLebarPt), 8, 40);
     const kodePt = Jepit(tinggiMm * 0.11, 4.5, 7);
-    const pakaiBarcode = isi.Barcode && adaBarcode;
     let terpakai = padMm * 2;
 
     if (isi.Nama) {
@@ -373,8 +396,17 @@ export function HitungTataIsi(tinggiMm: number, isi: IsiLabel, adaBarcode: boole
     if (isi.Sku) {
         terpakai += TinggiBarisMm(skuPt);
     }
+    if (isi.Kategori) {
+        terpakai += TinggiBarisMm(skuPt);
+    }
     if (isi.Harga) {
         terpakai += TinggiBarisMm(hargaPt);
+    }
+    if (isi.Rak) {
+        terpakai += TinggiBarisMm(skuPt);
+    }
+    if (isi.KodeAngka || isi.NamaUsaha) {
+        terpakai += TinggiBarisMm(kodePt) * (Number(isi.KodeAngka) + Number(isi.NamaUsaha));
     }
     if (pakaiBarcode) {
         terpakai += TinggiBarisMm(kodePt);

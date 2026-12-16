@@ -68,7 +68,7 @@ function useLebarElemen<T extends HTMLElement>(): [React.RefObject<T | null>, nu
  * stiker atau label gulung lewat jendela cetak peramban (printer sistem). Barang tanpa barcode dicetak sebagai label
  * harga; barcode internal hanya dibuat bila pengguna memintanya dan mengonfirmasi.
  */
-export default function HalamanLabelProduk({ Baris, Terpotong, Batas, Izin }: PropsLabelProduk) {
+export default function HalamanLabelProduk({ Baris, Terpotong, Batas, Izin, NamaUsaha }: PropsLabelProduk) {
     const [baris, AturBaris] = useState<BarisCetak[]>(() => Baris.map(KeBarisCetak));
     const [preferensi, AturPreferensi] = useState<PreferensiLabel>(() => MuatPreferensi() ?? PreferensiBawaan);
     const [lewati, AturLewati] = useState(0);
@@ -351,6 +351,7 @@ export default function HalamanLabelProduk({ Baris, Terpotong, Batas, Izin }: Pr
                                         halaman={[halaman[nomorHalaman] ?? []]}
                                         baris={baris}
                                         isi={preferensi.Isi}
+                                        namaUsaha={NamaUsaha}
                                         media={media}
                                         tata={tata}
                                     />
@@ -388,7 +389,14 @@ export default function HalamanLabelProduk({ Baris, Terpotong, Batas, Izin }: Pr
 
             {galatMedia === null && halaman.length > 0 ? (
                 <AreaCetakLabel tata={tata}>
-                    <LembarLabel halaman={halaman} baris={baris} isi={preferensi.Isi} media={media} tata={tata} />
+                    <LembarLabel
+                        halaman={halaman}
+                        baris={baris}
+                        isi={preferensi.Isi}
+                        namaUsaha={NamaUsaha}
+                        media={media}
+                        tata={tata}
+                    />
                 </AreaCetakLabel>
             ) : null}
 

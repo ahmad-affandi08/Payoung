@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Katalog\Kueri;
 
 use App\Domain\Katalog\Enum\JenisProduk;
+use App\Domain\Katalog\Model\Kategori;
 use App\Domain\Katalog\Model\Produk;
 use App\Domain\Katalog\Model\ProdukBarcode;
 use App\Domain\Katalog\Model\ProdukHarga;
@@ -146,13 +147,14 @@ final class BarisLabelProduk
         $idSatuanProduk = $pasangan->map(fn (array $p): int => $p[1]->Id)->all();
         $namaSatuan = Satuan::query()->whereIn('Id', $pasangan->map(fn (array $p): int => $p[1]->IdSatuan)->unique()->all())->get()->keyBy('Id');
         $barcode = ProdukBarcode::query()->whereIn('IdProdukSatuan', $idSatuanProduk)->orderBy('Id')->get()->groupBy('IdProdukSatuan');
+        $kategori = Kategori::query()->whereIn('Id', $pasangan->map(fn (array $p): ?int => $p[0]->IdKategori)->filter()->unique()->all())->pluck('Nama', 'Id');
         $harga = [];
 
         foreach (ProdukHarga::query()->whereIn('IdProdukSatuan', $idSatuanProduk)->whereNull('IdDaftarHarga')->orderBy('JumlahMinimum')->orderBy('Id')->get() as $h) {
             $harga[$h->IdProdukSatuan] ??= $h->Harga;
         }
 
-        return array_values($pasangan->map(function (array $p) use ($namaSatuan, $barcode, $harga): array {
+        return array_values($pasangan->map(function (array $p) use ($namaSatuan, $barcode, $harga, $kategori): array {
             [$produk, $satuanProduk, $jumlah] = $p;
             $unit = $namaSatuan->get($satuanProduk->IdSatuan);
 
@@ -165,6 +167,7 @@ final class BarisLabelProduk
                 'SimbolSatuan' => (string) $unit?->Simbol,
                 'KonversiKeDasar' => $satuanProduk->KonversiKeDasar,
                 'Barcode' => array_values(($barcode->get($satuanProduk->Id) ?? collect())->map(fn (ProdukBarcode $b): string => $b->Barcode)->all()),
+                'Kategori' => $produk->IdKategori === null ? null : ($kategori[$produk->IdKategori] ?? null),
                 'Harga' => $harga[$satuanProduk->Id] ?? null,
                 'Jumlah' => $jumlah,
             ];

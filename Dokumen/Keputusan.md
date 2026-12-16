@@ -419,6 +419,7 @@
 | D-416 | Pemilik produk 16/12/2026 ("kerjakan"). Penyebab penolakan yang membuat kasir macet belum terbukti (Cloudflare dan Hostinger tidak mencatatnya), jadi aplikasi yang merekam buktinya sendiri, bukan menebak dan mengubah pengaturan server. Isi yang direkam dibatasi 200 karakter dan tanpa rahasia. |
 | D-417 | Pemilik produk 16/12/2026 (foto tablet halaman Produk › Ringkasan, "kok tampilannya kaya gini"). Nama ganda dan blok hapus yang menggantung membuat kepala halaman terasa berantakan. Aksi merusak diletakkan di panel sendiri di bawah, tidak di antara aksi utama dan isi. |
 | D-418 | Pemilik produk 16/12/2026 ("ukuran kertasnya ditambah, cari referensi di google ... tambah tiga ukuran gulung itu"). Referensi: price tag rel rak 6 × 4 cm, stiker thermal 80 × 40 mm, label rak minimarket sekitar 5 × 3 atau 5 × 2,5 cm (data dari listing toko dan artikel ritel, bukan standar resmi). |
+| D-419 | Pemilik produk 16/12/2026 (screenshot label yang hurufnya kecil, "kerjakan semua build commit and push"). Label rak tanpa barcode harus berhuruf besar. Butir kategori, nomor rak, kode angka, dan nama usaha ditambah ke daftar centang. Tanggal cetak sengaja tidak dibuat ("ga perlu"). Harga coret ditunda karena label tidak boleh berbeda dari harga kasir. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

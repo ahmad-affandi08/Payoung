@@ -103,7 +103,8 @@ export function MuatPreferensi(): PreferensiLabel | null {
 
         return {
             KodeMedia: data.KodeMedia as string,
-            Isi: isi as unknown as IsiLabel,
+            // Preferensi lama belum punya butir baru: lengkapi dengan nilai bawaan (semua mati).
+            Isi: { ...IsiLabelBawaan, ...isi } as IsiLabel,
             GeserXMm: data.GeserXMm,
             GeserYMm: data.GeserYMm,
             Kustom: { A4: kustom.A4, Gulung: kustom.Gulung },

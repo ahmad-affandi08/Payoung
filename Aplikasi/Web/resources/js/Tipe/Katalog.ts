@@ -629,6 +629,10 @@ export type BarisLabelServer = {
     SimbolSatuan: string;
     KonversiKeDasar: string;
     Barcode: string[];
+    /** Nama kategori produk; null bila tanpa kategori. */
+    Kategori: string | null;
+    /** Kode rak gudang pertama produk ini; null bila belum dikaitkan ke rak. */
+    Rak: string | null;
     /** Harga dasar satuan ini; null bila belum ada. */
     Harga: string | null;
     Jumlah: number;
@@ -640,6 +644,8 @@ export type PropsLabelProduk = {
     Terpotong: boolean;
     Batas: { Baris: number; JumlahPerBaris: number; Total: number };
     Izin: { Kelola: boolean };
+    /** Nama usaha untuk butir "Nama usaha" di label (nama yang dilihat pelanggan, D-77). */
+    NamaUsaha: string;
 };
 
 /** GET /kelola/produk/label/cari?kata= */

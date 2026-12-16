@@ -72,6 +72,10 @@ const labelIsi: { kunci: keyof IsiLabel; label: string }[] = [
     { kunci: 'Harga', label: 'Harga' },
     { kunci: 'Satuan', label: 'Satuan di samping harga' },
     { kunci: 'Barcode', label: 'Barcode' },
+    { kunci: 'KodeAngka', label: 'Kode barcode sebagai angka' },
+    { kunci: 'Kategori', label: 'Kategori' },
+    { kunci: 'Rak', label: 'Nomor rak' },
+    { kunci: 'NamaUsaha', label: 'Nama usaha' },
 ];
 
 /** PRD-10: pilihan media (A4 stiker atau label gulung), ukuran sendiri, isi stiker, dan kalibrasi posisi cetak. */

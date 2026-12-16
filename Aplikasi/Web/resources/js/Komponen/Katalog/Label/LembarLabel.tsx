@@ -15,6 +15,8 @@ type PropsLembarLabel = {
     halaman: readonly (readonly (number | null)[])[];
     baris: readonly BarisCetak[];
     isi: IsiLabel;
+    /** Nama yang dicetak bila butir "Nama usaha" menyala. */
+    namaUsaha?: string;
     media: MediaLabel;
     tata: TataHalaman;
     /** Pratinjau di layar: halaman diberi bingkai dan tanpa pemisah halaman cetak. */
@@ -26,14 +28,25 @@ const longgarMm = 0.3;
 
 /** Tata isi untuk stiker berbarcode dan tanpa barcode (dihitung sekali per lembar, bukan per stiker). */
 export function HitungDuaTataIsi(media: MediaLabel, isi: IsiLabel): { Barcode: TataIsiLabel; Polos: TataIsiLabel } {
-    return { Barcode: HitungTataIsi(media.TinggiMm, isi, true), Polos: HitungTataIsi(media.TinggiMm, isi, false) };
+    return {
+        Barcode: HitungTataIsi(media.TinggiMm, isi, true, media.LebarMm),
+        Polos: HitungTataIsi(media.TinggiMm, isi, false, media.LebarMm),
+    };
 }
 
 /**
  * PRD-10: lembar label. Setiap halaman berukuran persis kertas (A4, atau seukuran stiker untuk label gulung); stiker
  * ditata dalam kisi berukuran milimeter. Dipakai untuk pratinjau layar dan untuk area cetak.
  */
-export default function LembarLabel({ halaman, baris, isi, media, tata, pratinjau = false }: PropsLembarLabel) {
+export default function LembarLabel({
+    halaman,
+    baris,
+    isi,
+    media,
+    tata,
+    namaUsaha = '',
+    pratinjau = false,
+}: PropsLembarLabel) {
     const tataIsi = useMemo(() => HitungDuaTataIsi(media, isi), [media, isi]);
 
     return (
@@ -77,6 +90,7 @@ export default function LembarLabel({ halaman, baris, isi, media, tata, pratinja
                                     key={posisi}
                                     baris={b}
                                     isi={isi}
+                                    namaUsaha={namaUsaha}
                                     media={media}
                                     tata={
                                         isi.Barcode && AmbilBarcodeCetak(b) !== null ? tataIsi.Barcode : tataIsi.Polos

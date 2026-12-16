@@ -65,6 +65,23 @@ describe('PRD-10 halaman Cetak label', function (): void {
                 ->where('Izin.Kelola', true));
     });
 
+    it('label rak: kategori ikut, nomor rak kosong bila produk belum dikaitkan ke rak, nama usaha tersedia', function (): void {
+        $t = BantuanKatalog::SiapkanTenantProduk();
+        $kategori = BantuanKatalog::BuatKategori('Sayur');
+        $produk = BantuanKatalog::BuatProduk(['Nama' => 'Bayam Ikat', 'IdKategori' => $kategori->Id], '3000.00', $t['Pcs']);
+        $tanpaKategori = BantuanKatalog::BuatProduk(['Nama' => 'Kangkung Ikat'], '2500.00', $t['Pcs']);
+
+        BantuanKatalog::MasukSebagai($this, $t['Tenant']->Id)->get("/kelola/produk/label?Produk[]={$produk->Uuid}&Produk[]={$tanpaKategori->Uuid}")
+            ->assertOk()
+            ->assertInertia(fn ($halaman) => $halaman
+                ->has('Baris', 2)
+                ->where('Baris.0.Kategori', 'Sayur')
+                ->where('Baris.0.Rak', null)
+                ->where('Baris.1.Kategori', null)
+                ->where('Baris.1.Rak', null)
+                ->where('NamaUsaha', fn ($nama): bool => is_string($nama) && $nama !== ''));
+    });
+
     it('Item[]: satuan tertentu dengan jumlah stiker (penerimaan barang). Uuid sama digabung, jumlah dibatasi 500 dan ditandai terpotong', function (): void {
         $t = BantuanKatalog::SiapkanTenantProduk();
         $a = SiapkanAirMineralLabel($t);
