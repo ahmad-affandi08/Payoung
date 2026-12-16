@@ -102,7 +102,7 @@ export default function HalamanFormPembayaran({
             {
                 UuidPemasok,
                 CaraBayar: cara,
-                ...(cara === 'KasBank' ? { UuidAkun: akun } : { Giro: giro }),
+                ...(cara === 'KasBank' ? { UuidAkun: akun } : cara === 'Giro' ? { Giro: giro } : {}),
                 Tanggal: tanggal,
                 Catatan: catatan === '' ? null : catatan,
                 Lampiran: berkas[0] ?? null,
@@ -150,7 +150,7 @@ export default function HalamanFormPembayaran({
                                 galat.UuidPemasok ?? (periksa && UuidPemasok === null ? 'Pilih pemasok.' : undefined)
                             }
                         />
-                        <BidangCaraBayar label="Dibayar dengan" cara={cara} saatCara={AturCara} />
+                        <BidangCaraBayar label="Dibayar dengan" cara={cara} saatCara={AturCara} denganUangLaci />
                         {cara === 'KasBank' ? (
                             <BidangPilihan
                                 label="Dibayar dari akun"
@@ -161,6 +161,14 @@ export default function HalamanFormPembayaran({
                                 required
                                 galat={galat.UuidAkun ?? (periksa && akun === '' ? 'Pilih akun kas/bank.' : undefined)}
                             />
+                        ) : cara === 'UangLaci' ? (
+                            <p className="text-keterangan text-teks-sekunder sm:col-span-2">
+                                Pakai bila uangnya sudah dicatat kasir sebagai kas keluar &quot;Bayar hutang pemasok
+                                dari uang laci&quot;. Jumlahnya dibatasi uang laci yang dicatat di outlet faktur.
+                                {galat.UuidAkun ? (
+                                    <span className="mt-1 block font-semibold text-bahaya">{galat.UuidAkun}</span>
+                                ) : null}
+                            </p>
                         ) : (
                             <BidangIsianGiro
                                 giro={giro}

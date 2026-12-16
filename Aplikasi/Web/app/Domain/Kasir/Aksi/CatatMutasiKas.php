@@ -244,7 +244,7 @@ final class CatatMutasiKas
                     return $dicatat;
                 });
             } catch (PelanggaranAturanBisnis $galat) {
-                $alasanHutang = "HutangBelumDicatat: {$galat->getMessage()} Catat pembayarannya lewat Pembayaran hutang di back-office.";
+                $alasanHutang = "HutangBelumDicatat: {$galat->getMessage()} Rapikan lewat Bayar hutang di back-office dengan pilihan 'Dibayar dengan: Uang laci kasir'.";
             }
         }
 
@@ -345,7 +345,7 @@ final class CatatMutasiKas
         $penampung = $this->penentuAkun->CariIdAkun(PeranAkun::KliringBelanjaLaci, $idOutlet);
 
         return $kategori === null || $penampung === null || $kategori->IdAkun !== $penampung
-            ? 'HutangBelumDicatat: hutang pemasok hanya dilunasi pada kas keluar "Bayar hutang pemasok dari uang laci". Catat pembayarannya lewat Pembayaran hutang di back-office.'
+            ? 'HutangBelumDicatat: hutang pemasok hanya dilunasi pada kas keluar "Bayar hutang pemasok dari uang laci". Rapikan lewat Bayar hutang di back-office dengan pilihan "Dibayar dengan: Uang laci kasir".'
             : null;
     }
 

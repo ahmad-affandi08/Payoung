@@ -2,7 +2,7 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 
-export type CaraBayar = 'KasBank' | 'Giro';
+export type CaraBayar = 'KasBank' | 'Giro' | 'UangLaci';
 
 export type IsianGiro = { NomorGiro: string; NamaBank: string; TanggalJatuhTempo: string };
 
@@ -37,10 +37,13 @@ export function BidangCaraBayar({
     cara,
     saatCara,
     label,
+    denganUangLaci = false,
 }: {
     cara: CaraBayar;
     saatCara: (cara: CaraBayar) => void;
     label: string;
+    /** D-423: tawarkan "Uang laci kasir" (hanya pembayaran hutang, uangnya sudah dicatat kasir). */
+    denganUangLaci?: boolean;
 }) {
     return (
         <BidangPilihan
@@ -49,8 +52,9 @@ export function BidangCaraBayar({
             opsi={[
                 { Nilai: 'KasBank', Label: 'Tunai / transfer (kas & bank)' },
                 { Nilai: 'Giro', Label: 'Giro / cek mundur' },
+                ...(denganUangLaci ? [{ Nilai: 'UangLaci', Label: 'Uang laci kasir' }] : []),
             ]}
-            saatBerubah={(nilai) => saatCara(nilai === 'Giro' ? 'Giro' : 'KasBank')}
+            saatBerubah={(nilai) => saatCara(nilai === 'Giro' || nilai === 'UangLaci' ? nilai : 'KasBank')}
             required
         />
     );

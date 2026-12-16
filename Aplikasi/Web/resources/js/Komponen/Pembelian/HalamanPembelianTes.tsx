@@ -821,6 +821,37 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         );
     });
 
+    it('pembayaran: pilihan Uang laci kasir tidak mengirim akun dan memberi petunjuk (D-423)', () => {
+        RenderUji(
+            <HalamanFormPembayaran
+                OpsiPemasok={[Pemasok]}
+                OpsiAkun={[{ Uuid: '01J9AKN0000000000000000001', Kode: '1-1200', Nama: 'Bank BCA' }]}
+                UuidPemasok={Pemasok.Uuid}
+                UuidFakturAwal={UuidFaktur}
+                Faktur={[
+                    {
+                        Uuid: UuidFaktur,
+                        Nomor: 'FB/2609/0001',
+                        NomorFakturPemasok: 'INV-1',
+                        Tanggal: '2026-09-01',
+                        JatuhTempo: '2026-10-01',
+                        Total: '150000.00',
+                        Sisa: '150000.00',
+                    },
+                ]}
+                HariIni="2026-09-24"
+                Lampiran={{ Ekstensi: ['pdf'], UkuranMaksimalKb: 5120 }}
+            />,
+        );
+        PilihOpsi(screen.getByRole('combobox', { name: /Dibayar dengan/ }), 'UangLaci');
+        expect(screen.getByText(/sudah dicatat kasir sebagai kas keluar/)).toBeTruthy();
+        expect(screen.queryByRole('combobox', { name: /Dibayar dari akun/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan pembayaran' }));
+        const kirim = tiruanRouter.post.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+        expect(kirim).toMatchObject({ CaraBayar: 'UangLaci', Alokasi: [{ UuidFaktur, Jumlah: '150000' }] });
+        expect(kirim).not.toHaveProperty('UuidAkun');
+    });
+
     it('retur: alasan minimal 5 karakter dan jumlah ≤ sisa bisa diretur', () => {
         const props = PropsRetur();
         RenderUji(<HalamanFormRetur {...props} />);

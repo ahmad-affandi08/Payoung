@@ -12,12 +12,14 @@ use App\Domain\Kasir\Model\MutasiKas;
 use App\Domain\Organisasi\Model\Gudang;
 use App\Domain\Pembelian\Aksi\SimpanPembayaranHutang;
 use App\Domain\Pembelian\Data\DataPembayaranHutang;
+use App\Domain\Pembelian\Enum\StatusFakturPembelian;
 use App\Domain\Pembelian\Model\FakturPembelian;
 use App\Domain\Pembelian\Model\PembayaranHutang;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Pembelian\BantuanPembelian;
+use Tests\Pendukung\Persediaan\BantuanPersediaan;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 use Tests\TestCase;
 
@@ -135,5 +137,38 @@ describe('D-422 bayar hutang pemasok dari kas keluar kasir', function (): void {
         expect($coba)->toThrow(PelanggaranAturanBisnis::class);
         expect(FakturPembelian::query()->whereKey($k['Faktur']->Id)->sole()->AmbilSisa()->KeString())->toBe($k['Faktur']->AmbilSisa()->KeString())
             ->and(BantuanPembelian::SaldoPeran($k['Tenant']->Id, PeranAkun::HutangUsaha))->toBe(BantuanPembelian::SaldoPeran($k['Tenant']->Id, PeranAkun::HutangUsaha));
+    });
+
+    it('merapikan kas keluar yang tertahan: Bayar hutang di back-office dengan sumber Uang laci kasir, laci berkurang sisanya', function (): void {
+        $k = SiapkanHutangLaci($this, '100000');
+        $keluar = BantuanKasir::ItemMutasiKas($k['Shift']['Uuid'], $k['Kasir'], 'Keluar', '150000.00', $k['Kategori'], ['UuidPemasokHutang' => $k['Pemasok']->Uuid]);
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$keluar]))->toBe([['Diterima', null]]);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(app(SaldoUangLaci::class)->Outlet($k['Outlet']->Id)->KeString())->toBe('150000.00');
+
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id);
+        $this->post('/kelola/pembelian/pembayaran', [
+            'UuidPemasok' => $k['Pemasok']->Uuid, 'CaraBayar' => 'UangLaci', 'Tanggal' => BantuanPembelian::Hari()->format('Y-m-d'),
+            'Alokasi' => [['UuidFaktur' => $k['Faktur']->Uuid, 'Jumlah' => '100000']],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+        expect(FakturPembelian::query()->whereKey($k['Faktur']->Id)->sole()->Status)->toBe(StatusFakturPembelian::Lunas)
+            ->and(app(SaldoUangLaci::class)->Outlet($k['Outlet']->Id)->KeString())->toBe('50000.00')
+            ->and(BantuanPembelian::PeriksaInvarian($k['Tenant']->Id))->toBe([]);
+    });
+
+    it('Uang laci kasir ditolak di back-office bila kasir belum mencatat uang keluar untuk hutang itu', function (): void {
+        $k = SiapkanHutangLaci($this, '100000');
+
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id);
+        $this->post('/kelola/pembelian/pembayaran', [
+            'UuidPemasok' => $k['Pemasok']->Uuid, 'CaraBayar' => 'UangLaci', 'Tanggal' => BantuanPembelian::Hari()->format('Y-m-d'),
+            'Alokasi' => [['UuidFaktur' => $k['Faktur']->Uuid, 'Jumlah' => '100000']],
+        ])->assertSessionHasErrors('UuidAkun');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+        expect(PembayaranHutang::query()->count())->toBe(0)
+            ->and(FakturPembelian::query()->whereKey($k['Faktur']->Id)->sole()->Status)->toBe(StatusFakturPembelian::BelumDibayar);
     });
 });

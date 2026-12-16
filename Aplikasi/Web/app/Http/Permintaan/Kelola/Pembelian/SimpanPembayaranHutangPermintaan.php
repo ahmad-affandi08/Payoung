@@ -11,7 +11,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 
-/** Isian pembayaran hutang (F-04 fase 1): akun kas/bank (v3.42: atau giro mundur) dan alokasi per faktur. */
+/**
+ * Isian pembayaran hutang (F-04 fase 1): akun kas/bank (v3.42: atau giro mundur) dan alokasi per faktur. D-423: `CaraBayar`
+ * `UangLaci` melunasi uang laci yang sudah dicatat kasir (akun penampung), tanpa `UuidAkun`.
+ */
 final class SimpanPembayaranHutangPermintaan extends FormRequest
 {
     /**
@@ -22,6 +25,8 @@ final class SimpanPembayaranHutangPermintaan extends FormRequest
         return [
             'UuidPemasok' => ['required', 'string', 'ulid'],
             ...AturanGiro::Aturan(),
+            'CaraBayar' => ['nullable', 'string', 'in:KasBank,Giro,UangLaci'],
+            'UuidAkun' => ['required_unless:CaraBayar,Giro,UangLaci', 'nullable', 'string', 'ulid'],
             'Tanggal' => ['required', 'date_format:Y-m-d'],
             'Catatan' => ['nullable', 'string', 'max:500'],
             'Lampiran' => AturanPembelian::Lampiran(),
@@ -68,6 +73,7 @@ final class SimpanPembayaranHutangPermintaan extends FormRequest
             $berkas instanceof UploadedFile ? $berkas : null,
             $idPengguna,
             AturanGiro::AmbilGiro($this->validated()),
+            $this->validated('CaraBayar') === 'UangLaci',
         );
     }
 }

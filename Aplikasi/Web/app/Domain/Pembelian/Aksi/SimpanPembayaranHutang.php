@@ -201,7 +201,11 @@ final class SimpanPembayaranHutang
     {
         $idAkun = $this->penentuAkun->CariIdAkun(PeranAkun::KliringBelanjaLaci, null);
 
-        if ($idOutlet === null || $idAkun === null) {
+        if ($idOutlet === null) {
+            throw new PelanggaranAturanBisnis('UangLaciTidakAda', 'Bayar dari uang laci hanya untuk faktur dari satu outlet. Pisahkan pembayaran per outlet.', 'UuidAkun');
+        }
+
+        if ($idAkun === null) {
             throw new PelanggaranAturanBisnis('UangLaciTidakAda', 'Belum ada uang laci yang dicatat untuk membayar hutang. Catat dulu kas keluar "Bayar hutang pemasok dari uang laci" di kasir.', 'UuidAkun');
         }
 
