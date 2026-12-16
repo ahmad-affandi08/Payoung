@@ -449,6 +449,7 @@
 | D-414 | Pemilik produk 15/12/2026 ("perbarui nama file yang di download ... lebih rapi", pilihan A, berlaku untuk semua file). Nama lama berbentuk slug huruf kecil (`absensi-karyawan.xlsx`), banyak yang tanpa periode atau usaha, sehingga unduhan berulang bertabrakan menjadi `(1)` dan berkas banyak outlet sulit dibedakan. Satu aturan terpusat menggantikan nama yang ditulis di tiap kontroler.
 | D-415 | Pemilik produk 16/12/2026 ("harus pencet manual, dan sebelum itu harus close aplikasinya dulu"). Penahanan kiriman D-389 dipersingkat (15 detik, 30 detik, 1 menit, 2 menit) dan bisa dicabut oleh tombol "Kirim sekarang" satu kali, karena menunggu sampai 10 menit atau menutup aplikasi lebih merugikan toko daripada risiko memperpanjang blokir hosting, dan tantangan Cloudflare tidak memperpanjang apa pun bila diulang. Penahanan tetap ada supaya klien tidak membanjiri IP yang sedang diblokir. |
 | D-416 | Pemilik produk 16/12/2026 ("kerjakan"). Penyebab penolakan yang membuat kasir macet belum terbukti (Cloudflare dan Hostinger tidak mencatatnya), jadi aplikasi yang merekam buktinya sendiri, bukan menebak dan mengubah pengaturan server. Isi yang direkam dibatasi 200 karakter dan tanpa rahasia. |
+| D-417 | Pemilik produk 16/12/2026 (foto tablet halaman Produk › Ringkasan, "kok tampilannya kaya gini"). Nama ganda dan blok hapus yang menggantung membuat kepala halaman terasa berantakan. Aksi merusak diletakkan di panel sendiri di bawah, tidak di antara aksi utama dan isi. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

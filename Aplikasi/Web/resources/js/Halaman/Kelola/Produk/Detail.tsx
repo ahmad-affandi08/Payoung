@@ -197,7 +197,7 @@ export default function HalamanDetailProduk({
 
     return (
         <TataLetakAplikasi judul={Produk.Nama}>
-            <KepalaProduk kepala={Kepala} tabAktif="Ringkasan" />
+            <KepalaProduk kepala={Kepala} tabAktif="Ringkasan" tanpaNama />
             {!Izin.Kelola ? <PesanHanyaLihat izin="produk.kelola" objek="produk ini" /> : null}
             <DaftarGalatServer galat={props.errors} />
 
@@ -253,22 +253,6 @@ export default function HalamanDetailProduk({
                 </AlertDialog>
             ) : null}
 
-            {Izin.Kelola && Produk.AlasanTidakBisaDihapus !== null ? (
-                <p className="text-keterangan text-teks-sekunder">
-                    Produk ini tidak bisa dihapus: {Produk.AlasanTidakBisaDihapus}. Arsipkan bila tidak dijual lagi.
-                </p>
-            ) : null}
-
-            {BolehHapusPermanen && Produk.AlasanTidakBisaDihapus !== null ? (
-                <div className="flex flex-wrap items-center gap-2">
-                    <Tombol varian="bahaya" onClick={() => AturDialogHapusPermanen(true)}>
-                        Hapus permanen beserta riwayat
-                    </Tombol>
-                    <span className="text-keterangan text-teks-sekunder">
-                        Khusus Pemilik. Menghapus produk dan seluruh riwayatnya, tidak bisa dibatalkan.
-                    </span>
-                </div>
-            ) : null}
             {dialogHapusPermanen ? (
                 <DialogHapusPermanenProduk
                     uuid={Produk.Uuid}
@@ -455,6 +439,23 @@ export default function HalamanDetailProduk({
                     </ol>
                 )}
             </Panel>
+            {Izin.Kelola && Produk.AlasanTidakBisaDihapus !== null ? (
+                <Panel judul="Hapus produk" idJudul="judul-hapus">
+                    <p className="text-isi text-teks-sekunder">
+                        Produk ini tidak bisa dihapus: {Produk.AlasanTidakBisaDihapus}. Arsipkan bila tidak dijual lagi.
+                    </p>
+                    {BolehHapusPermanen ? (
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                            <Tombol varian="bahaya" onClick={() => AturDialogHapusPermanen(true)}>
+                                Hapus permanen beserta riwayat
+                            </Tombol>
+                            <span className="text-keterangan text-teks-sekunder">
+                                Khusus Pemilik. Menghapus produk dan seluruh riwayatnya, tidak bisa dibatalkan.
+                            </span>
+                        </div>
+                    ) : null}
+                </Panel>
+            ) : null}
         </TataLetakAplikasi>
     );
 }

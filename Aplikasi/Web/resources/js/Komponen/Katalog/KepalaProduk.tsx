@@ -6,10 +6,15 @@ import type { KepalaProduk as DataKepalaProduk, TabProduk as DataTabProduk } fro
 import GambarProduk from './GambarProduk';
 import TabProduk from './TabProduk';
 
-type PropsKepalaProduk = { kepala: DataKepalaProduk; tabAktif: DataTabProduk['Kunci'] };
+type PropsKepalaProduk = {
+    kepala: DataKepalaProduk;
+    tabAktif: DataTabProduk['Kunci'];
+    /** Halaman yang judulnya sudah nama produk tidak mengulangnya di kepala. */
+    tanpaNama?: boolean;
+};
 
 /** Kepala halaman satu produk: gambar kecil, nama, SKU (Mono), jenis, status, induk varian, lalu tab. */
-export default function KepalaProduk({ kepala, tabAktif }: PropsKepalaProduk) {
+export default function KepalaProduk({ kepala, tabAktif, tanpaNama = false }: PropsKepalaProduk) {
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
@@ -20,7 +25,9 @@ export default function KepalaProduk({ kepala, tabAktif }: PropsKepalaProduk) {
                     className="flex size-14 shrink-0 rounded-kontrol border border-garis bg-latar"
                 />
                 <div className="flex min-w-0 flex-col gap-1">
-                    <p className="text-subjudul font-semibold break-words text-teks-utama">{kepala.Nama}</p>
+                    {tanpaNama ? null : (
+                        <p className="text-subjudul font-semibold break-words text-teks-utama">{kepala.Nama}</p>
+                    )}
                     <p className="flex flex-wrap items-center gap-2 text-label text-teks-sekunder">
                         <span className="font-mono text-teks-utama">{kepala.Sku ?? 'Tanpa SKU'}</span>
                         <span aria-hidden="true">|</span>
