@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * D-106: pengguna baru tidak mulai dari nol untuk biaya harian. Menyiapkan kategori kas keluar umum (Listrik, Air,
- * Internet & pulsa, Sewa, Transport & bensin, Parkir, Kebersihan, Perlengkapan, Perbaikan, Konsumsi) beserta akun
+ * Internet & pulsa, Sewa, Transport & bensin, Parkir, Kebersihan, Perlengkapan, Perbaikan, Konsumsi, Hiburan & live music) beserta akun
  * beban per jenis biaya, supaya laporan laba rugi merinci biaya, bukan satu angka.
  *
  * Kategori uang laci bukan biaya (D-256, D-257): "Belanja stok dari uang laci" (usaha FnB juga "Belanja bahan dari uang
@@ -52,6 +52,7 @@ final class SiapkanKategoriBiayaBawaan
         'Perlengkapan toko' => ['6-2600', 'Beban Perlengkapan'],
         'Perbaikan & servis' => ['6-2700', 'Beban Perawatan & Perbaikan'],
         'Konsumsi' => ['6-2800', 'Beban Konsumsi'],
+        'Hiburan & live music' => ['6-2900', 'Beban Hiburan & Promosi'],
     ];
 
     /** D-256: kategori kas keluar untuk belanja stok memakai uang laci. Urutan 5 supaya tampil paling depan di kasir. */

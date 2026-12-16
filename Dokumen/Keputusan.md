@@ -421,6 +421,7 @@
 | D-418 | Pemilik produk 16/12/2026 ("ukuran kertasnya ditambah, cari referensi di google ... tambah tiga ukuran gulung itu"). Referensi: price tag rel rak 6 × 4 cm, stiker thermal 80 × 40 mm, label rak minimarket sekitar 5 × 3 atau 5 × 2,5 cm (data dari listing toko dan artikel ritel, bukan standar resmi). |
 | D-419 | Pemilik produk 16/12/2026 (screenshot label yang hurufnya kecil, "kerjakan semua build commit and push"). Label rak tanpa barcode harus berhuruf besar. Butir kategori, nomor rak, kode angka, dan nama usaha ditambah ke daftar centang. Tanggal cetak sengaja tidak dibuat ("ga perlu"). Harga coret ditunda karena label tidak boleh berbeda dari harga kasir. |
 | D-420 | Pemilik produk 16/12/2026 (screenshot label 80 × 40 mm, "gas kerjakan"). Baris kecil sekitar 4,8 pt sulit dibaca saat dicetak dan ruang label masih lapang. |
+| D-421 | Pemilik produk 16/12/2026 ("live music masuk beban apa ya", lalu "tambahkan aja langsung"). Biaya hiburan kafe tidak punya kategori maupun akun bawaan; ditambahkan sebagai beban usaha terpisah dari Konsumsi dan Promosi lain. Perlakuan pajak pembayaran ke pemusik tidak ditetapkan di sini (konsultasi akuntan). |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)
