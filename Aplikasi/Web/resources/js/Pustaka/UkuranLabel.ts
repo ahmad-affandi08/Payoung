@@ -383,11 +383,11 @@ export function HitungTataIsi(tinggiMm: number, isi: IsiLabel, adaBarcode: boole
     const batasLebarPt = lebarMm === undefined ? 40 : (lebarMm - padMm * 2) / (14 * 0.55 * mmPerPoin);
     const namaPt = pakaiBarcode ? Jepit(tinggiMm * 0.17, 5.5, 10) : Jepit(tinggiMm * 0.2, 6, 14);
     const namaBaris = tinggiMm >= 30 ? 3 : tinggiMm >= 22 ? 2 : 1;
-    const skuPt = Jepit(tinggiMm * 0.12, 4.5, 7);
+    const skuPt = pakaiBarcode ? Jepit(tinggiMm * 0.12, 4.5, 7) : Jepit(tinggiMm * 0.18, 4.5, 9);
     const hargaPt = pakaiBarcode
         ? Jepit(tinggiMm * 0.32, 8, 20)
         : Jepit(Math.min(tinggiMm * 0.45, batasLebarPt), 8, 40);
-    const kodePt = Jepit(tinggiMm * 0.11, 4.5, 7);
+    const kodePt = pakaiBarcode ? Jepit(tinggiMm * 0.11, 4.5, 7) : Jepit(tinggiMm * 0.18, 4.5, 9);
     let terpakai = padMm * 2;
 
     if (isi.Nama) {

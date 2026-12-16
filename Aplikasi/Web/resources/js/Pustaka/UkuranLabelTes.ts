@@ -147,6 +147,17 @@ describe('UkuranLabel: tata isi', () => {
         expect(berbarcode.NamaPt).toBe(5.5);
     });
 
+    it('tanpa gambar barcode baris kecil (SKU, kategori, kode, nama usaha) ikut membesar, dan tetap muat di label 80 × 40', () => {
+        const semua = { ...IsiLabelBawaan, Sku: true, Kategori: true, Rak: true, KodeAngka: true, NamaUsaha: true };
+        const polos = HitungTataIsi(40, semua, false, 80);
+        const berbarcode = HitungTataIsi(40, semua, true, 80);
+
+        expect(polos.SkuPt).toBeGreaterThan(berbarcode.SkuPt);
+        expect(polos.KodePt).toBeGreaterThan(berbarcode.KodePt);
+        expect(polos.SkuPt).toBeLessThanOrEqual(9);
+        expect(polos.Muat).toBe(true);
+    });
+
     it('harga besar dibatasi lebar stiker supaya harga tujuh digit tetap muat', () => {
         const sempit = HitungTataIsi(40, IsiLabelBawaan, false, 25);
         const lebar = HitungTataIsi(40, IsiLabelBawaan, false, 80);
