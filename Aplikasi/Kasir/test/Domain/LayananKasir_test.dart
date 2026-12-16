@@ -258,6 +258,44 @@ void main() {
       },
     );
 
+    test('D-422 bayar hutang pemasok dari uang laci: wajib pilih pemasok, UuidPemasokHutang ikut ke outbox', () async {
+      await u.SiapkanAktif();
+      const hutang = '01K5KATEGORI0000000HUTANG01';
+      const esBatu = '01K5KATEGORI00000000000001';
+      const pemasok = '01K5PEMASOK00000000000001';
+      await u.db
+          .into(u.db.kategoriKas)
+          .insert(
+            const KategoriKasCompanion(
+              Uuid: Value(hutang),
+              Nama: Value(LayananShift.namaKategoriBayarHutangLaci),
+              Jenis: Value('Keluar'),
+            ),
+          );
+      final rina = await u.Staf('Rina Wulandari');
+      final shift = await u.shift.BukaShift(kasir: rina, kasAwal: Uang.Dari('500000'));
+      Future<void> Catat(String kategori, {String? uuidPemasok}) => u.shift.CatatMutasi(
+        shift: shift,
+        jenis: JenisMutasi.keluar,
+        jumlah: Uang.Dari('150000'),
+        pencatat: rina,
+        uuidKategori: kategori,
+        uuidPemasokHutang: uuidPemasok,
+      );
+
+      await expectLater(Catat(hutang), GalatDengan('PemasokTidakValid'));
+      await expectLater(Catat(esBatu, uuidPemasok: pemasok), GalatDengan('PemasokTidakValid'));
+
+      await Catat(hutang, uuidPemasok: pemasok);
+
+      final outbox = await u.repositori.AmbilOutboxSiapKirim(50, u.jam);
+      final data = jsonDecode(outbox.last.Data) as Map<String, Object?>;
+      expect(outbox.where((o) => o.Jenis == 'MutasiKas.Catat'), hasLength(1));
+      expect(data['UuidPemasokHutang'], pemasok);
+      expect(data['UuidKategori'], hutang);
+      expect(data['Jumlah'], '150000.00');
+    });
+
     test(
       'BR-06.2 shift bukan bersama: kasir lain ditolak, supervisor boleh. Shift bersama: kasir lain boleh',
       () async {

@@ -10,6 +10,7 @@ use App\Http\Kontroler\Pos\V1\GambarProdukKontroler;
 use App\Http\Kontroler\Pos\V1\GambarQrisKontroler;
 use App\Http\Kontroler\Pos\V1\GiftCardKontroler;
 use App\Http\Kontroler\Pos\V1\GudangKontroler;
+use App\Http\Kontroler\Pos\V1\HutangPemasokKontroler;
 use App\Http\Kontroler\Pos\V1\KasirKontroler;
 use App\Http\Kontroler\Pos\V1\KatalogKontroler;
 use App\Http\Kontroler\Pos\V1\KetersediaanProdukKontroler;
@@ -219,6 +220,8 @@ Route::middleware([AutentikasiPerangkat::class, IdempotensiPos::class])->group(f
         Route::get('/produk/{produk}/batch', [BatchProdukKontroler::class, 'Ambil'])
             ->middleware('throttle:pos-120')->where('produk', $ulid)->name('pos.produk.batch');
         Route::get('/produk-habis', [KetersediaanProdukKontroler::class, 'Ambil'])->middleware('throttle:pos-30')->name('pos.produk-habis');
+        // D-422: pemasok yang masih berhutang di outlet, untuk bayar hutang dari uang laci di kas keluar kasir.
+        Route::get('/hutang-pemasok', [HutangPemasokKontroler::class, 'Ambil'])->middleware('throttle:pos-30')->name('pos.hutang-pemasok');
         // F-07 + BR-05.2: sisa stok Toko outlet untuk produk yang tidak boleh minus (kasir menahan jual saat kosong).
         Route::get('/stok-tersedia', [StokTersediaKontroler::class, 'Ambil'])->middleware('throttle:pos-30')->name('pos.stok-tersedia');
         Route::post('/produk/{produk}/habis', [KetersediaanProdukKontroler::class, 'Ubah'])

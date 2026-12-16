@@ -792,6 +792,12 @@ class KlienPos {
     ),
   );
 
+  /// D-422: pemasok yang masih berhutang di outlet perangkat (pilihan pada kas keluar "Bayar hutang pemasok dari uang laci").
+  Future<List<HutangPemasokPos>> AmbilHutangPemasok() async => [
+    for (final p in UraiJson.AmbilDaftarPeta((await _Kirim('GET', 'hutang-pemasok', null))['Pemasok']))
+      HutangPemasokPos.DariJson(p),
+  ];
+
   /// K-21: kirim log galat aplikasi (maks. 50 entri `{Waktu, Tingkat, Sumber, Pesan, Jejak?}`, sudah disaring dari
   /// data pribadi). Mengembalikan jumlah yang diterima server. Offline → `GalatJaringan`.
   Future<int> LaporGalat(List<Map<String, Object?>> galat) async =>

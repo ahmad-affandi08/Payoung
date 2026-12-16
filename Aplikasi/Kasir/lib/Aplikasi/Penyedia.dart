@@ -55,6 +55,7 @@ import '../Domain/Pelanggan/LayananGiftCard.dart';
 import '../Domain/Pelanggan/LayananSesi.dart';
 import '../Domain/Pelanggan/LayananPelanggan.dart';
 import '../Domain/Penjualan/LayananRingkasanHarian.dart';
+import '../Domain/Shift/LayananHutangPemasok.dart';
 import '../Domain/Penjualan/Keranjang.dart';
 import '../Domain/Penjualan/KonteksPenjualan.dart';
 import '../Domain/Penjualan/KuotaTransaksiEfektif.dart';
@@ -762,6 +763,11 @@ final penyediaTanggalRiwayat = NotifierProvider<TanggalRiwayat, String?>(Tanggal
 /// K-24: ringkasan akhir hari outlet dari server (online).
 final penyediaLayananRingkasanHarian = Provider<LayananRingkasanHarian>(
   (ref) => LayananRingkasanHarian(klien: ref.watch(penyediaKlienPos)),
+);
+
+/// D-422: pemasok berhutang di outlet (online), untuk kas keluar bayar hutang dari uang laci.
+final penyediaLayananHutangPemasok = Provider<LayananHutangPemasok>(
+  (ref) => LayananHutangPemasok(klien: ref.watch(penyediaKlienPos)),
 );
 
 /// Riwayat penjualan perangkat ini pada tanggal Riwayat yang dipilih (bawaan hari ini).

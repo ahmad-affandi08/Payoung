@@ -31,8 +31,8 @@ describe('D-106 kategori biaya bawaan', function (): void {
 
         $baru = app(SiapkanKategoriBiayaBawaan::class)->Jalankan();
 
-        // Sepuluh kategori biaya + kategori uang laci: belanja stok (keluar) dan kembalian (masuk), D-256 dan D-257.
-        expect($baru)->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI) + 2)
+        // Sepuluh kategori biaya + kategori uang laci: belanja stok, bayar hutang (keluar) dan kembalian (masuk), D-256, D-257, D-422.
+        expect($baru)->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI) + 3)
             ->and(KategoriKas::query()->count())->toBe($sebelum + $baru)
             ->and(KategoriKas::query()->where('Jenis', JenisKategoriKas::Keluar->value)->where('Nama', 'Listrik')->exists())->toBeTrue()
             ->and(KategoriKas::query()->where('Nama', 'Beli es batu & galon')->exists())->toBeTrue();
@@ -108,7 +108,7 @@ describe('D-106 kategori biaya bawaan', function (): void {
 
         $baru = app(SiapkanKategoriBiayaBawaan::class)->Jalankan();
 
-        expect($baru)->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI))
+        expect($baru)->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI) + 1)
             ->and(KategoriKas::query()->where('Nama', 'Sewa tempat')->exists())->toBeFalse()
             ->and(KategoriKas::query()->where('Nama', 'Listrik')->pluck('Id')->all())->toBe([$kustom->Id])
             ->and($kustom->fresh()?->IdAkun)->toBe($beban->Id)
@@ -124,7 +124,7 @@ describe('D-106 kategori biaya bawaan', function (): void {
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(KategoriKas::query()->where('Nama', 'Transport & bensin')->exists())->toBeTrue()
-            ->and(LogAudit::query()->where('Peristiwa', 'kas.kategori.simpan')->count())->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI) + 2)
+            ->and(LogAudit::query()->where('Peristiwa', 'kas.kategori.simpan')->count())->toBe(count(SiapkanKategoriBiayaBawaan::KATEGORI) + 3)
             ->and(LogAudit::query()->where('Peristiwa', 'akun.tambah')->count())->toBeGreaterThan(0);
 
         BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::ManajerOutlet);

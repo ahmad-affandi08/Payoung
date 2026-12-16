@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
  * Item outbox `MutasiKas.Catat` (F-06): `{UuidShift, Jenis, UuidKategori?, Jumlah, Catatan?, UuidPencatat,
  * DicatatPada, UuidPenyetuju?, Bukti?, Barang?}`. `Bukti` = foto bukti JPEG base64 (K-18), null/tanpa = tanpa foto.
  * `Barang` (D-381) = `[{UuidProduk, UuidProdukSatuan?, Jumlah, Total}]` barang belanjaan dari uang laci, tanpa = tidak ada.
+ * `UuidPemasokHutang` (D-422) = pemasok yang hutangnya dibayar dari uang laci (kategori "Bayar hutang pemasok dari uang laci").
  */
 final class PenanganSinkronMutasiKas implements PenanganItemSinkron
 {
@@ -40,6 +41,7 @@ final class PenanganSinkronMutasiKas implements PenanganItemSinkron
             'DicatatPada' => ['required', 'string', 'regex:'.ValidasiItemSinkron::POLA_WAKTU, 'date'],
             'UuidPenyetuju' => ['nullable', 'string', 'ulid'],
             'Bukti' => ['sometimes', 'nullable', 'string', 'max:'.((int) config('kasir.UkuranMaksimalBuktiKasKb') * 1400)],
+            'UuidPemasokHutang' => ['sometimes', 'nullable', 'string', 'ulid'],
             'Barang' => ['sometimes', 'nullable', 'array', 'max:50'],
             'Barang.*.UuidProduk' => ['required', 'string', 'ulid'],
             'Barang.*.UuidProdukSatuan' => ['nullable', 'string', 'ulid'],
@@ -67,6 +69,7 @@ final class PenanganSinkronMutasiKas implements PenanganItemSinkron
                 'Jumlah' => Kuantitas::Dari((string) $b['Jumlah']),
                 'Total' => Uang::Dari((string) $b['Total']),
             ], is_array($valid['Barang'] ?? null) ? $valid['Barang'] : [])),
+            uuidPemasokHutang: isset($valid['UuidPemasokHutang']) ? strtoupper((string) $valid['UuidPemasokHutang']) : null,
         ));
     }
 }

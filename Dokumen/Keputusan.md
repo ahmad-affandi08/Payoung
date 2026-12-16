@@ -422,6 +422,7 @@
 | D-419 | Pemilik produk 16/12/2026 (screenshot label yang hurufnya kecil, "kerjakan semua build commit and push"). Label rak tanpa barcode harus berhuruf besar. Butir kategori, nomor rak, kode angka, dan nama usaha ditambah ke daftar centang. Tanggal cetak sengaja tidak dibuat ("ga perlu"). Harga coret ditunda karena label tidak boleh berbeda dari harga kasir. |
 | D-420 | Pemilik produk 16/12/2026 (screenshot label 80 × 40 mm, "gas kerjakan"). Baris kecil sekitar 4,8 pt sulit dibaca saat dicetak dan ruang label masih lapang. |
 | D-421 | Pemilik produk 16/12/2026 ("live music masuk beban apa ya", lalu "tambahkan aja langsung"). Biaya hiburan kafe tidak punya kategori maupun akun bawaan; ditambahkan sebagai beban usaha terpisah dari Konsumsi dan Promosi lain. Perlakuan pajak pembayaran ke pemusik tidak ditetapkan di sini (konsultasi akuntan). |
+| D-422 | Pemilik produk 16/12/2026 ("belanja stok dengan termin seminggu, minggu depannya penagih datang dan dibayar pakai uang laci kasir", lalu "agak berbelit-belit", lalu "gas kerjakan"). Alur dua langkah (catat di kasir lalu di back-office) ditolak. Dipilih satu langkah di kasir: pilih pemasok dan jumlah, server melunasi faktur terlama. Daftar pemasok dibaca online dari server (tidak disimpan di SQLite lokal) karena sisa hutang milik server dan bisa berubah dari back-office, sehingga tanpa perubahan skema Drift. Jumlah melebihi hutang pemasok tidak dilunasi otomatis, hanya ditandai tinjauan. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

@@ -26,6 +26,7 @@ use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AnggotaOutlet;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pembelian\Aksi\CatatBelanjaStokDariLaciPos;
+use App\Domain\Pembelian\Aksi\CatatPembayaranHutangDariLaciPos;
 use App\Domain\Tenant\Kueri\PengaturanKasirTenant;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -63,6 +64,7 @@ final class CatatMutasiKas
         private readonly PostingJurnal $postingJurnal,
         private readonly PenentuAkun $penentuAkun,
         private readonly CatatBelanjaStokDariLaciPos $belanjaLaci,
+        private readonly CatatPembayaranHutangDariLaciPos $hutangLaci,
         private readonly PencatatAudit $audit,
         private readonly PenyimpanBuktiKas $bukti,
     ) {}
@@ -79,6 +81,10 @@ final class CatatMutasiKas
 
         if ($data->bukti !== null && $data->jenis === JenisMutasiKas::Setoran) {
             throw new PelanggaranAturanBisnis('BuktiTidakValid', 'Setoran tidak memakai foto bukti.', 'Bukti');
+        }
+
+        if ($data->uuidPemasokHutang !== null && ($data->barang !== [] || $data->jenis !== JenisMutasiKas::Keluar)) {
+            throw new PelanggaranAturanBisnis('HutangTidakValid', 'Pembayaran hutang pemasok hanya bisa dicatat pada kas keluar dan tidak bersama barang belanjaan.', 'UuidPemasokHutang');
         }
 
         $path = $data->bukti === null ? null : $this->bukti->Simpan($this->konteks->Wajib(), $data->bukti);
@@ -218,7 +224,31 @@ final class CatatMutasiKas
             }
         }
 
-        $mutasi ??= $buat($alasanBarang === null ? $tinjauan : [...$tinjauan, $alasanBarang]);
+        // D-422: kas keluar "Bayar hutang pemasok dari uang laci" melunasi faktur pemasok di satu savepoint (butuh saldo
+        // penampung dari jurnal kas keluar). Ditolak = kas keluar tetap dicatat dengan tinjauan, uangnya memang sudah keluar.
+        $alasanHutang = $data->uuidPemasokHutang === null ? null : $this->PeriksaKategoriHutang($kategori, $shift->IdOutlet);
+
+        if ($data->uuidPemasokHutang !== null && $alasanHutang === null) {
+            try {
+                $mutasi = DB::transaction(function () use ($buat, $tinjauan, $data, $shift, $pencatat): MutasiKas {
+                    $dicatat = $buat($tinjauan);
+                    $this->hutangLaci->Jalankan(
+                        $shift->IdOutlet,
+                        (string) $data->uuidPemasokHutang,
+                        CarbonImmutable::parse($dicatat->TanggalBisnis->toDateString()),
+                        $data->jumlah,
+                        $pencatat->nama,
+                        $pencatat->id,
+                    );
+
+                    return $dicatat;
+                });
+            } catch (PelanggaranAturanBisnis $galat) {
+                $alasanHutang = "HutangBelumDicatat: {$galat->getMessage()} Catat pembayarannya lewat Pembayaran hutang di back-office.";
+            }
+        }
+
+        $mutasi ??= $buat(array_values(array_filter([...$tinjauan, $alasanBarang, $alasanHutang])));
 
         $this->audit->Catat('kas.mutasi.catat', $mutasi, nilaiBaru: [
             'Jenis' => $data->jenis->value,
@@ -227,6 +257,7 @@ final class CatatMutasiKas
             'DisetujuiOleh' => $penyetuju?->nama,
             'AdaBukti' => $pathBukti !== null,
             ...($data->barang === [] ? [] : ['JumlahBarang' => count($data->barang), 'JumlahBarangTercatat' => $jumlahTercatat]),
+            ...($data->uuidPemasokHutang === null ? [] : ['UuidPemasokHutang' => $data->uuidPemasokHutang, 'HutangDilunasi' => $alasanHutang === null]),
         ], idPengguna: $pencatat->id);
 
         return StatusItemSinkron::Diterima;
@@ -305,6 +336,16 @@ final class CatatMutasiKas
 
         return $data->jenis !== JenisMutasiKas::Keluar || $kategori === null || $penampung === null || $kategori->IdAkun !== $penampung
             ? 'BelanjaStokBelumDicatat: barang hanya dicatat pada kas keluar belanja stok dari uang laci'
+            : null;
+    }
+
+    /** D-422: pembayaran hutang hanya pada kas keluar berakun penampung uang laci; null = boleh, selain itu alasan tinjauan. */
+    private function PeriksaKategoriHutang(?KategoriKas $kategori, int $idOutlet): ?string
+    {
+        $penampung = $this->penentuAkun->CariIdAkun(PeranAkun::KliringBelanjaLaci, $idOutlet);
+
+        return $kategori === null || $penampung === null || $kategori->IdAkun !== $penampung
+            ? 'HutangBelumDicatat: hutang pemasok hanya dilunasi pada kas keluar "Bayar hutang pemasok dari uang laci". Catat pembayarannya lewat Pembayaran hutang di back-office.'
             : null;
     }
 

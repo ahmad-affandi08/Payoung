@@ -14,6 +14,7 @@ import '../Domain/Sesi/LayananPersetujuanJarakJauh.dart';
 import '../Domain/Sesi/StafLokal.dart';
 import '../Domain/Shift/LayananShift.dart';
 import 'BagianBarangBelanjaLaci.dart';
+import 'BagianBayarHutangPemasok.dart';
 import 'Komponen/MasukanUang.dart';
 
 /// F-06 langkah 4: catat kas masuk/keluar/setoran non-penjualan. Kas keluar di atas batas meminta PIN supervisor
@@ -55,6 +56,9 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
   List<BarisBelanjaLaci> _barang = const [];
   List<BiayaBelanjaLaci> _biaya = const [];
 
+  /// D-422: pemasok yang hutangnya dibayar (kategori "Bayar hutang pemasok dari uang laci").
+  HutangPemasokPos? _pemasokHutang;
+
   /// D-387: jumlah kas keluar belanja uang laci mengikuti total barang + biaya sampai kasir mengetik jumlahnya sendiri
   /// (misal ada barang yang baru dicatat nanti di back-office).
   bool _jumlahDiketik = false;
@@ -91,6 +95,15 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
     return LayananShift.CekKategoriBelanjaLaci(daftar.where((k) => k.Uuid == uuid).firstOrNull);
   }
 
+  /// D-422: kategori terpilih adalah kas keluar bayar hutang pemasok dari uang laci (pilihan pemasok tampil).
+  bool _CekBayarHutang() {
+    final uuid = _AmbilKategori();
+    final daftar = widget.jenis == JenisMutasi.setoran
+        ? const <BarisKategoriKas>[]
+        : (ref.read(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[]);
+    return LayananShift.CekKategoriBayarHutangLaci(daftar.where((k) => k.Uuid == uuid).firstOrNull);
+  }
+
   /// D-387: kasir sudah mengisi barang (jumlah × harga) dan biaya, jadi uang yang keluar dari laci terisi sendiri.
   void _IsiJumlahDariBarang() {
     if (_jumlahDiketik) {
@@ -111,6 +124,17 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
     final totalBiaya = LayananShift.HitungTotalBiaya(biaya);
     final totalBarang = LayananShift.HitungTotalBarang(barang).Tambah(totalBiaya);
     final barangLebih = jumlah != null && totalBarang.Bandingkan(jumlah) > 0;
+    final bayarHutang = _CekBayarHutang();
+    final pemasok = bayarHutang ? _pemasokHutang : null;
+    final hutangLebih = pemasok != null && jumlah != null && jumlah.Bandingkan(Uang.Dari(pemasok.sisaHutang)) > 0;
+    if (bayarHutang && pemasok == null || hutangLebih) {
+      setState(
+        () => _galat = pemasok == null
+            ? 'Pilih pemasok yang hutangnya dibayar.'
+            : 'Hutang ${pemasok.nama} hanya ${Uang.Dari(pemasok.sisaHutang).FormatRupiah()}. Kurangi jumlahnya.',
+      );
+      return;
+    }
     if (jumlah == null || jumlah.Bandingkan(Uang.Nol()) <= 0 || kurangKategori || barangLebih) {
       setState(() {
         _galat = jumlah == null
@@ -159,6 +183,7 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
         bukti: _bukti,
         barang: barang,
         biaya: biaya,
+        uuidPemasokHutang: pemasok?.uuid,
       );
       final sesi = ref.read(penyediaSesi.notifier);
       if (mounted) {
@@ -170,6 +195,7 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
             akar,
             '${LembarMutasiKas.AmbilJudul(widget.jenis)} ${jumlah.FormatRupiah()} tercatat'
             '${penyetuju == null ? '' : ', disetujui ${penyetuju.nama}'}'
+            '${pemasok == null ? '' : ', hutang ${pemasok.nama} dikurangi'}'
             '${barang.isEmpty ? '' : ', ${barang.length} barang dikirim, dicek server'}'
             '${biaya.isEmpty ? '' : ', biaya ${totalBiaya.FormatRupiah()}'}. Dikirim otomatis ke server.',
           );
@@ -275,6 +301,20 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
                               _galatKategori = null;
                             }),
                           ),
+                  ),
+                ],
+                if (_CekBayarHutang()) ...[
+                  const SizedBox(height: TokenJarak.jarak16),
+                  BagianBayarHutangPemasok(
+                    terpilih: _pemasokHutang,
+                    nonaktif: _sibuk,
+                    saatDipilih: (p) => setState(() {
+                      _pemasokHutang = p;
+                      _galat = null;
+                      if (!_jumlahDiketik) {
+                        MasukanUang.Isi(_jumlah, Uang.Dari(p.sisaHutang));
+                      }
+                    }),
                   ),
                 ],
                 if (belanjaLaci) ...[

@@ -26,5 +26,7 @@ final readonly class DataPembayaranHutang
         public ?UploadedFile $lampiran,
         public int $idPengguna,
         public ?DataGiroMasukan $giro = null,
+        /** Dibayar dari uang laci yang sudah dicatat kasir keluar (akun penampung), bukan dari akun kas/bank. `uuidAkun` diabaikan. */
+        public bool $dariUangLaci = false,
     ) {}
 }

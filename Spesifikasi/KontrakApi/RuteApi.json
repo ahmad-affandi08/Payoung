@@ -139,6 +139,11 @@
         "Jalur": "api/pos/v1/produk-habis",
         "Nama": "pos.produk-habis"
     },
+    "GET api/pos/v1/hutang-pemasok": {
+        "Metode": "GET",
+        "Jalur": "api/pos/v1/hutang-pemasok",
+        "Nama": "pos.hutang-pemasok"
+    },
     "GET api/pos/v1/pesanan-penjualan": {
         "Metode": "GET",
         "Jalur": "api/pos/v1/pesanan-penjualan",

@@ -254,6 +254,13 @@ class LayananShift {
 
   static const int batasBarangBelanja = 50;
 
+  /// D-422: kategori bawaan kas keluar untuk membayar penagih pemasok dari uang laci (nama dari `SiapkanKategoriBiayaBawaan`).
+  /// shortcut: dikenali dari nama seperti kategori belanja laci, server tetap memeriksa akunnya.
+  static const String namaKategoriBayarHutangLaci = 'Bayar hutang pemasok dari uang laci';
+
+  static bool CekKategoriBayarHutangLaci(BarisKategoriKas? kategori) =>
+      kategori != null && kategori.Jenis == JenisMutasi.keluar && kategori.Nama == namaKategoriBayarHutangLaci;
+
   static bool CekKategoriBelanjaLaci(BarisKategoriKas? kategori) =>
       kategori != null && kategori.Jenis == JenisMutasi.keluar && namaKategoriBelanjaLaci.contains(kategori.Nama);
 
@@ -274,6 +281,7 @@ class LayananShift {
     Uint8List? bukti,
     List<BarisBelanjaLaci> barang = const [],
     List<BiayaBelanjaLaci> biaya = const [],
+    String? uuidPemasokHutang,
   }) async {
     if (jumlah.Bandingkan(Uang.Nol()) <= 0) {
       throw const GalatKasir('JumlahTidakValid', 'Jumlah kas harus lebih dari Rp 0.');
@@ -308,6 +316,13 @@ class LayananShift {
 
     if (penyetuju != null && !penyetuju.PunyaIzin(IzinKasir.kasKeluarSetujui)) {
       throw GalatKasir('PenyetujuTidakBerwenang', '${penyetuju.nama} tidak punya izin menyetujui kas keluar.');
+    }
+
+    if (CekKategoriBayarHutangLaci(kategori) != (uuidPemasokHutang != null)) {
+      throw const GalatKasir('PemasokTidakValid', 'Pilih pemasok yang hutangnya dibayar.');
+    }
+    if (uuidPemasokHutang != null && (barang.isNotEmpty || biaya.isNotEmpty)) {
+      throw const GalatKasir('PemasokTidakValid', 'Bayar hutang pemasok tidak bisa bersama barang belanjaan.');
     }
 
     // D-381: `jumlah` = seluruh uang yang keluar dari laci. Biaya (parkir, bensin) dipecah jadi kas keluar sendiri,
@@ -391,6 +406,7 @@ class LayananShift {
             'UuidPenyetuju': penyetuju?.uuid,
             'Bukti': ?(bukti == null ? null : base64Encode(bukti)),
             if (barang.isNotEmpty) 'Barang': [for (final b in barang) b.KeJson()],
+            'UuidPemasokHutang': ?uuidPemasokHutang,
           },
         ),
       ),

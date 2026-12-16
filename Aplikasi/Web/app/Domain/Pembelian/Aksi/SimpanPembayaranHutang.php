@@ -13,6 +13,9 @@ use App\Domain\Akuntansi\Enum\JenisSumberGiro;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Akuntansi\Kueri\SaldoUangLaci;
+use App\Domain\Akuntansi\Layanan\PenentuAkun;
+use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Enum\JenisDokumenBernomor;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
@@ -55,6 +58,8 @@ final class SimpanPembayaranHutang
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly PencatatAudit $audit,
         private readonly CatatGiro $catatGiro,
+        private readonly PenentuAkun $penentuAkun,
+        private readonly SaldoUangLaci $saldoLaci,
     ) {}
 
     /**
@@ -62,9 +67,9 @@ final class SimpanPembayaranHutang
      */
     public function Jalankan(DataPembayaranHutang $data): PembayaranHutang
     {
-        $akun = $data->giro === null ? $this->akun->CariKasBankDariUuid($data->uuidAkun) : null;
+        $akun = $data->giro === null && ! $data->dariUangLaci ? $this->akun->CariKasBankDariUuid($data->uuidAkun) : null;
 
-        if ($data->giro === null && $akun === null) {
+        if ($data->giro === null && ! $data->dariUangLaci && $akun === null) {
             throw new PelanggaranAturanBisnis('AkunKasBankWajib', 'Pilih akun kas/bank aktif sebagai sumber pembayaran.', 'UuidAkun');
         }
 
@@ -75,7 +80,7 @@ final class SimpanPembayaranHutang
         $berkas = $data->lampiran === null ? null : $this->lampiran->Simpan($this->konteks->Wajib(), 'pembayaran', $data->lampiran);
 
         try {
-            return DB::transaction(fn (): PembayaranHutang => $this->Proses($data, $akun['Id'] ?? $this->catatGiro->AmbilIdAkunPenampung(ArahGiro::Keluar), $berkas), 3);
+            return DB::transaction(fn (): PembayaranHutang => $this->Proses($data, $akun['Id'] ?? ($data->dariUangLaci ? null : $this->catatGiro->AmbilIdAkunPenampung(ArahGiro::Keluar)), $berkas), 3);
         } catch (Throwable $galat) {
             if ($berkas !== null) {
                 $this->lampiran->Hapus($berkas['PathLampiran']);
@@ -88,7 +93,7 @@ final class SimpanPembayaranHutang
     /**
      * @param  array{PathLampiran: string, NamaLampiran: string, MimeLampiran: string, UkuranLampiran: int}|null  $berkas
      */
-    private function Proses(DataPembayaranHutang $data, int $idAkun, ?array $berkas): PembayaranHutang
+    private function Proses(DataPembayaranHutang $data, ?int $idAkun, ?array $berkas): PembayaranHutang
     {
         $pemasok = Pemasok::query()->withTrashed()->where('Uuid', $data->uuidPemasok)->first();
 
@@ -122,6 +127,7 @@ final class SimpanPembayaranHutang
 
         $outlet = count($idOutlet) === 1 ? array_values($idOutlet)[0] : null;
         $this->pemroses->PastikanTanggal($data->tanggal, $outlet);
+        $idAkun ??= $this->AmbilAkunUangLaci($outlet, $total);
 
         $pembayaran = PembayaranHutang::query()->create([
             'Nomor' => $this->penomor->AmbilNomorTenant(JenisDokumenBernomor::PembayaranHutang, $data->tanggal),
@@ -131,7 +137,7 @@ final class SimpanPembayaranHutang
             'Tanggal' => $data->tanggal->toDateString(),
             'Jumlah' => $total->KeString(),
             'Status' => StatusDokumenTerposting::Diposting,
-            'Catatan' => $data->catatan === null || trim($data->catatan) === '' ? null : mb_substr(trim($data->catatan), 0, 500),
+            'Catatan' => $data->catatan === null || trim($data->catatan) === '' ? ($data->dariUangLaci ? 'Dibayar dari uang laci kasir' : null) : mb_substr(trim($data->catatan), 0, 500),
             'DibuatOleh' => $data->idPengguna,
             ...($berkas ?? []),
         ]);
@@ -183,5 +189,33 @@ final class SimpanPembayaranHutang
         ], idPengguna: $data->idPengguna);
 
         return $pembayaran;
+    }
+
+    /**
+     * Akun penampung uang laci untuk satu outlet, dikunci supaya dua pembayaran bersamaan tidak memakai saldo yang sama.
+     * Jumlah dibayar tidak boleh melebihi uang laci yang dicatat keluar di kasir outlet itu (seperti belanja stok, D-256).
+     *
+     * @throws PelanggaranAturanBisnis UangLaciTidakAda, UangLaciTidakCukup
+     */
+    private function AmbilAkunUangLaci(?int $idOutlet, Uang $total): int
+    {
+        $idAkun = $this->penentuAkun->CariIdAkun(PeranAkun::KliringBelanjaLaci, null);
+
+        if ($idOutlet === null || $idAkun === null) {
+            throw new PelanggaranAturanBisnis('UangLaciTidakAda', 'Belum ada uang laci yang dicatat untuk membayar hutang. Catat dulu kas keluar "Bayar hutang pemasok dari uang laci" di kasir.', 'UuidAkun');
+        }
+
+        Akun::query()->whereKey($idAkun)->lockForUpdate()->first();
+        $saldo = $this->saldoLaci->Outlet($idOutlet, kunci: true);
+
+        if ($total->Bandingkan($saldo) > 0) {
+            throw new PelanggaranAturanBisnis(
+                'UangLaciTidakCukup',
+                "Uang laci yang dicatat di outlet ini {$saldo->FormatRupiah()}, kurang dari total pembayaran {$total->FormatRupiah()}.",
+                'UuidAkun',
+            );
+        }
+
+        return $idAkun;
     }
 }

@@ -864,6 +864,21 @@ class HasilItemSinkron {
   }
 }
 
+/// D-422 (`GET /api/pos/v1/hutang-pemasok`): pemasok yang masih berhutang di outlet beserta total sisa hutangnya.
+class HutangPemasokPos {
+  const HutangPemasokPos({required this.uuid, required this.nama, required this.sisaHutang});
+
+  final String uuid;
+  final String nama;
+  final String sisaHutang;
+
+  static HutangPemasokPos DariJson(Map<String, Object?> json) => HutangPemasokPos(
+    uuid: UraiJson.AmbilTeks(json['Uuid']),
+    nama: UraiJson.AmbilTeks(json['Nama']),
+    sisaHutang: UraiJson.AmbilDesimal(json['SisaHutang']),
+  );
+}
+
 /// K-24 (`GET /api/pos/v1/ringkasan-harian`): ringkasan akhir hari outlet (semua perangkat). Uang string desimal.
 class RingkasanHarianPos {
   const RingkasanHarianPos({

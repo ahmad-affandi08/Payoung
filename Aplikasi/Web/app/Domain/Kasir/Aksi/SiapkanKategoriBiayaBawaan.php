@@ -62,6 +62,9 @@ final class SiapkanKategoriBiayaBawaan
 
     public const KATEGORI_KEMBALIAN_LACI = 'Kembalian belanja stok dari uang laci';
 
+    /** D-422: kasir membayar penagih pemasok dari uang laci, hutangnya langsung dikurangi server. */
+    public const KATEGORI_BAYAR_HUTANG_LACI = 'Bayar hutang pemasok dari uang laci';
+
     public function __construct(
         private readonly KonteksTenant $konteks,
         private readonly PenyediaAkunPeran $penyediaAkun,
@@ -117,7 +120,8 @@ final class SiapkanKategoriBiayaBawaan
      * D-256 dan D-257: kategori uang laci. Semuanya menunjuk satu akun penampung, bukan beban:
      * - "Belanja stok dari uang laci" (keluar, semua jenis usaha);
      * - "Belanja bahan dari uang laci" (keluar, hanya usaha FnB, nama yang dipakai kasir saat belanja ke pasar);
-     * - "Kembalian belanja stok dari uang laci" (masuk, untuk sisa uang yang dikembalikan ke laci).
+     * - "Kembalian belanja stok dari uang laci" (masuk, untuk sisa uang yang dikembalikan ke laci);
+     * - "Bayar hutang pemasok dari uang laci" (keluar, D-422: melunasi faktur pemasok lewat `CatatPembayaranHutangDariLaciPos`).
      *
      * @param  array<int, string>  $adaKeluar  nama kategori keluar yang sudah ada (huruf kecil)
      */
@@ -126,7 +130,7 @@ final class SiapkanKategoriBiayaBawaan
         $adaMasuk = KategoriKas::query()->where('Jenis', JenisKategoriKas::Masuk->value)->pluck('Nama')->map(fn (string $n): string => mb_strtolower($n))->all();
         $rencana = [];
 
-        foreach ([[self::KATEGORI_BELANJA_LACI, JenisKategoriKas::Keluar, 5], [self::KATEGORI_BELANJA_BAHAN_LACI, JenisKategoriKas::Keluar, 6], [self::KATEGORI_KEMBALIAN_LACI, JenisKategoriKas::Masuk, 5]] as [$nama, $jenis, $urutan]) {
+        foreach ([[self::KATEGORI_BELANJA_LACI, JenisKategoriKas::Keluar, 5], [self::KATEGORI_BELANJA_BAHAN_LACI, JenisKategoriKas::Keluar, 6], [self::KATEGORI_KEMBALIAN_LACI, JenisKategoriKas::Masuk, 5], [self::KATEGORI_BAYAR_HUTANG_LACI, JenisKategoriKas::Keluar, 7]] as [$nama, $jenis, $urutan]) {
             if ($nama === self::KATEGORI_BELANJA_BAHAN_LACI && ! $this->CekUsahaFnb()) {
                 continue;
             }
