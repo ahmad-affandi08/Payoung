@@ -40,7 +40,7 @@ class KlienPos {
     this.batasWaktu = const Duration(seconds: 20),
     this.ambilJumlahOutbox,
     this.saatPerangkatDitolak,
-    this.jedaTahan = const [Duration(minutes: 1), Duration(minutes: 2), Duration(minutes: 5), Duration(minutes: 10)],
+    this.jedaTahan = const [Duration(seconds: 15), Duration(seconds: 30), Duration(minutes: 1), Duration(minutes: 2)],
     DateTime Function()? ambilWaktu,
   }) : _klien = klien ?? http.Client(),
        _ambilWaktu = ambilWaktu ?? DateTime.now;
@@ -72,6 +72,10 @@ class KlienPos {
   /// D-389: sisa waktu klien menahan semua permintaan setelah server menolak dari lapisan jaringan, atau null bila
   /// tidak sedang menahan. Hosting dengan pemblokir otomatis memblokir IP yang terlalu ramai (semua perangkat satu
   /// wifi toko memakai satu IP). Mengulang terus saat sudah diblokir memperpanjang blokir, jadi klien berhenti dulu.
+  /// D-415: kasir menekan "Kirim sekarang". Penahanan dicabut supaya satu percobaan benar-benar keluar; urutan jeda
+  /// tidak disetel ulang, jadi bila ditolak lagi jedanya tetap naik.
+  void LepasTahan() => _tahanSampai = null;
+
   Duration? SisaTahan() {
     final sampai = _tahanSampai;
     if (sampai == null) {
@@ -94,6 +98,13 @@ class KlienPos {
     }
     return json.isEmpty && !(respons.headers['content-type'] ?? '').contains('json');
   }
+
+  /// D-415: halaman "verifikasi bukan robot" Cloudflare (header `cf-mitigated: challenge` atau halamannya). Hanya untuk
+  /// pesan yang jelas, penanganannya sama dengan penolakan perantara lain.
+  static bool _TantanganCloudflare(http.Response respons) =>
+      (respons.headers['cf-mitigated'] ?? '').toLowerCase() == 'challenge' ||
+      (respons.headers['server'] ?? '').toLowerCase() == 'cloudflare' &&
+          (respons.body.contains('Just a moment') || respons.body.contains('cf-chl'));
 
   void _MulaiTahan(http.Response respons) {
     final indeks = _urutanTahan < jedaTahan.length ? _urutanTahan : jedaTahan.length - 1;
@@ -918,7 +929,9 @@ class KlienPos {
     if (_DitolakPerantara(respons)) {
       _MulaiTahan(respons);
       throw GalatJaringan(
-        'Server menolak sementara dari jaringan ini (${respons.statusCode}). Kasir tetap bisa berjualan, data dikirim ulang otomatis.',
+        _TantanganCloudflare(respons)
+            ? 'Jaringan ini diminta verifikasi bukan robot oleh Cloudflare. Kasir tetap bisa berjualan, data dikirim ulang otomatis.'
+            : 'Server menolak sementara dari jaringan ini (${respons.statusCode}). Kasir tetap bisa berjualan, data dikirim ulang otomatis.',
       );
     }
     if (respons.statusCode < 500) {

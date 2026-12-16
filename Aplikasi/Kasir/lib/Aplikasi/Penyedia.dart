@@ -1881,9 +1881,15 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
   /// §18.3 butir 6 (K-6): kirim outbox sekarang juga, termasuk item yang sedang menunggu jadwal coba ulang. Dipakai saat
   /// aplikasi kembali ke depan dan saat koneksi pulih, karena jeda coba ulang bisa sampai 5 menit dan transaksi offline
   /// tidak perlu menunggu selama itu begitu jaringan kembali. Diabaikan sebelum perangkat aktif.
-  Future<RingkasanSinkron?> SinkronkanSegera() async {
+  ///
+  /// D-415: [lepasTahan] (tombol "Kirim sekarang") mencabut penahanan klien lebih dulu, supaya kasir yang menekannya
+  /// tidak dijawab "belum tersambung" tanpa ada permintaan yang keluar.
+  Future<RingkasanSinkron?> SinkronkanSegera({bool lepasTahan = false}) async {
     if (_sedangDicabut || state.tahap == TahapSesi.BelumAktif || state.tahap == TahapSesi.Memuat) {
       return null;
+    }
+    if (lepasTahan) {
+      ref.read(penyediaKlienPos).LepasTahan();
     }
     await ref.read(penyediaRepositori).SegerakanTertunda(ref.read(penyediaJam)());
     return Sinkronkan();

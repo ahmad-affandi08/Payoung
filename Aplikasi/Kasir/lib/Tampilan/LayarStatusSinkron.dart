@@ -81,7 +81,7 @@ class _LayarStatusSinkronState extends ConsumerState<LayarStatusSinkron> {
       _pesan = null;
     });
     // K-17: "Kirim sekarang" tidak menunggu jadwal coba ulang (mundur eksponensial) item yang tertunda.
-    final hasil = await ref.read(penyediaSesi.notifier).SinkronkanSegera() ?? const RingkasanSinkron();
+    final hasil = await ref.read(penyediaSesi.notifier).SinkronkanSegera(lepasTahan: true) ?? const RingkasanSinkron();
     if (mounted) {
       setState(() {
         _sibuk = false;
