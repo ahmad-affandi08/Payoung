@@ -40,6 +40,7 @@ class KlienPos {
     this.batasWaktu = const Duration(seconds: 20),
     this.ambilJumlahOutbox,
     this.saatPerangkatDitolak,
+    this.saatDitolakPerantara,
     this.jedaTahan = const [Duration(seconds: 15), Duration(seconds: 30), Duration(minutes: 1), Duration(minutes: 2)],
     DateTime Function()? ambilWaktu,
   }) : _klien = klien ?? http.Client(),
@@ -66,6 +67,10 @@ class KlienPos {
   /// perangkat yang sudah dicabut tetap bisa dipakai berjualan sampai aplikasi ditutup. Aktivasi tidak ikut
   /// memicunya karena permintaannya tidak memakai token.
   final void Function(GalatApi galat)? saatPerangkatDitolak;
+
+  /// D-416: dipanggil dengan ringkasan satu baris setiap kali server ditolak dari lapisan jaringan (lihat
+  /// [_DitolakPerantara]), supaya kasir/dukungan bisa melihat siapa penolaknya (Cloudflare, hosting, router toko).
+  final void Function(String ringkasan)? saatDitolakPerantara;
   final http.Client _klien;
   final PembuatUlid _ulid = PembuatUlid();
 
@@ -105,6 +110,27 @@ class KlienPos {
       (respons.headers['cf-mitigated'] ?? '').toLowerCase() == 'challenge' ||
       (respons.headers['server'] ?? '').toLowerCase() == 'cloudflare' &&
           (respons.body.contains('Just a moment') || respons.body.contains('cf-chl'));
+
+  /// D-416: status, penanda server (`server`, `cf-ray`, `cf-mitigated`, `via`, `content-type`), jalur tanpa query, dan 200
+  /// karakter pertama isi yang dirapatkan. Tidak membawa token, header permintaan, atau query.
+  void _CatatPenolakan(http.Response respons, String jalur) {
+    if (saatDitolakPerantara == null) {
+      return;
+    }
+    final h = respons.headers;
+    final penanda = [
+      for (final kunci in const ['server', 'cf-ray', 'cf-mitigated', 'via', 'content-type'])
+        if ((h[kunci] ?? '').isNotEmpty) '$kunci=${h[kunci]}',
+    ].join(' ');
+    final isi = respons.body.replaceAll(RegExp(r'\s+'), ' ').trim();
+    try {
+      saatDitolakPerantara!(
+        'Ditolak ${respons.statusCode} di $jalur | $penanda | isi: ${isi.length <= 200 ? isi : isi.substring(0, 200)}',
+      );
+    } on Object {
+      // Pencatatan tidak boleh mengubah perilaku kirim.
+    }
+  }
 
   void _MulaiTahan(http.Response respons) {
     final indeks = _urutanTahan < jedaTahan.length ? _urutanTahan : jedaTahan.length - 1;
@@ -927,6 +953,7 @@ class KlienPos {
     }
 
     if (_DitolakPerantara(respons)) {
+      _CatatPenolakan(respons, permintaan.url.path);
       _MulaiTahan(respons);
       throw GalatJaringan(
         _TantanganCloudflare(respons)

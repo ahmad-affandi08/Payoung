@@ -1452,6 +1452,54 @@ void main() {
       expect(klien.SisaTahan(), const Duration(seconds: 15));
     });
 
+    test('D-416: penolakan perantara dilaporkan sebagai satu baris berpenanda server, tanpa token dan query', () async {
+      final sekarang = DateTime(2026, 12, 10, 9);
+      final dicatat = <String>[];
+      final klien = KlienPos(
+        alamatDasar: Uri.parse('https://kasir.contoh.id/'),
+        versiAplikasi: '0.1.0',
+        ambilToken: () => 'RahasiaToken',
+        klien: MockClient(
+          (_) async => http.Response(
+            '<html>\n  <title>Just a moment...</title> ${'x' * 400}</html>',
+            403,
+            headers: {'content-type': 'text/html', 'server': 'cloudflare', 'cf-ray': '9abc-CGK'},
+          ),
+        ),
+        ambilWaktu: () => sekarang,
+        saatDitolakPerantara: dicatat.add,
+      );
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+
+      expect(dicatat, hasLength(1));
+      expect(dicatat.single, contains('Ditolak 403 di /api/pos/v1/konfigurasi-aplikasi'));
+      expect(dicatat.single, contains('server=cloudflare'));
+      expect(dicatat.single, contains('cf-ray=9abc-CGK'));
+      expect(dicatat.single, contains('isi: <html> <title>Just a moment...</title>'));
+      expect(dicatat.single, isNot(contains('RahasiaToken')));
+      expect(dicatat.single.length, lessThan(420));
+    });
+
+    test('D-416: galat Payoung biasa (403 JSON) tidak dilaporkan sebagai penolakan perantara', () async {
+      final dicatat = <String>[];
+      final klien = KlienPos(
+        alamatDasar: Uri.parse('https://kasir.contoh.id/'),
+        versiAplikasi: '0.1.0',
+        ambilToken: () => 'Tkn',
+        klien: MockClient(
+          (_) async => Json({
+            'Galat': {'Kode': 'TidakBerizin', 'Pesan': 'Tidak berizin.'},
+          }, 403),
+        ),
+        saatDitolakPerantara: dicatat.add,
+      );
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatApi>()));
+
+      expect(dicatat, isEmpty);
+    });
+
     test('Retry-After pada 429 yang lebih panjang dari jeda dipakai', () async {
       final sekarang = DateTime(2026, 12, 10, 9);
       final klien = BuatKlienTahan(

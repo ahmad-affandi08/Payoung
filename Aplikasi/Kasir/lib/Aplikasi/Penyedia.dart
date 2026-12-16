@@ -197,6 +197,9 @@ final penyediaKlienPos = Provider<KlienPos>((ref) {
     // data awal. Katalog, promo, data meja, dan konfigurasi sengaja menelan galat server agar kasir tidak
     // terganggu — tanpa kait ini perangkat yang sudah dicabut tetap bisa dipakai berjualan.
     saatPerangkatDitolak: (galat) => ref.read(penyediaSesi.notifier).TanganiPenolakanPerangkat(galat.pesan),
+    // D-416: bukti siapa yang menolak dari lapisan jaringan masuk log lokal (dikirim ke dukungan atas permintaan).
+    saatDitolakPerantara: (ringkasan) =>
+        ref.read(penyediaLogLokal)?.Catat(TingkatLog.peringatan, 'KlienPos', ringkasan),
   );
 });
 
