@@ -110,6 +110,7 @@ function PropsDetail(
             Ajukan: false,
             Putuskan: false,
             JadikanPo: false,
+            BelanjaLangsung: false,
             CatatPengeluaran: false,
             Batalkan: false,
             ...tindakan,
@@ -230,8 +231,14 @@ describe('permintaan pembelian (F-04 PR)', () => {
         expect(screen.getByRole('button', { name: 'Tolak' })).toBeTruthy();
         cleanup();
 
-        RenderUji(<HalamanDetailPermintaan {...PropsDetail('Disetujui', { JadikanPo: true, Batalkan: true })} />);
-        expect(screen.getByRole('button', { name: 'Jadikan pesanan pembelian' })).toBeTruthy();
+        RenderUji(
+            <HalamanDetailPermintaan
+                {...PropsDetail('Disetujui', { JadikanPo: true, BelanjaLangsung: true, Batalkan: true })}
+            />,
+        );
+        expect(screen.getByRole('button', { name: 'Jadikan pesanan pembelian (pemasok)' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Belanja langsung' }));
+        expect(tiruanRouter.visit).toHaveBeenCalledWith(`/kelola/pembelian/belanja-stok?permintaan=${Uuid}`);
     });
 
     it('detail: menunggu persetujuan tanpa hak memutuskan menampilkan penjelasan. Hasil PO ditautkan', () => {

@@ -14,6 +14,7 @@ use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Kueri\PenerimaNotifikasi;
 use App\Domain\Organisasi\Model\NotifikasiPengguna;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
+use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
 use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Domain\Pembelian\Tugas\BeritahuPermintaanPembelianTugas;
@@ -148,6 +149,31 @@ describe('catat pengeluaran kebutuhan non-stok', function (): void {
             ->where('Ringkasan.Selisih', '6000.00')
             ->where('Tindakan.CatatPengeluaran', true)
             ->where('Tindakan.JadikanPo', true));
+    });
+    it('D-437: belanja langsung tanpa pemasok mengisi form dari permintaan, menandai Dibelanjakan, dan tidak bisa dua kali', function (): void {
+        $k = SiapkanBebasUji();
+        $pr = BuatPermintaanBebasUji($this, $k, KirimanBebasUji($k));
+        $this->post("/kelola/pembelian/permintaan/{$pr->Uuid}/ajukan")->assertSessionHasNoErrors();
+
+        $this->get("/kelola/pembelian/permintaan/{$pr->Uuid}")->assertInertia(fn (AssertableInertia $p) => $p->where('Tindakan.BelanjaLangsung', true));
+        $this->get("/kelola/pembelian/belanja-stok?permintaan={$pr->Uuid}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('DariPermintaan.Nomor', $pr->Nomor)->has('DariPermintaan.Baris', 1)->where('PesananTerbuka', []));
+
+        $kiriman = ['UuidPermintaan' => $pr->Uuid, 'UuidGudang' => $k['Gudang']->Uuid, 'UuidAkun' => $k['Kas']->Uuid, 'Tanggal' => BantuanPembelian::Hari()->toDateString(),
+            'Baris' => [['UuidProduk' => $k['Beras']->Uuid, 'Jumlah' => '1', 'Harga' => '318000']]];
+        $this->post('/kelola/pembelian/belanja-stok', $kiriman)->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+        $pr->refresh();
+        expect($pr->Status)->toBe(StatusPermintaanPembelian::Dibelanjakan)->and($pr->IdPenerimaanBarang)->not->toBeNull()
+            ->and(PenerimaanBarang::query()->count())->toBe(1);
+
+        $this->post('/kelola/pembelian/belanja-stok', $kiriman)->assertSessionHasErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(PenerimaanBarang::query()->count())->toBe(1);
+
+        $this->get("/kelola/pembelian/permintaan/{$pr->Uuid}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('Tindakan.BelanjaLangsung', false)->where('Tindakan.JadikanPo', false)->where('Tindakan.CatatPengeluaran', true));
     });
 });
 

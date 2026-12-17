@@ -72,7 +72,7 @@ final class PermintaanPembelianKontroler extends DasarPembelianKontroler
         $status = $dokumen->Status;
         $bolehUbah = $this->BolehUbah($dokumen);
         $adaBarangStok = $dokumen->Detail()->whereNotNull('IdProduk')->exists();
-        $bisaCatat = $izin['Kelola'] && in_array($status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo], true)
+        $bisaCatat = $izin['Kelola'] && in_array($status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo, StatusPermintaanPembelian::Dibelanjakan], true)
             && $dokumen->Detail()->whereNull('IdProduk')->whereNull('IdTransaksiKasBank')->exists();
         $opsiBiaya = $bisaCatat ? app(OpsiPengeluaranPemilik::class)->Ambil() : ['Kategori' => [], 'Sumber' => []];
 
@@ -89,6 +89,7 @@ final class PermintaanPembelianKontroler extends DasarPembelianKontroler
                 'Ajukan' => $bolehUbah && $status === StatusPermintaanPembelian::Draf,
                 'Putuskan' => $izin['Setujui'] && $status === StatusPermintaanPembelian::Diajukan && $dokumen->DibuatOleh !== $idPelaku && $dokumen->DiajukanOleh !== $idPelaku,
                 'JadikanPo' => $izin['Kelola'] && $status === StatusPermintaanPembelian::Disetujui && $adaBarangStok,
+                'BelanjaLangsung' => $izin['Kelola'] && $status === StatusPermintaanPembelian::Disetujui && $adaBarangStok,
                 'CatatPengeluaran' => $bisaCatat,
                 'Batalkan' => $bolehUbah && $status->BisaBerubahKe(StatusPermintaanPembelian::Dibatalkan) && ($izin['Kelola'] || in_array($status, [StatusPermintaanPembelian::Draf, StatusPermintaanPembelian::Diajukan], true)),
             ],

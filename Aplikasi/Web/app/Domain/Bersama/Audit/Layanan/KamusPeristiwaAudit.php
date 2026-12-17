@@ -467,6 +467,7 @@ final class KamusPeristiwaAudit
         'peristiwa' => 'Peristiwa audit',
 
         'permintaan-pembelian.ajukan' => 'Permintaan pembelian diajukan',
+        'permintaan-pembelian.belanja-langsung' => 'Permintaan pembelian dibelanjakan langsung',
         'permintaan-pembelian.batalkan' => 'Permintaan pembelian dibatalkan',
         'permintaan-pembelian.catat-pengeluaran' => 'Pembelian kebutuhan lain dari permintaan dicatat sebagai pengeluaran',
         'permintaan-pembelian.jadikan-po' => 'Permintaan pembelian dijadikan pesanan pembelian',

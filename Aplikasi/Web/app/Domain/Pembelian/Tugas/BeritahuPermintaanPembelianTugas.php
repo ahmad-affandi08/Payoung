@@ -88,7 +88,7 @@ final class BeritahuPermintaanPembelianTugas implements ShouldQueue
     {
         return match ($this->kejadian) {
             'Diajukan' => $permintaan->Status === StatusPermintaanPembelian::Diajukan,
-            'Disetujui' => in_array($permintaan->Status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo, StatusPermintaanPembelian::Selesai], true),
+            'Disetujui' => in_array($permintaan->Status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo, StatusPermintaanPembelian::Dibelanjakan, StatusPermintaanPembelian::Selesai], true),
             default => $permintaan->Status === StatusPermintaanPembelian::Draf && $permintaan->AlasanDitolak !== null,
         };
     }

@@ -94,6 +94,7 @@ function CekTerminValid(termin: string): boolean {
 export default function HalamanFormPenerimaan({
     Mode,
     Pesanan,
+    DariPermintaan = null,
     PesananTerbuka,
     OpsiPemasok: OpsiPemasokAwal,
     OpsiGudang,
@@ -110,7 +111,7 @@ export default function HalamanFormPenerimaan({
     const OpsiPemasok = [...OpsiPemasokAwal, ...pemasokBaru];
     const belanja = Mode === 'BelanjaStok';
     const [pemasok, AturPemasok] = useState('');
-    const [gudang, AturGudang] = useState(Pesanan?.UuidGudang ?? '');
+    const [gudang, AturGudang] = useState(Pesanan?.UuidGudang ?? DariPermintaan?.UuidGudang ?? '');
     const [akun, AturAkun] = useState(OpsiAkun[0]?.Uuid ?? '');
     // Audit kemudahan pakai #20: belanja dibayar nanti (tempo) = penerimaan + faktur belum dibayar, tanpa akun kas.
     const [bayarNanti, AturBayarNanti] = useState(false);
@@ -131,9 +132,11 @@ export default function HalamanFormPenerimaan({
 
         return BandingkanDesimal(sisa, '0') > 0 ? sisa.replace(/\.0+$/, '') : '';
     });
-    const [catatan, AturCatatan] = useState('');
+    const [catatan, AturCatatan] = useState(DariPermintaan ? `Dari permintaan ${DariPermintaan.Nomor}` : '');
     const [berkas, AturBerkas] = useState<File[]>([]);
-    const [baris, AturBaris] = useState<BarisIsianBebas[]>([]);
+    const [baris, AturBaris] = useState<BarisIsianBebas[]>(() =>
+        (DariPermintaan?.Baris ?? []).map((b) => ({ ...b, Kunci: BuatKunciBaris() })),
+    );
     const [isianPesanan, AturIsianPesanan] = useState<Record<number, IsianBarisPesanan>>(() =>
         Object.fromEntries(
             (Pesanan?.Baris ?? []).map((b) => [
@@ -159,7 +162,7 @@ export default function HalamanFormPenerimaan({
     // Draf otomatis hanya untuk penerimaan tanpa pesanan dan belanja stok (baris diketik sendiri).
     const draf = useDrafLokal({
         nama: belanja ? 'belanja-stok' : 'penerimaan-tanpa-pesanan',
-        aktif: !Pesanan,
+        aktif: !Pesanan && !DariPermintaan,
         nilai: { pemasok, gudang, akun, bayarNanti, dariLaci, termin, nomor, ongkir, catatan, baris },
         kosong: (n) => n.baris.length === 0 && n.catatan.trim() === '' && n.nomor.trim() === '',
     });
@@ -246,6 +249,7 @@ export default function HalamanFormPenerimaan({
 
         const data = {
             UuidPesananPembelian: Pesanan?.Uuid ?? null,
+            UuidPermintaan: DariPermintaan?.Uuid ?? null,
             UuidPemasok: Pesanan ? null : pemasok === '' ? null : pemasok,
             UuidGudang: Pesanan ? null : gudang,
             UuidAkun: belanja && !bayarNanti && !dariLaci ? akun : null,
@@ -470,7 +474,13 @@ export default function HalamanFormPenerimaan({
                             galat={galat.Ongkir}
                         />
                     </div>
-                    {Pesanan ? null : belanja ? (
+                    {DariPermintaan ? (
+                        <p className="text-isi text-teks-sekunder">
+                            Barang diisi dari permintaan {DariPermintaan.Nomor}. Isi harga sesuai nota. Pemasok boleh
+                            dikosongkan bila beli di pasar.
+                        </p>
+                    ) : null}
+                    {Pesanan || DariPermintaan ? null : belanja ? (
                         <PetunjukPesananDiBelanja jumlah={PesananTerbuka.length} />
                     ) : (
                         <SaranPesananTerbuka pesanan={PesananTerbuka} uuidPemasok={pemasok} />

@@ -185,11 +185,20 @@ export default function HalamanDetailPermintaan({
                     ...(Tindakan.Putuskan
                         ? [{ label: 'Setujui permintaan', saatKlik: () => Kirim('setujui'), nonaktif: memproses }]
                         : []),
-                    ...(Tindakan.JadikanPo
-                        ? [{ label: 'Jadikan pesanan pembelian', saatKlik: () => AturDialog('JadikanPo') }]
+                    ...(Tindakan.BelanjaLangsung
+                        ? [
+                              {
+                                  label: 'Belanja langsung',
+                                  saatKlik: () =>
+                                      router.visit(`${AlamatPembelian}/belanja-stok?permintaan=${Permintaan.Uuid}`),
+                              },
+                          ]
                         : []),
                 ]}
                 lainnya={[
+                    ...(Tindakan.JadikanPo
+                        ? [{ label: 'Jadikan pesanan pembelian (pemasok)', saatKlik: () => AturDialog('JadikanPo') }]
+                        : []),
                     ...(Tindakan.Ubah ? [{ label: 'Ubah draf', href: `${alamat}/${Permintaan.Uuid}/ubah` }] : []),
                     ...(Tindakan.Putuskan ? [{ label: 'Tolak', saatKlik: () => AturDialog('Tolak') }] : []),
                     ...(Tindakan.Batalkan

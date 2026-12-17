@@ -46,7 +46,7 @@ final class CatatPengeluaranPermintaan
         return DB::transaction(function () use ($permintaan, $idBaris, $nominal, $uuidAkunSumber, $tanggal, $foto, $idPengguna): PermintaanPembelianDetail {
             $terkunci = PermintaanPembelian::query()->whereKey($permintaan->Id)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($terkunci->Status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo], true)) {
+            if (! in_array($terkunci->Status, [StatusPermintaanPembelian::Disetujui, StatusPermintaanPembelian::DijadikanPo, StatusPermintaanPembelian::Dibelanjakan], true)) {
                 throw new PelanggaranAturanBisnis('StatusTidakSesuai', "Permintaan berstatus {$terkunci->Status->AmbilLabel()}. Pengeluaran hanya bisa dicatat setelah permintaan disetujui.");
             }
 

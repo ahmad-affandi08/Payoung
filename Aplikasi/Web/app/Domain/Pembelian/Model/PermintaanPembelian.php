@@ -39,6 +39,7 @@ use LogicException;
  * @property int|null $DibatalkanOleh
  * @property Carbon|null $DibatalkanPada
  * @property int|null $IdPesananPembelian
+ * @property int|null $IdPenerimaanBarang
  * @property int|null $DijadikanPoOleh
  * @property Carbon|null $DijadikanPoPada
  * @property-read Collection<int, PermintaanPembelianDetail> $Detail
@@ -51,13 +52,13 @@ final class PermintaanPembelian extends ModelDasar
 
     private const KOLOM_STATUS = [
         'Status', 'AlasanDitolak', 'AlasanBatal', 'DiajukanOleh', 'DiajukanPada', 'DiputuskanOleh', 'DiputuskanPada',
-        'DibatalkanOleh', 'DibatalkanPada', 'IdPesananPembelian', 'DijadikanPoOleh', 'DijadikanPoPada', 'DiubahOleh',
+        'DibatalkanOleh', 'DibatalkanPada', 'IdPesananPembelian', 'IdPenerimaanBarang', 'DijadikanPoOleh', 'DijadikanPoPada', 'DiubahOleh',
     ];
 
     protected $table = 'PermintaanPembelian';
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Status' => 'Draf', 'IdPemasok' => null, 'DibutuhkanPada' => null, 'Catatan' => null, 'AlasanDitolak' => null, 'AlasanBatal' => null, 'IdPesananPembelian' => null];
+    protected $attributes = ['Status' => 'Draf', 'IdPemasok' => null, 'DibutuhkanPada' => null, 'Catatan' => null, 'AlasanDitolak' => null, 'AlasanBatal' => null, 'IdPesananPembelian' => null, 'IdPenerimaanBarang' => null];
 
     protected static function booted(): void
     {

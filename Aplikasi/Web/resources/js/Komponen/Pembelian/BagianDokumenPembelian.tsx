@@ -19,6 +19,7 @@ export function AmbilJenisStatusPembelian(status: StatusPembelian): 'sukses' | '
     switch (status) {
         case 'Disetujui':
         case 'DijadikanPo':
+        case 'Dibelanjakan':
         case 'Diterima':
         case 'Diposting':
         case 'Selesai':

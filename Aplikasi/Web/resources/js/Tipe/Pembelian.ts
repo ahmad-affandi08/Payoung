@@ -10,7 +10,8 @@ import type { OpsiGudang, PelacakanProduk } from '@/Tipe/Persediaan';
 
 export type StatusPesananPembelian =
     'Draf' | 'MenungguPersetujuan' | 'Disetujui' | 'DiterimaSebagian' | 'Diterima' | 'Ditutup' | 'Dibatalkan';
-export type StatusPermintaanPembelian = 'Draf' | 'Diajukan' | 'Disetujui' | 'DijadikanPo' | 'Selesai' | 'Dibatalkan';
+export type StatusPermintaanPembelian =
+    'Draf' | 'Diajukan' | 'Disetujui' | 'DijadikanPo' | 'Dibelanjakan' | 'Selesai' | 'Dibatalkan';
 export type StatusDokumenPembelian = 'Diposting' | 'Dibatalkan';
 export type StatusFakturPembelian = 'BelumDibayar' | 'DibayarSebagian' | 'Lunas' | 'Dibatalkan';
 export type StatusPembelian =
@@ -340,6 +341,13 @@ export type PropsPilihPenerimaan = {
 export type PropsFormPenerimaan = {
     Mode: 'Penerimaan' | 'BelanjaStok';
     Pesanan: PesananUntukPenerimaan | null;
+    /** D-437: belanja langsung dari permintaan pembelian yang disetujui (barang stok saja, bentuk baris sama dengan form permintaan). */
+    DariPermintaan?: {
+        Uuid: string;
+        Nomor: string;
+        UuidGudang: string;
+        Baris: Omit<BarisIsianBebas, 'Kunci'>[];
+    } | null;
     /** Pesanan terbuka untuk saran "terima dari pesanan" (kosong bila form sudah terisi dari satu pesanan). */
     PesananTerbuka: PesananTerbukaDiterima[];
     OpsiPemasok: OpsiPemasok[];
@@ -991,6 +999,7 @@ export type PropsDetailPermintaan = {
         Ajukan: boolean;
         Putuskan: boolean;
         JadikanPo: boolean;
+        BelanjaLangsung: boolean;
         CatatPengeluaran: boolean;
         Batalkan: boolean;
     };

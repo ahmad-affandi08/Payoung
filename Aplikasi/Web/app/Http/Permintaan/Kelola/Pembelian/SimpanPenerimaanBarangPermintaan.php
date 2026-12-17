@@ -28,6 +28,8 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
         return [
             'UuidPesananPembelian' => ['nullable', 'string', 'ulid'],
             'UuidPemasok' => ['nullable', 'string', 'ulid'],
+            // D-437: belanja stok ini berasal dari permintaan pembelian yang disetujui (belanja langsung tanpa pemasok).
+            'UuidPermintaan' => ['nullable', 'string', 'ulid'],
             'UuidGudang' => ['nullable', 'string', 'ulid', 'required_without:UuidPesananPembelian'],
             'UuidAkun' => ['nullable', 'string', 'ulid'],
             // D-256: belanja stok dibayar dari uang laci kasir yang sudah dicatat keluar di POS (tanpa akun kas/bank).
@@ -76,6 +78,11 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
     public function AmbilUuidGudang(): ?string
     {
         return AturanPembelian::Teks($this->validated('UuidGudang'));
+    }
+
+    public function AmbilUuidPermintaan(): ?string
+    {
+        return AturanPembelian::Teks($this->validated('UuidPermintaan'));
     }
 
     public function AmbilData(?int $idGudang, int $idPengguna): DataPenerimaanBarang

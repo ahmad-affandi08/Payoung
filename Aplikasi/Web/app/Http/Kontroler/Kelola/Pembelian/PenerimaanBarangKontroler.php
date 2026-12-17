@@ -10,19 +10,24 @@ use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
 use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
+use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\InfoGudang;
 use App\Domain\Pembelian\Aksi\BatalkanPenerimaanBarang;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStok;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
+use App\Domain\Pembelian\Aksi\TautkanBelanjaKePermintaan;
 use App\Domain\Pembelian\Aksi\TerimaBarang;
+use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
 use App\Domain\Pembelian\Kueri\DaftarDokumenPembelian;
 use App\Domain\Pembelian\Kueri\DaftarPemasok;
 use App\Domain\Pembelian\Kueri\DetailPembelian;
 use App\Domain\Pembelian\Kueri\IsianFormPembelian;
 use App\Domain\Pembelian\Kueri\PesananTerbukaUntukDiterima;
+use App\Domain\Pembelian\Kueri\TampilanPermintaanPembelian;
 use App\Domain\Pembelian\Layanan\PemrosesPenerimaanBarang;
 use App\Domain\Pembelian\Layanan\PenyimpanLampiranPembelian;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use App\Domain\Pembelian\Model\PermintaanPembelian;
 use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Http\Permintaan\Kelola\Pembelian\AlasanPembelianPermintaan;
 use App\Http\Permintaan\Kelola\Pembelian\SimpanPenerimaanBarangPermintaan;
@@ -31,6 +36,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -129,12 +135,15 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         return to_route('kelola.pembelian.penerimaan.detail', ['penerimaan' => $grn->Uuid])->with('Kilat', "{$grn->Nomor} dicatat. Stok bertambah dan hutang belum difakturkan tercatat.");
     }
 
-    public function BuatBelanja(DaftarPemasok $pemasok, DaftarAkunPilihan $akun, SaldoUangLaci $saldoLaci, PesananTerbukaUntukDiterima $terbuka): Response
+    public function BuatBelanja(Request $request, DaftarPemasok $pemasok, DaftarAkunPilihan $akun, SaldoUangLaci $saldoLaci, PesananTerbukaUntukDiterima $terbuka): Response
     {
+        $dariPermintaan = $this->AmbilDariPermintaan($request->query('permintaan'));
+
         return Inertia::render('Kelola/Pembelian/Penerimaan/Form', [
             'Mode' => 'BelanjaStok',
             'Pesanan' => null,
-            'PesananTerbuka' => $terbuka->Daftar(CarbonImmutable::parse($this->HariIni()), $this->IdOutletBoleh()),
+            'DariPermintaan' => $dariPermintaan,
+            'PesananTerbuka' => $dariPermintaan === null ? $terbuka->Daftar(CarbonImmutable::parse($this->HariIni()), $this->IdOutletBoleh()) : [],
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'OpsiGudang' => $this->AmbilOpsiGudang(),
             'OpsiAkun' => array_map(fn (array $a): array => ['Uuid' => $a['Uuid'], 'Kode' => $a['Kode'], 'Nama' => $a['Nama']], $akun->AmbilKasBank()),
@@ -145,17 +154,55 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         ]);
     }
 
-    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo): RedirectResponse
+    /**
+     * D-437: isian belanja stok dari permintaan pembelian yang Disetujui (barang stok saja, tanpa pemasok). Permintaan
+     * lain atau yang tidak boleh dibelanjakan diabaikan, form terbuka kosong seperti biasa.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function AmbilDariPermintaan(mixed $uuid): ?array
+    {
+        if (! is_string($uuid) || $uuid === '' || ! $this->CekIzin(IzinTenant::PembelianKelola)) {
+            return null;
+        }
+
+        $dokumen = PermintaanPembelian::query()->where('Uuid', $uuid)->first();
+
+        if ($dokumen === null || $dokumen->Status !== StatusPermintaanPembelian::Disetujui || ! $dokumen->Detail()->whereNotNull('IdProduk')->exists()) {
+            return null;
+        }
+
+        $this->CariDokumen(PermintaanPembelian::class, $uuid);
+        $isian = app(TampilanPermintaanPembelian::class)->Isian($dokumen);
+
+        return ['Uuid' => $isian['Uuid'], 'Nomor' => $isian['Nomor'], 'UuidGudang' => $isian['UuidGudang'], 'Baris' => $isian['Baris']];
+    }
+
+    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan): RedirectResponse
     {
         $gudang = $this->CariGudangBoleh((string) $permintaan->AmbilUuidGudang());
+        $uuidPermintaan = $permintaan->AmbilUuidPermintaan();
+        $dokumenPermintaan = $uuidPermintaan === null ? null : $this->CariDokumen(PermintaanPembelian::class, $uuidPermintaan);
+        // Belanja dan penandaan permintaan satu transaksi: belanja yang gagal tidak menandai, penandaan yang ditolak membatalkan belanja.
+        $Tautkan = fn (PenerimaanBarang $grn) => $dokumenPermintaan === null ? null : $tautkan->Jalankan($dokumenPermintaan, $grn, $this->Pelaku()->Id);
 
         if ($permintaan->CekBayarNanti()) {
-            $grn = $simpanTempo->Jalankan($permintaan->AmbilDataBelanja($gudang->id, $this->Pelaku()->Id), $permintaan->AmbilTerminHari());
+            $grn = DB::transaction(function () use ($simpanTempo, $permintaan, $gudang, $Tautkan): PenerimaanBarang {
+                $grn = $simpanTempo->Jalankan($permintaan->AmbilDataBelanja($gudang->id, $this->Pelaku()->Id), $permintaan->AmbilTerminHari());
+                $Tautkan($grn);
+
+                return $grn;
+            });
 
             return to_route('kelola.pembelian.penerimaan.detail', ['penerimaan' => $grn->Uuid])->with('Kilat', "Belanja stok {$grn->Nomor} dicatat: stok bertambah dan hutang ke pemasok tercatat di halaman Hutang.");
         }
 
-        $grn = $simpan->Jalankan($permintaan->AmbilDataBelanja($gudang->id, $this->Pelaku()->Id));
+        $grn = DB::transaction(function () use ($simpan, $permintaan, $gudang, $Tautkan): PenerimaanBarang {
+            $grn = $simpan->Jalankan($permintaan->AmbilDataBelanja($gudang->id, $this->Pelaku()->Id));
+            $Tautkan($grn);
+
+            return $grn;
+        });
 
         return to_route('kelola.pembelian.penerimaan.detail', ['penerimaan' => $grn->Uuid])->with('Kilat', $permintaan->CekDariUangLaci()
             ? "Belanja stok {$grn->Nomor} dicatat: stok bertambah dan uang laci yang tadi dicatat di kasir sudah punya barangnya."
