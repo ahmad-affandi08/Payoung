@@ -9,7 +9,8 @@ import { createRoot } from 'react-dom/client';
 
 import { BuatKlienKueri } from './Pustaka/KlienKueri';
 
-const NamaAplikasi = import.meta.env.VITE_APP_NAME ?? 'Payoung';
+// Tetap, bukan dari env build: APP_NAME lokal yang basi pernah tertanam di bundel (judul tab "PAYOU").
+const NamaAplikasi = 'Payoung';
 const klienKueri = BuatKlienKueri();
 // Halaman Platform Pengelola & situs pemasaran dikecualikan: bundle-nya terpisah (Pengelola.tsx, Situs.tsx).
 const daftarHalaman = import.meta.glob<{ default: ComponentType }>([
