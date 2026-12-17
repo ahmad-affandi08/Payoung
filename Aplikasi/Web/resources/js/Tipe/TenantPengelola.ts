@@ -18,6 +18,23 @@ export type BarisTenant = {
 export type KategoriKesehatan = 'Sehat' | 'PerluPerhatian' | 'Berisiko';
 
 /** Skor kesehatan satu tenant untuk tampilan 360° (P-07 PGL-09). */
+/** D-432: satu temuan diagnosis "tenant ini kenapa" di tampilan 360°. */
+export type TemuanDiagnosis = {
+    Kode: string;
+    Tingkat: 'Bahaya' | 'Perhatian' | 'Info';
+    Judul: string;
+    Uraian: string;
+    Saran: string;
+    Tab: 'ringkasan' | 'tagihan' | 'tiket' | 'perangkat';
+};
+
+export type DiagnosisTenant = {
+    Tingkat: 'Bahaya' | 'Perhatian' | 'Info' | 'Aman';
+    Temuan: TemuanDiagnosis[];
+    Diperiksa: string[];
+    TidakDiperiksa: string[];
+};
+
 export type KesehatanTenant = {
     Terbaru: {
         Tanggal: string;
@@ -239,6 +256,7 @@ export type Tampilan360 = {
     Tagihan: TagihanTenantRingkas | null;
     Tiket: TiketTenantRingkas | null;
     Perangkat: PerangkatTenantRingkas;
+    Diagnosis: DiagnosisTenant;
     PenghapusanData: PermintaanPenghapusanData[];
     Riwayat: RiwayatTindakan[];
 };

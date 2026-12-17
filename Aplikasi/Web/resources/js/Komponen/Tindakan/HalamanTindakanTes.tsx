@@ -448,6 +448,7 @@ function BuatTenant(): Tampilan360 {
         Tagihan: null,
         Tiket: null,
         Perangkat: { Data: [], JumlahAktif: 0, JumlahOffline: 0, TotalOutboxTertunda: 0 },
+        Diagnosis: { Tingkat: 'Aman', Temuan: [], Diperiksa: ['Langganan'], TidakDiperiksa: [] },
         PendaftaranMerchant: { Pendaftaran: null, PartnerAktif: false },
         Profil: {
             Uuid: 'T-1',
@@ -510,10 +511,15 @@ describe('Pengelola/Tenant 360°: Tabs & tindakan berisiko (P-07, BR-P07.3)', ()
     };
     const aturan = { MaksHariTrial: 14, MaksKaliTrial: 2, MaksHariOverride: 30 };
 
-    it('ringkasan tampil di tab pertama. Tab override memuat tabel override', () => {
+    it('diagnosis tampil di tab pertama. Ringkasan di tab kedua. Tab override memuat tabel override', () => {
         AturPropsPengelola(['tenant.lihat']);
         RenderDenganKueri(<TampilTenant Tenant={BuatTenant()} Pilihan={pilihan} Aturan={aturan} />);
 
+        expect(screen.getByRole('tab', { name: 'Diagnosis (0)', selected: true })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Tenant ini kenapa?' })).toBeTruthy();
+        expect(screen.getByText('Tidak ada masalah terdeteksi')).toBeTruthy();
+
+        PilihTab(screen.getByRole('tab', { name: 'Ringkasan' }));
         expect(screen.getByRole('tab', { name: 'Ringkasan', selected: true })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Profil usaha' })).toBeTruthy();
         expect(screen.getByText('Melebihi batas')).toBeTruthy();
@@ -523,6 +529,44 @@ describe('Pengelola/Tenant 360°: Tabs & tindakan berisiko (P-07, BR-P07.3)', ()
         expect(screen.getByRole('table', { name: 'Override tenant, terbaru di atas' })).toBeTruthy();
         // Tanpa izin override: tidak ada tombol cabut.
         expect(screen.queryByRole('button', { name: 'Cabut' })).toBeNull();
+    });
+
+    it('D-432 diagnosis: temuan berurut dengan saran, tombol pindah ke tab yang ada, tab tanpa izin tidak ditawarkan', () => {
+        AturPropsPengelola(['tenant.lihat']);
+        const tenant = BuatTenant();
+        tenant.Diagnosis = {
+            Tingkat: 'Bahaya',
+            Temuan: [
+                {
+                    Kode: 'perangkat-antrean-macet',
+                    Tingkat: 'Bahaya',
+                    Judul: 'Ada transaksi kasir yang belum sampai ke server',
+                    Uraian: '1 perangkat sudah lama offline.',
+                    Saran: 'Minta kasir membuka aplikasi dengan internet menyala.',
+                    Tab: 'perangkat',
+                },
+                {
+                    Kode: 'langganan-tertunggak',
+                    Tingkat: 'Perhatian',
+                    Judul: 'Langganan tertunggak',
+                    Uraian: 'Tagihan lewat jatuh tempo.',
+                    Saran: 'Hubungi Owner.',
+                    Tab: 'tagihan',
+                },
+            ],
+            Diperiksa: ['Langganan'],
+            TidakDiperiksa: ['Tagihan (butuh izin melihat tagihan)'],
+        };
+        RenderDenganKueri(<TampilTenant Tenant={tenant} Pilihan={pilihan} Aturan={aturan} />);
+
+        expect(screen.getByText('Ada yang perlu ditangani sekarang')).toBeTruthy();
+        expect(screen.getByText('Saran: Minta kasir membuka aplikasi dengan internet menyala.')).toBeTruthy();
+        expect(screen.getByText('Tidak diperiksa: Tagihan (butuh izin melihat tagihan).')).toBeTruthy();
+        // Tab Tagihan tidak ada untuk peran ini, jadi tidak ada jalan pintas ke sana.
+        expect(screen.queryByRole('button', { name: 'Buka tab Tagihan' })).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Buka tab Perangkat' }));
+        expect(screen.getByRole('tab', { name: /^Perangkat/, selected: true })).toBeTruthy();
     });
 
     it('tangguhkan memakai AlertDialog dan mengirim POST dengan field yang sama', () => {

@@ -16,6 +16,7 @@ use App\Domain\Organisasi\Model\TenantPengguna;
 use App\Domain\Pengelola\Tenant\Aksi\AktifkanKembaliTenant;
 use App\Domain\Pengelola\Tenant\Aksi\PerpanjangTrial;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
+use App\Domain\Pengelola\Tenant\Layanan\PenyusunDiagnosisTenant;
 use App\Domain\Pengelola\Tenant\Model\CatatanTenant;
 use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
@@ -60,6 +61,7 @@ final class TampilanTenant
         private readonly RingkasanPerangkatTenant $perangkat,
         private readonly RingkasanTiketTenant $tiket,
         private readonly RingkasanTagihanTenant $tagihan,
+        private readonly PenyusunDiagnosisTenant $diagnosis,
     ) {}
 
     /**
@@ -101,8 +103,19 @@ final class TampilanTenant
             $tenant->Id,
         );
 
-        $anggota = TenantPengguna::query()->with('Pengguna')->where('IdTenant', $tenant->Id)->orderByDesc('Pemilik')->orderBy('Id')->get();
         $batas = $this->evaluator->HitungBatasEfektif($this->sumberFitur->Ambil($tenant->Id));
+        $langganan = $this->PetakanLangganan($tenant);
+        $pemakaian = [
+            ['Label' => 'Outlet', 'Pakai' => $organisasi['PakaiOutlet'], 'Batas' => $batas['BatasOutlet'] ?? null],
+            ['Label' => 'Pengguna', 'Pakai' => $organisasi['PakaiPengguna'], 'Batas' => $batas['BatasPengguna'] ?? null],
+            ['Label' => 'Penyimpanan (MB)', 'Pakai' => $organisasi['PakaiPenyimpananMb'], 'Batas' => $batas['BatasPenyimpananMb'] ?? null],
+            ['Label' => 'Transaksi bulan ini', 'Pakai' => $organisasi['PakaiTransaksiBulan'], 'Batas' => $batas['KuotaTransaksiBulanan'] ?? null],
+            ['Label' => 'Transaksi hari ini', 'Pakai' => $organisasi['PakaiTransaksiHari'], 'Batas' => $batas['KuotaTransaksiHarian'] ?? null],
+        ];
+        $kesehatan = $this->kesehatan->Ambil($tenant);
+        $tagihanRingkas = $denganTagihan ? $this->tagihan->Ambil($tenant) : null;
+
+        $anggota = TenantPengguna::query()->with('Pengguna')->where('IdTenant', $tenant->Id)->orderByDesc('Pemilik')->orderBy('Id')->get();
 
         return [
             'Profil' => [
@@ -117,7 +130,7 @@ final class TampilanTenant
                 'DibuatPada' => $tenant->DibuatPada->toIso8601String(),
                 'TemplateSektor' => array_values(array_unique(array_filter(array_column($organisasi['Outlet'], 'TemplateSektor')))),
             ],
-            'Langganan' => $this->PetakanLangganan($tenant),
+            'Langganan' => $langganan,
             // D-49: add-on yang dimiliki tenant (aktif atau baru berakhir), untuk dukungan & penagihan.
             'Addon' => array_values(LanggananAddon::query()->with('Addon')->where('IdTenant', $tenant->Id)->orderByDesc('SelesaiPada')->get()->map(fn (LanggananAddon $milik): array => [
                 'Kode' => $milik->Addon->Kode,
@@ -135,13 +148,7 @@ final class TampilanTenant
                 'Pendaftaran' => $organisasi['PendaftaranMerchant'],
                 'PartnerAktif' => $this->pendaftarMerchant->CekAktif(),
             ],
-            'Pemakaian' => [
-                ['Label' => 'Outlet', 'Pakai' => $organisasi['PakaiOutlet'], 'Batas' => $batas['BatasOutlet'] ?? null],
-                ['Label' => 'Pengguna', 'Pakai' => $organisasi['PakaiPengguna'], 'Batas' => $batas['BatasPengguna'] ?? null],
-                ['Label' => 'Penyimpanan (MB)', 'Pakai' => $organisasi['PakaiPenyimpananMb'], 'Batas' => $batas['BatasPenyimpananMb'] ?? null],
-                ['Label' => 'Transaksi bulan ini', 'Pakai' => $organisasi['PakaiTransaksiBulan'], 'Batas' => $batas['KuotaTransaksiBulanan'] ?? null],
-                ['Label' => 'Transaksi hari ini', 'Pakai' => $organisasi['PakaiTransaksiHari'], 'Batas' => $batas['KuotaTransaksiHarian'] ?? null],
-            ],
+            'Pemakaian' => $pemakaian,
             'Organisasi' => [
                 'Outlet' => $organisasi['Outlet'],
                 'JumlahGudang' => $organisasi['JumlahGudang'],
@@ -158,11 +165,13 @@ final class TampilanTenant
             'PersetujuanLegal' => $this->AmbilPersetujuanLegal($tenant->Id),
             'Override' => $this->AmbilOverride($tenant->Id),
             'Catatan' => $this->AmbilCatatan($tenant->Id),
-            'Kesehatan' => $this->kesehatan->Ambil($tenant),
+            'Kesehatan' => $kesehatan,
             'Perangkat' => $organisasi['Perangkat'],
             'Tiket' => $organisasi['Tiket'],
             // Tagihan adalah catatan platform (bukan data usaha), jadi dibaca tanpa pembukaan konteks tenant.
-            'Tagihan' => $denganTagihan ? $this->tagihan->Ambil($tenant) : null,
+            'Tagihan' => $tagihanRingkas,
+            // D-432: jawaban singkat "tenant ini kenapa", disusun dari angka di atas tanpa membaca data lagi.
+            'Diagnosis' => $this->diagnosis->Susun($tenant->Status->value, $langganan, $organisasi['Perangkat'], $tagihanRingkas, $organisasi['Tiket'], $pemakaian, $organisasi['PendaftaranMerchant'], $kesehatan['Terbaru']),
             'AksesDukungan' => $organisasi['AksesDukungan'],
             // UU PDP: permintaan penghapusan data dan penutupan akun (angka ringkasan saja, tanpa data pribadi).
             'PenghapusanData' => $this->penghapusanData->Ambil($tenant->Id),

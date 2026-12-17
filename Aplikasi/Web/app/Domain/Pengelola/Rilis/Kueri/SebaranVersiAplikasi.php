@@ -6,9 +6,6 @@ namespace App\Domain\Pengelola\Rilis\Kueri;
 
 use App\Domain\Organisasi\Model\Perangkat;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
-use App\Domain\Tenant\Enum\AplikasiRilis;
-use App\Domain\Tenant\Enum\KanalRilis;
-use App\Domain\Tenant\Enum\StatusRilis;
 use App\Domain\Tenant\Model\RilisAplikasi;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +22,7 @@ final class SebaranVersiAplikasi
 
     private const HARI_AKTIF = 7;
 
-    public function __construct(private readonly KonteksPengelola $konteks) {}
+    public function __construct(private readonly KonteksPengelola $konteks, private readonly AcuanVersiAplikasi $acuan) {}
 
     /**
      * @return list<array{Platform: string, VersiTerbaru: string|null, VersiMinimal: string|null, TotalPerangkat: int, PerangkatLama: int, Baris: list<array{Versi: string|null, Jumlah: int, JumlahTenant: int, JumlahAktif: int, Persen: int, Status: string}>, TenantLama: list<array{NamaTenant: string, PerangkatLama: int, PerangkatTotal: int, VersiTerendah: string|null}>}>
@@ -47,7 +44,7 @@ final class SebaranVersiAplikasi
 
             foreach ($baris->groupBy('Platform') as $platform => $barisPlatform) {
                 $platform = (string) $platform;
-                [$terbaru, $minimal] = $this->TentukanAcuan($platform);
+                ['Terbaru' => $terbaru, 'Minimal' => $minimal] = $this->acuan->Ambil($platform);
                 $total = (int) $barisPlatform->sum('Jumlah');
                 $tersusun = $barisPlatform->all();
                 usort($tersusun, fn (object $a, object $b): int => $this->BandingkanNullable($b->Versi, $a->Versi));
@@ -87,34 +84,6 @@ final class SebaranVersiAplikasi
 
             return $hasil;
         });
-    }
-
-    /**
-     * @return array{0: string|null, 1: string|null}
-     */
-    private function TentukanAcuan(string $platform): array
-    {
-        $rilis = RilisAplikasi::query()
-            ->where('Aplikasi', AplikasiRilis::Pos->value)
-            ->where('Platform', $platform)
-            ->where('Status', '!=', StatusRilis::Draf->value)
-            ->get();
-        $terbaru = null;
-        $minimal = null;
-
-        foreach ($rilis as $r) {
-            if ($r->Status === StatusRilis::Aktif && $r->Kanal === KanalRilis::Stabil
-                && ($terbaru === null || RilisAplikasi::BandingkanVersi($r->Versi, $terbaru) > 0)) {
-                $terbaru = $r->Versi;
-            }
-
-            if ($r->VersiMinimum !== null && $r->VersiMinimumBerlakuPada !== null && $r->VersiMinimumBerlakuPada->lte(now())
-                && ($minimal === null || RilisAplikasi::BandingkanVersi($r->VersiMinimum, $minimal) > 0)) {
-                $minimal = $r->VersiMinimum;
-            }
-        }
-
-        return [$terbaru, $minimal];
     }
 
     private function TentukanStatus(?string $versi, ?string $terbaru, ?string $minimal): string

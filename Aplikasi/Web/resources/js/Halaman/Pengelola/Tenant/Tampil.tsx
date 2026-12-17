@@ -13,6 +13,7 @@ import {
     FormTagihanManual,
     FormTangguhkan,
 } from '@/Komponen/Pengelola/Tenant/FormTindakan';
+import PanelDiagnosisTenant from '@/Komponen/Pengelola/Tenant/PanelDiagnosisTenant';
 import PanelAksesDukungan from '@/Komponen/Pengelola/Tenant/PanelAksesDukungan';
 import PanelKesehatanTenant from '@/Komponen/Pengelola/Tenant/PanelKesehatanTenant';
 import { TabPerangkatTenant, TabTagihanTenant, TabTiketTenant } from '@/Komponen/Pengelola/Tenant/TabAktivitasTenant';
@@ -148,6 +149,7 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
     const { props } = usePage<PropsBersamaPengelola>();
     const pengguna = props.Pengguna;
     const [tindakan, AturTindakan] = useState<Tindakan>(null);
+    const [tab, AturTab] = useState('diagnosis');
     const { Profil, Langganan } = Tenant;
     const Tutup = () => AturTindakan(null);
     const status = Langganan?.Status ?? null;
@@ -287,10 +289,13 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
                 />
             ) : null}
 
-            <Tabs defaultValue="ringkasan" className="gap-4">
+            <Tabs value={tab} onValueChange={AturTab} className="gap-4">
                 <div className="overflow-x-auto">
                     <JalurGulirTab>
                         <TabsList aria-label="Bagian tampilan tenant" className={kelasDaftarTabPanel}>
+                            <TabsTrigger value="diagnosis" className={kelasItemTabPanel}>
+                                Diagnosis ({Tenant.Diagnosis.Temuan.length})
+                            </TabsTrigger>
                             <TabsTrigger value="ringkasan" className={kelasItemTabPanel}>
                                 Ringkasan
                             </TabsTrigger>
@@ -316,6 +321,19 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
                         </TabsList>
                     </JalurGulirTab>
                 </div>
+
+                <TabsContent value="diagnosis">
+                    <PanelDiagnosisTenant
+                        diagnosis={Tenant.Diagnosis}
+                        tabTersedia={[
+                            'ringkasan',
+                            'perangkat',
+                            ...(Tagihan !== null ? ['tagihan'] : []),
+                            ...(Tiket !== null ? ['tiket'] : []),
+                        ]}
+                        saatBukaTab={AturTab}
+                    />
+                </TabsContent>
 
                 <TabsContent value="ringkasan" className="grid gap-4 lg:grid-cols-2">
                     <Panel judul="Profil usaha">
