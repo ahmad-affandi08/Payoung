@@ -66,7 +66,13 @@ describe('rekap kehadiran per karyawan', function (): void {
             ->where('Baris.0.TerlambatMenit', 15)
             ->where('Baris.0.HariTidakMasuk', 2)
             ->where('Baris.0.LemburMenit', 60)
-            ->where('Baris.0.JamKerjaMenit', 525 + 480));
+            ->where('Baris.0.JamKerjaMenit', 525 + 480)
+            // Rincian: tiap angka punya tanggalnya, urut tanggal.
+            ->has('Baris.0.Rincian', 4)
+            ->where('Baris.0.Rincian.0', ['Tanggal' => '2026-10-01', 'Jenis' => 'Lembur', 'Menit' => 60, 'Keterangan' => 'Shift 08.00–16.00'])
+            ->where('Baris.0.Rincian.1', ['Tanggal' => '2026-10-01', 'Jenis' => 'Terlambat', 'Menit' => 15, 'Keterangan' => 'Masuk 08.15, Shift 08.00–16.00'])
+            ->where('Baris.0.Rincian.2', ['Tanggal' => '2026-10-05', 'Jenis' => 'TidakMasuk', 'Menit' => 0, 'Keterangan' => 'Shift 08.00–16.00'])
+            ->where('Baris.0.Rincian.3.Tanggal', '2026-10-06'));
 
         $csv = $this->get("/kelola/karyawan/rekap-kehadiran/ekspor?dari=2026-10-01&sampai=2026-10-31&format=csv&outlet={$k['Outlet']->Uuid}")->assertOk()->streamedContent();
         expect($csv)->toContain($k['Outlet']->Nama)->toContain('Dewi Rekap');

@@ -26,7 +26,7 @@ final class RekapKehadiranKaryawan
     /**
      * @param  list<int>|null  $idOutletBoleh  null = semua outlet
      * @param  list<int>|null  $idOutletPilih  null = tanpa saringan outlet
-     * @return list<array{Uuid: string, Nama: string, Jabatan: ?string, NamaOutlet: ?string, HariBerjadwal: int, HariHadir: int, KaliTerlambat: int, TerlambatMenit: int, HariTidakMasuk: int, HariCuti: int, JamKerjaMenit: int, LemburMenit: int, DiluarJadwal: int, PerluDicek: int}>
+     * @return list<array{Uuid: string, Nama: string, Jabatan: ?string, NamaOutlet: ?string, HariBerjadwal: int, HariHadir: int, KaliTerlambat: int, TerlambatMenit: int, HariTidakMasuk: int, HariCuti: int, JamKerjaMenit: int, LemburMenit: int, DiluarJadwal: int, PerluDicek: int, Rincian: list<array{Tanggal: string, Jenis: string, Menit: int, Keterangan: string}>}>
      */
     public function Ambil(string $dari, string $sampai, CarbonImmutable $hariIni, ?array $idOutletBoleh, ?array $idOutletPilih = null): array
     {
@@ -43,12 +43,22 @@ final class RekapKehadiranKaryawan
         $nilai = $this->rekap->Hitung($dari, $sampai, $hariIni);
         $cuti = $this->cuti->AmbilPerTanggal($dari, $sampai, $ids);
         $hari = [];
+        $tandaAbsen = [];
         $menit = $diluarJadwal = $perluDicek = array_fill_keys($ids, 0);
 
         foreach (Absensi::query()->whereBetween('TanggalBisnis', [$dari, $sampai])->whereIn('IdKaryawan', $ids)->get() as $a) {
             $hari[$a->IdKaryawan][$a->TanggalBisnis->toDateString()] = true;
             $diluarJadwal[$a->IdKaryawan] += $a->DiluarJadwal ? 1 : 0;
             $perluDicek[$a->IdKaryawan] += $a->PerluDicek ? 1 : 0;
+            $tanggal = $a->TanggalBisnis->toDateString();
+
+            if ($a->PerluDicek) {
+                $tandaAbsen[$a->IdKaryawan][] = ['Tanggal' => $tanggal, 'Jenis' => 'PerluDicek', 'Menit' => 0, 'Keterangan' => $a->CatatanPeriksa ?? 'Lokasi atau foto absen perlu diperiksa'];
+            }
+
+            if ($a->DiluarJadwal) {
+                $tandaAbsen[$a->IdKaryawan][] = ['Tanggal' => $tanggal, 'Jenis' => 'DiluarJadwal', 'Menit' => 0, 'Keterangan' => 'Absen tidak sesuai jadwal'];
+            }
 
             if ($a->KeluarPada !== null && $a->KeluarPada > $a->MasukPada) {
                 $menit[$a->IdKaryawan] += intdiv($a->KeluarPada->getTimestamp() - $a->MasukPada->getTimestamp(), 60);
@@ -64,7 +74,9 @@ final class RekapKehadiranKaryawan
         $hasil = [];
 
         foreach ($karyawan as $k) {
-            $n = $nilai[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0];
+            $n = $nilai[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0, 'Rincian' => []];
+            $rincian = array_merge($n['Rincian'], $tandaAbsen[$k->Id] ?? []);
+            usort($rincian, fn (array $a, array $b): int => [$a['Tanggal'], $a['Jenis']] <=> [$b['Tanggal'], $b['Jenis']]);
             $hariHadir = count($hari[$k->Id] ?? []);
             $hariCuti = count($cuti[$k->Id] ?? []);
 
@@ -87,6 +99,7 @@ final class RekapKehadiranKaryawan
                 'LemburMenit' => $n['LemburMenit'],
                 'DiluarJadwal' => $diluarJadwal[$k->Id],
                 'PerluDicek' => $perluDicek[$k->Id],
+                'Rincian' => $rincian,
             ];
         }
 

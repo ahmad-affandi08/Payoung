@@ -33,7 +33,9 @@ final class RekapKehadiranPeriode
     ) {}
 
     /**
-     * @return array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int, KaliTerlambat: int}> Id karyawan → rekap
+     * `Rincian`: tanggal tiap hari tidak masuk, terlambat, dan lembur (`Jenis` `TidakMasuk`/`Terlambat`/`Lembur`), urut tanggal.
+     *
+     * @return array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int, KaliTerlambat: int, Rincian: list<array{Tanggal: string, Jenis: string, Menit: int, Keterangan: string}>}> Id karyawan → rekap
      */
     public function Hitung(string $dari, string $sampai, CarbonImmutable $hariIni): array
     {
@@ -54,26 +56,27 @@ final class RekapKehadiranPeriode
 
         $cuti = $this->cuti->AmbilPerTanggal($dari, $sampai);
         $selisih = $this->zona->AmbilSelisihDetik(array_values(array_unique(array_map('intval', $absensi->pluck('IdOutlet')->all()))));
-        /** @var array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int, KaliTerlambat: int}> $hasil */
+        /** @var array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int, KaliTerlambat: int, Rincian: list<array{Tanggal: string, Jenis: string, Menit: int, Keterangan: string}>}> $hasil */
         $hasil = [];
         // D-251: satu karyawan boleh punya beberapa shift sehari. Hari tidak masuk dihitung sekali per hari berjadwal, dan
         // tiap absen dinilai terhadap shift yang dimaksud jam masuknya (absen pertama per shift saja).
         $perHari = [];
 
         foreach ($jadwal as $j) {
-            $hasil[$j->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0];
+            $hasil[$j->IdKaryawan] ??= self::Kosong();
             $perHari[$j->IdKaryawan][$j->Tanggal->toDateString()][] = $j;
         }
 
         foreach ($perHari as $idKaryawan => $hari) {
             // D-358: dasar upah sehari untuk potongan tidak masuk berbentuk persen.
-            $hasil[$idKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0];
+            $hasil[$idKaryawan] ??= self::Kosong();
             $hasil[$idKaryawan]['HariBerjadwal'] = count($hari);
 
             foreach (array_keys($hari) as $tanggal) {
                 if (! isset($pertama[$idKaryawan.'|'.$tanggal]) && $tanggal < $hariIni->toDateString() && ($cuti[$idKaryawan][$tanggal]['Berbayar'] ?? false) !== true) {
-                    $hasil[$idKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0];
+                    $hasil[$idKaryawan] ??= self::Kosong();
                     $hasil[$idKaryawan]['HariTidakMasuk']++;
+                    $hasil[$idKaryawan]['Rincian'][] = ['Tanggal' => $tanggal, 'Jenis' => 'TidakMasuk', 'Menit' => 0, 'Keterangan' => self::LabelShift($hari[$tanggal])];
                 }
             }
         }
@@ -107,13 +110,47 @@ final class RekapKehadiranPeriode
                 $aturan['ToleransiPulangCepatMenit'],
                 $aturan['LemburSetelahMenit'],
             );
-            $hasil[$a->IdKaryawan] ??= ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0];
+            $hasil[$a->IdKaryawan] ??= self::Kosong();
             $hasil[$a->IdKaryawan]['TerlambatMenit'] += $nilai['TerlambatMenit'];
             $hasil[$a->IdKaryawan]['KaliTerlambat'] += $nilai['TerlambatMenit'] > 0 ? 1 : 0;
             $hasil[$a->IdKaryawan]['LemburMenit'] += $nilai['LemburMenit'];
+
+            if ($nilai['TerlambatMenit'] > 0) {
+                $hasil[$a->IdKaryawan]['Rincian'][] = ['Tanggal' => $tanggal, 'Jenis' => 'Terlambat', 'Menit' => $nilai['TerlambatMenit'], 'Keterangan' => 'Masuk '.$masuk->format('H.i').', '.self::LabelShift([$j])];
+            }
+
+            if ($nilai['LemburMenit'] > 0) {
+                $hasil[$a->IdKaryawan]['Rincian'][] = ['Tanggal' => $tanggal, 'Jenis' => 'Lembur', 'Menit' => $nilai['LemburMenit'], 'Keterangan' => self::LabelShift([$j])];
+            }
+        }
+
+        foreach (array_keys($hasil) as $id) {
+            usort($hasil[$id]['Rincian'], fn (array $a, array $b): int => [$a['Tanggal'], $a['Jenis']] <=> [$b['Tanggal'], $b['Jenis']]);
         }
 
         return $hasil;
+    }
+
+    /**
+     * @return array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int, KaliTerlambat: int, Rincian: list<array{Tanggal: string, Jenis: string, Menit: int, Keterangan: string}>}
+     */
+    private static function Kosong(): array
+    {
+        return ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0, 'KaliTerlambat' => 0, 'Rincian' => []];
+    }
+
+    /**
+     * @param  iterable<JadwalKerja>  $shift
+     */
+    private static function LabelShift(iterable $shift): string
+    {
+        $teks = [];
+
+        foreach ($shift as $j) {
+            $teks[] = str_replace(':', '.', $j->JamMulai).'–'.str_replace(':', '.', $j->JamSelesai);
+        }
+
+        return 'Shift '.implode(', ', $teks);
     }
 
     /**

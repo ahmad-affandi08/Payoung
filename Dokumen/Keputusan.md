@@ -426,6 +426,7 @@
 | D-423 | Pemilik produk 16/12/2026 ("gas kerjakan jalan rapikan di back-office"). Kas keluar bayar hutang yang gagal dilunasi otomatis (melebihi hutang, kategori salah) meninggalkan uang di penampung tanpa jalan keluar di layar, dan membayar dengan kas/bank menghitung kas dua kali. Dipilih satu pilihan sumber baru di form yang sudah ada, bukan halaman baru. |
 | D-424 | Pemilik produk 17/12/2026 ("di label itu ketika mode rak tolong dibuat ada bordernya"). "Mode rak" dibaca sebagai stiker tanpa gambar barcode (D-419, D-420). Bingkai dipasang di komponen stiker, bukan per ukuran media, supaya berlaku di lembar A4 dan label gulung. |
 | D-425 | Pemilik produk 17/12/2026 ("di kasir kenapa yang perannya staf pembelian pun muncul akunnya"). Penyaringan dilakukan di aplikasi, bukan di data awal server, karena daftar yang sama dipakai mencari penyetuju PIN offline dan peran penyetuju bisa tanpa izin jual. |
+| D-426 | Pemilik produk 17/12/2026 ("dia ga masuk 1 hari saya gatau dia ga masuknya kapan, ribet harus buka jadwal kerja, absensi, cari tanggalnya", lalu "ya nomor 1 kerjakan"). Hari tidak masuk adalah jadwal tanpa catatan absen, sehingga tidak muncul di daftar Absensi dan pengelola harus mencocokkan jadwal dan absensi sendiri. Dipilih angka yang bisa diklik di rekap (bukan kalender per karyawan atau kabar otomatis, keduanya menyusul bila perlu). |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

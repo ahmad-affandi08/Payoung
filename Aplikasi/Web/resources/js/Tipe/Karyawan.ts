@@ -728,6 +728,14 @@ export type JadwalSaya = {
     }[];
 };
 
+/** Satu kejadian di rekap kehadiran: tanggalnya, supaya angka di rekap bisa dirunut tanpa membuka jadwal dan absensi. */
+export type RincianRekapKehadiran = {
+    Tanggal: string;
+    Jenis: 'TidakMasuk' | 'Terlambat' | 'Lembur' | 'PerluDicek' | 'DiluarJadwal';
+    Menit: number;
+    Keterangan: string;
+};
+
 /** Satu baris rekap kehadiran per karyawan (`GET /kelola/karyawan/rekap-kehadiran`). */
 export type BarisRekapKehadiran = {
     Uuid: string;
@@ -744,6 +752,7 @@ export type BarisRekapKehadiran = {
     LemburMenit: number;
     DiluarJadwal: number;
     PerluDicek: number;
+    Rincian: RincianRekapKehadiran[];
 };
 
 export type PropsRekapKehadiran = {
