@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Permintaan\Kelola\Pembelian;
 
+use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
 use App\Domain\Pembelian\Data\DataBarisPenerimaanBarang;
 use App\Domain\Pembelian\Data\DataBelanjaStok;
@@ -30,6 +31,10 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
             'UuidPemasok' => ['nullable', 'string', 'ulid'],
             // D-437: belanja stok ini berasal dari permintaan pembelian yang disetujui (belanja langsung tanpa pemasok).
             'UuidPermintaan' => ['nullable', 'string', 'ulid'],
+            // D-437: kebutuhan lain dari permintaan yang dibeli bersama, nominal sesuai nota per baris permintaan.
+            'Pengeluaran' => ['nullable', 'array', 'max:100'],
+            'Pengeluaran.*.IdBaris' => ['required', 'integer', 'min:1'],
+            'Pengeluaran.*.Jumlah' => ['required', 'string', AturanPembelian::UANG],
             'UuidGudang' => ['nullable', 'string', 'ulid', 'required_without:UuidPesananPembelian'],
             'UuidAkun' => ['nullable', 'string', 'ulid'],
             // D-256: belanja stok dibayar dari uang laci kasir yang sudah dicatat keluar di POS (tanpa akun kas/bank).
@@ -78,6 +83,30 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
     public function AmbilUuidGudang(): ?string
     {
         return AturanPembelian::Teks($this->validated('UuidGudang'));
+    }
+
+    /**
+     * @return array<int, Uang> nominal nota per Id baris permintaan
+     */
+    public function AmbilPengeluaran(): array
+    {
+        $hasil = [];
+
+        foreach ((array) $this->validated('Pengeluaran', []) as $baris) {
+            $hasil[(int) $baris['IdBaris']] = AturanPembelian::Uang($baris['Jumlah']);
+        }
+
+        return $hasil;
+    }
+
+    public function AmbilUuidAkun(): ?string
+    {
+        return AturanPembelian::Teks($this->validated('UuidAkun'));
+    }
+
+    public function AmbilTanggalBelanja(): CarbonImmutable
+    {
+        return $this->AmbilTanggal();
     }
 
     public function AmbilUuidPermintaan(): ?string

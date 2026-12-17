@@ -145,6 +145,8 @@ export default function HalamanFormPenerimaan({
             ]),
         ),
     );
+    // D-437: nominal nota kebutuhan lain dari permintaan, per Id baris permintaan. Kosong = belum dibeli.
+    const [nominalBebas, AturNominalBebas] = useState<Record<number, string>>({});
     const [periksa, AturPeriksa] = useState(false);
     // Uang laci yang dicatat kasir untuk lokasi ini dan belum ada barangnya (D-256).
     const saldoLaciGudang = gudang === '' ? undefined : UangLaci.PerGudang[gudang];
@@ -184,6 +186,7 @@ export default function HalamanFormPenerimaan({
         AturCatatan(isi.catatan);
         AturBaris(isi.baris.map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
     };
+    const bebasBisaDicatat = belanja && !bayarNanti && !dariLaci && (DariPermintaan?.BarisBebas.length ?? 0) > 0;
     const [memproses, AturMemproses] = useState(false);
     const judul = belanja ? 'Belanja stok' : Pesanan ? `Terima barang ${Pesanan.Nomor}` : 'Terima barang tanpa pesanan';
     const alamatKembali = Pesanan ? `${AlamatPembelian}/pesanan/${Pesanan.Uuid}` : `${AlamatPembelian}/penerimaan`;
@@ -250,6 +253,13 @@ export default function HalamanFormPenerimaan({
         const data = {
             UuidPesananPembelian: Pesanan?.Uuid ?? null,
             UuidPermintaan: DariPermintaan?.Uuid ?? null,
+            ...(bebasBisaDicatat
+                ? {
+                      Pengeluaran: (DariPermintaan?.BarisBebas ?? [])
+                          .filter((b) => (nominalBebas[b.Id] ?? '') !== '')
+                          .map((b) => ({ IdBaris: b.Id, Jumlah: nominalBebas[b.Id] })),
+                  }
+                : {}),
             UuidPemasok: Pesanan ? null : pemasok === '' ? null : pemasok,
             UuidGudang: Pesanan ? null : gudang,
             UuidAkun: belanja && !bayarNanti && !dariLaci ? akun : null,
@@ -626,6 +636,47 @@ export default function HalamanFormPenerimaan({
                         </p>
                     ) : null}
                 </Panel>
+
+                {DariPermintaan && DariPermintaan.BarisBebas.length > 0 ? (
+                    <Panel
+                        judul="Kebutuhan lain dari permintaan"
+                        idJudul="judul-kebutuhan-lain-belanja"
+                        keterangan={
+                            bebasBisaDicatat
+                                ? 'Isi nominal sesuai nota untuk yang sudah dibeli. Yang dikosongkan tetap menunggu dicatat nanti. Dibayar dari akun kas atau bank di atas.'
+                                : 'Hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank. Untuk cara bayar ini, catat nanti lewat Catat pembelian di permintaan.'
+                        }
+                    >
+                        <ul className="flex flex-col gap-3">
+                            {DariPermintaan.BarisBebas.map((b) => (
+                                <li
+                                    key={b.Id}
+                                    className="grid items-end gap-3 rounded-panel border border-garis bg-permukaan p-3 sm:grid-cols-2"
+                                >
+                                    <span className="flex flex-col">
+                                        <span className="font-semibold break-words">{b.Nama}</span>
+                                        <span className="text-keterangan text-teks-sekunder">
+                                            {RingkasDesimal(b.Jumlah)} {b.Satuan} | {b.Kategori ?? 'Tanpa kategori'}
+                                            {b.Harga !== null && Number(b.Harga) > 0
+                                                ? ` | perkiraan ${FormatRupiah(String(Number(b.Harga) * Number(b.Jumlah)))}`
+                                                : ''}
+                                        </span>
+                                    </span>
+                                    {bebasBisaDicatat ? (
+                                        <BidangUang
+                                            label={`Nominal nota ${b.Nama}`}
+                                            nilai={nominalBebas[b.Id] ?? ''}
+                                            saatBerubah={(nilai) =>
+                                                AturNominalBebas((lama) => ({ ...lama, [b.Id]: nilai }))
+                                            }
+                                            galat={galat[`Pengeluaran.${String(b.Id)}.Jumlah`]}
+                                        />
+                                    ) : null}
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                ) : null}
 
                 <BilahAksiForm>
                     <Tombol type="submit" memproses={memproses}>

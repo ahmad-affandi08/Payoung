@@ -347,6 +347,15 @@ export type PropsFormPenerimaan = {
         Nomor: string;
         UuidGudang: string;
         Baris: Omit<BarisIsianBebas, 'Kunci'>[];
+        /** Kebutuhan lain yang belum dicatat, dibeli bersama dan dicatat pengeluarannya saat belanja disimpan. */
+        BarisBebas: {
+            Id: number;
+            Nama: string;
+            Satuan: string;
+            Jumlah: string;
+            Kategori: string | null;
+            Harga: string | null;
+        }[];
     } | null;
     /** Pesanan terbuka untuk saran "terima dari pesanan" (kosong bila form sudah terisi dari satu pesanan). */
     PesananTerbuka: PesananTerbukaDiterima[];

@@ -7,12 +7,15 @@ namespace App\Http\Kontroler\Kelola\Pembelian;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\SaldoUangLaci;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
+use App\Domain\Kasir\Kueri\InfoKategoriKas;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\InfoGudang;
 use App\Domain\Pembelian\Aksi\BatalkanPenerimaanBarang;
+use App\Domain\Pembelian\Aksi\CatatPengeluaranPermintaan;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStok;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
 use App\Domain\Pembelian\Aksi\TautkanBelanjaKePermintaan;
@@ -28,6 +31,7 @@ use App\Domain\Pembelian\Layanan\PemrosesPenerimaanBarang;
 use App\Domain\Pembelian\Layanan\PenyimpanLampiranPembelian;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
+use App\Domain\Pembelian\Model\PermintaanPembelianDetail;
 use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Http\Permintaan\Kelola\Pembelian\AlasanPembelianPermintaan;
 use App\Http\Permintaan\Kelola\Pembelian\SimpanPenerimaanBarangPermintaan;
@@ -175,16 +179,49 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         $this->CariDokumen(PermintaanPembelian::class, $uuid);
         $isian = app(TampilanPermintaanPembelian::class)->Isian($dokumen);
 
-        return ['Uuid' => $isian['Uuid'], 'Nomor' => $isian['Nomor'], 'UuidGudang' => $isian['UuidGudang'], 'Baris' => $isian['Baris']];
+        $bebas = $dokumen->Detail()->whereNull('IdProduk')->whereNull('IdTransaksiKasBank')->orderBy('Urutan')->get();
+        $kategori = app(InfoKategoriKas::class)->AmbilBanyak(array_values(array_filter($bebas->pluck('IdKategoriKas')->all())));
+
+        return [
+            'Uuid' => $isian['Uuid'],
+            'Nomor' => $isian['Nomor'],
+            'UuidGudang' => $isian['UuidGudang'],
+            'Baris' => $isian['Baris'],
+            'BarisBebas' => array_values($bebas->map(fn (PermintaanPembelianDetail $d): array => [
+                'Id' => $d->Id,
+                'Nama' => $d->NamaProduk,
+                'Satuan' => $d->SimbolSatuan,
+                'Jumlah' => $d->Jumlah,
+                'Kategori' => $d->IdKategoriKas === null ? null : ($kategori[$d->IdKategoriKas]['Nama'] ?? null),
+                'Harga' => $d->HargaPerkiraan,
+            ])->all()),
+        ];
     }
 
-    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan): RedirectResponse
+    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan, CatatPengeluaranPermintaan $catat): RedirectResponse
     {
         $gudang = $this->CariGudangBoleh((string) $permintaan->AmbilUuidGudang());
         $uuidPermintaan = $permintaan->AmbilUuidPermintaan();
         $dokumenPermintaan = $uuidPermintaan === null ? null : $this->CariDokumen(PermintaanPembelian::class, $uuidPermintaan);
         // Belanja dan penandaan permintaan satu transaksi: belanja yang gagal tidak menandai, penandaan yang ditolak membatalkan belanja.
-        $Tautkan = fn (PenerimaanBarang $grn) => $dokumenPermintaan === null ? null : $tautkan->Jalankan($dokumenPermintaan, $grn, $this->Pelaku()->Id);
+        $pengeluaran = $permintaan->AmbilPengeluaran();
+
+        if ($pengeluaran !== [] && ($dokumenPermintaan === null || $permintaan->CekBayarNanti() || $permintaan->CekDariUangLaci())) {
+            throw new PelanggaranAturanBisnis('PengeluaranTidakBisa', 'Kebutuhan lain hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank. Untuk cara bayar lain, catat lewat Catat pembelian di permintaan.');
+        }
+
+        $Tautkan = function (PenerimaanBarang $grn) use ($dokumenPermintaan, $tautkan, $catat, $pengeluaran, $permintaan): void {
+            if ($dokumenPermintaan === null) {
+                return;
+            }
+
+            $idPengguna = $this->Pelaku()->Id;
+            $tautkan->Jalankan($dokumenPermintaan, $grn, $idPengguna);
+
+            foreach ($pengeluaran as $idBaris => $nominal) {
+                $catat->Jalankan($dokumenPermintaan, $idBaris, $nominal, (string) $permintaan->AmbilUuidAkun(), $permintaan->AmbilTanggalBelanja(), null, $idPengguna);
+            }
+        };
 
         if ($permintaan->CekBayarNanti()) {
             $grn = DB::transaction(function () use ($simpanTempo, $permintaan, $gudang, $Tautkan): PenerimaanBarang {

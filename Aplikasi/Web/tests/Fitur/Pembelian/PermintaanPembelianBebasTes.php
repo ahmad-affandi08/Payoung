@@ -157,16 +157,25 @@ describe('catat pengeluaran kebutuhan non-stok', function (): void {
 
         $this->get("/kelola/pembelian/permintaan/{$pr->Uuid}")->assertInertia(fn (AssertableInertia $p) => $p->where('Tindakan.BelanjaLangsung', true));
         $this->get("/kelola/pembelian/belanja-stok?permintaan={$pr->Uuid}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('DariPermintaan.Nomor', $pr->Nomor)->has('DariPermintaan.Baris', 1)->where('PesananTerbuka', []));
+            ->where('DariPermintaan.Nomor', $pr->Nomor)->has('DariPermintaan.Baris', 1)->has('DariPermintaan.BarisBebas', 2)->where('PesananTerbuka', []));
 
         $kiriman = ['UuidPermintaan' => $pr->Uuid, 'UuidGudang' => $k['Gudang']->Uuid, 'UuidAkun' => $k['Kas']->Uuid, 'Tanggal' => BantuanPembelian::Hari()->toDateString(),
             'Baris' => [['UuidProduk' => $k['Beras']->Uuid, 'Jumlah' => '1', 'Harga' => '318000']]];
-        $this->post('/kelola/pembelian/belanja-stok', $kiriman)->assertSessionHasNoErrors();
+        $sunlight = $pr->Detail()->where('NamaProduk', 'Sunlight 800 ml')->sole();
+
+        $this->post('/kelola/pembelian/belanja-stok', [...$kiriman, 'BayarNanti' => true, 'UuidPemasok' => $k['Pemasok']->Uuid, 'Pengeluaran' => [['IdBaris' => $sunlight->Id, 'Jumlah' => '56000']]])->assertSessionHasErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(PenerimaanBarang::query()->count())->toBe(0);
+
+        $this->post('/kelola/pembelian/belanja-stok', [...$kiriman, 'Pengeluaran' => [['IdBaris' => $sunlight->Id, 'Jumlah' => '56000']]])->assertSessionHasNoErrors();
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
 
         $pr->refresh();
         expect($pr->Status)->toBe(StatusPermintaanPembelian::Dibelanjakan)->and($pr->IdPenerimaanBarang)->not->toBeNull()
             ->and(PenerimaanBarang::query()->count())->toBe(1);
+
+        expect($sunlight->refresh()->IdTransaksiKasBank)->not->toBeNull()->and($sunlight->Realisasi)->toBe('56000.00')
+            ->and($pr->Detail()->where('NamaProduk', 'Tisu dapur')->sole()->IdTransaksiKasBank)->toBeNull();
 
         $this->post('/kelola/pembelian/belanja-stok', $kiriman)->assertSessionHasErrors();
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);

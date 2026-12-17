@@ -648,6 +648,44 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         expect(screen.getByRole('combobox', { name: 'Dibayar dari akun' })).toBeTruthy();
     });
 
+    it('belanja dari permintaan: kebutuhan lain tampil di form yang sama dan nominal notanya ikut terkirim (D-437)', () => {
+        RenderUji(
+            <HalamanFormPenerimaan
+                Mode="BelanjaStok"
+                PesananTerbuka={[]}
+                Pesanan={null}
+                DariPermintaan={{
+                    Uuid: '01J9PRM0000000000000000001',
+                    Nomor: 'PP/UTAMA/2612/0002',
+                    UuidGudang: GudangUtama.Uuid,
+                    Baris: [],
+                    BarisBebas: [
+                        {
+                            Id: 7,
+                            Nama: 'Sunlight 800 ml',
+                            Satuan: 'botol',
+                            Jumlah: '1.0000',
+                            Kategori: 'Perlengkapan toko',
+                            Harga: null,
+                        },
+                    ],
+                }}
+                OpsiPemasok={[Pemasok]}
+                OpsiGudang={[GudangUtama]}
+                OpsiAkun={[{ Uuid: '01J9AKN0000000000000000001', Kode: '1-1100', Nama: 'Kas Toko' }]}
+                UangLaci={{ Total: '0.00', PerGudang: {} }}
+                HariIni="2026-09-30"
+                Lampiran={{ Ekstensi: ['pdf', 'jpg'], UkuranMaksimalKb: 5120 }}
+                MaksimalBaris={500}
+            />,
+        );
+
+        expect(screen.getByText('Sunlight 800 ml')).toBeTruthy();
+        fireEvent.change(screen.getByLabelText(/Nominal nota Sunlight 800 ml/), { target: { value: '28000' } });
+        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Nanti');
+        expect(screen.queryByLabelText(/Nominal nota Sunlight 800 ml/)).toBeNull();
+    });
+
     it('belanja kas/bank saat uang laci menunggu: wajib dikonfirmasi bukan dari uang laci (D-257)', () => {
         RenderUji(
             <HalamanFormPenerimaan
