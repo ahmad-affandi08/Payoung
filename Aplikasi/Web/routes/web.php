@@ -32,6 +32,7 @@ use App\Http\Kontroler\Kelola\TerimaUndanganKontroler;
 use App\Http\Kontroler\Kelola\TindakanKontroler;
 use App\Http\Kontroler\Kelola\TurProdukKontroler;
 use App\Http\Kontroler\Pengelola\Komunikasi\BerhentiProspekKontroler;
+use App\Http\Kontroler\Pengelola\Mitra\PortalMitraKontroler;
 use App\Http\Kontroler\Publik\AbsenTautanKontroler;
 use App\Http\Kontroler\Publik\AkunTokoOnlineKontroler;
 use App\Http\Kontroler\Publik\BerhentiLanggananKontroler;
@@ -176,6 +177,11 @@ Route::middleware([TolakDomainPengelola::class, ArahkanDomainAplikasi::class, Ba
         ->where('kodeStruk', KodeStrukDigital::POLA)
         ->middleware('throttle:10,1')
         ->name('publik.struk-digital.umpan-balik');
+    // PGL-23 portal mitra: masuk dengan kode email, lihat rujukan, komisi, dan materi (P-12 langkah 6).
+    Route::get('/mitra', [PortalMitraKontroler::class, 'Tampilkan'])->middleware('throttle:60,1')->name('publik.mitra');
+    Route::post('/mitra/kode', [PortalMitraKontroler::class, 'MintaKode'])->middleware('throttle:10,1')->name('publik.mitra.kode');
+    Route::post('/mitra/masuk', [PortalMitraKontroler::class, 'Masuk'])->middleware('throttle:20,1')->name('publik.mitra.masuk');
+    Route::post('/mitra/keluar', [PortalMitraKontroler::class, 'Keluar'])->middleware('throttle:20,1')->name('publik.mitra.keluar');
     // CRM-07: berhenti menerima pesan promosi dari tautan bertanda tangan di pesan kampanye (UU PDP).
     Route::get('/berhenti-langganan/{kode}', [BerhentiLanggananKontroler::class, 'Tampilkan'])
         ->where('kode', TautanBerhentiLangganan::POLA)

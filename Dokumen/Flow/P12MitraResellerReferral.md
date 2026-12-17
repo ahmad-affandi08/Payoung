@@ -20,9 +20,10 @@
 3. **Atribusi:** tenant yang mendaftar dengan kode/tautan mitra tercatat di `AtribusiMitra` (berlaku 90 hari sejak klik pertama).
 4. Komisi dihitung otomatis dari **tagihan langganan yang lunas** (P-08).
 5. Pencairan bulanan oleh Keuangan, dengan pemotongan pajak sesuai ketentuan (dikonsultasikan dengan konsultan pajak).
-6. **Portal mitra** (`/mitra`, fase 3): daftar tenant rujukan, status, komisi, materi pemasaran.
+6. **Portal mitra** (`/mitra`, v7.286, BR-P12.4): daftar tenant rujukan, status, komisi, pencairan, materi pemasaran.
 
 **Aturan Bisnis:**
 - BR-P12.1 Komisi hanya dari tagihan lunas. Jika tagihan di-refund, komisi terkait dibatalkan (*clawback*).
 - BR-P12.2 Satu tenant hanya diatribusikan ke satu mitra.
 - BR-P12.3 Mitra tidak otomatis punya akses ke data tenant. Akses mengikuti mekanisme izin P-09.
+- BR-P12.4 Portal mitra (v7.286, D-434): masuk lewat kode 6 digit di email mitra yang terdaftar (tanpa kata sandi), sesi 7 hari. Mitra hanya melihat rujukan, komisi, pencairan, dan materi miliknya sendiri; email, rekening, NPWP, dan catatan internal tidak pernah ditampilkan.
