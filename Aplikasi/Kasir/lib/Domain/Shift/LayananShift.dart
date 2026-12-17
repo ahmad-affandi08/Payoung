@@ -86,6 +86,9 @@ class LayananShift {
   final PembuatUlid _ulid;
   final DateTime Function() _jam;
 
+  /// Toleransi jam HP lebih lambat dari sinkron terakhir sebelum buka shift ditolak.
+  static const Duration batasJamMundur = Duration(minutes: 10);
+
   Future<Uang> AmbilBatasKasKeluar() async =>
       Uang.Dari(await repositori.AmbilPengaturan(KunciPengaturan.batasKasKeluar) ?? '200000.00');
 
@@ -113,6 +116,16 @@ class LayananShift {
 
     if (await repositori.AmbilShiftAktif() != null) {
       throw const GalatKasir('ShiftSudahTerbuka', 'Perangkat ini masih punya shift terbuka. Tutup shift itu dulu.');
+    }
+
+    // Jam HP yang mundur dari sinkron terakhir membuat shift bertanggal salah (server hanya menolak masa depan).
+    final sinkron = DateTime.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.sinkronTerakhir) ?? '');
+    if (sinkron != null && _jam().toUtc().isBefore(sinkron.toUtc().subtract(batasJamMundur))) {
+      throw const GalatKasir(
+        'JamPerangkatMundur',
+        'Tanggal atau jam di perangkat ini mundur dari terakhir kali tersambung ke server. Betulkan tanggal dan jam '
+            'di pengaturan perangkat (aktifkan waktu otomatis), lalu buka shift lagi.',
+      );
     }
 
     final bersama = await CekShiftBersama();

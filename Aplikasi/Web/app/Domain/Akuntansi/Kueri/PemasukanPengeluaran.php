@@ -63,14 +63,7 @@ final class PemasukanPengeluaran
      */
     public function Siapkan(SaringLaporanKeuangan $saring): HitunganUangKas
     {
-        // Hari yang belum terjadi tidak punya uang. Memotong sampai hari ini membuat pembanding adil (1 sampai 10 Nov
-        // dibanding 1 sampai 10 Okt, bukan seluruh Oktober).
-        $hariIni = CarbonImmutable::today()->toDateString();
-
-        if ($saring->sampai > $hariIni && $saring->dari <= $hariIni) {
-            $saring = new SaringLaporanKeuangan($saring->dari, $hariIni, $saring->idOutlet, $saring->idOutletBoleh);
-        }
-
+        $saring = self::PotongSampaiHariIni($saring);
         [$dariLalu, $sampaiLalu, $jenisPembanding] = self::HitungPembanding($saring->dari, $saring->sampai);
         $idKas = array_values(Akun::query()->where('KasBank', true)->pluck('Id')->map(fn ($id): int => (int) $id)->all());
 
@@ -91,6 +84,92 @@ final class PemasukanPengeluaran
         ];
 
         return new HitunganUangKas($saring, $dariLalu, $sampaiLalu, $jenisPembanding, $kini, $lalu, $kenaikan, $catatan, true);
+    }
+
+    /**
+     * Hari yang belum terjadi tidak punya uang. Memotong sampai hari ini membuat pembanding adil (1 sampai 10 Nov
+     * dibanding 1 sampai 10 Okt, bukan seluruh Oktober).
+     */
+    private static function PotongSampaiHariIni(SaringLaporanKeuangan $saring): SaringLaporanKeuangan
+    {
+        $hariIni = CarbonImmutable::today()->toDateString();
+
+        if ($saring->sampai > $hariIni && $saring->dari <= $hariIni) {
+            return new SaringLaporanKeuangan($saring->dari, $hariIni, $saring->idOutlet, $saring->idOutletBoleh);
+        }
+
+        return $saring;
+    }
+
+    /**
+     * Transaksi pembentuk satu baris laporan (dialog rincian): kelompok `$kelompok` dengan label `$label` pada arah
+     * `Masuk`, `Keluar`, atau `DiLuar` (di luar hitungan usaha). Dihitung dengan penggolong yang sama dengan laporannya,
+     * jadi totalnya sama dengan angka di baris itu. Jumlah bertanda: masuk positif, keluar negatif. Hanya periode ini.
+     *
+     * @return array{Total: string, Jumlah: int, Terpotong: bool, Baris: list<array{Tanggal: string, Keterangan: string, LabelSumber: string, NomorSumber: string|null, TautanSumber: string|null, UuidJurnal: string, Jumlah: string}>}|null null bila kelompoknya tidak ada pada periode itu
+     */
+    public function Rincian(SaringLaporanKeuangan $saring, string $arah, string $kelompok, string $label): ?array
+    {
+        if (! in_array($arah, ['Masuk', 'Keluar', 'DiLuar'], true)) {
+            return null;
+        }
+
+        $saring = self::PotongSampaiHariIni($saring);
+        $idKas = array_values(Akun::query()->where('KasBank', true)->pluck('Id')->map(fn ($id): int => (int) $id)->all());
+
+        if ($idKas === []) {
+            return null;
+        }
+
+        $a = $this->Hitung($saring, $idKas, $this->IdAkunPeran(PeranAkun::PpnKeluaran, PeranAkun::PpnMasukan, PeranAkun::HutangPbjt), $this->IdAkunPeran(PeranAkun::PendapatanBiayaLayanan), $saring->dari, $saring->sampai, $arah.'|'.$kelompok.'|'.$label);
+        $kunci = $kelompok.'|'.$label;
+
+        $grup = match ($arah) {
+            'Masuk' => $a->masuk,
+            'Keluar' => $a->keluar,
+            default => $a->diLuar,
+        };
+
+        if (! isset($grup[$kunci])) {
+            return null;
+        }
+
+        $jejak = array_filter($a->jejak, fn (Uang $n): bool => ! $n->BernilaiNol());
+        $jurnal = $jejak === [] ? collect() : Jurnal::query()->whereKey(array_keys($jejak))->get()->keyBy('Id');
+        $tandaKeluar = $arah === 'Keluar';
+        $total = Uang::Nol();
+        $urut = [];
+
+        foreach ($jejak as $idJurnal => $nilai) {
+            $j = $jurnal->get($idJurnal);
+
+            if (! $j instanceof Jurnal) {
+                continue;
+            }
+
+            $nilai = $tandaKeluar ? Uang::Nol()->Kurangi($nilai) : $nilai;
+            $total = $total->Tambah($nilai);
+            $jenis = $j->JenisSumber;
+            $urut[] = [
+                'Tanggal' => $j->Tanggal->toDateString(),
+                'Id' => $idJurnal,
+                'Baris' => [
+                    'Tanggal' => $j->Tanggal->toDateString(),
+                    'Keterangan' => (string) $j->Keterangan,
+                    'LabelSumber' => $jenis->AmbilLabel(),
+                    'NomorSumber' => $j->NomorSumber,
+                    'TautanSumber' => $jenis->BuatTautan($j->UuidSumber),
+                    'UuidJurnal' => $j->Uuid,
+                    'Jumlah' => $nilai->KeString(),
+                ],
+            ];
+        }
+
+        usort($urut, fn (array $x, array $y): int => [$x['Tanggal'], $x['Id']] <=> [$y['Tanggal'], $y['Id']]);
+        $jumlah = count($urut);
+        $baris = array_map(fn (array $e): array => $e['Baris'], array_slice($urut, 0, RincianLaporan::BATAS));
+
+        return ['Total' => $total->KeString(), 'Jumlah' => $jumlah, 'Terpotong' => $jumlah > count($baris), 'Baris' => $baris];
     }
 
     /**
@@ -142,9 +221,10 @@ final class PemasukanPengeluaran
      * @param  list<int>  $idPajak
      * @param  list<int>  $idLayanan
      */
-    private function Hitung(SaringLaporanKeuangan $saring, array $idKas, array $idPajak, array $idLayanan, string $dari, string $sampai): AkumulatorUangKas
+    private function Hitung(SaringLaporanKeuangan $saring, array $idKas, array $idPajak, array $idLayanan, string $dari, string $sampai, ?string $lacak = null): AkumulatorUangKas
     {
         $a = new AkumulatorUangKas;
+        $a->lacak = $lacak;
         $perJurnal = $this->KueriPerJurnal($saring, $idKas, $dari, $sampai, null);
         $sumberAkun = array_map(fn (JenisSumberJurnal $j): string => $j->value, self::SUMBER_PER_AKUN);
         $sumberBelanja = array_map(fn (JenisSumberJurnal $j): string => $j->value, self::SUMBER_BELANJA);
@@ -152,13 +232,18 @@ final class PemasukanPengeluaran
         // 1) Jurnal yang digolongkan menurut jenis dokumen sumbernya, dijumlah per tanggal dan arah di SQL.
         $baris = DB::query()->fromSub($perJurnal, 't')
             ->whereNotIn('t.JenisSumber', [...$sumberAkun, ...$sumberBelanja])
-            ->selectRaw('`t`.`Tgl` AS `Tgl`, `t`.`IdOutlet` AS `IdOutlet`, `t`.`JenisSumber` AS `JenisSumber`, CASE WHEN `t`.`N` > 0 THEN 1 ELSE 0 END AS `Masuk`, CAST(SUM(ABS(`t`.`N`)) AS DECIMAL(20,2)) AS `Nilai`')
-            ->groupBy('Tgl', 'IdOutlet', 'JenisSumber', 'Masuk')
+            ->selectRaw(($lacak === null ? '' : '`t`.`IdJurnal` AS `IdJurnal`, ').'`t`.`Tgl` AS `Tgl`, `t`.`IdOutlet` AS `IdOutlet`, `t`.`JenisSumber` AS `JenisSumber`, CASE WHEN `t`.`N` > 0 THEN 1 ELSE 0 END AS `Masuk`, CAST(SUM(ABS(`t`.`N`)) AS DECIMAL(20,2)) AS `Nilai`')
+            ->groupBy(...($lacak === null ? ['Tgl', 'IdOutlet', 'JenisSumber', 'Masuk'] : ['IdJurnal', 'Tgl', 'IdOutlet', 'JenisSumber', 'Masuk']))
             ->get();
         /** @var array<string, Uang> $penjualanMasuk */
         $penjualanMasuk = [];
         /** @var array<string, Uang> $pencairan */
         $pencairan = [];
+        // Hanya saat melacak satu kelompok: kas penjualan masuk per jurnal, dan perubahan kas pencairan per hari dan jurnal.
+        /** @var array<int, Uang> $penjualanJurnal */
+        $penjualanJurnal = [];
+        /** @var array<string, array<int, Uang>> $pencairanJurnal */
+        $pencairanJurnal = [];
 
         foreach ($baris as $satu) {
             $jenis = JenisSumberJurnal::tryFrom((string) $satu->JenisSumber);
@@ -167,20 +252,35 @@ final class PemasukanPengeluaran
             $tanggal = (string) $satu->Tgl;
             $idOutlet = $satu->IdOutlet === null ? null : (int) $satu->IdOutlet;
             $kunci = $tanggal.'|'.($idOutlet ?? '');
+            $idJurnal = $lacak === null ? null : (int) $satu->IdJurnal;
 
             if ($jenis === JenisSumberJurnal::Penjualan && $masuk) {
                 $penjualanMasuk[$kunci] = ($penjualanMasuk[$kunci] ?? Uang::Nol())->Tambah($nilai);
+
+                if ($idJurnal !== null) {
+                    $penjualanJurnal[$idJurnal] = ($penjualanJurnal[$idJurnal] ?? Uang::Nol())->Tambah($nilai);
+                }
 
                 continue;
             }
 
             if ($jenis === JenisSumberJurnal::Pencairan) {
-                $pencairan[$kunci] = ($pencairan[$kunci] ?? Uang::Nol())->Tambah($masuk ? $nilai : Uang::Nol()->Kurangi($nilai));
+                $perubahan = $masuk ? $nilai : Uang::Nol()->Kurangi($nilai);
+                $pencairan[$kunci] = ($pencairan[$kunci] ?? Uang::Nol())->Tambah($perubahan);
+
+                if ($idJurnal !== null) {
+                    $pencairanJurnal[$kunci][$idJurnal] = ($pencairanJurnal[$kunci][$idJurnal] ?? Uang::Nol())->Tambah($perubahan);
+                }
 
                 continue;
             }
 
-            $a->Tambah($tanggal, $masuk, PenggolongUangKas::DariSumber($jenis, $masuk, (string) $satu->JenisSumber), $nilai, $idOutlet);
+            $a->Tambah($tanggal, $masuk, PenggolongUangKas::DariSumber($jenis, $masuk, (string) $satu->JenisSumber), $nilai, $idOutlet, $idJurnal);
+        }
+
+        if ($lacak !== null) {
+            $this->CatatJejakPenjualan($a, $idLayanan, $dari, $sampai, $penjualanJurnal);
+            $this->CatatJejakPencairan($a, $saring, $dari, $sampai, $pencairanJurnal);
         }
 
         $this->PisahkanBelanja($a, $perJurnal, $sumberBelanja);
@@ -204,7 +304,7 @@ final class PemasukanPengeluaran
         $jurnal = DB::query()->fromSub($perJurnal, 't')
             ->join('Jurnal', 'Jurnal.Id', '=', 't.IdJurnal')
             ->whereIn('t.JenisSumber', $sumberBelanja)
-            ->get(['t.IdOutlet', 't.Tgl', 't.JenisSumber', 't.N', 'Jurnal.IdSumber']);
+            ->get(['t.IdJurnal', 't.IdOutlet', 't.Tgl', 't.JenisSumber', 't.N', 'Jurnal.IdSumber']);
 
         if ($jurnal->isEmpty()) {
             return;
@@ -230,15 +330,17 @@ final class PemasukanPengeluaran
             $idOutlet = $satu->IdOutlet === null ? null : (int) $satu->IdOutlet;
             $golongan = PenggolongUangKas::DariSumber(JenisSumberJurnal::tryFrom((string) $satu->JenisSumber), $masuk, (string) $satu->JenisSumber);
 
+            $idJurnal = (int) $satu->IdJurnal;
+
             if ($masuk) {
-                $a->Tambah((string) $satu->Tgl, true, $golongan, $nilai, $idOutlet);
+                $a->Tambah((string) $satu->Tgl, true, $golongan, $nilai, $idOutlet, $idJurnal);
 
                 continue;
             }
 
             $bahan = $nilai->Kali($porsi[(string) $satu->JenisSumber][(int) $satu->IdSumber] ?? '0');
-            $a->Tambah((string) $satu->Tgl, false, PenggolongUangKas::Hasil($golongan['Label'], PenggolongUangKas::KELUAR_BELANJA_BAHAN), $bahan, $idOutlet);
-            $a->Tambah((string) $satu->Tgl, false, $golongan, $nilai->Kurangi($bahan), $idOutlet);
+            $a->Tambah((string) $satu->Tgl, false, PenggolongUangKas::Hasil($golongan['Label'], PenggolongUangKas::KELUAR_BELANJA_BAHAN), $bahan, $idOutlet, $idJurnal);
+            $a->Tambah((string) $satu->Tgl, false, $golongan, $nilai->Kurangi($bahan), $idOutlet, $idJurnal);
         }
     }
 
@@ -331,6 +433,110 @@ final class PemasukanPengeluaran
     }
 
     /**
+     * Pelacakan: pemisahan biaya layanan dari penjualan, per jurnal dengan aturan yang sama seperti
+     * {@see self::PisahkanBiayaLayanan()} (kas masuk jurnal, dibatasi biaya layanan di jurnal itu).
+     *
+     * @param  list<int>  $idLayanan
+     * @param  array<int, Uang>  $kasMasuk  Id jurnal => kas penjualan yang masuk
+     */
+    private function CatatJejakPenjualan(AkumulatorUangKas $a, array $idLayanan, string $dari, string $sampai, array $kasMasuk): void
+    {
+        if ($kasMasuk === []) {
+            return;
+        }
+
+        $layanan = [];
+
+        if ($idLayanan !== []) {
+            foreach (JurnalDetail::query()
+                ->whereIn('IdAkun', $idLayanan)
+                ->whereIn('IdJurnal', array_keys($kasMasuk))
+                ->whereBetween('Tanggal', [$dari, $sampai])
+                ->groupBy('IdJurnal')
+                ->selectRaw('`IdJurnal`, CAST(SUM(`Kredit` - `Debit`) AS DECIMAL(20,2)) AS `S`')
+                ->toBase()
+                ->get() as $baris) {
+                $layanan[(int) $baris->IdJurnal] = Uang::Dari((string) $baris->S);
+            }
+        }
+
+        $golonganPenjualan = PenggolongUangKas::DariSumber(JenisSumberJurnal::Penjualan, true);
+        $golonganLayanan = PenggolongUangKas::Hasil('Biaya layanan (service charge)', PenggolongUangKas::MASUK_PENJUALAN);
+
+        foreach ($kasMasuk as $idJurnal => $nilai) {
+            $biaya = $layanan[$idJurnal] ?? Uang::Nol();
+
+            if ($biaya->Bandingkan($nilai) > 0) {
+                $biaya = $nilai;
+            }
+
+            $a->Lacak('Masuk', $golonganPenjualan['Kelompok'].'|'.$golonganPenjualan['Label'], $idJurnal, $nilai->Kurangi($biaya));
+            $a->Lacak('Masuk', $golonganLayanan['Kelompok'].'|'.$golonganLayanan['Label'], $idJurnal, $biaya);
+        }
+    }
+
+    /**
+     * Pelacakan: pemisahan potongan platform dari pencairan, per jurnal. Keputusan masuk atau keluar tetap diambil
+     * per hari dan outlet seperti {@see self::PisahkanPotonganPencairan()}, jadi totalnya sama dengan laporan.
+     *
+     * @param  array<string, array<int, Uang>>  $bersih  kunci `tanggal|outlet` => Id jurnal => perubahan kas bersih
+     */
+    private function CatatJejakPencairan(AkumulatorUangKas $a, SaringLaporanKeuangan $saring, string $dari, string $sampai, array $bersih): void
+    {
+        if ($bersih === []) {
+            return;
+        }
+
+        $kueri = JurnalDetail::query()
+            ->join('Jurnal', fn ($j) => $j->on('Jurnal.Id', '=', 'JurnalDetail.IdJurnal')->on('Jurnal.IdTenant', '=', 'JurnalDetail.IdTenant'))
+            ->join('Akun', fn ($j) => $j->on('Akun.Id', '=', 'JurnalDetail.IdAkun')->on('Akun.IdTenant', '=', 'JurnalDetail.IdTenant'))
+            ->where('Jurnal.JenisSumber', JenisSumberJurnal::Pencairan->value)
+            ->where('Akun.Jenis', TipeAkun::Beban->value)
+            ->whereBetween('JurnalDetail.Tanggal', [$dari, $sampai]);
+        /** @var array<string, array<int, Uang>> $potongan */
+        $potongan = [];
+
+        foreach ($saring->TerapkanOutlet($kueri, 'JurnalDetail.IdOutlet')
+            ->groupByRaw('DATE(`JurnalDetail`.`Tanggal`), `JurnalDetail`.`IdOutlet`, `JurnalDetail`.`IdJurnal`')
+            ->selectRaw('DATE(`JurnalDetail`.`Tanggal`) AS `Tgl`, `JurnalDetail`.`IdOutlet` AS `IdOutlet`, `JurnalDetail`.`IdJurnal` AS `IdJurnal`, CAST(SUM(`JurnalDetail`.`Debit` - `JurnalDetail`.`Kredit`) AS DECIMAL(20,2)) AS `Potongan`')
+            ->toBase()
+            ->get() as $satu) {
+            $potongan[(string) $satu->Tgl.'|'.($satu->IdOutlet ?? '')][(int) $satu->IdJurnal] = Uang::Dari((string) $satu->Potongan);
+        }
+
+        $masukGol = PenggolongUangKas::DariSumber(JenisSumberJurnal::Pencairan, true);
+        $keluarGol = PenggolongUangKas::DariSumber(JenisSumberJurnal::Pencairan, false);
+        $kunciMasuk = $masukGol['Kelompok'].'|'.$masukGol['Label'];
+        $kunciKeluar = $keluarGol['Kelompok'].'|'.$keluarGol['Label'];
+
+        foreach ($bersih as $kunci => $perJurnal) {
+            $potongHari = array_reduce($potongan[$kunci] ?? [], fn (Uang $t, Uang $n): Uang => $t->Tambah($n), Uang::Nol());
+            $adaPotongan = ! $potongHari->BernilaiNegatif() && ! $potongHari->BernilaiNol();
+            $semuaJurnal = array_unique([...array_keys($perJurnal), ...($adaPotongan ? array_keys($potongan[$kunci] ?? []) : [])]);
+            $bagian = [];
+            $totalMasuk = Uang::Nol();
+
+            foreach ($semuaJurnal as $idJurnal) {
+                $potong = $adaPotongan ? ($potongan[$kunci][$idJurnal] ?? Uang::Nol()) : Uang::Nol();
+                $dana = ($perJurnal[$idJurnal] ?? Uang::Nol())->Tambah($potong);
+                $bagian[$idJurnal] = $dana;
+                $totalMasuk = $totalMasuk->Tambah($dana);
+
+                if ($adaPotongan) {
+                    $a->Lacak('Keluar', $kunciKeluar, $idJurnal, $potong);
+                }
+            }
+
+            // Tanda total hari itu menentukan baris Masuk atau Keluar, sama dengan TambahBertanda di hitungan biasa.
+            foreach ($bagian as $idJurnal => $dana) {
+                $totalMasuk->BernilaiNegatif()
+                    ? $a->Lacak('Keluar', $kunciMasuk, $idJurnal, Uang::Nol()->Kurangi($dana))
+                    : $a->Lacak('Masuk', $kunciMasuk, $idJurnal, $dana);
+            }
+        }
+    }
+
+    /**
      * Jurnal kas & bank dan kas kasir digolongkan menurut akun lawannya (satu akun non-kas), misalnya Beban Sewa atau
      * Modal Pemilik. Jurnal tanpa akun lawan non-kas dianggap pindah uang antar akun, yang lebih dari satu akun lawan
      * digolongkan menurut jenis sumbernya.
@@ -376,7 +582,7 @@ final class PemasukanPengeluaran
                     $golongan = PenggolongUangKas::DariUangLaci(true);
                 } else {
                     $alokasiLaci ??= $this->AlokasikanUangLaci($idLaci);
-                    $this->TambahUangLaciKeluar($a, (string) $satu->Tgl, $satu->IdOutlet === null ? null : (int) $satu->IdOutlet, $nilai, $alokasiLaci[(int) $satu->IdJurnal] ?? null);
+                    $this->TambahUangLaciKeluar($a, (string) $satu->Tgl, $satu->IdOutlet === null ? null : (int) $satu->IdOutlet, $nilai, $alokasiLaci[(int) $satu->IdJurnal] ?? null, (int) $satu->IdJurnal);
 
                     continue;
                 }
@@ -388,7 +594,7 @@ final class PemasukanPengeluaran
                 $golongan = PenggolongUangKas::DariSumber(JenisSumberJurnal::tryFrom((string) $satu->JenisSumber), $masuk, (string) $satu->JenisSumber);
             }
 
-            $a->Tambah((string) $satu->Tgl, $masuk, $golongan, $nilai, $satu->IdOutlet === null ? null : (int) $satu->IdOutlet);
+            $a->Tambah((string) $satu->Tgl, $masuk, $golongan, $nilai, $satu->IdOutlet === null ? null : (int) $satu->IdOutlet, (int) $satu->IdJurnal);
         }
     }
 
@@ -399,7 +605,7 @@ final class PemasukanPengeluaran
      *
      * @param  array{Bahan: Uang, Dagangan: Uang}|null  $alokasi
      */
-    private function TambahUangLaciKeluar(AkumulatorUangKas $a, string $tanggal, ?int $idOutlet, Uang $nilai, ?array $alokasi): void
+    private function TambahUangLaciKeluar(AkumulatorUangKas $a, string $tanggal, ?int $idOutlet, Uang $nilai, ?array $alokasi, int $idJurnal): void
     {
         $bahan = $alokasi === null ? Uang::Nol() : ($alokasi['Bahan']->Bandingkan($nilai) > 0 ? $nilai : $alokasi['Bahan']);
         $sisa = $nilai->Kurangi($bahan);
@@ -411,7 +617,7 @@ final class PemasukanPengeluaran
             [$belumDirinci, PenggolongUangKas::DariUangLaci(false)],
         ] as [$bagian, $golongan]) {
             if (! $bagian->BernilaiNol()) {
-                $a->Tambah($tanggal, false, $golongan, $bagian, $idOutlet);
+                $a->Tambah($tanggal, false, $golongan, $bagian, $idOutlet, $idJurnal);
             }
         }
     }

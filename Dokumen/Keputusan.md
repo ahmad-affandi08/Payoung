@@ -428,6 +428,8 @@
 | D-425 | Pemilik produk 17/12/2026 ("di kasir kenapa yang perannya staf pembelian pun muncul akunnya"). Penyaringan dilakukan di aplikasi, bukan di data awal server, karena daftar yang sama dipakai mencari penyetuju PIN offline dan peran penyetuju bisa tanpa izin jual. |
 | D-426 | Pemilik produk 17/12/2026 ("dia ga masuk 1 hari saya gatau dia ga masuknya kapan, ribet harus buka jadwal kerja, absensi, cari tanggalnya", lalu "ya nomor 1 kerjakan"). Hari tidak masuk adalah jadwal tanpa catatan absen, sehingga tidak muncul di daftar Absensi dan pengelola harus mencocokkan jadwal dan absensi sendiri. Dipilih angka yang bisa diklik di rekap (bukan kalender per karyawan atau kabar otomatis, keduanya menyusul bila perlu). |
 | D-427 | Pemilik produk 17/12/2026 ("di laporan keuangan itu harusnya ada rincian ga sih?", lalu "gas kerjakan semuanya, dan buat laporan gampang dipahami oleh orang awam"). Rincian dibuat dari buku besar dan jurnal kas yang sudah ada, jadi total selalu cocok dengan angka laporan. Pemasukan & Pengeluaran ditunda (lihat v7.278) dan butuh keputusan apakah akumulatornya menyimpan jurnal per kelompok. |
+| D-428 | Pemilik produk 17/12/2026 ("kerjakan Pemasukan & Pengeluaran juga"). Rincian dibuat dengan melacak jurnal di penggolong yang sudah ada, bukan hitungan kedua, supaya angka dan rincian tidak bisa berselisih. Hitungan laporan biasa tidak berubah dan tidak mencatat jurnal. |
+| D-429 | Pemilik produk 17/12/2026 ("shift kasir dibuka hari ini tanggalnya 22 juni 2026"). Perbaikan di aplikasi, bukan server: hanya perangkat yang tahu jam mana yang mundur dari sinkron terakhirnya, dan server tidak bisa membedakan shift offline yang terlambat sampai dari tanggal HP yang salah. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

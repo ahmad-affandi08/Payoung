@@ -35,6 +35,7 @@ Route::middleware(SiapkanAuditTenant::class)->group(function () use ($izin): voi
     Route::middleware($izin(IzinTenant::LaporanKeuanganLihat))->group(function (): void {
         // D-255: uang masuk dan keluar kas & bank per periode (bahasa pemilik, tanpa HPP).
         Route::get('/laporan/pemasukan-pengeluaran', [PemasukanPengeluaranKontroler::class, 'Halaman'])->name('kelola.laporan.pemasukan-pengeluaran');
+        Route::get('/laporan/pemasukan-pengeluaran/rincian', [PemasukanPengeluaranKontroler::class, 'Rincian'])->name('kelola.laporan.pemasukan-pengeluaran.rincian');
         Route::get('/laporan/pemasukan-pengeluaran/ekspor', [PemasukanPengeluaranKontroler::class, 'Ekspor'])->name('kelola.laporan.pemasukan-pengeluaran.ekspor');
         // Buku kerja Excel banyak lembar berumus (D-255 tahap 2), disiapkan lewat Pusat Unduhan.
         Route::get('/laporan/pemasukan-pengeluaran/buku', [PemasukanPengeluaranKontroler::class, 'Buku'])->middleware(EksporDiLatarBelakang::class)->name('kelola.laporan.pemasukan-pengeluaran.buku');

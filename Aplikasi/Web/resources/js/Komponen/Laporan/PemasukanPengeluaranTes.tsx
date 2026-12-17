@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanPemasukanPengeluaran from '@/Halaman/Kelola/Laporan/PemasukanPengeluaran';
@@ -153,6 +153,60 @@ describe('Halaman Pemasukan & Pengeluaran', () => {
         expect(within(masuk).getByText('94,3% dari total')).toBeTruthy();
         expect(within(keluar).getAllByText('Rp 48.700.000').length).toBeGreaterThan(0);
         expect(within(keluar).getByText('Belanja stok tunai')).toBeTruthy();
+    });
+
+    it('klik nama baris membuka transaksinya dari alamat rincian dengan arah, kelompok, label, dan periode', async () => {
+        const diminta: string[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string) => {
+                diminta.push(url);
+
+                return Promise.resolve({
+                    ok: true,
+                    status: 200,
+                    json: () =>
+                        Promise.resolve({
+                            Total: '-48700000.00',
+                            Jumlah: 1,
+                            Terpotong: false,
+                            Baris: [
+                                {
+                                    Tanggal: '2026-10-03',
+                                    Keterangan: 'Belanja susu',
+                                    LabelSumber: 'Penerimaan barang',
+                                    NomorSumber: 'GR/2610/0001',
+                                    TautanSumber: null,
+                                    UuidJurnal: 'j1',
+                                    Jumlah: '-48700000.00',
+                                },
+                            ],
+                        }),
+                });
+            }),
+        );
+        Pasang(Props());
+        fireEvent.click(screen.getByRole('button', { name: /lihat transaksi: belanja stok tunai/i }));
+
+        const dialog = await screen.findByRole('dialog');
+        await waitFor(() => expect(within(dialog).getByText('Belanja susu')).toBeTruthy());
+        expect(within(dialog).getByText('Uang keluar')).toBeTruthy();
+        expect(diminta[0]).toBe(
+            '/kelola/laporan/pemasukan-pengeluaran/rincian?dari=2026-10-01&sampai=2026-10-31&arah=Keluar&kelompok=Belanja+barang+dagangan&label=Belanja+stok+tunai',
+        );
+        vi.unstubAllGlobals();
+    });
+
+    it('baris di luar hitungan usaha dirinci dengan arah DiLuar', () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise(() => undefined)),
+        );
+        Pasang(Props());
+        fireEvent.click(screen.getByRole('button', { name: /lihat transaksi: modal pemilik/i }));
+
+        expect(vi.mocked(fetch).mock.calls[0]?.[0]).toContain('arah=DiLuar');
+        vi.unstubAllGlobals();
     });
 
     it('catatan hutang, piutang, dana menunggu cair, dan uang di luar usaha tampil, kecocokan berteks', () => {

@@ -555,3 +555,75 @@ describe('D-394 kartu Uang bulan ini dan kalimat penjelas', function (): void {
             ->assertInertia(fn (AssertableInertia $h) => $h->where('UangBulanIni', null));
     });
 });
+
+describe('D-427 rincian transaksi di balik baris laporan', function (): void {
+    it('total rincian tiap baris sama dengan angka barisnya: penjualan dengan biaya layanan, pencairan berpotongan, beban, modal, dan beli aset', function (): void {
+        $a = BantuanPersediaan::SiapkanTenant('Kedai Kopi Senja Solo Baru');
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9301, '2026-09-10', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('1100000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('1000000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::PendapatanBiayaLayanan, Uang::Dari('100000.00')),
+        ]);
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9302, '2026-09-11', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('330000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('300000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::PendapatanBiayaLayanan, Uang::Dari('30000.00')),
+        ]);
+        PostingJurnalUang(JenisSumberJurnal::Pencairan, 9303, '2026-09-15', [
+            DataBarisJurnal::Debit(PeranAkun::Bank, Uang::Dari('950000.00')),
+            DataBarisJurnal::Debit(PeranAkun::BebanBiayaPembayaran, Uang::Dari('50000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::PiutangPencairan, Uang::Dari('1000000.00')),
+        ]);
+        PostingJurnalUang(JenisSumberJurnal::Pencairan, 9304, '2026-09-15', [
+            DataBarisJurnal::Debit(PeranAkun::Bank, Uang::Dari('475000.00')),
+            DataBarisJurnal::Debit(PeranAkun::BebanBiayaPembayaran, Uang::Dari('25000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::PiutangPencairan, Uang::Dari('500000.00')),
+        ]);
+        CatatKasBankUang('Pengeluaran', '2026-09-12', '1-1100', '6-2000', '200000.00', 'Token listrik');
+        CatatKasBankUang('Pengeluaran', '2026-09-13', '1-1100', '6-2000', '1750.00', 'Biaya admin');
+        CatatKasBankUang('Penerimaan', '2026-09-02', '3-1000', '1-1200', '5000000.00', 'Tambahan modal pemilik');
+        CatatKasBankUang('Pengeluaran', '2026-09-03', '1-1200', '1-2000', '1500000.00', 'Beli etalase kaca');
+        $masuk = BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Akuntan);
+        $laporan = LaporanUang($this, $a['Tenant']->Id, '2026-09-01', '2026-09-30');
+        $periksa = 0;
+
+        foreach (['Masuk' => $laporan['Masuk'], 'Keluar' => $laporan['Keluar'], 'DiLuar' => $laporan['DiLuarUsahaRincian']] as $arah => $baris) {
+            foreach ($baris as $b) {
+                $nilai = Uang::Dari($b['Nilai']);
+                $harapan = $arah === 'Keluar' ? Uang::Nol()->Kurangi($nilai) : $nilai;
+                $query = http_build_query(['dari' => '2026-09-01', 'sampai' => '2026-09-30', 'arah' => $arah, 'kelompok' => $b['Kelompok'], 'label' => $b['Label']]);
+
+                $masuk->getJson("/kelola/laporan/pemasukan-pengeluaran/rincian?{$query}")->assertOk()
+                    ->assertJsonPath('Total', $harapan->KeString());
+                $periksa++;
+            }
+        }
+
+        expect($periksa)->toBeGreaterThanOrEqual(7);
+
+        $query = http_build_query(['dari' => '2026-09-01', 'sampai' => '2026-09-30', 'arah' => 'Masuk', 'kelompok' => 'Penjualan', 'label' => 'Biaya layanan (service charge)']);
+        $masuk->getJson("/kelola/laporan/pemasukan-pengeluaran/rincian?{$query}")
+            ->assertJsonPath('Total', '130000.00')
+            ->assertJsonPath('Jumlah', 2)
+            ->assertJsonPath('Baris.0.Tanggal', '2026-09-10')
+            ->assertJsonPath('Baris.0.Jumlah', '100000.00');
+    });
+
+    it('menolak baris yang tidak ada atau arah asing, melarang peran tanpa izin, dan tidak membuka data tenant lain', function (): void {
+        $a = BantuanPersediaan::SiapkanTenant('Toko Rincian Uang A');
+        CatatKasBankUang('Pengeluaran', '2026-09-05', '1-1100', '6-2000', '15000.00', 'Rahasia tenant A');
+        $laporan = LaporanUang($this, $a['Tenant']->Id, '2026-09-01', '2026-09-30');
+        $baris = $laporan['Keluar'][0];
+        $query = http_build_query(['dari' => '2026-09-01', 'sampai' => '2026-09-30', 'arah' => 'Keluar', 'kelompok' => $baris['Kelompok'], 'label' => $baris['Label']]);
+        $url = "/kelola/laporan/pemasukan-pengeluaran/rincian?{$query}";
+        $akuntan = BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Akuntan);
+
+        $akuntan->getJson($url)->assertOk()->assertJsonPath('Jumlah', 1);
+        $akuntan->getJson('/kelola/laporan/pemasukan-pengeluaran/rincian?dari=2026-09-01&sampai=2026-09-30&arah=Keluar&kelompok=Tidak&label=Ada')->assertNotFound();
+        $akuntan->getJson('/kelola/laporan/pemasukan-pengeluaran/rincian?dari=2026-09-01&sampai=2026-09-30&arah=Asing&kelompok=x&label=y')->assertNotFound();
+        BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Kasir)->getJson($url)->assertForbidden();
+
+        $b = BantuanPersediaan::SiapkanTenant('Toko Rincian Uang B');
+        BantuanPersediaan::MasukSebagai($this, $b['Tenant']->Id, PeranTenantBawaan::Akuntan)->getJson($url)->assertNotFound();
+    });
+});

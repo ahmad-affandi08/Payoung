@@ -21,6 +21,7 @@ use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
 use App\Domain\Penjualan\Data\DataSaringLaporanPenjualan;
 use App\Http\Kontroler\Kelola\Akuntansi\DasarAkuntansiKontroler;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -42,6 +43,23 @@ final class PemasukanPengeluaranKontroler extends DasarAkuntansiKontroler
             'Laporan' => $kueri->Ambil($saring),
             'OpsiOutlet' => $this->AmbilOpsiOutlet(),
         ]);
+    }
+
+    /**
+     * Transaksi pembentuk satu baris laporan (JSON untuk dialog rincian): `arah` (`Masuk`, `Keluar`, `DiLuar`), `kelompok`
+     * dan `label` persis seperti di baris laporan, dengan saringan periode dan outlet yang sama.
+     */
+    public function Rincian(Request $permintaan, PemasukanPengeluaran $kueri): JsonResponse
+    {
+        $hasil = $kueri->Rincian(
+            $this->AmbilSaringLaporan($permintaan),
+            (string) $permintaan->query('arah', ''),
+            (string) $permintaan->query('kelompok', ''),
+            (string) $permintaan->query('label', ''),
+        );
+        abort_if($hasil === null, 404);
+
+        return response()->json($hasil);
     }
 
     public function Ekspor(Request $permintaan, PemasukanPengeluaran $kueri): SymfonyResponse

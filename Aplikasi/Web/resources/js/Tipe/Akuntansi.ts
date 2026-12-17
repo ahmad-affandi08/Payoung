@@ -694,4 +694,12 @@ export type HasilRincianLaporan = {
     Baris: BarisRincianLaporan[];
 };
 /** Yang dirinci: satu akun (laba rugi, neraca) atau satu baris arus kas (`Akun|uuid` atau `Sumber|jenis`). */
-export type SasaranRincianLaporan = { jenis: 'akun' | 'arus'; id: string };
+export type SasaranRincianAkun = { jenis: 'akun' | 'arus'; id: string };
+/** Satu baris Pemasukan & Pengeluaran: arah, kelompok, dan label persis seperti di laporannya. */
+export type SasaranRincianUang = {
+    jenis: 'uang';
+    arah: 'Masuk' | 'Keluar' | 'DiLuar';
+    kelompok: string;
+    label: string;
+};
+export type SasaranRincianLaporan = SasaranRincianAkun | SasaranRincianUang;

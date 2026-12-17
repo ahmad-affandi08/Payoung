@@ -35,9 +35,18 @@ final class AkumulatorUangKas
     public array $rincian = [];
 
     /**
+     * Kelompok yang jurnalnya sedang dilacak (`Arah|Kelompok|Label`), atau null. Hanya dipakai rincian satu kelompok:
+     * hitungan biasa tidak mencatat jurnal supaya tetap ringan.
+     */
+    public ?string $lacak = null;
+
+    /** @var array<int, Uang> Id jurnal => sumbangannya ke kelompok yang dilacak (bertanda, masuk positif untuk DiLuar) */
+    public array $jejak = [];
+
+    /**
      * @param  array{Label: string, Kelompok: string, DiLuar: bool}  $golongan
      */
-    public function Tambah(string $tanggal, bool $masuk, array $golongan, Uang $nilai, ?int $idOutlet = null): void
+    public function Tambah(string $tanggal, bool $masuk, array $golongan, Uang $nilai, ?int $idOutlet = null, ?int $idJurnal = null): void
     {
         if ($nilai->BernilaiNol()) {
             return;
@@ -45,6 +54,11 @@ final class AkumulatorUangKas
 
         $kunci = $golongan['Kelompok'].'|'.$golongan['Label'];
         $arah = $golongan['DiLuar'] ? 'DiLuar' : ($masuk ? 'Masuk' : 'Keluar');
+
+        if ($idJurnal !== null) {
+            $this->Lacak($arah, $kunci, $idJurnal, $golongan['DiLuar'] && ! $masuk ? Uang::Nol()->Kurangi($nilai) : $nilai);
+        }
+
         $kunciRincian = $tanggal.'|'.($idOutlet ?? '').'|'.$arah.'|'.$kunci;
         $bertanda = $golongan['DiLuar'] && ! $masuk ? Uang::Nol()->Kurangi($nilai) : $nilai;
         $this->rincian[$kunciRincian] = [
@@ -85,6 +99,18 @@ final class AkumulatorUangKas
     public function TambahBertanda(string $tanggal, array $golongan, Uang $nilai, ?int $idOutlet = null): void
     {
         $this->Tambah($tanggal, ! $nilai->BernilaiNegatif(), $golongan, $nilai->BernilaiNegatif() ? Uang::Nol()->Kurangi($nilai) : $nilai, $idOutlet);
+    }
+
+    /**
+     * Mencatat sumbangan satu jurnal bila kelompoknya sedang dilacak. `$nilai` bertanda searah kelompoknya.
+     */
+    public function Lacak(string $arah, string $kunciKelompok, int $idJurnal, Uang $nilai): void
+    {
+        if ($this->lacak !== $arah.'|'.$kunciKelompok) {
+            return;
+        }
+
+        $this->jejak[$idJurnal] = ($this->jejak[$idJurnal] ?? Uang::Nol())->Tambah($nilai);
     }
 
     public function TotalMasuk(): Uang

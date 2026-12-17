@@ -66,10 +66,11 @@ describe('rincian angka laporan keuangan', function (): void {
         $uuidBeban = (string) Akun::query()->where('Kode', '6-2000')->value('Uuid');
         $masuk = BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Akuntan);
 
-        $masuk->getJson('/kelola/akuntansi/laporan/rincian?arus='.urlencode("Akun|{$uuidBeban}").'&dari=2026-09-01&sampai=2026-09-30')->assertOk()
+        $rincian = $masuk->getJson('/kelola/akuntansi/laporan/rincian?arus='.urlencode("Akun|{$uuidBeban}").'&dari=2026-09-01&sampai=2026-09-30')->assertOk()
             ->assertJsonPath('Total', '-15000.00')
-            ->assertJsonPath('Jumlah', 1)
-            ->assertJsonPath('Baris.0.Keterangan', 'Bayar listrik');
+            ->assertJsonPath('Jumlah', 1);
+        // Jalur arus kas memakai keterangan jurnal lengkap (nomor dokumen + keterangan).
+        expect($rincian->json('Baris.0.Keterangan'))->toEndWith('Bayar listrik');
 
         $masuk->get('/kelola/akuntansi/laporan/arus-kas?dari=2026-09-01&sampai=2026-09-30')->assertInertia(fn (AssertableInertia $h) => $h
             ->where('Laporan.Baris', fn ($baris): bool => collect($baris)->firstWhere('Id', "Akun|{$uuidBeban}")['Nilai'] === '-15000.00'));

@@ -68,6 +68,21 @@ void main() {
     expect(await u.repositori.AmbilShiftAktif(), isNotNull);
   });
 
+  test('jam perangkat mundur dari sinkron terakhir: buka shift ditolak, jam normal tetap bisa', () async {
+    await u.repositori.CatatSinkron(waktu: u.jam.add(const Duration(days: 1)));
+    final layanan = LayananDenganCek((_) async => const []);
+
+    await expectLater(
+      layanan.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000)),
+      GalatDengan('JamPerangkatMundur'),
+    );
+    expect(await u.repositori.AmbilShiftAktif(), isNull);
+
+    await u.repositori.CatatSinkron(waktu: u.jam.subtract(const Duration(minutes: 3)));
+    await layanan.BukaShift(kasir: rina, kasAwal: Uang.DariBulat(500000));
+    expect(await u.repositori.AmbilShiftAktif(), isNotNull);
+  });
+
   test('shift bersama (BR-06.2): server tidak ditanya dan shift dibuka', () async {
     await u.repositori.SimpanPengaturan(KunciPengaturan.shiftBersama, '1');
     var ditanya = false;

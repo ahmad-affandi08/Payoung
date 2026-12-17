@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import RincianLaporan, { TombolRincian } from '@/Komponen/Akuntansi/RincianLaporan';
 import SaringLaporan, { BuatQueryLaporan } from '@/Komponen/Akuntansi/SaringLaporan';
 import DialogUnduhBuku from '@/Komponen/Laporan/DialogUnduhBuku';
 import GrafikUangHarian from '@/Komponen/Laporan/GrafikUangHarian';
@@ -18,6 +19,7 @@ import {
     NamaPembanding,
 } from '@/Pustaka/PeriodeLaporan';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
+import type { SasaranRincianUang } from '@/Tipe/Akuntansi';
 import type { BarisUang, KelompokUang, PropsPemasukanPengeluaran } from '@/Tipe/Laporan';
 
 const alamat = '/kelola/laporan/pemasukan-pengeluaran';
@@ -82,12 +84,16 @@ function PanelKelompok({
     kelompok,
     rincian,
     kelasBatang,
+    arah,
+    saatBuka,
 }: {
     judul: string;
     kosong: string;
     kelompok: KelompokUang[];
     rincian: BarisUang[];
     kelasBatang: string;
+    arah: 'Masuk' | 'Keluar';
+    saatBuka: (sasaran: SasaranRincianUang) => void;
 }) {
     return (
         <Panel judul={judul}>
@@ -123,7 +129,13 @@ function PanelKelompok({
                                 key={`${b.Kelompok}|${b.Label}`}
                                 className="flex items-baseline justify-between gap-3 text-isi text-teks-utama"
                             >
-                                <span className="min-w-0 break-words">{b.Label}</span>
+                                <TombolRincian
+                                    label={b.Label}
+                                    className="min-w-0 break-words"
+                                    saatKlik={() =>
+                                        saatBuka({ jenis: 'uang', arah, kelompok: b.Kelompok, label: b.Label })
+                                    }
+                                />
                                 <span className="tabular-nums">{FormatRupiah(b.Nilai)}</span>
                             </li>
                         ))}
@@ -159,6 +171,7 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
     const adaDiLuar = Laporan.DiLuarUsahaRincian.length > 0;
     const [bukaUnduh, AturBukaUnduh] = useState(false);
     const hariRentang = Periode.Hari;
+    const [rincian, AturRincian] = useState<SasaranRincianUang | null>(null);
 
     const Pilih = (dari: string, sampai: string) =>
         router.get(
@@ -171,6 +184,7 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
         <TataLetakAplikasi judul="Pemasukan & Pengeluaran">
             <p className="max-w-3xl text-isi text-teks-sekunder">
                 Uang yang benar-benar masuk dan keluar dari kas dan bank, jadi bisa dicocokkan dengan saldo rekening.
+                Buka Lihat rincian lalu klik nama baris untuk melihat transaksinya.
             </p>
 
             <div className="flex flex-wrap gap-2" role="group" aria-label="Pilihan cepat periode">
@@ -274,6 +288,8 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                         kelompok={Laporan.KelompokMasuk}
                         rincian={Laporan.Masuk}
                         kelasBatang="bg-brand"
+                        arah="Masuk"
+                        saatBuka={AturRincian}
                     />
                     <PanelKelompok
                         judul="Uang keluar ke mana"
@@ -281,6 +297,8 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                         kelompok={Laporan.KelompokKeluar}
                         rincian={Laporan.Keluar}
                         kelasBatang="bg-grafik-2"
+                        arah="Keluar"
+                        saatBuka={AturRincian}
                     />
                 </div>
             )}
@@ -327,7 +345,18 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                                             key={`${b.Kelompok}|${b.Label}`}
                                             className="flex items-baseline justify-between gap-3 text-isi text-teks-utama"
                                         >
-                                            <span className="min-w-0 break-words">{b.Label}</span>
+                                            <TombolRincian
+                                                label={b.Label}
+                                                className="min-w-0 break-words"
+                                                saatKlik={() =>
+                                                    AturRincian({
+                                                        jenis: 'uang',
+                                                        arah: 'DiLuar',
+                                                        kelompok: b.Kelompok,
+                                                        label: b.Label,
+                                                    })
+                                                }
+                                            />
                                             <span className="tabular-nums">{FormatRupiah(b.Nilai)}</span>
                                         </li>
                                     ))}
@@ -347,6 +376,15 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                     )}
                 </Panel>
             </div>
+            {rincian !== null ? (
+                <RincianLaporan
+                    judul={rincian.label}
+                    sasaran={rincian}
+                    saring={Saring}
+                    catatan="Satu transaksi bisa terbagi ke beberapa baris, misalnya belanja bahan baku dan barang dagangan. Jumlah di sini hanya bagiannya untuk baris ini."
+                    saatTutup={() => AturRincian(null)}
+                />
+            ) : null}
         </TataLetakAplikasi>
     );
 }

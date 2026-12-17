@@ -8,12 +8,18 @@ import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import { KunciKueri } from '@/Pustaka/KunciKueri';
-import type { HasilRincianLaporan, SasaranRincianLaporan, SaringLaporanKeuangan } from '@/Tipe/Akuntansi';
+import type {
+    HasilRincianLaporan,
+    SasaranRincianAkun,
+    SasaranRincianLaporan,
+    SaringLaporanKeuangan,
+} from '@/Tipe/Akuntansi';
 
 const alamat = '/kelola/akuntansi/laporan/rincian';
+const alamatUang = '/kelola/laporan/pemasukan-pengeluaran/rincian';
 
 /** Id baris laporan (`Akun|uuid`, `Sumber|jenis`) menjadi sasaran rincian, atau null bila barisnya tidak bisa dirinci. */
-export function SasaranDariBaris(id: string, jenis: SasaranRincianLaporan['jenis']): SasaranRincianLaporan | null {
+export function SasaranDariBaris(id: string, jenis: SasaranRincianAkun['jenis']): SasaranRincianAkun | null {
     const [tipe, nilai] = id.split('|');
 
     if (jenis === 'akun') {
@@ -47,7 +53,14 @@ export function TombolRincian({
 
 function BuatQuery(sasaran: SasaranRincianLaporan, saring: SaringLaporanKeuangan): URLSearchParams {
     const query = new URLSearchParams({ dari: saring.Dari, sampai: saring.Sampai });
-    query.set(sasaran.jenis === 'akun' ? 'akun' : 'arus', sasaran.id);
+
+    if (sasaran.jenis === 'uang') {
+        query.set('arah', sasaran.arah);
+        query.set('kelompok', sasaran.kelompok);
+        query.set('label', sasaran.label);
+    } else {
+        query.set(sasaran.jenis === 'akun' ? 'akun' : 'arus', sasaran.id);
+    }
 
     if (saring.Outlet !== '') {
         query.set('outlet', saring.Outlet);
@@ -56,8 +69,8 @@ function BuatQuery(sasaran: SasaranRincianLaporan, saring: SaringLaporanKeuangan
     return query;
 }
 
-async function AmbilRincian(query: URLSearchParams): Promise<HasilRincianLaporan> {
-    const respons = await fetch(`${alamat}?${query.toString()}`, {
+async function AmbilRincian(query: URLSearchParams, uang: boolean): Promise<HasilRincianLaporan> {
+    const respons = await fetch(`${uang ? alamatUang : alamat}?${query.toString()}`, {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         credentials: 'same-origin',
     });
@@ -92,11 +105,13 @@ export default function RincianLaporan({ judul, sasaran, saring, catatan, saatTu
     const query = BuatQuery(sasaran, saring);
     const hasil = useQuery({
         queryKey: KunciKueri.Laporan('rincian', Object.fromEntries(query)),
-        queryFn: () => AmbilRincian(query),
+        queryFn: () => AmbilRincian(query, sasaran.jenis === 'uang'),
         staleTime: 30_000,
     });
     const data = hasil.data;
-    const arus = sasaran.jenis === 'arus';
+    const arus = sasaran.jenis !== 'akun';
+    const uang = sasaran.jenis === 'uang';
+    const keluar = data?.Total.startsWith('-') ?? false;
     const adaMinus = data?.Baris.some((b) => b.Jumlah.startsWith('-')) ?? false;
 
     return (
@@ -123,7 +138,8 @@ export default function RincianLaporan({ judul, sasaran, saring, catatan, saatTu
             {data !== undefined && data.Baris.length > 0 ? (
                 <>
                     <p className="text-isi text-teks-utama">
-                        {arus ? 'Uang bersih' : 'Totalnya'} <strong>{FormatRupiah(data.Total)}</strong> dari{' '}
+                        {uang ? (keluar ? 'Uang keluar' : 'Uang masuk') : arus ? 'Uang bersih' : 'Totalnya'}{' '}
+                        <strong>{FormatRupiah(uang && keluar ? data.Total.slice(1) : data.Total)}</strong> dari{' '}
                         {String(data.Jumlah)} transaksi.
                     </p>
                     <ul className="flex flex-col divide-y divide-garis" aria-label={`Transaksi ${judul}`}>
