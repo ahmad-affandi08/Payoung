@@ -431,6 +431,7 @@
 | D-428 | Pemilik produk 17/12/2026 ("kerjakan Pemasukan & Pengeluaran juga"). Rincian dibuat dengan melacak jurnal di penggolong yang sudah ada, bukan hitungan kedua, supaya angka dan rincian tidak bisa berselisih. Hitungan laporan biasa tidak berubah dan tidak mencatat jurnal. |
 | D-429 | Pemilik produk 17/12/2026 ("shift kasir dibuka hari ini tanggalnya 22 juni 2026"). Perbaikan di aplikasi, bukan server: hanya perangkat yang tahu jam mana yang mundur dari sinkron terakhirnya, dan server tidak bisa membedakan shift offline yang terlambat sampai dari tanggal HP yang salah. |
 | D-430 | Pemilik produk 17/12/2026 ("cukup 3 pilihan Excel, PDF, CSV, simpel tanpa keterangan"). Tidak semua dipaksa lewat Pusat Unduhan: berkas kecil tetap langsung terunduh, hanya yang terpotong batas dialihkan. PDF tidak bisa masuk Pusat Unduhan karena dirender peramban. |
+| D-431 | Pemilik produk 17/12/2026 ("kerjakan 1,3,4,5 dengan sempurna", usulan nomor 3 dari saran perbaikan konsol). Sebaran versi hanya untuk aplikasi Kasir karena hanya perangkat Kasir yang tercatat di server. Peringatan otomatis ke Telegram/WhatsApp pengelola (usulan 2) tidak ikut dikerjakan. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

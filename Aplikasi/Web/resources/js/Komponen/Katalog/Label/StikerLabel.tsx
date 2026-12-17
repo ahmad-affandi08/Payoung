@@ -49,7 +49,7 @@ export default function StikerLabel({ baris, isi, namaUsaha = '', media, tata }:
                 textAlign: 'center',
                 lineHeight: 1.15,
                 // Label rak (tanpa gambar barcode) diberi bingkai tipis sebagai garis potong dan penanda tepi label.
-                border: kode === null ? '0.3mm solid #000' : undefined,
+                border: kode === null ? '0.3mm solid currentColor' : undefined,
             }}
         >
             {isi.Nama ? (

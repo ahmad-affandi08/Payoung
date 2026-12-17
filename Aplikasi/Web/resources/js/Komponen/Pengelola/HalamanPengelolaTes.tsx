@@ -12,6 +12,7 @@ import HalamanRilis, { AmbilStatusRilis } from '@/Halaman/Pengelola/Rilis/Daftar
 import HalamanFlagFitur, { AmbilNilaiFlag } from '@/Halaman/Pengelola/Rilis/FlagFitur';
 import HalamanKompatibilitasPerangkat from '@/Halaman/Pengelola/Rilis/KompatibilitasPerangkat';
 import HalamanPengumumanPlatform, { RingkasSasaran } from '@/Halaman/Pengelola/Rilis/Pengumuman';
+import HalamanSebaranVersi from '@/Halaman/Pengelola/Rilis/SebaranVersi';
 import HalamanEditorTemplate from '@/Halaman/Pengelola/TemplateSektor/Editor';
 import BidangTanggal, { TulisTanggal, UraiTanggal } from '@/Komponen/Pengelola/BidangTanggal';
 import TabReferensi from '@/Komponen/Pengelola/TabReferensi';
@@ -24,6 +25,7 @@ import {
     type BarisPengumumanPlatform,
     type PropsBersamaPengelola,
     type RilisAplikasi,
+    type SebaranVersiPlatform,
 } from '@/Tipe/Pengelola';
 import type { BarisKompatibilitas } from '@/Tipe/Kompatibilitas';
 import type { IsiTemplate, PilihanEditorTemplate } from '@/Tipe/TemplateSektor';
@@ -691,6 +693,42 @@ describe('Rilis aplikasi (P-10)', () => {
         RenderDenganKueri(<HalamanRilis Rilis={rilis} />);
         expect(screen.queryByRole('button', { name: 'Catat draf rilis' })).toBeNull();
         expect(screen.queryAllByRole('button', { name: /Aksi Aplikasi POS/ })).toHaveLength(0);
+    });
+});
+
+describe('D-431 sebaran versi aplikasi kasir (P-10)', () => {
+    const sebaran: SebaranVersiPlatform[] = [
+        {
+            Platform: 'Android',
+            VersiTerbaru: '1.0.47',
+            VersiMinimal: '1.0.40',
+            TotalPerangkat: 3,
+            PerangkatLama: 2,
+            Baris: [
+                { Versi: '1.0.47', Jumlah: 1, JumlahTenant: 1, JumlahAktif: 1, Persen: 33, Status: 'Terbaru' },
+                { Versi: '1.0.46', Jumlah: 1, JumlahTenant: 1, JumlahAktif: 0, Persen: 33, Status: 'Lama' },
+                { Versi: '1.0.0', Jumlah: 1, JumlahTenant: 1, JumlahAktif: 1, Persen: 33, Status: 'DiBawahMinimum' },
+            ],
+            TenantLama: [{ NamaTenant: 'Kopi Alfa', PerangkatLama: 1, PerangkatTotal: 2, VersiTerendah: '1.0.46' }],
+        },
+    ];
+
+    it('menampilkan versi, status berteks, dan usaha yang masih di versi lama', () => {
+        AturHalaman([IzinPengelola.RilisLihat], '/rilis/sebaran-versi');
+        RenderDenganKueri(<HalamanSebaranVersi Sebaran={sebaran} />);
+
+        expect(screen.getByText(/terbaru 1\.0\.47 \| minimal 1\.0\.40 \| 2 belum diperbarui/)).toBeTruthy();
+        expect(screen.getByText('Terbaru')).toBeTruthy();
+        expect(screen.getByText('Belum diperbarui')).toBeTruthy();
+        expect(screen.getByText('Di bawah minimum')).toBeTruthy();
+        expect(screen.getByText('Kopi Alfa')).toBeTruthy();
+        expect(screen.getByText('1 dari 2')).toBeTruthy();
+    });
+
+    it('tanpa perangkat aktif menjelaskan keadaan kosong', () => {
+        AturHalaman([IzinPengelola.RilisLihat], '/rilis/sebaran-versi');
+        RenderDenganKueri(<HalamanSebaranVersi Sebaran={[]} />);
+        expect(screen.getByText('Belum ada perangkat kasir aktif.')).toBeTruthy();
     });
 });
 

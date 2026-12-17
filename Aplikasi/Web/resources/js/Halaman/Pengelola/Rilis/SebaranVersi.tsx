@@ -87,7 +87,7 @@ const kolomTenant: KolomTabel<BarisTenantLama>[] = [
 ];
 
 /**
- * D-426 (P-10): setelah rilis, berapa perangkat kasir yang sudah memperbarui dan usaha mana yang masih di versi lama.
+ * D-431 (P-10): setelah rilis, berapa perangkat kasir yang sudah memperbarui dan usaha mana yang masih di versi lama.
  * Aplikasi Owner tidak punya baris perangkat, jadi tidak ikut.
  */
 export default function HalamanSebaranVersi({ Sebaran }: { Sebaran: SebaranVersiPlatform[] }) {

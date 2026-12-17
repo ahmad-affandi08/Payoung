@@ -16,7 +16,7 @@ use Tests\Pendukung\Pengelola\BantuanPengelola;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 
 /*
- * D-426 (P-10): sebaran versi aplikasi kasir di perangkat aktif. Setelah rilis, pengelola melihat berapa perangkat yang
+ * D-431 (P-10): sebaran versi aplikasi kasir di perangkat aktif. Setelah rilis, pengelola melihat berapa perangkat yang
  * sudah memperbarui dan usaha mana yang masih di versi lama.
  */
 
@@ -40,7 +40,7 @@ function PerangkatDenganVersi(object $tes, int $idTenant, ?string $versi, string
     return (int) $perangkat->Id;
 }
 
-describe('D-426 sebaran versi aplikasi kasir', function (): void {
+describe('D-431 sebaran versi aplikasi kasir', function (): void {
     it('menghitung per versi tanpa build, menandai lama/di bawah minimum, dan menunjuk usaha di versi lama', function (): void {
         RilisAplikasi::query()->create([
             'Aplikasi' => AplikasiRilis::Pos->value, 'Platform' => 'Android', 'Kanal' => 'Stabil', 'Versi' => '1.0.47',

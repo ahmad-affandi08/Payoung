@@ -13,7 +13,7 @@ use App\Domain\Tenant\Model\RilisAplikasi;
 use Illuminate\Support\Facades\DB;
 
 /**
- * P-10 (D-426): sebaran versi aplikasi Kasir di perangkat aktif, per platform. Menjawab "setelah rilis, berapa perangkat
+ * P-10 (D-431): sebaran versi aplikasi Kasir di perangkat aktif, per platform. Menjawab "setelah rilis, berapa perangkat
  * yang sudah memperbarui", dan tenant mana yang masih di versi lama. Angka build (`+61`) dibuang supaya `1.0.47+61` dan
  * `1.0.47` dihitung satu versi. Versi terbaru = tertinggi di antara rilis `Aktif` kanal Stabil; versi minimal = tertinggi
  * di antara `VersiMinimum` yang sudah berlaku (aturan yang sama dengan `VersiAplikasiPerangkat`). Aplikasi Owner tidak
@@ -34,21 +34,15 @@ final class SebaranVersiAplikasi
     {
         return $this->konteks->JalankanLintasTenant('P-10: sebaran versi aplikasi kasir', function (KonteksPengelola $k): array {
             $batasAktif = now()->subDays(self::HARI_AKTIF)->format('Y-m-d H:i:s');
-            $versi = DB::raw("SUBSTRING_INDEX(`VersiAplikasi`, '+', 1)");
             $baris = $k->KueriLintas(Perangkat::class)
                 ->whereNull('DicabutPada')
                 ->whereNotNull('DiaktifkanPada')
                 ->whereNotNull('Platform')
+                ->selectRaw("`Platform`, SUBSTRING_INDEX(`VersiAplikasi`, '+', 1) AS Versi, COUNT(*) AS Jumlah, COUNT(DISTINCT `IdTenant`) AS JumlahTenant, SUM(CASE WHEN `TerakhirAktifPada` >= ? THEN 1 ELSE 0 END) AS JumlahAktif", [$batasAktif])
                 ->groupBy('Platform')
-                ->groupBy($versi)
+                ->groupByRaw("SUBSTRING_INDEX(`VersiAplikasi`, '+', 1)")
                 ->toBase()
-                ->get([
-                    'Platform',
-                    DB::raw("SUBSTRING_INDEX(`VersiAplikasi`, '+', 1) AS Versi"),
-                    DB::raw('COUNT(*) AS Jumlah'),
-                    DB::raw('COUNT(DISTINCT `IdTenant`) AS JumlahTenant'),
-                    DB::raw("SUM(CASE WHEN `TerakhirAktifPada` >= '{$batasAktif}' THEN 1 ELSE 0 END) AS JumlahAktif"),
-                ]);
+                ->get();
             $hasil = [];
 
             foreach ($baris->groupBy('Platform') as $platform => $barisPlatform) {

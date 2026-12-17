@@ -129,7 +129,7 @@ export type RilisAplikasi = {
     AlasanDihentikan: string | null;
 };
 
-/** D-426: sebaran versi aplikasi kasir pada perangkat aktif, satu blok per platform. */
+/** D-431: sebaran versi aplikasi kasir pada perangkat aktif, satu blok per platform. */
 export type StatusVersiPerangkat = 'Terbaru' | 'Lama' | 'DiBawahMinimum' | 'BelumMelapor';
 export type SebaranVersiPlatform = {
     Platform: 'Android' | 'Ios' | 'Windows';
