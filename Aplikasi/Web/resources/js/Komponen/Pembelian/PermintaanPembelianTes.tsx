@@ -288,6 +288,19 @@ describe('permintaan pembelian (F-04 PR)', () => {
     it('detail: kebutuhan lain yang belum dibeli punya tombol Catat pembelian hanya bila berhak', () => {
         RenderUji(<HalamanDetailPermintaan {...PropsDetail('Disetujui', { CatatPengeluaran: true })} />);
         expect(screen.getByRole('button', { name: 'Catat pembelian' })).toBeTruthy();
+        cleanup();
+
+        // Belanja langsung tersedia: kebutuhan lain diisi di form Belanja stok, tombol per baris disembunyikan.
+        RenderUji(
+            <HalamanDetailPermintaan
+                {...PropsDetail('Disetujui', { CatatPengeluaran: true, BelanjaLangsung: true })}
+            />,
+        );
+        expect(screen.queryByRole('button', { name: 'Catat pembelian' })).toBeNull();
+        cleanup();
+
+        RenderUji(<HalamanDetailPermintaan {...PropsDetail('Disetujui', { CatatPengeluaran: true })} />);
+        expect(screen.getByRole('button', { name: 'Catat pembelian' })).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Catat pembelian' }));
         expect(screen.getByText('Catat pembelian Sunlight 800 ml')).toBeTruthy();
         cleanup();

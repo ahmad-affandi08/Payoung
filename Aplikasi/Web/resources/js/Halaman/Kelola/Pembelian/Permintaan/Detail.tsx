@@ -124,8 +124,9 @@ export default function HalamanDetailPermintaan({
     const [pemasok, AturPemasok] = useState(Permintaan.Pemasok?.Uuid ?? '');
     const [dicatat, AturDicatat] = useState<BarisDetailPermintaan | null>(null);
     const kolomBaris = useMemo(
-        () => SusunKolom(TampilHarga, Tindakan.CatatPengeluaran, AturDicatat),
-        [TampilHarga, Tindakan.CatatPengeluaran],
+        // Selama Belanja langsung tersedia, kebutuhan lain diisi di form itu (D-437), tombol per baris hanya untuk sisanya.
+        () => SusunKolom(TampilHarga, Tindakan.CatatPengeluaran && !Tindakan.BelanjaLangsung, AturDicatat),
+        [TampilHarga, Tindakan.CatatPengeluaran, Tindakan.BelanjaLangsung],
     );
     const Kirim = (aksi: string, data: Record<string, string | null> = {}) =>
         router.post(`${alamat}/${Permintaan.Uuid}/${aksi}`, data, {
