@@ -214,6 +214,18 @@ describe('Kelola/Produk/Label (PRD-10 cetak label)', () => {
         expect(area.querySelectorAll('svg')).toHaveLength(0);
     });
 
+    it('label rak (tanpa gambar barcode) berbingkai, stiker berbarcode polos', () => {
+        RenderUji(<HalamanLabelProduk {...PropsLabel()} />);
+        const area = document.getElementById('area-cetak-label') as HTMLElement;
+        const AmbilStiker = () => Array.from(area.querySelectorAll<HTMLElement>('[data-slot="stiker-label"]'));
+
+        // 3 stiker botol berbarcode polos, 2 stiker dus tanpa barcode berbingkai.
+        expect(AmbilStiker().filter((el) => el.style.border !== '')).toHaveLength(2);
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Barcode' }));
+        expect(AmbilStiker().every((el) => el.style.border !== '')).toBe(true);
+    });
+
     it('preferensi lama yang belum mengenal butir baru tetap dipulihkan dengan butir baru mati', () => {
         window.localStorage.setItem(
             'payoung.cetak-label.v1',
