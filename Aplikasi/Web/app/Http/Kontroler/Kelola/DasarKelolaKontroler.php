@@ -176,15 +176,22 @@ abstract class DasarKelolaKontroler extends Kontroler
      */
     protected function AmbilSemuaBarisTabel(DataPermintaanTabel $tabel, Closure $ambil, ?int $maks = null): array
     {
-        $maks ??= app(BatasEksporLaporan::class)->Maks();
+        $batas = app(BatasEksporLaporan::class);
+        $batasBawaan = $maks === null;
+        $maks ??= $batas->Maks();
         $hasil = [];
         $ukuran = max(DataPermintaanTabel::UKURAN_HALAMAN);
 
         for ($halaman = 1; ; $halaman++) {
             $isi = $ambil(new DataPermintaanTabel($tabel->cari, $tabel->urut, $halaman, $ukuran, $tabel->saring));
             array_push($hasil, ...$isi['Data']);
+            $adaLagi = $halaman < $isi['Meta']['JumlahHalaman'];
 
-            if ($halaman >= $isi['Meta']['JumlahHalaman'] || count($hasil) >= $maks) {
+            if (! $adaLagi || count($hasil) >= $maks) {
+                if ($batasBawaan && ($adaLagi || count($hasil) > $maks)) {
+                    $batas->CatatTerpotong();
+                }
+
                 return array_slice($hasil, 0, $maks);
             }
         }

@@ -94,7 +94,7 @@ export default function HalamanJadwalKasBank({ Jadwal, Izin }: PropsJadwalKasBan
                 ambilIdBaris={(j) => j.Uuid}
                 urutBawaan="TanggalBerikutnya"
                 cari="Cari keterangan"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 saring={[
                     {
                         id: 'Status',

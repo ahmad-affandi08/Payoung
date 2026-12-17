@@ -725,7 +725,7 @@ function IsiTab({
                     ambilIdBaris={(b) => String(b.Id)}
                     urutBawaan="-Waktu"
                     cari="Cari nomor transaksi atau produk"
-                    ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                    ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                     kosong={kosong}
                 />
             );
@@ -739,7 +739,7 @@ function IsiTab({
                     ambilIdBaris={(b) => String(b.IdProduk)}
                     urutBawaan="-Bersih"
                     cari="Cari nama produk"
-                    ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                    ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                     kosong={kosong}
                 />
             );
@@ -757,7 +757,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -789,7 +788,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={kosong}
@@ -811,7 +809,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -831,7 +828,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -851,7 +847,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -871,7 +866,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -924,7 +918,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={kosong}
@@ -960,7 +953,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{
@@ -1019,7 +1011,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{
@@ -1044,7 +1035,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -1069,7 +1059,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{
@@ -1121,7 +1110,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{ ilustrasi: true, judul: 'Belum ada pemakaian bahan pada periode dan filter ini.' }}
@@ -1143,7 +1131,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}
@@ -1163,7 +1150,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={{
@@ -1191,7 +1177,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{
@@ -1220,7 +1205,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{
@@ -1263,7 +1247,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{ ilustrasi: true, judul: 'Belum ada penjualan bersih pada periode dan filter ini.' }}
@@ -1303,7 +1286,6 @@ function IsiTab({
                             alamat: `${alamat}/ekspor`,
                             label: 'Ekspor',
                             laporan: true,
-                            eksporBesar: true,
                             query: queryEkspor,
                         }}
                         kosong={{ ilustrasi: true, judul: 'Belum ada penjualan bersih pada periode dan filter ini.' }}
@@ -1325,7 +1307,6 @@ function IsiTab({
                         alamat: `${alamat}/ekspor`,
                         label: 'Ekspor',
                         laporan: true,
-                        eksporBesar: true,
                         query: queryEkspor,
                     }}
                     kosong={kosong}

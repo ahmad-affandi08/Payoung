@@ -462,6 +462,7 @@
 | D-427 | Pemilik produk 17/12/2026 ("di laporan keuangan itu harusnya ada rincian ga sih?", lalu "gas kerjakan semuanya, dan buat laporan gampang dipahami oleh orang awam"). Rincian dibuat dari buku besar dan jurnal kas yang sudah ada, jadi total selalu cocok dengan angka laporan. Pemasukan & Pengeluaran ditunda (lihat v7.278) dan butuh keputusan apakah akumulatornya menyimpan jurnal per kelompok. |
 | D-428 | Pemilik produk 17/12/2026 ("kerjakan Pemasukan & Pengeluaran juga"). Rincian dibuat dengan melacak jurnal di penggolong yang sudah ada, bukan hitungan kedua, supaya angka dan rincian tidak bisa berselisih. Hitungan laporan biasa tidak berubah dan tidak mencatat jurnal. |
 | D-429 | Pemilik produk 17/12/2026 ("shift kasir dibuka hari ini tanggalnya 22 juni 2026"). Perbaikan di aplikasi, bukan server: hanya perangkat yang tahu jam mana yang mundur dari sinkron terakhirnya, dan server tidak bisa membedakan shift offline yang terlambat sampai dari tanggal HP yang salah. |
+| D-430 | Pemilik produk 17/12/2026 ("cukup 3 pilihan Excel, PDF, CSV, simpel tanpa keterangan"). Tidak semua dipaksa lewat Pusat Unduhan: berkas kecil tetap langsung terunduh, hanya yang terpotong batas dialihkan. PDF tidak bisa masuk Pusat Unduhan karena dirender peramban. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

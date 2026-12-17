@@ -173,7 +173,7 @@ export default function HalamanLaporanPphDipotong({ Pelunasan }: { Pelunasan: Ta
                 urutBawaan="-Tanggal"
                 cari="Cari nomor pelunasan atau nomor bukti potong"
                 saring={saring}
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 ringkasan={(hasil) => (
                     <RingkasanKartu ringkasan={hasil?.Ringkasan as RingkasanPphDipotong | undefined} />
                 )}

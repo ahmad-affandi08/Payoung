@@ -240,7 +240,7 @@ export default function HalamanBahanTerbuang({
                 urutBawaan="-TanggalBisnis"
                 cari="Cari nama produk atau catatan"
                 saring={saring}
-                ekspor={{ alamat: `${Alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${Alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 {...(Izin.Batalkan
                     ? {
                           aksiBaris: (b: BarisBahanTerbuang) =>

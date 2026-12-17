@@ -131,7 +131,7 @@ export default function HalamanDaftarOrderProduksi({ Order, OpsiGudang, OpsiStat
                 cari="Cari nomor, produk, SKU, atau batch"
                 saring={saring}
                 alamatDetail={(o) => `${AlamatProduksi}/${o.Uuid}`}
-                ekspor={{ alamat: `${AlamatProduksi}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${AlamatProduksi}/ekspor`, label: 'Ekspor', laporan: true }}
                 kosong={{
                     ilustrasi: true,
                     judul: 'Belum ada order produksi.',

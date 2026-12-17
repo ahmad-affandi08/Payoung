@@ -228,7 +228,7 @@ export default function HalamanGiftCard({
                 sumber={{ mode: 'server', alamat, awal: GiftCard }}
                 ambilIdBaris={(g) => g.Uuid}
                 urutBawaan="-DiterbitkanPada"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 cari="Cari kode lengkap atau nama pemegang"
                 saring={saring}
                 labelBaris={(g) => `gift card ${g.KodeSamar}`}

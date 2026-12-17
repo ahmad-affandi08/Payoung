@@ -9,6 +9,7 @@ use App\Domain\Pengelola\Rilis\Aksi\SimpanDrafRilis;
 use App\Domain\Pengelola\Rilis\Aksi\UbahStatusRilis;
 use App\Domain\Pengelola\Rilis\Kueri\DaftarRilis;
 use App\Domain\Pengelola\Rilis\Kueri\DampakVersiMinimum;
+use App\Domain\Pengelola\Rilis\Kueri\SebaranVersiAplikasi;
 use App\Domain\Tenant\Model\RilisAplikasi;
 use App\Http\Kontroler\Kontroler;
 use App\Http\Kontroler\Pengelola\PelakuPengelola;
@@ -31,6 +32,12 @@ final class RilisAplikasiKontroler extends Kontroler
     public function Daftar(DaftarRilis $kueri): Response
     {
         return Inertia::render('Pengelola/Rilis/Daftar', ['Rilis' => $kueri->Ambil()]);
+    }
+
+    /** D-426: sebaran versi aplikasi kasir di perangkat aktif (izin `rilis.lihat`). */
+    public function SebaranVersi(SebaranVersiAplikasi $kueri): Response
+    {
+        return Inertia::render('Pengelola/Rilis/SebaranVersi', ['Sebaran' => $kueri->Ambil()]);
     }
 
     public function Simpan(SimpanRilisPermintaan $permintaan, SimpanDrafRilis $simpan): RedirectResponse

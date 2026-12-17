@@ -123,7 +123,7 @@ export default function HalamanKasbon({ Kasbon, TotalSisa, OpsiKaryawan, OpsiAku
                 ambilIdBaris={(k) => k.Uuid}
                 labelBaris={(k) => `kasbon ${k.Karyawan} ${FormatTanggal(k.Tanggal)}`}
                 urutBawaan="-Tanggal"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 cari="Cari nama karyawan"
                 saring={saring}
                 {...(Izin.Kelola

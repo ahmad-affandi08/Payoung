@@ -143,7 +143,7 @@ export default function HalamanCuti({ Cuti, OpsiKaryawan, Izin }: PropsCuti) {
                 ambilIdBaris={(c) => c.Uuid}
                 labelBaris={(c) => `${c.Jenis.toLowerCase()} ${c.Karyawan} ${FormatTanggal(c.TanggalMulai)}`}
                 urutBawaan="-TanggalMulai"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 cari="Cari nama karyawan"
                 saring={saring}
                 {...(Izin.Kelola

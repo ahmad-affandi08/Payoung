@@ -483,7 +483,7 @@ export default function HalamanLaporanStok({
             </div>
 
             <AksiHalaman>
-                <TautanEkspor alamat={`${alamat}/ekspor`} query={{ ...query, tab: Saring.Tab }} eksporBesar />
+                <TautanEkspor alamat={`${alamat}/ekspor`} query={{ ...query, tab: Saring.Tab }} />
             </AksiHalaman>
             <NavigasiTab label="Jenis laporan stok" alamat={alamat} query={query} tabAktif={Saring.Tab} tab={tabStok} />
 

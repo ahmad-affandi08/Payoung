@@ -2,6 +2,7 @@ import NavigasiTab from '@/Komponen/Pengelola/NavigasiTab';
 
 export const daftarTab = [
     { label: 'Versi aplikasi', href: '/rilis' },
+    { label: 'Sebaran versi', href: '/rilis/sebaran-versi' },
     { label: 'Flag fitur', href: '/flag-fitur' },
     { label: 'Kompatibilitas perangkat', href: '/kompatibilitas-perangkat' },
     { label: 'Pengumuman', href: '/pengumuman' },

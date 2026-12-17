@@ -61,6 +61,7 @@ return [
     'DiskUnduhan' => env('TENANT_DISK_UNDUHAN', 'local'),
     'HariBerlakuUnduhan' => 7,
     'MaksUnduhanAktif' => 3,
+    'MaksBarisEksporLangsung' => 5000,
     'MaksBarisEksporBesar' => 100000,
     'MenitBatasProsesUnduhan' => 60,
 

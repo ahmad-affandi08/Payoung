@@ -70,7 +70,7 @@ export default function HalamanDaftarPesananGrosir({ Pesanan, OpsiStatus, Izin }
                 cari="Cari nomor pesanan"
                 saring={BuatSaringGrosir(OpsiStatus)}
                 alamatDetail={(p) => `${alamat}/${p.Uuid}`}
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 kosong={{ ilustrasi: true, judul: 'Belum ada pesanan grosir.' }}
             />
         </HalamanGrosir>

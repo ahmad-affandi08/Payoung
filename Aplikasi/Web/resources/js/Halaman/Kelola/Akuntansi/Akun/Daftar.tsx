@@ -166,7 +166,7 @@ export default function HalamanBaganAkun({ Akun, OpsiTipe, Izin }: PropsBaganAku
                 sumber={{ mode: 'lokal', data: Akun }}
                 ambilIdBaris={(akun) => akun.Uuid}
                 cari="Cari kode atau nama akun"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 saring={[
                     {
                         id: 'Jenis',

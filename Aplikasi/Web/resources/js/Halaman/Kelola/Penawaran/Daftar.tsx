@@ -132,7 +132,7 @@ export default function HalamanDaftarPenawaran({ Penawaran, OpsiStatus, Izin }: 
                 urutBawaan="-Tanggal"
                 cari="Cari nomor, perihal, atau nomor PO"
                 saring={saring}
-                ekspor={{ alamat: `${AlamatPenawaran}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${AlamatPenawaran}/ekspor`, label: 'Ekspor', laporan: true }}
                 alamatDetail={(d) => `${AlamatPenawaran}/${d.Uuid}`}
                 labelBaris={(d) => `penawaran ${d.Nomor ?? 'draf'}`}
                 kosong={{ ilustrasi: true, judul: 'Belum ada penawaran.' }}

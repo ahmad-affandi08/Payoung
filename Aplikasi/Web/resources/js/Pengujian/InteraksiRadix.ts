@@ -21,7 +21,7 @@ export function PilihTab(tab: HTMLElement): void {
 export function AmbilHrefEkspor(format: 'xlsx' | 'csv' | 'cetak', label: string | RegExp = 'Ekspor'): string | null {
     const pemicu = screen.getByRole('button', { name: label });
     BukaMenu(pemicu);
-    const nama = { xlsx: /Excel/, csv: /CSV/, cetak: /Cetak/ }[format];
+    const nama = { xlsx: /Excel/, csv: /CSV/, cetak: /PDF/ }[format];
 
     const href = screen.getByRole('menuitem', { name: nama }).getAttribute('href');
     // Tutup lagi: menu terbuka menyembunyikan sisa halaman dari kueri aksesibilitas.

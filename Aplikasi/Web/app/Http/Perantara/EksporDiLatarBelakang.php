@@ -9,6 +9,7 @@ use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Bersama\Unduhan\Aksi\AntrekanBerkasUnduhan;
 use App\Domain\Bersama\Unduhan\Aksi\ProsesBerkasUnduhan;
+use App\Domain\Bersama\Unduhan\Layanan\BatasEksporLaporan;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Http\Respons\PenyajiLaporan;
@@ -38,10 +39,22 @@ final class EksporDiLatarBelakang
     {
         $format = PenyajiLaporan::AmbilFormat($permintaan);
 
-        if (! $permintaan->isMethod('GET') || ! $permintaan->boolean('latarbelakang') || $format === PenyajiLaporan::FORMAT_CETAK) {
+        if (! $permintaan->isMethod('GET') || $format === PenyajiLaporan::FORMAT_CETAK) {
             return $lanjut($permintaan);
         }
 
+        if ($permintaan->boolean('latarbelakang')) {
+            return $this->AntrekanKePusatUnduhan($permintaan, $lanjut, $format);
+        }
+
+        // D-430: ekspor langsung yang terpotong batas baris diganti ekspor lengkap di Pusat Unduhan.
+        $respons = $lanjut($permintaan);
+
+        return app(BatasEksporLaporan::class)->CekTerpotong() ? $this->AntrekanKePusatUnduhan($permintaan, $lanjut, $format) : $respons;
+    }
+
+    private function AntrekanKePusatUnduhan(Request $permintaan, Closure $lanjut, string $format): Response
+    {
         $pelaku = $permintaan->user();
         abort_if($pelaku === null, 403);
 

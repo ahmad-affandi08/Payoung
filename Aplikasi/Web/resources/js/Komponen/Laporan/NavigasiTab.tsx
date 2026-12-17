@@ -32,27 +32,23 @@ export default function NavigasiTab({ label, alamat, query, tabAktif, tab }: Pro
     );
 }
 
-/** Tombol ekspor laporan sesuai saring halaman: Excel, CSV (data mentah), dan cetak/PDF (D-43). */
+/** Tombol ekspor laporan sesuai saring halaman: Excel, CSV, dan PDF (D-43). */
 export function TautanEkspor({
     alamat,
     query,
     label = 'Ekspor',
     format,
-    eksporBesar = false,
 }: {
     alamat: string;
     query: Record<string, string>;
     label?: string;
     format?: readonly FormatEkspor[];
-    /** D-124: tawarkan "Ekspor besar" (hanya rute yang memasang `EksporDiLatarBelakang`). */
-    eksporBesar?: boolean;
 }) {
     return (
         <TombolEkspor
             alamat={alamat}
             query={BuatQueryLaporan(query)}
             label={label}
-            eksporBesar={eksporBesar}
             {...(format === undefined ? {} : { format })}
         />
     );

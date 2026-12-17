@@ -7,7 +7,7 @@ import { AmbilHrefEkspor, BukaMenu } from '@/Pengujian/InteraksiRadix';
 afterEach(cleanup);
 
 describe('TombolEkspor (D-43)', () => {
-    it('menawarkan Excel, CSV, dan cetak dengan filter halaman terbawa dan format ditambahkan', () => {
+    it('menawarkan Excel, CSV, dan PDF dengan filter halaman terbawa dan format ditambahkan', () => {
         render(<TombolEkspor alamat="/kelola/laporan/penjualan/ekspor" query="dari=2026-10-01&tab=produk" />);
 
         expect(AmbilHrefEkspor('xlsx')).toBe('/kelola/laporan/penjualan/ekspor?dari=2026-10-01&tab=produk&format=xlsx');
@@ -21,7 +21,7 @@ describe('TombolEkspor (D-43)', () => {
         render(<TombolEkspor alamat="/laporan/ekspor" />);
         BukaMenu(screen.getByRole('button', { name: 'Ekspor' }));
 
-        expect(screen.getByRole('menuitem', { name: /Cetak/ }).getAttribute('target')).toBe('_blank');
+        expect(screen.getByRole('menuitem', { name: /PDF/ }).getAttribute('target')).toBe('_blank');
         expect(screen.getByRole('menuitem', { name: /Excel/ }).getAttribute('target')).toBeNull();
         expect(screen.getByRole('menuitem', { name: /CSV/ }).getAttribute('target')).toBeNull();
     });
@@ -29,7 +29,7 @@ describe('TombolEkspor (D-43)', () => {
     it('format tertentu saja bila diminta, dan nonaktif tidak bisa dibuka', () => {
         render(<TombolEkspor alamat="/laporan/ekspor" format={['xlsx', 'csv']} />);
         BukaMenu(screen.getByRole('button', { name: 'Ekspor' }));
-        expect(screen.queryByRole('menuitem', { name: /Cetak/ })).toBeNull();
+        expect(screen.queryByRole('menuitem', { name: /PDF/ })).toBeNull();
         expect(screen.getAllByRole('menuitem')).toHaveLength(2);
         cleanup();
 

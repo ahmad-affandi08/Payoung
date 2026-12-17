@@ -269,7 +269,7 @@ export default function HalamanAbsensi({
                 sumber={{ mode: 'server', alamat, awal: Absensi }}
                 ambilIdBaris={(a) => a.Uuid}
                 urutBawaan="-MasukPada"
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 cari="Cari nama karyawan"
                 saring={saring}
                 {...(BolehKoreksi

@@ -7,13 +7,13 @@ namespace App\Domain\Bersama\Unduhan\Layanan;
 /**
  * Batas baris ekspor laporan berbasis tabel (D-124). Ekspor langsung (diunduh saat itu juga) tetap dibatasi 5.000 baris
  * supaya permintaan web tidak menggantung; ekspor besar yang disiapkan di latar belakang (Pusat Unduhan) boleh jauh
- * lebih banyak. Instans "scoped": mode latar belakang hanya berlaku di proses penyiapan, tidak terbawa antar-request.
+ * lebih banyak. Ekspor langsung yang terpotong dialihkan ke Pusat Unduhan oleh `EksporDiLatarBelakang` (D-430). Instans "scoped": mode latar belakang hanya berlaku di proses penyiapan, tidak terbawa antar-request.
  */
 final class BatasEksporLaporan
 {
-    public const MAKS_LANGSUNG = 5000;
-
     private bool $latarBelakang = false;
+
+    private bool $terpotong = false;
 
     public function AktifkanLatarBelakang(): void
     {
@@ -30,8 +30,21 @@ final class BatasEksporLaporan
         return $this->latarBelakang;
     }
 
+    /** Dicatat penyaji daftar saat barisnya melebihi batas dan sebagian tidak ikut terbaca. */
+    public function CatatTerpotong(): void
+    {
+        $this->terpotong = true;
+    }
+
+    public function CekTerpotong(): bool
+    {
+        return $this->terpotong;
+    }
+
     public function Maks(): int
     {
-        return $this->latarBelakang ? max(self::MAKS_LANGSUNG, (int) config('tenant.MaksBarisEksporBesar')) : self::MAKS_LANGSUNG;
+        $langsung = (int) config('tenant.MaksBarisEksporLangsung');
+
+        return $this->latarBelakang ? max($langsung, (int) config('tenant.MaksBarisEksporBesar')) : $langsung;
     }
 }

@@ -129,6 +129,25 @@ export type RilisAplikasi = {
     AlasanDihentikan: string | null;
 };
 
+/** D-426: sebaran versi aplikasi kasir pada perangkat aktif, satu blok per platform. */
+export type StatusVersiPerangkat = 'Terbaru' | 'Lama' | 'DiBawahMinimum' | 'BelumMelapor';
+export type SebaranVersiPlatform = {
+    Platform: 'Android' | 'Ios' | 'Windows';
+    VersiTerbaru: string | null;
+    VersiMinimal: string | null;
+    TotalPerangkat: number;
+    PerangkatLama: number;
+    Baris: {
+        Versi: string | null;
+        Jumlah: number;
+        JumlahTenant: number;
+        JumlahAktif: number;
+        Persen: number;
+        Status: StatusVersiPerangkat;
+    }[];
+    TenantLama: { NamaTenant: string; PerangkatLama: number; PerangkatTotal: number; VersiTerendah: string | null }[];
+};
+
 /** BR-P10.2: perangkat di bawah versi yang akan menjadi minimum. */
 export type DampakVersiMinimum = {
     PerangkatDiBawah: number;

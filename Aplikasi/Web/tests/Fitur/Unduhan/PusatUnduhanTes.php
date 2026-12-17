@@ -16,6 +16,7 @@ use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Pendukung\Laporan\BantuanLaporan;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
+use Tests\Pendukung\Pembelian\BantuanPembelian;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 
@@ -112,6 +113,24 @@ describe('D-124 Pusat Unduhan: ekspor ditunda ke latar belakang', function (): v
 
         BantuanOrganisasi::AturKonteks($d['Tenant']->Id);
         expect(BerkasUnduhan::query()->count())->toBe(0);
+    });
+
+    it('D-430: Excel dan CSV yang terpotong batas baris langsung otomatis dialihkan ke Pusat Unduhan, yang muat tetap diunduh langsung', function (): void {
+        $d = BantuanLaporan::SiapkanDataPenjualan($this);
+        BantuanPersediaan::MasukSebagai($this, $d['Tenant']->Id);
+        BantuanOrganisasi::AturKonteks($d['Tenant']->Id);
+        BantuanPembelian::BuatPemasok('PT Kopi Nusantara Distribusi');
+        BantuanPembelian::BuatPemasok('CV Susu Segar Lembang');
+        $alamat = '/kelola/pembelian/pemasok/ekspor';
+
+        $this->get($alamat.'?format=csv')->assertOk();
+        expect(BerkasUnduhan::query()->count())->toBe(0);
+
+        config(['tenant.MaksBarisEksporLangsung' => 1]);
+        $this->get($alamat.'?format=xlsx')->assertRedirect('/kelola/unduhan')->assertSessionHas('Kilat');
+
+        $berkas = BerkasUnduhan::query()->sole();
+        expect($berkas->Status)->toBe(StatusBerkasUnduhan::Siap)->and($berkas->Format)->toBe('xlsx');
     });
 
     it('otorisasi diperiksa sebelum apa pun ditunda: Kasir tanpa izin laporan 403 dan tidak ada antrean', function (): void {

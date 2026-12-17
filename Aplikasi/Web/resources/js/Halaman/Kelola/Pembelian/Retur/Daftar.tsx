@@ -55,7 +55,7 @@ export default function HalamanDaftarRetur({ Retur, OpsiStatus, OpsiPemasok, Izi
                 cari="Cari nomor atau alasan"
                 saring={BuatSaringPembelian(OpsiStatus, OpsiPemasok)}
                 alamatDetail={(r) => `${alamat}/${r.Uuid}`}
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 kosong={{ ilustrasi: true, judul: 'Belum ada retur pembelian.' }}
             />
         </HalamanDaftarPembelian>

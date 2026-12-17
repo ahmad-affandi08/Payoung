@@ -109,7 +109,7 @@ export default function HalamanDaftarSuratJalan({
                     },
                 ])}
                 alamatDetail={(d) => `${alamat}/${d.Uuid}`}
-                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${alamat}/ekspor`, label: 'Ekspor', laporan: true }}
                 kosong={{ ilustrasi: true, judul: 'Belum ada surat jalan.' }}
             />
         </HalamanGrosir>

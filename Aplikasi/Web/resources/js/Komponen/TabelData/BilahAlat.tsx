@@ -39,7 +39,7 @@ type PropsBilahAlat<T> = {
     cari: string | false;
     pindaiKamera?: boolean | 'Seri';
     saring: DefinisiSaring[];
-    ekspor?: { alamat: string; label?: string; query: string; laporan?: boolean; eksporBesar?: boolean };
+    ekspor?: { alamat: string; label?: string; query: string; laporan?: boolean };
     aksiAlat?: ReactNode;
     AturCari: (teks: string) => void;
     AturSaring: (id: string, nilai: string) => void;
@@ -247,7 +247,6 @@ export default function BilahAlat<T>(props: PropsBilahAlat<T>) {
             alamat={props.ekspor.alamat}
             query={props.ekspor.query}
             label={props.ekspor.label ?? 'Ekspor'}
-            eksporBesar={props.ekspor.eksporBesar === true}
             className={kelasTombolAlat}
         />
     ) : props.ekspor ? (

@@ -187,7 +187,7 @@ export default function HalamanDaftarInvoice({ Invoice, OpsiStatus, OpsiJenis, I
                 urutBawaan="-Tanggal"
                 cari="Cari nomor, perihal, atau nomor PO"
                 saring={saring}
-                ekspor={{ alamat: `${AlamatInvoice}/ekspor`, label: 'Ekspor', laporan: true, eksporBesar: true }}
+                ekspor={{ alamat: `${AlamatInvoice}/ekspor`, label: 'Ekspor', laporan: true }}
                 alamatDetail={(d) => `${AlamatInvoice}/${d.Uuid}`}
                 labelBaris={(d) => `invoice ${d.Nomor ?? 'draf'}`}
                 {...(Izin.Kelola

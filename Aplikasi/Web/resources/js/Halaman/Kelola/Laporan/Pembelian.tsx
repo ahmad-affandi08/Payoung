@@ -115,7 +115,6 @@ export default function HalamanLaporanPembelian({
         alamat: `${alamat}/ekspor`,
         label: 'Ekspor',
         laporan: true,
-        eksporBesar: true,
         query: queryEkspor,
     };
 

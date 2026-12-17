@@ -998,13 +998,13 @@
     "file": "assets/Kompatibilitas-blbIPnXl.js",
     "name": "Kompatibilitas"
   },
-  "_KomponenDokumen-3d1XhJtN.js": {
-    "file": "assets/KomponenDokumen-3d1XhJtN.js",
+  "_KomponenDokumen-Dlu7ZoDh.js": {
+    "file": "assets/KomponenDokumen-Dlu7ZoDh.js",
     "name": "KomponenDokumen",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -1202,13 +1202,13 @@
       "_TabTautan-DZZaAPai.js"
     ]
   },
-  "_NavigasiTab-Bow11FRe.js": {
-    "file": "assets/NavigasiTab-Bow11FRe.js",
+  "_NavigasiTab-HKlwdUBz.js": {
+    "file": "assets/NavigasiTab-HKlwdUBz.js",
     "name": "NavigasiTab",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_download-rCBRGPVM.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_button-BK_9L4NG.js",
       "_TabTautan-DZZaAPai.js",
       "_Laporan-QD4ce3iT.js"
@@ -1770,14 +1770,14 @@
       "_BagianDokumenPembelian-D2s4KESM.js"
     ]
   },
-  "_SaringLaporan-CNFXavnZ.js": {
-    "file": "assets/SaringLaporan-CNFXavnZ.js",
+  "_SaringLaporan-DYRsNpew.js": {
+    "file": "assets/SaringLaporan-DYRsNpew.js",
     "name": "SaringLaporan",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
       "_PemilihRentangTanggal-BE1i4Re3.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_BidangPilihan-aniXzOLi.js",
       "_Tanggal-CVvhPqr2.js",
       "_AksiHalaman-6sDVGEaI.js"
@@ -1859,8 +1859,8 @@
       "_NavigasiTab-BIJWxYL5.js"
     ]
   },
-  "_TabRilis-9JBsMsjM.js": {
-    "file": "assets/TabRilis-9JBsMsjM.js",
+  "_TabRilis-BqGJ5dSr.js": {
+    "file": "assets/TabRilis-BqGJ5dSr.js",
     "name": "TabRilis",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
@@ -1897,12 +1897,12 @@
       "_NavigasiTab-BIJWxYL5.js"
     ]
   },
-  "_TabelBarisGalatImpor-Cv3j2blL.js": {
-    "file": "assets/TabelBarisGalatImpor-Cv3j2blL.js",
+  "_TabelBarisGalatImpor-Jx37MBwu.js": {
+    "file": "assets/TabelBarisGalatImpor-Jx37MBwu.js",
     "name": "TabelBarisGalatImpor",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js"
+      "_TabelData-CBDC8UA4.js"
     ]
   },
   "_TabelBarisJurnal-DCbdrNsV.js": {
@@ -1916,8 +1916,8 @@
       "_TabelForm-BKjEDYna.js"
     ]
   },
-  "_TabelData-J2R2QjkM.js": {
-    "file": "assets/TabelData-J2R2QjkM.js",
+  "_TabelData-CBDC8UA4.js": {
+    "file": "assets/TabelData-CBDC8UA4.js",
     "name": "TabelData",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
@@ -1934,7 +1934,7 @@
       "_PerilakuPopoverCari-CGxXPl24.js",
       "_download-rCBRGPVM.js",
       "_MenuLainnya-B9ErgzMF.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_TombolPindaiKamera-J-8-g_BL.js",
       "_search-DhJtbKb0.js",
       "_dist-KL3bq6XC.js",
@@ -2275,8 +2275,8 @@
       "_button-BK_9L4NG.js"
     ]
   },
-  "_TombolEkspor-BnbuQc6K.js": {
-    "file": "assets/TombolEkspor-BnbuQc6K.js",
+  "_TombolEkspor-D4zaYR5T.js": {
+    "file": "assets/TombolEkspor-D4zaYR5T.js",
     "name": "TombolEkspor",
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
@@ -3073,7 +3073,7 @@
     "isDynamicEntry": true
   },
   "resources/js/Aplikasi.tsx": {
-    "file": "assets/Aplikasi-B0fUAU_-.js",
+    "file": "assets/Aplikasi-BYHKzdjz.js",
     "name": "Aplikasi",
     "src": "resources/js/Aplikasi.tsx",
     "isEntry": true,
@@ -3945,14 +3945,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Akun/Daftar.tsx": {
-    "file": "assets/Daftar-BppmTK_B.js",
+    "file": "assets/Daftar-DW8KqzUn.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Akun/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -3968,16 +3968,16 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Anggaran/Laporan.tsx": {
-    "file": "assets/Laporan-S2Er_eW5.js",
+    "file": "assets/Laporan-VeTtX33H.js",
     "name": "Laporan",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Anggaran/Laporan.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_utils-_Cj7pMo3.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -4011,7 +4011,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Buat.tsx": {
-    "file": "assets/Buat-Qn1rk-z9.js",
+    "file": "assets/Buat-BPt0hoHO.js",
     "name": "Buat",
     "src": "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Buat.tsx",
     "isDynamicEntry": true,
@@ -4036,14 +4036,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Daftar.tsx": {
-    "file": "assets/Daftar-DU1u8QBD.js",
+    "file": "assets/Daftar-DHVA3gS4.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -4054,14 +4054,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Detail.tsx": {
-    "file": "assets/Detail-4AOsumyp.js",
+    "file": "assets/Detail-DYNOMwDz.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Akuntansi/AsetTetap/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4081,14 +4081,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Giro/Daftar.tsx": {
-    "file": "assets/Daftar-DpD2hPM4.js",
+    "file": "assets/Daftar-BRCW6MY5.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Giro/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4104,14 +4104,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Jurnal/Daftar.tsx": {
-    "file": "assets/Daftar-Cs7asGFD.js",
+    "file": "assets/Daftar-D-vwn5G5.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Jurnal/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -4195,14 +4195,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/KasBank/Berulang.tsx": {
-    "file": "assets/Berulang-CUNgk5IQ.js",
+    "file": "assets/Berulang-BMasMWWh.js",
     "name": "Berulang",
     "src": "resources/js/Halaman/Kelola/Akuntansi/KasBank/Berulang.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js",
@@ -4237,14 +4237,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/KasBank/Daftar.tsx": {
-    "file": "assets/Daftar-BZ71PhSy.js",
+    "file": "assets/Daftar-DC5-FLiW.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/KasBank/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -4278,13 +4278,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Laporan/ArusKas.tsx": {
-    "file": "assets/ArusKas-CmzOUubF.js",
+    "file": "assets/ArusKas-B6HcSkh7.js",
     "name": "ArusKas",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Laporan/ArusKas.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_utils-_Cj7pMo3.js",
       "_Pemberitahuan-C_pLBkah.js",
@@ -4292,35 +4292,35 @@
       "_FormatWaktu-bKvj24HB.js",
       "_RingkasanAngka-DFbi5Odb.js",
       "_RincianLaporan-DLq-G-Ap.js",
-      "_SaringLaporan-CNFXavnZ.js"
+      "_SaringLaporan-DYRsNpew.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Laporan/BukuBesar.tsx": {
-    "file": "assets/BukuBesar-Dk8G5q2A.js",
+    "file": "assets/BukuBesar-BAYWCYFO.js",
     "name": "BukuBesar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Laporan/BukuBesar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js",
       "_FormatWaktu-bKvj24HB.js",
       "_KeadaanKosong-CoKUZ_y9.js",
       "_RingkasanAngka-DFbi5Odb.js",
-      "_SaringLaporan-CNFXavnZ.js"
+      "_SaringLaporan-DYRsNpew.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Laporan/LabaRugi.tsx": {
-    "file": "assets/LabaRugi-BxQ3TceN.js",
+    "file": "assets/LabaRugi-D2FvP1XQ.js",
     "name": "LabaRugi",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Laporan/LabaRugi.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_utils-_Cj7pMo3.js",
       "_button-BK_9L4NG.js",
@@ -4329,17 +4329,17 @@
       "_HitungDesimal-DWMGKMXz.js",
       "_RingkasanAngka-DFbi5Odb.js",
       "_RincianLaporan-DLq-G-Ap.js",
-      "_SaringLaporan-CNFXavnZ.js"
+      "_SaringLaporan-DYRsNpew.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Laporan/Neraca.tsx": {
-    "file": "assets/Neraca-aP4Cmhki.js",
+    "file": "assets/Neraca-Cv_Bame4.js",
     "name": "Neraca",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Laporan/Neraca.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_utils-_Cj7pMo3.js",
       "_Pemberitahuan-C_pLBkah.js",
@@ -4347,35 +4347,35 @@
       "_FormatWaktu-bKvj24HB.js",
       "_RingkasanAngka-DFbi5Odb.js",
       "_RincianLaporan-DLq-G-Ap.js",
-      "_SaringLaporan-CNFXavnZ.js"
+      "_SaringLaporan-DYRsNpew.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Laporan/NeracaSaldo.tsx": {
-    "file": "assets/NeracaSaldo-BghplSrF.js",
+    "file": "assets/NeracaSaldo-_6wRlQHS.js",
     "name": "NeracaSaldo",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Laporan/NeracaSaldo.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
       "_HitungDesimal-DWMGKMXz.js",
       "_RingkasanAngka-DFbi5Odb.js",
-      "_SaringLaporan-CNFXavnZ.js"
+      "_SaringLaporan-DYRsNpew.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Pemetaan/Daftar.tsx": {
-    "file": "assets/Daftar-DSt2tosM.js",
+    "file": "assets/Daftar-DusFxvu5.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Pemetaan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -4415,14 +4415,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Pencairan/Daftar.tsx": {
-    "file": "assets/Daftar-HTEnt7--.js",
+    "file": "assets/Daftar-ByWdo74K.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Pencairan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Pemberitahuan-C_pLBkah.js",
@@ -4432,18 +4432,18 @@
       "_LabelStatus-BNjWuZG6.js",
       "_HitungDesimal-DWMGKMXz.js",
       "_PesanHanyaLihat-CGnIgspG.js",
-      "_NavigasiTab-Bow11FRe.js"
+      "_NavigasiTab-HKlwdUBz.js"
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Pencairan/Detail.tsx": {
-    "file": "assets/Detail-Cwlgsigy.js",
+    "file": "assets/Detail-DSFC6Gpo.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Pencairan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -4459,14 +4459,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/QrisTanpaPenjualan/Daftar.tsx": {
-    "file": "assets/Daftar-D_a_Iy3t.js",
+    "file": "assets/Daftar-Jf5G6auu.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Akuntansi/QrisTanpaPenjualan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4482,14 +4482,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/Rekonsiliasi.tsx": {
-    "file": "assets/Rekonsiliasi-Di0PQ03q.js",
+    "file": "assets/Rekonsiliasi-CJ1sSWHR.js",
     "name": "Rekonsiliasi",
     "src": "resources/js/Halaman/Kelola/Akuntansi/Rekonsiliasi.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -4509,14 +4509,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Akuntansi/TutupBuku.tsx": {
-    "file": "assets/TutupBuku-Pv_XvAQq.js",
+    "file": "assets/TutupBuku-CihKY2rW.js",
     "name": "TutupBuku",
     "src": "resources/js/Halaman/Kelola/Akuntansi/TutupBuku.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4549,14 +4549,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Bantuan/Daftar.tsx": {
-    "file": "assets/Daftar-BuwBNoVr.js",
+    "file": "assets/Daftar-f0SqXVbX.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Bantuan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -4588,14 +4588,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Bengkel/Kendaraan/Daftar.tsx": {
-    "file": "assets/Daftar-DiTEz9ZE.js",
+    "file": "assets/Daftar-B2Jex-fM.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Bengkel/Kendaraan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Tombol-BWK_hpHo.js",
@@ -4608,14 +4608,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Bengkel/Kendaraan/Detail.tsx": {
-    "file": "assets/Detail-Cdt4hzjX.js",
+    "file": "assets/Detail-D4EYQsrb.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Bengkel/Kendaraan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Panel-BunJRU2l.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -4642,14 +4642,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Bengkel/PerintahKerja/Daftar.tsx": {
-    "file": "assets/Daftar-CISSNigA.js",
+    "file": "assets/Daftar-LvH-gP8v.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Bengkel/PerintahKerja/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
@@ -4659,14 +4659,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Bengkel/PerintahKerja/Detail.tsx": {
-    "file": "assets/Detail-DU87UEs2.js",
+    "file": "assets/Detail-DylFVZXt.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Bengkel/PerintahKerja/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4789,14 +4789,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/DaftarHarga/Daftar.tsx": {
-    "file": "assets/Daftar-DtLjRFw_.js",
+    "file": "assets/Daftar-DNoYrBcC.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/DaftarHarga/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4816,14 +4816,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/DaftarHarga/Detail.tsx": {
-    "file": "assets/Detail-CEh0zV8x.js",
+    "file": "assets/Detail-CRmwV9sb.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/DaftarHarga/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -4839,14 +4839,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Armada/Daftar.tsx": {
-    "file": "assets/Daftar-BYZnSi-Y.js",
+    "file": "assets/Daftar-njoA2goo.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Armada/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4895,14 +4895,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Faktur/Daftar.tsx": {
-    "file": "assets/Daftar-_xwUKIP-.js",
+    "file": "assets/Daftar-oZR6OnsM.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Faktur/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -4930,14 +4930,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Kanvas/Daftar.tsx": {
-    "file": "assets/Daftar-BWJxNIZ2.js",
+    "file": "assets/Daftar-PEZ2nbB4.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Kanvas/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -4956,14 +4956,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Kunjungan/Daftar.tsx": {
-    "file": "assets/Daftar-DsVHprBw.js",
+    "file": "assets/Daftar-D-w0jqnI.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Kunjungan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_LabelStatus-BNjWuZG6.js",
       "_BagianDokumenGrosir-BOweCyH_.js"
@@ -4983,14 +4983,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Pesanan/Daftar.tsx": {
-    "file": "assets/Daftar-J6cyPUB_.js",
+    "file": "assets/Daftar-C82jqA7_.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Pesanan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -4998,14 +4998,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Pesanan/Detail.tsx": {
-    "file": "assets/Detail-Day5cNF1.js",
+    "file": "assets/Detail-BB4JVrVQ.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Grosir/Pesanan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -5098,14 +5098,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Retur/Daftar.tsx": {
-    "file": "assets/Daftar-iFXxQm4M.js",
+    "file": "assets/Daftar-De1x6O4-.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/Retur/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_LabelStatus-BNjWuZG6.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -5113,14 +5113,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Retur/Detail.tsx": {
-    "file": "assets/Detail-BDV6ZqSM.js",
+    "file": "assets/Detail-D_EwYJo7.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Grosir/Retur/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -5146,14 +5146,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/SuratJalan/Daftar.tsx": {
-    "file": "assets/Daftar-Bg-r0Gpv.js",
+    "file": "assets/Daftar-C3zXL2b_.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Grosir/SuratJalan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_LabelStatus-BNjWuZG6.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -5162,14 +5162,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/SuratJalan/Detail.tsx": {
-    "file": "assets/Detail-DzdvxfQI.js",
+    "file": "assets/Detail-Cq5pteGW.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Grosir/SuratJalan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -5183,14 +5183,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Invoice/Berulang/Daftar.tsx": {
-    "file": "assets/Daftar-Qhln32US.js",
+    "file": "assets/Daftar-CA5jShpc.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Invoice/Berulang/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -5264,14 +5264,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Invoice/Daftar.tsx": {
-    "file": "assets/Daftar-B1y2S3ln.js",
+    "file": "assets/Daftar-mWdWd-C7.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Invoice/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Tombol-BWK_hpHo.js",
@@ -5355,14 +5355,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Absensi.tsx": {
-    "file": "assets/Absensi-BtE2Jbiv.js",
+    "file": "assets/Absensi-BEUYCUQw.js",
     "name": "Absensi",
     "src": "resources/js/Halaman/Kelola/Karyawan/Absensi.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -5442,14 +5442,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Cuti.tsx": {
-    "file": "assets/Cuti-DT1ZxJuG.js",
+    "file": "assets/Cuti-Cr5qEtHT.js",
     "name": "Cuti",
     "src": "resources/js/Halaman/Kelola/Karyawan/Cuti.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -5467,19 +5467,19 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/DetailGaji.tsx": {
-    "file": "assets/DetailGaji-Bd8Si_Yv.js",
+    "file": "assets/DetailGaji-576DPeLF.js",
     "name": "DetailGaji",
     "src": "resources/js/Halaman/Kelola/Karyawan/DetailGaji.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
       "_dialog-CJ-dC_7r.js",
@@ -5496,14 +5496,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Gaji.tsx": {
-    "file": "assets/Gaji-BV06vb5_.js",
+    "file": "assets/Gaji-C_lAmCEf.js",
     "name": "Gaji",
     "src": "resources/js/Halaman/Kelola/Karyawan/Gaji.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -5557,14 +5557,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Kasbon.tsx": {
-    "file": "assets/Kasbon-CoH1PlKU.js",
+    "file": "assets/Kasbon-BCeaQgp6.js",
     "name": "Kasbon",
     "src": "resources/js/Halaman/Kelola/Karyawan/Kasbon.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -5583,14 +5583,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Komisi.tsx": {
-    "file": "assets/Komisi-0jEnIAoP.js",
+    "file": "assets/Komisi-CzNLOm_v.js",
     "name": "Komisi",
     "src": "resources/js/Halaman/Kelola/Karyawan/Komisi.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -5602,29 +5602,29 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/LaporanKomisi.tsx": {
-    "file": "assets/LaporanKomisi-BPejehHn.js",
+    "file": "assets/LaporanKomisi-Bcjigj12.js",
     "name": "LaporanKomisi",
     "src": "resources/js/Halaman/Kelola/Karyawan/LaporanKomisi.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js"
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/RekapKehadiran.tsx": {
-    "file": "assets/RekapKehadiran-sajAb8Vk.js",
+    "file": "assets/RekapKehadiran-CwG_DBvJ.js",
     "name": "RekapKehadiran",
     "src": "resources/js/Halaman/Kelola/Karyawan/RekapKehadiran.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihRentangTanggal-BE1i4Re3.js",
       "_TataLetakAplikasi-CYqg_lww.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
       "_dialog-CJ-dC_7r.js",
@@ -5635,7 +5635,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/RekapKehadiranTes.tsx": {
-    "file": "assets/RekapKehadiranTes-CNElxO_U.js",
+    "file": "assets/RekapKehadiranTes-BykFcIUY.js",
     "name": "RekapKehadiranTes",
     "src": "resources/js/Halaman/Kelola/Karyawan/RekapKehadiranTes.tsx",
     "isDynamicEntry": true,
@@ -5659,14 +5659,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Target.tsx": {
-    "file": "assets/Target-Dj3YlEFF.js",
+    "file": "assets/Target-Bksj0uNj.js",
     "name": "Target",
     "src": "resources/js/Halaman/Kelola/Karyawan/Target.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -5681,14 +5681,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Kasir/KategoriKas.tsx": {
-    "file": "assets/KategoriKas-wRvwLe-B.js",
+    "file": "assets/KategoriKas-DChzH0vS.js",
     "name": "KategoriKas",
     "src": "resources/js/Halaman/Kelola/Kasir/KategoriKas.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -5747,14 +5747,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Kasir/Shift/Daftar.tsx": {
-    "file": "assets/Daftar-C3IeWsmx.js",
+    "file": "assets/Daftar-CA7aqKRF.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Kasir/Shift/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -5763,14 +5763,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Kasir/Shift/Detail.tsx": {
-    "file": "assets/Detail-XiYKI7Uw.js",
+    "file": "assets/Detail-DDWorndI.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Kasir/Shift/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -5808,14 +5808,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Kasir/TutupHarian.tsx": {
-    "file": "assets/TutupHarian-BgRayFob.js",
+    "file": "assets/TutupHarian-9Klo6CLN.js",
     "name": "TutupHarian",
     "src": "resources/js/Halaman/Kelola/Kasir/TutupHarian.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js",
@@ -5827,14 +5827,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Kategori/Daftar.tsx": {
-    "file": "assets/Daftar-CuvKeLmK.js",
+    "file": "assets/Daftar-JuNQXFXV.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Kategori/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -5863,14 +5863,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/KelompokPajak/Daftar.tsx": {
-    "file": "assets/Daftar-fDA0vgRU.js",
+    "file": "assets/Daftar-BjXK4gXo.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/KelompokPajak/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
@@ -5896,14 +5896,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/KelompokPilihan/Daftar.tsx": {
-    "file": "assets/Daftar-BuOxjBxD.js",
+    "file": "assets/Daftar-DaGQ2xOZ.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/KelompokPilihan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
@@ -5919,14 +5919,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Langganan/Indeks.tsx": {
-    "file": "assets/Indeks-CfowHOKU.js",
+    "file": "assets/Indeks-BS7LyTyU.js",
     "name": "Indeks",
     "src": "resources/js/Halaman/Kelola/Langganan/Indeks.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_store-CW6_YT-H.js",
@@ -6009,21 +6009,21 @@
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/Apotek.tsx": {
-    "file": "assets/Apotek-CBj4UONT.js",
+    "file": "assets/Apotek-CsRNkV7L.js",
     "name": "Apotek",
     "src": "resources/js/Halaman/Kelola/Laporan/Apotek.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_label-D2xhTQRd.js",
       "_FormatWaktu-bKvj24HB.js",
       "_PilihanCari-C224EBnS.js",
       "_LabelStatus-BNjWuZG6.js",
       "_AksiHalaman-6sDVGEaI.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_FormatPersediaan-CrfIXDlU.js",
       "_KolomLaporan-VL8RX44-.js"
     ]
@@ -6041,7 +6041,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/Pajak.tsx": {
-    "file": "assets/Pajak-DJyrwxzU.js",
+    "file": "assets/Pajak-J3wNDc5U.js",
     "name": "Pajak",
     "src": "resources/js/Halaman/Kelola/Laporan/Pajak.tsx",
     "isDynamicEntry": true,
@@ -6050,20 +6050,20 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
       "_Panel-BunJRU2l.js",
       "_Laporan-QD4ce3iT.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_KolomLaporan-VL8RX44-.js",
       "_SaringLaporan-U5qqpITQ.js"
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/PemasukanPengeluaran.tsx": {
-    "file": "assets/PemasukanPengeluaran-CaJAFrX4.js",
+    "file": "assets/PemasukanPengeluaran-CbGRqUFZ.js",
     "name": "PemasukanPengeluaran",
     "src": "resources/js/Halaman/Kelola/Laporan/PemasukanPengeluaran.tsx",
     "isDynamicEntry": true,
@@ -6084,38 +6084,38 @@
       "_FormatWaktu-bKvj24HB.js",
       "_Panel-BunJRU2l.js",
       "_RincianLaporan-DLq-G-Ap.js",
-      "_SaringLaporan-CNFXavnZ.js",
+      "_SaringLaporan-DYRsNpew.js",
       "_Laporan-QD4ce3iT.js",
       "_PeriodeLaporan-DM-zGIGr.js"
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/Pembelian.tsx": {
-    "file": "assets/Pembelian-D04vUR9t.js",
+    "file": "assets/Pembelian-C22n4Kof.js",
     "name": "Pembelian",
     "src": "resources/js/Halaman/Kelola/Laporan/Pembelian.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
       "_LabelStatus-BNjWuZG6.js",
       "_Laporan-QD4ce3iT.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_KolomLaporan-VL8RX44-.js",
       "_SaringLaporan-U5qqpITQ.js"
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/Penjualan.tsx": {
-    "file": "assets/Penjualan-Ck5Dts9A.js",
+    "file": "assets/Penjualan-CYb_HSBS.js",
     "name": "Penjualan",
     "src": "resources/js/Halaman/Kelola/Laporan/Penjualan.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_utils-_Cj7pMo3.js",
       "_switch-BQkUrmsH.js",
@@ -6126,21 +6126,21 @@
       "_Sektor-y7792aj-.js",
       "_HitungDesimal-DWMGKMXz.js",
       "_Laporan-QD4ce3iT.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_FormatPersediaan-CrfIXDlU.js",
       "_KolomLaporan-VL8RX44-.js",
       "_SaringLaporan-U5qqpITQ.js"
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/PphDipotong.tsx": {
-    "file": "assets/PphDipotong-D25gCXlG.js",
+    "file": "assets/PphDipotong-C_tzXowF.js",
     "name": "PphDipotong",
     "src": "resources/js/Halaman/Kelola/Laporan/PphDipotong.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -6151,14 +6151,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Laporan/Stok.tsx": {
-    "file": "assets/Stok-K4Iusj50.js",
+    "file": "assets/Stok-DnpZNyn0.js",
     "name": "Stok",
     "src": "resources/js/Halaman/Kelola/Laporan/Stok.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_label-D2xhTQRd.js",
@@ -6169,20 +6169,20 @@
       "_Organisasi-C2yg-pcz.js",
       "_Sektor-y7792aj-.js",
       "_AksiHalaman-6sDVGEaI.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_FormatPersediaan-CrfIXDlU.js",
       "_KolomLaporan-VL8RX44-.js"
     ]
   },
   "resources/js/Halaman/Kelola/Laundry/Daftar.tsx": {
-    "file": "assets/Daftar-DI-khVSZ.js",
+    "file": "assets/Daftar-BwXJIu_Q.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Laundry/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -6198,13 +6198,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/LogAudit/Daftar.tsx": {
-    "file": "assets/Daftar-AZd-QK-Z.js",
+    "file": "assets/Daftar-DkBTPEQQ.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/LogAudit/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_FormatWaktu-bKvj24HB.js",
       "_RincianPerubahanAudit-DtTnl-zN.js"
@@ -6246,14 +6246,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Outlet/Daftar.tsx": {
-    "file": "assets/Daftar-B1oZfTy4.js",
+    "file": "assets/Daftar-B886d9Km.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Outlet/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -6268,7 +6268,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Outlet/Detail.tsx": {
-    "file": "assets/Detail-CTq-ChN_.js",
+    "file": "assets/Detail-B3MaAm5z.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Outlet/Detail.tsx",
     "isDynamicEntry": true,
@@ -6279,7 +6279,7 @@
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
       "_createLucideIcon-r4wShc8y.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_map-pin-Dw_enETU.js",
@@ -6319,14 +6319,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PaketSesi/Daftar.tsx": {
-    "file": "assets/Daftar-FvpUhxsO.js",
+    "file": "assets/Daftar-BW29bo9r.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/PaketSesi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -6388,14 +6388,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PanduanAwal/MetodePembayaran.tsx": {
-    "file": "assets/MetodePembayaran-BjOFctVh.js",
+    "file": "assets/MetodePembayaran-Cqq3ABjS.js",
     "name": "MetodePembayaran",
     "src": "resources/js/Halaman/Kelola/PanduanAwal/MetodePembayaran.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PanduanAwal-B0WKEOmN.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -6418,14 +6418,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PanduanAwal/Pajak.tsx": {
-    "file": "assets/Pajak-Pe7zOaqV.js",
+    "file": "assets/Pajak-EpHZ5bO9.js",
     "name": "Pajak",
     "src": "resources/js/Halaman/Kelola/PanduanAwal/Pajak.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PanduanAwal-B0WKEOmN.js",
       "_BidangTeks-BSPwigcF.js",
       "_radio-group-BNJJ_nWG.js",
@@ -6442,14 +6442,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PanduanAwal/Perangkat.tsx": {
-    "file": "assets/Perangkat-C2lfVLPw.js",
+    "file": "assets/Perangkat-DK5cjW-K.js",
     "name": "Perangkat",
     "src": "resources/js/Halaman/Kelola/PanduanAwal/Perangkat.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PanduanAwal-B0WKEOmN.js",
       "_BidangTeks-BSPwigcF.js",
       "_Tombol-BWK_hpHo.js",
@@ -6467,14 +6467,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PanduanAwal/Produk.tsx": {
-    "file": "assets/Produk-D1D6Swuf.js",
+    "file": "assets/Produk-BbbpRcpf.js",
     "name": "Produk",
     "src": "resources/js/Halaman/Kelola/PanduanAwal/Produk.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PanduanAwal-B0WKEOmN.js",
       "_BidangTeks-BSPwigcF.js",
       "_checkbox-8CRbB-kH.js",
@@ -6587,14 +6587,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Daftar.tsx": {
-    "file": "assets/Daftar-CX-8wD8v.js",
+    "file": "assets/Daftar-BHNR7sIQ.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Tombol-BWK_hpHo.js",
@@ -6609,14 +6609,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Detail.tsx": {
-    "file": "assets/Detail-kRVXryX9.js",
+    "file": "assets/Detail-DwDWMWyc.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -6641,7 +6641,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/GiftCard.tsx": {
-    "file": "assets/GiftCard-CjB_6bak.js",
+    "file": "assets/GiftCard-bJAhoB0E.js",
     "name": "GiftCard",
     "src": "resources/js/Halaman/Kelola/Pelanggan/GiftCard.tsx",
     "isDynamicEntry": true,
@@ -6650,7 +6650,7 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -6688,14 +6688,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/IsiDeposit.tsx": {
-    "file": "assets/IsiDeposit-BwqSr4rq.js",
+    "file": "assets/IsiDeposit-zRprwiuD.js",
     "name": "IsiDeposit",
     "src": "resources/js/Halaman/Kelola/Pelanggan/IsiDeposit.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_Format-Bu1-LHLA.js",
@@ -6708,14 +6708,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Daftar.tsx": {
-    "file": "assets/Daftar-Cg2vKrnd.js",
+    "file": "assets/Daftar-DjvfaPf1.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -6724,14 +6724,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Detail.tsx": {
-    "file": "assets/Detail-CbgkZ1ao.js",
+    "file": "assets/Detail-iT_SHIn0.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -6745,7 +6745,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Form.tsx": {
-    "file": "assets/Form-DtN8lkyj.js",
+    "file": "assets/Form-BaO1o8q0.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Kampanye/Form.tsx",
     "isDynamicEntry": true,
@@ -6793,14 +6793,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/PusatWhatsapp.tsx": {
-    "file": "assets/PusatWhatsapp-BoJ4-qYy.js",
+    "file": "assets/PusatWhatsapp-Dz3VAwe5.js",
     "name": "PusatWhatsapp",
     "src": "resources/js/Halaman/Kelola/Pelanggan/PusatWhatsapp.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -6821,27 +6821,27 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/SaldoSesi/Daftar.tsx": {
-    "file": "assets/Daftar-D3Jy3kwp.js",
+    "file": "assets/Daftar-DLIKrX2J.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pelanggan/SaldoSesi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_KolomSaldoSesi-BR_y4UBI.js"
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/SaldoSesi/Detail.tsx": {
-    "file": "assets/Detail-MdOvEPQ6.js",
+    "file": "assets/Detail-BEE5bhFq.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pelanggan/SaldoSesi/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -6858,14 +6858,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pelanggan/Tier.tsx": {
-    "file": "assets/Tier-Cjb4OTKF.js",
+    "file": "assets/Tier-Dwj3kjDB.js",
     "name": "Tier",
     "src": "resources/js/Halaman/Kelola/Pelanggan/Tier.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_button-BK_9L4NG.js",
@@ -6926,7 +6926,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Buat.tsx": {
-    "file": "assets/Buat-B5X0QYIl.js",
+    "file": "assets/Buat-pCUzMRr3.js",
     "name": "Buat",
     "src": "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Buat.tsx",
     "isDynamicEntry": true,
@@ -6952,14 +6952,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Daftar.tsx": {
-    "file": "assets/Daftar-Hndp17aA.js",
+    "file": "assets/Daftar-zE1rtUgs.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -6968,7 +6968,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Detail.tsx": {
-    "file": "assets/Detail-6kJKxtcD.js",
+    "file": "assets/Detail-Bt5fS_j5.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/BiayaTambahan/Detail.tsx",
     "isDynamicEntry": true,
@@ -6991,13 +6991,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Faktur/Daftar.tsx": {
-    "file": "assets/Daftar-CG8rq-0F.js",
+    "file": "assets/Daftar-CKL83imG.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Faktur/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
@@ -7005,13 +7005,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Faktur/Detail.tsx": {
-    "file": "assets/Detail-lipz7pyc.js",
+    "file": "assets/Detail-BIxU_roN.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Faktur/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -7055,14 +7055,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Hutang/Daftar.tsx": {
-    "file": "assets/Daftar-C6EB0bvn.js",
+    "file": "assets/Daftar-Dp42ELLd.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Hutang/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_Tombol-BWK_hpHo.js",
       "_Format-Bu1-LHLA.js",
@@ -7076,14 +7076,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Daftar.tsx": {
-    "file": "assets/Daftar-apYsgvBP.js",
+    "file": "assets/Daftar--x2mbCqU.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -7092,14 +7092,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Dokumen/Daftar.tsx": {
-    "file": "assets/Daftar-JkPWc9-a.js",
+    "file": "assets/Daftar-RoQsD97_.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Dokumen/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -7109,7 +7109,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Dokumen/Detail.tsx": {
-    "file": "assets/Detail-DxroOEO3.js",
+    "file": "assets/Detail-DiulffY3.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Dokumen/Detail.tsx",
     "isDynamicEntry": true,
@@ -7128,7 +7128,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Form.tsx": {
-    "file": "assets/Form-COz1Iqjv.js",
+    "file": "assets/Form-Cy0uebCy.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Form.tsx",
     "isDynamicEntry": true,
@@ -7160,14 +7160,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Penitip/Detail.tsx": {
-    "file": "assets/Detail-DtaJlmt9.js",
+    "file": "assets/Detail-_3LcSt4J.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Penitip/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihRentangTanggal-BE1i4Re3.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -7189,7 +7189,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Buat.tsx": {
-    "file": "assets/Buat-C7DNz6R3.js",
+    "file": "assets/Buat-Cems9A56.js",
     "name": "Buat",
     "src": "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Buat.tsx",
     "isDynamicEntry": true,
@@ -7218,14 +7218,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Daftar.tsx": {
-    "file": "assets/Daftar-oltuViNy.js",
+    "file": "assets/Daftar-knU71cC9.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -7234,7 +7234,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Detail.tsx": {
-    "file": "assets/Detail-Cv51tTcp.js",
+    "file": "assets/Detail-CcuKOu9l.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/NotaDebit/Detail.tsx",
     "isDynamicEntry": true,
@@ -7268,14 +7268,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Pemasok/Daftar.tsx": {
-    "file": "assets/Daftar-DgQgQJms.js",
+    "file": "assets/Daftar-cC7671Nj.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Pemasok/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_button-BK_9L4NG.js",
@@ -7303,13 +7303,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Pembayaran/Daftar.tsx": {
-    "file": "assets/Daftar-B09G_E9O.js",
+    "file": "assets/Daftar-CXj4UG6_.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Pembayaran/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
       "_DaftarPembelian-LRfrE9u6.js"
@@ -7360,13 +7360,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Daftar.tsx": {
-    "file": "assets/Daftar-nxNTHTpc.js",
+    "file": "assets/Daftar-Bohl5zeZ.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_LabelStatus-BNjWuZG6.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
@@ -7374,14 +7374,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Detail.tsx": {
-    "file": "assets/Detail-DCWk7nlz.js",
+    "file": "assets/Detail-Ba2jLW-n.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -7466,13 +7466,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Permintaan/Daftar.tsx": {
-    "file": "assets/Daftar-IwB0cicl.js",
+    "file": "assets/Daftar-Bimu1SBo.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Permintaan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
@@ -7480,14 +7480,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Permintaan/Detail.tsx": {
-    "file": "assets/Detail-C6Vix0zR.js",
+    "file": "assets/Detail-CUZI09m8.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Permintaan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -7542,14 +7542,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Pesanan/Daftar.tsx": {
-    "file": "assets/Daftar-BkLZGr50.js",
+    "file": "assets/Daftar-DGNKeMy6.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Pesanan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
@@ -7557,14 +7557,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Pesanan/Detail.tsx": {
-    "file": "assets/Detail-CHY5ZOq7.js",
+    "file": "assets/Detail-gZ-A5YST.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Pesanan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -7610,26 +7610,26 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Retur/Daftar.tsx": {
-    "file": "assets/Daftar-Dru5g2kB.js",
+    "file": "assets/Daftar-CJ27GoCR.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Pembelian/Retur/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
       "_DaftarPembelian-LRfrE9u6.js"
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Retur/Detail.tsx": {
-    "file": "assets/Detail-CnqqVbDE.js",
+    "file": "assets/Detail-B3djm1eZ.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Pembelian/Retur/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -7679,14 +7679,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penawaran/Daftar.tsx": {
-    "file": "assets/Daftar-7YYdZ2h7.js",
+    "file": "assets/Daftar-BfktmdP8.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Penawaran/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Format-Bu1-LHLA.js",
@@ -7773,14 +7773,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pengaturan/Api.tsx": {
-    "file": "assets/Api-CYNvFUD0.js",
+    "file": "assets/Api-dGILl3fG.js",
     "name": "Api",
     "src": "resources/js/Halaman/Kelola/Pengaturan/Api.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -7897,14 +7897,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pengaturan/Webhook.tsx": {
-    "file": "assets/Webhook-Bvqo2xUj.js",
+    "file": "assets/Webhook-BxkEpHss.js",
     "name": "Webhook",
     "src": "resources/js/Halaman/Kelola/Pengaturan/Webhook.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -7955,16 +7955,16 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penjualan/Daftar.tsx": {
-    "file": "assets/Daftar-iR4xyGl2.js",
+    "file": "assets/Daftar-BB1vq92a.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Penjualan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
-      "_TombolEkspor-BnbuQc6K.js",
+      "_TombolEkspor-D4zaYR5T.js",
       "_button-BK_9L4NG.js",
       "_Organisasi-C2yg-pcz.js",
       "_Sektor-y7792aj-.js",
@@ -7973,7 +7973,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penjualan/Detail.tsx": {
-    "file": "assets/Detail-C4VgMM2F.js",
+    "file": "assets/Detail-Dt2H5slQ.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Penjualan/Detail.tsx",
     "isDynamicEntry": true,
@@ -7983,7 +7983,7 @@
       "_query--HFt-u_p.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -8004,14 +8004,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penjualan/Retur.tsx": {
-    "file": "assets/Retur-BAus5cMZ.js",
+    "file": "assets/Retur-C3NsLHQW.js",
     "name": "Retur",
     "src": "resources/js/Halaman/Kelola/Penjualan/Retur.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_Format-Bu1-LHLA.js",
@@ -8023,14 +8023,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penjualan/VoidRetur.tsx": {
-    "file": "assets/VoidRetur-RmxUVphw.js",
+    "file": "assets/VoidRetur-Brmc6256.js",
     "name": "VoidRetur",
     "src": "resources/js/Halaman/Kelola/Penjualan/VoidRetur.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Format-Bu1-LHLA.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8072,14 +8072,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Perangkat/Daftar.tsx": {
-    "file": "assets/Daftar-ByDCDxUZ.js",
+    "file": "assets/Daftar-CW9se58J.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Perangkat/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -8100,14 +8100,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/BahanTerbuang/Daftar.tsx": {
-    "file": "assets/Daftar-DUlANRwu.js",
+    "file": "assets/Daftar-DiCzazSv.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/BahanTerbuang/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihRentangTanggal-BE1i4Re3.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -8125,19 +8125,19 @@
       "_BidangJumlah-9L9EZgzJ.js",
       "_FormatPersediaan-CrfIXDlU.js",
       "_PemilihProdukStok-B4BUu3sn.js",
-      "_KomponenDokumen-3d1XhJtN.js",
+      "_KomponenDokumen-Dlu7ZoDh.js",
       "_UlidKlien-B0DxO_Hx.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/KartuStok.tsx": {
-    "file": "assets/KartuStok-cYvDJjpk.js",
+    "file": "assets/KartuStok-BOsYGhr3.js",
     "name": "KartuStok",
     "src": "resources/js/Halaman/Kelola/Persediaan/KartuStok.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
@@ -8155,14 +8155,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/NomorSeri.tsx": {
-    "file": "assets/NomorSeri-WvWVXfCg.js",
+    "file": "assets/NomorSeri-PYOdeuCr.js",
     "name": "NomorSeri",
     "src": "resources/js/Halaman/Kelola/Persediaan/NomorSeri.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_TombolPindaiKamera-J-8-g_BL.js",
       "_input-Dp6bJub4.js",
@@ -8172,20 +8172,20 @@
       "_BidangPilihan-aniXzOLi.js",
       "_Panel-BunJRU2l.js",
       "_LabelStatus-BNjWuZG6.js",
-      "_NavigasiTab-Bow11FRe.js",
+      "_NavigasiTab-HKlwdUBz.js",
       "_FormatPersediaan-CrfIXDlU.js",
       "_TabKartuStok-BizbqsC1.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Opname/Daftar.tsx": {
-    "file": "assets/Daftar-DUuGG1SS.js",
+    "file": "assets/Daftar-173pyjem.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Opname/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -8198,19 +8198,19 @@
       "_DaftarGalatServer-sHQasR6n.js",
       "_BidangOutlet-DC2oc7cS.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js",
+      "_KomponenDokumen-Dlu7ZoDh.js",
       "_UlidKlien-B0DxO_Hx.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Opname/Detail.tsx": {
-    "file": "assets/Detail-CVbLkmf4.js",
+    "file": "assets/Detail-Bx43xNAp.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Opname/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -8229,7 +8229,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-CvPbikRB.js",
       "_PemilihProdukStok-B4BUu3sn.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Pengaturan.tsx": {
@@ -8252,14 +8252,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Daftar.tsx": {
-    "file": "assets/Daftar-BTBrNq_b.js",
+    "file": "assets/Daftar-BpiOt5MA.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8267,18 +8267,18 @@
       "_PesanHanyaLihat-CGnIgspG.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Detail.tsx": {
-    "file": "assets/Detail-B8FiCNAI.js",
+    "file": "assets/Detail-D_G6ZF-2.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8288,7 +8288,7 @@
       "_DialogKonfirmasi-BegmRKxm.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Form.tsx": {
@@ -8325,14 +8325,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Permintaan/Daftar.tsx": {
-    "file": "assets/Daftar-DaxE4rNH.js",
+    "file": "assets/Daftar-u6NvgWC4.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Permintaan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8341,18 +8341,18 @@
       "_PesanHanyaLihat-CGnIgspG.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Permintaan/Detail.tsx": {
-    "file": "assets/Detail-Bdw6xjwZ.js",
+    "file": "assets/Detail-oraVnSZ-.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Permintaan/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8360,7 +8360,7 @@
       "_AksiHalaman-6sDVGEaI.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Permintaan/Form.tsx": {
@@ -8392,14 +8392,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Produksi/Daftar.tsx": {
-    "file": "assets/Daftar-BB2t4Nca.js",
+    "file": "assets/Daftar-D1A5Qxyk.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Produksi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8407,18 +8407,18 @@
       "_PesanHanyaLihat-CGnIgspG.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Produksi/Detail.tsx": {
-    "file": "assets/Detail-DsBS4smf.js",
+    "file": "assets/Detail-BisWssJy.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Produksi/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8428,12 +8428,12 @@
       "_DialogKonfirmasi-BegmRKxm.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js",
+      "_KomponenDokumen-Dlu7ZoDh.js",
       "resources/js/Halaman/Kelola/Persediaan/Produksi/Daftar.tsx"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Produksi/Form.tsx": {
-    "file": "assets/Form-Cc1XIdbI.js",
+    "file": "assets/Form-BvK8-lsg.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/Produksi/Form.tsx",
     "isDynamicEntry": true,
@@ -8464,14 +8464,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Rak/Daftar.tsx": {
-    "file": "assets/Daftar-goes8Zvv.js",
+    "file": "assets/Daftar-DfdGyYxV.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Rak/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -8486,14 +8486,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Rak/Detail.tsx": {
-    "file": "assets/Detail-BcE2H9Cr.js",
+    "file": "assets/Detail-DfkKnw4k.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Rak/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Tombol-BWK_hpHo.js",
       "_Pemberitahuan-C_pLBkah.js",
@@ -8503,18 +8503,18 @@
       "_PesanHanyaLihat-CGnIgspG.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_PemilihProdukStok-B4BUu3sn.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Saldo.tsx": {
-    "file": "assets/Saldo-Co8J3BkB.js",
+    "file": "assets/Saldo-BobfsVbz.js",
     "name": "Saldo",
     "src": "resources/js/Halaman/Kelola/Persediaan/Saldo.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_utils-_Cj7pMo3.js",
       "_button-BK_9L4NG.js",
@@ -8528,14 +8528,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Daftar.tsx": {
-    "file": "assets/Daftar-BEpA_HV7.js",
+    "file": "assets/Daftar-Bz4ewR6N.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8548,7 +8548,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Detail.tsx": {
-    "file": "assets/Detail-BcmJ5J_Z.js",
+    "file": "assets/Detail-CRga912L.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Detail.tsx",
     "isDynamicEntry": true,
@@ -8557,7 +8557,7 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -8613,14 +8613,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Impor/Daftar.tsx": {
-    "file": "assets/Daftar-B_yN31o-.js",
+    "file": "assets/Daftar-D4Txc73B.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Impor/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_input-Dp6bJub4.js",
       "_label-D2xhTQRd.js",
@@ -8639,7 +8639,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Impor/Detail.tsx": {
-    "file": "assets/Detail-BabPXI8g.js",
+    "file": "assets/Detail-BcezQzjQ.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Impor/Detail.tsx",
     "isDynamicEntry": true,
@@ -8648,7 +8648,7 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_progress-DdNgjrZt.js",
       "_button-BK_9L4NG.js",
@@ -8662,7 +8662,7 @@
       "_DaftarGalatServer-sHQasR6n.js",
       "_LangkahImpor-COCSFFqp.js",
       "_PemetaanImporStokAwal-Pi2pKVjz.js",
-      "_TabelBarisGalatImpor-Cv3j2blL.js"
+      "_TabelBarisGalatImpor-Jx37MBwu.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Transfer/Cetak.tsx": {
@@ -8707,14 +8707,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Transfer/Daftar.tsx": {
-    "file": "assets/Daftar-MMf-pafa.js",
+    "file": "assets/Daftar-DIvMGEdf.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Persediaan/Transfer/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -8722,18 +8722,18 @@
       "_PesanHanyaLihat-CGnIgspG.js",
       "_DaftarGalatServer-sHQasR6n.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Transfer/Detail.tsx": {
-    "file": "assets/Detail-CkCNAmO3.js",
+    "file": "assets/Detail-wnLiaRrG.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Persediaan/Transfer/Detail.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -8748,7 +8748,7 @@
       "_DaftarGalatServer-sHQasR6n.js",
       "_BidangJumlah-9L9EZgzJ.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_KomponenDokumen-3d1XhJtN.js"
+      "_KomponenDokumen-Dlu7ZoDh.js"
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Transfer/Form.tsx": {
@@ -8783,13 +8783,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pin.tsx": {
-    "file": "assets/Pin-CBi6LAVS.js",
+    "file": "assets/Pin-BTaY9Ymk.js",
     "name": "Pin",
     "src": "resources/js/Halaman/Kelola/Pin.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_card-CQJxkcU5.js",
@@ -8798,14 +8798,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Piutang/Daftar.tsx": {
-    "file": "assets/Daftar-ubGVmqR4.js",
+    "file": "assets/Daftar-BxqnDe4i.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Piutang/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -8827,13 +8827,13 @@
     ]
   },
   "resources/js/Halaman/Kelola/Piutang/HapusBuku/Daftar.tsx": {
-    "file": "assets/Daftar-BtugaoQC.js",
+    "file": "assets/Daftar-Dv9uZr19.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Piutang/HapusBuku/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_MenuAksiBaris-aaPtzaRB.js",
       "_BagianDokumenPembelian-D2s4KESM.js",
@@ -8858,14 +8858,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Piutang/Pelunasan/Daftar.tsx": {
-    "file": "assets/Daftar-CxTYA-xR.js",
+    "file": "assets/Daftar-6NfsMKdg.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Piutang/Pelunasan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_AksiHalaman-6sDVGEaI.js",
@@ -8922,14 +8922,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/PreOrder/Daftar.tsx": {
-    "file": "assets/Daftar-PmJY6-Bx.js",
+    "file": "assets/Daftar-6QlOSrsQ.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/PreOrder/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_FormatWaktu-bKvj24HB.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -8937,7 +8937,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/PreOrder/Detail.tsx": {
-    "file": "assets/Detail-DIyIR3gC.js",
+    "file": "assets/Detail-Di8e6BhO.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/PreOrder/Detail.tsx",
     "isDynamicEntry": true,
@@ -8960,14 +8960,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Produk/Daftar.tsx": {
-    "file": "assets/Daftar-DE_PDo2I.js",
+    "file": "assets/Daftar-TwKr3C_v.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Produk/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -8992,7 +8992,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Produk/Detail.tsx": {
-    "file": "assets/Detail-AD5CLHj7.js",
+    "file": "assets/Detail-DxfnTDFA.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Produk/Detail.tsx",
     "isDynamicEntry": true,
@@ -9001,7 +9001,7 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_TombolPindaiKamera-J-8-g_BL.js",
@@ -9070,14 +9070,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Produk/Harga.tsx": {
-    "file": "assets/Harga-oyeAkl3s.js",
+    "file": "assets/Harga-BI15CMDi.js",
     "name": "Harga",
     "src": "resources/js/Halaman/Kelola/Produk/Harga.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Tombol-BWK_hpHo.js",
       "_Format-Bu1-LHLA.js",
@@ -9118,14 +9118,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Produk/Impor/Daftar.tsx": {
-    "file": "assets/Daftar-b9_Gd8EF.js",
+    "file": "assets/Daftar-By9NF-A4.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Produk/Impor/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_input-Dp6bJub4.js",
       "_label-D2xhTQRd.js",
@@ -9145,7 +9145,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Produk/Impor/Detail.tsx": {
-    "file": "assets/Detail-62SOoI0L.js",
+    "file": "assets/Detail-BH3rMbhb.js",
     "name": "Detail",
     "src": "resources/js/Halaman/Kelola/Produk/Impor/Detail.tsx",
     "isDynamicEntry": true,
@@ -9172,7 +9172,7 @@
       "_GrupRadio-PEEuG1rU.js",
       "_AjakanTambahBatas-JcxAM6Hx.js",
       "_LangkahImpor-COCSFFqp.js",
-      "_TabelBarisGalatImpor-Cv3j2blL.js",
+      "_TabelBarisGalatImpor-Jx37MBwu.js",
       "_PeringatanAsumsi-7tCa4EFV.js"
     ]
   },
@@ -9276,14 +9276,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Promo/Daftar.tsx": {
-    "file": "assets/Daftar-B6ijNA0J.js",
+    "file": "assets/Daftar-D6kksb40.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Promo/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_button-BK_9L4NG.js",
       "_Tombol-BWK_hpHo.js",
@@ -9340,14 +9340,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Promo/KlaimPemasok.tsx": {
-    "file": "assets/KlaimPemasok-CtPh5USY.js",
+    "file": "assets/KlaimPemasok-Dh4sxkmY.js",
     "name": "KlaimPemasok",
     "src": "resources/js/Halaman/Kelola/Promo/KlaimPemasok.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -9363,14 +9363,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Promo/Voucher.tsx": {
-    "file": "assets/Voucher-YO6Ip4HP.js",
+    "file": "assets/Voucher-Do3l64-0.js",
     "name": "Voucher",
     "src": "resources/js/Halaman/Kelola/Promo/Voucher.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -9388,14 +9388,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Reservasi/Daftar.tsx": {
-    "file": "assets/Daftar-9rGf3Xa1.js",
+    "file": "assets/Daftar-Cd_oDTer.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Reservasi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -9413,14 +9413,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Reservasi/DaftarMeja.tsx": {
-    "file": "assets/DaftarMeja-CywTJ17y.js",
+    "file": "assets/DaftarMeja-BZWwCJD4.js",
     "name": "DaftarMeja",
     "src": "resources/js/Halaman/Kelola/Reservasi/DaftarMeja.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -9440,14 +9440,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/Satuan/Daftar.tsx": {
-    "file": "assets/Daftar-D98GFhEZ.js",
+    "file": "assets/Daftar-WidZ_PUe.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Satuan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
@@ -9474,14 +9474,14 @@
     ]
   },
   "resources/js/Halaman/Kelola/StasiunDapur/Daftar.tsx": {
-    "file": "assets/Daftar-C5C5l7p9.js",
+    "file": "assets/Daftar-CGigUfgy.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/StasiunDapur/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -9508,7 +9508,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Tim/Daftar.tsx": {
-    "file": "assets/Daftar-Cnce6bgx.js",
+    "file": "assets/Daftar-RoNw9ILA.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Tim/Daftar.tsx",
     "isDynamicEntry": true,
@@ -9518,7 +9518,7 @@
       "_query--HFt-u_p.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_TataLetakAplikasi-CYqg_lww.js",
@@ -9574,7 +9574,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Tim/TimTes.tsx": {
-    "file": "assets/TimTes-DDD1t8zn.js",
+    "file": "assets/TimTes-DfcpMWW1.js",
     "name": "TimTes",
     "src": "resources/js/Halaman/Kelola/Tim/TimTes.tsx",
     "isDynamicEntry": true,
@@ -9661,7 +9661,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Unduhan/Daftar.tsx": {
-    "file": "assets/Daftar-Ca7085D5.js",
+    "file": "assets/Daftar-DUleGETN.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Kelola/Unduhan/Daftar.tsx",
     "isDynamicEntry": true,
@@ -9670,7 +9670,7 @@
       "_dist-D4veJNCv.js",
       "_query--HFt-u_p.js",
       "_KunciKueri-D-4HDswW.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_TataLetakAplikasi-CYqg_lww.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -9682,13 +9682,13 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Analitik/Tampil.tsx": {
-    "file": "assets/Tampil-CYQJ3xqV.js",
+    "file": "assets/Tampil-3P9IE3bu.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/Analitik/Tampil.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_tabs-Djk4OJYd.js",
       "_card-CQJxkcU5.js",
       "_TabTautan-DZZaAPai.js",
@@ -9699,7 +9699,7 @@
     ]
   },
   "resources/js/Halaman/Pengelola/AnalitikSitus/Tampil.tsx": {
-    "file": "assets/Tampil-Bdw8S7BS.js",
+    "file": "assets/Tampil-CDh0GJ59.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/AnalitikSitus/Tampil.tsx",
     "isDynamicEntry": true,
@@ -9710,7 +9710,7 @@
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
       "_arrow-up-DqBYNzAm.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_minus-Ns9kU-2v.js",
       "_utils-_Cj7pMo3.js",
       "_tabs-Djk4OJYd.js",
@@ -9786,14 +9786,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Dukungan/Antrean.tsx": {
-    "file": "assets/Antrean-CV6ZpbrW.js",
+    "file": "assets/Antrean-C6ti9iYa.js",
     "name": "Antrean",
     "src": "resources/js/Halaman/Pengelola/Dukungan/Antrean.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
       "_dialog-CJ-dC_7r.js",
@@ -9917,14 +9917,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/KampanyeProspek/Daftar.tsx": {
-    "file": "assets/Daftar-C_2ZTA-P.js",
+    "file": "assets/Daftar-VtJPAI72.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/KampanyeProspek/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -9935,14 +9935,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/KampanyeProspek/Kontak.tsx": {
-    "file": "assets/Kontak-DwBd4F1G.js",
+    "file": "assets/Kontak-6jgG7tRX.js",
     "name": "Kontak",
     "src": "resources/js/Halaman/Pengelola/KampanyeProspek/Kontak.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_Tombol-BWK_hpHo.js",
@@ -9957,14 +9957,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/KampanyeProspek/Tampil.tsx": {
-    "file": "assets/Tampil-CefaZt8n.js",
+    "file": "assets/Tampil-D-vRTOTp.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/KampanyeProspek/Tampil.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_Tombol-BWK_hpHo.js",
       "_Pemberitahuan-C_pLBkah.js",
       "_FormatWaktu-bKvj24HB.js",
@@ -9976,14 +9976,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Katalog/Addon.tsx": {
-    "file": "assets/Addon-f89uEyP0.js",
+    "file": "assets/Addon-C6NMajCx.js",
     "name": "Addon",
     "src": "resources/js/Halaman/Pengelola/Katalog/Addon.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -9998,14 +9998,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Katalog/Fitur.tsx": {
-    "file": "assets/Fitur-C0dlWnRI.js",
+    "file": "assets/Fitur-DzyG_DbA.js",
     "name": "Fitur",
     "src": "resources/js/Halaman/Pengelola/Katalog/Fitur.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10017,14 +10017,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Katalog/HargaPaket.tsx": {
-    "file": "assets/HargaPaket-CfAhFQkE.js",
+    "file": "assets/HargaPaket-D8FTSmQU.js",
     "name": "HargaPaket",
     "src": "resources/js/Halaman/Pengelola/Katalog/HargaPaket.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10043,14 +10043,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Katalog/Kupon.tsx": {
-    "file": "assets/Kupon-DZ9t-B8S.js",
+    "file": "assets/Kupon-COb05xO7.js",
     "name": "Kupon",
     "src": "resources/js/Halaman/Pengelola/Katalog/Kupon.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10069,14 +10069,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Katalog/Paket.tsx": {
-    "file": "assets/Paket-0kJpQ_k0.js",
+    "file": "assets/Paket-BLO90zQF.js",
     "name": "Paket",
     "src": "resources/js/Halaman/Pengelola/Katalog/Paket.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10133,14 +10133,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Komunikasi/Daftar.tsx": {
-    "file": "assets/Daftar-9HmWtoZI.js",
+    "file": "assets/Daftar-CE_T6t_d.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Komunikasi/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_button-BK_9L4NG.js",
       "_FormatWaktu-bKvj24HB.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -10150,14 +10150,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Komunikasi/Tampil.tsx": {
-    "file": "assets/Tampil-B0M_sr4j.js",
+    "file": "assets/Tampil-CJGd52UG.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/Komunikasi/Tampil.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_Tombol-BWK_hpHo.js",
       "_FormatWaktu-bKvj24HB.js",
       "_Panel-BunJRU2l.js",
@@ -10244,13 +10244,13 @@
     ]
   },
   "resources/js/Halaman/Pengelola/LogAudit/Daftar.tsx": {
-    "file": "assets/Daftar-Dd1G5yFK.js",
+    "file": "assets/Daftar-Dqy_mBgk.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/LogAudit/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_FormatWaktu-bKvj24HB.js",
       "_RincianPerubahanAudit-DtTnl-zN.js",
       "_TataLetakPengelola-C_9f1_tz.js"
@@ -10270,14 +10270,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Mitra/Daftar.tsx": {
-    "file": "assets/Daftar-BKrjs5QL.js",
+    "file": "assets/Daftar-CRhDKoR8.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Mitra/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_Tombol-BWK_hpHo.js",
       "_Format-Bu1-LHLA.js",
       "_LabelStatus-BNjWuZG6.js",
@@ -10287,14 +10287,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Mitra/Tampil.tsx": {
-    "file": "assets/Tampil-CTYruSOe.js",
+    "file": "assets/Tampil-BkpIt170.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/Mitra/Tampil.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10310,14 +10310,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Operasional/Dasbor.tsx": {
-    "file": "assets/Dasbor-19TyKlSW.js",
+    "file": "assets/Dasbor-HrD8n5OV.js",
     "name": "Dasbor",
     "src": "resources/js/Halaman/Pengelola/Operasional/Dasbor.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BidangTeks-BSPwigcF.js",
       "_utils-_Cj7pMo3.js",
       "_dist-CyU6g7Pb.js",
@@ -10337,14 +10337,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Operasional/Insiden.tsx": {
-    "file": "assets/Insiden-BBS4sJvB.js",
+    "file": "assets/Insiden-Bz0utoEG.js",
     "name": "Insiden",
     "src": "resources/js/Halaman/Pengelola/Operasional/Insiden.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10361,14 +10361,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Operasional/Jadwal.tsx": {
-    "file": "assets/Jadwal-CRD8v9sF.js",
+    "file": "assets/Jadwal-dKg9lo3E.js",
     "name": "Jadwal",
     "src": "resources/js/Halaman/Pengelola/Operasional/Jadwal.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_Tombol-BWK_hpHo.js",
       "_FormatWaktu-bKvj24HB.js",
       "_Panel-BunJRU2l.js",
@@ -10395,14 +10395,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Referensi/Bank.tsx": {
-    "file": "assets/Bank-BDZn4b2T.js",
+    "file": "assets/Bank-BEBHNJZg.js",
     "name": "Bank",
     "src": "resources/js/Halaman/Pengelola/Referensi/Bank.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10417,14 +10417,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Referensi/HariLibur.tsx": {
-    "file": "assets/HariLibur-PKNV7g10.js",
+    "file": "assets/HariLibur-Cy_C2wyE.js",
     "name": "HariLibur",
     "src": "resources/js/Halaman/Pengelola/Referensi/HariLibur.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10441,14 +10441,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Referensi/Satuan.tsx": {
-    "file": "assets/Satuan-CPnaphNJ.js",
+    "file": "assets/Satuan-BfWrtLCj.js",
     "name": "Satuan",
     "src": "resources/js/Halaman/Pengelola/Referensi/Satuan.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10462,14 +10462,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Referensi/TarifPajak.tsx": {
-    "file": "assets/TarifPajak-BmmsKTbr.js",
+    "file": "assets/TarifPajak-CArWfXXI.js",
     "name": "TarifPajak",
     "src": "resources/js/Halaman/Pengelola/Referensi/TarifPajak.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10490,14 +10490,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Referensi/Wilayah.tsx": {
-    "file": "assets/Wilayah-Dtgj1ejF.js",
+    "file": "assets/Wilayah-D77bFSNM.js",
     "name": "Wilayah",
     "src": "resources/js/Halaman/Pengelola/Referensi/Wilayah.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10510,7 +10510,7 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Rilis/Daftar.tsx": {
-    "file": "assets/Daftar-DEUOqLgZ.js",
+    "file": "assets/Daftar-CXCHsDlA.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Rilis/Daftar.tsx",
     "isDynamicEntry": true,
@@ -10519,7 +10519,7 @@
       "_dist-D4veJNCv.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_BidangTeks-BSPwigcF.js",
@@ -10534,18 +10534,18 @@
       "_BidangTeksPanjang-axhGuDVp.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_TataLetakPengelola-C_9f1_tz.js",
-      "_TabRilis-9JBsMsjM.js"
+      "_TabRilis-BqGJ5dSr.js"
     ]
   },
   "resources/js/Halaman/Pengelola/Rilis/FlagFitur.tsx": {
-    "file": "assets/FlagFitur-D50-4k71.js",
+    "file": "assets/FlagFitur-bmXYmzVt.js",
     "name": "FlagFitur",
     "src": "resources/js/Halaman/Pengelola/Rilis/FlagFitur.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10557,18 +10557,18 @@
       "_BidangTeksPanjang-axhGuDVp.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_TataLetakPengelola-C_9f1_tz.js",
-      "_TabRilis-9JBsMsjM.js"
+      "_TabRilis-BqGJ5dSr.js"
     ]
   },
   "resources/js/Halaman/Pengelola/Rilis/KompatibilitasPerangkat.tsx": {
-    "file": "assets/KompatibilitasPerangkat-C2SVODFw.js",
+    "file": "assets/KompatibilitasPerangkat-CYbKiEWi.js",
     "name": "KompatibilitasPerangkat",
     "src": "resources/js/Halaman/Pengelola/Rilis/KompatibilitasPerangkat.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -10579,19 +10579,19 @@
       "_BidangTeksPanjang-axhGuDVp.js",
       "_AksiHalaman-6sDVGEaI.js",
       "_TataLetakPengelola-C_9f1_tz.js",
-      "_TabRilis-9JBsMsjM.js",
+      "_TabRilis-BqGJ5dSr.js",
       "_Kompatibilitas-blbIPnXl.js"
     ]
   },
   "resources/js/Halaman/Pengelola/Rilis/Pengumuman.tsx": {
-    "file": "assets/Pengumuman-Dp0Hb90D.js",
+    "file": "assets/Pengumuman-DvQI1oQ7.js",
     "name": "Pengumuman",
     "src": "resources/js/Halaman/Pengelola/Rilis/Pengumuman.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10606,18 +10606,32 @@
       "_PemilihTanggalWaktu-etF8QyR4.js",
       "_GrupCentang-DGAosvVH.js",
       "_TataLetakPengelola-C_9f1_tz.js",
-      "_TabRilis-9JBsMsjM.js"
+      "_TabRilis-BqGJ5dSr.js"
+    ]
+  },
+  "resources/js/Halaman/Pengelola/Rilis/SebaranVersi.tsx": {
+    "file": "assets/SebaranVersi-CBkiGcz9.js",
+    "name": "SebaranVersi",
+    "src": "resources/js/Halaman/Pengelola/Rilis/SebaranVersi.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-B23tBWN-.js",
+      "_TabelData-CBDC8UA4.js",
+      "_Panel-BunJRU2l.js",
+      "_LabelStatus-BNjWuZG6.js",
+      "_TataLetakPengelola-C_9f1_tz.js",
+      "_TabRilis-BqGJ5dSr.js"
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Artikel/Daftar.tsx": {
-    "file": "assets/Daftar-B5VfKnMr.js",
+    "file": "assets/Daftar-BaHxOGtv.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Situs/Artikel/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -10653,14 +10667,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Bantuan/Daftar.tsx": {
-    "file": "assets/Daftar-BZMdjyfN.js",
+    "file": "assets/Daftar-C8QvGIKW.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Situs/Bantuan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -10695,14 +10709,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Gambar.tsx": {
-    "file": "assets/Gambar-BwHG2pKx.js",
+    "file": "assets/Gambar-Cz_XQslN.js",
     "name": "Gambar",
     "src": "resources/js/Halaman/Pengelola/Situs/Gambar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_PemilihGambarSitus-CHYDI10P.js",
@@ -10717,14 +10731,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Halaman/Daftar.tsx": {
-    "file": "assets/Daftar-CQy26msF.js",
+    "file": "assets/Daftar-DmvizSnH.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Situs/Halaman/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10738,7 +10752,7 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Halaman/Ubah.tsx": {
-    "file": "assets/Ubah-DK1gF1D9.js",
+    "file": "assets/Ubah-B2BHhl-E.js",
     "name": "Ubah",
     "src": "resources/js/Halaman/Pengelola/Situs/Halaman/Ubah.tsx",
     "isDynamicEntry": true,
@@ -10815,14 +10829,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Situs/Prospek.tsx": {
-    "file": "assets/Prospek-BEMHuuFP.js",
+    "file": "assets/Prospek-Bk0YG8ky.js",
     "name": "Prospek",
     "src": "resources/js/Halaman/Pengelola/Situs/Prospek.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -10835,14 +10849,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Tagihan/Daftar.tsx": {
-    "file": "assets/Daftar-Do-dTofx.js",
+    "file": "assets/Daftar-BkEjd6if.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Tagihan/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_tabs-Djk4OJYd.js",
@@ -10890,14 +10904,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Tagihan/Laporan.tsx": {
-    "file": "assets/Laporan-BOvDFXRf.js",
+    "file": "assets/Laporan-BhrPN8_z.js",
     "name": "Laporan",
     "src": "resources/js/Halaman/Pengelola/Tagihan/Laporan.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_Format-Bu1-LHLA.js",
       "_FormatWaktu-bKvj24HB.js",
       "_card-CQJxkcU5.js",
@@ -10907,14 +10921,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/TemplateSektor/Daftar.tsx": {
-    "file": "assets/Daftar-DxBxtOyf.js",
+    "file": "assets/Daftar-Cys6EyBm.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/TemplateSektor/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -10964,14 +10978,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Tenant/Daftar.tsx": {
-    "file": "assets/Daftar-Bl7q_0Mc.js",
+    "file": "assets/Daftar-BDzIyxcu.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/Tenant/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -10986,7 +11000,7 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Tenant/Tampil.tsx": {
-    "file": "assets/Tampil-C88WSDTx.js",
+    "file": "assets/Tampil-C9XwnMti.js",
     "name": "Tampil",
     "src": "resources/js/Halaman/Pengelola/Tenant/Tampil.tsx",
     "isDynamicEntry": true,
@@ -10996,7 +11010,7 @@
       "_query--HFt-u_p.js",
       "_KunciKueri-D-4HDswW.js",
       "_useQuery-BSgNdMYF.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_PemilihTanggal-DLuz70h2.js",
       "_BidangTeks-BSPwigcF.js",
       "_tabs-Djk4OJYd.js",
@@ -11018,14 +11032,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/Tenant/Tugas.tsx": {
-    "file": "assets/Tugas-ptFGylIG.js",
+    "file": "assets/Tugas-DoANGVUk.js",
     "name": "Tugas",
     "src": "resources/js/Halaman/Pengelola/Tenant/Tugas.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_DialogFormulir-N5bp9KEl.js",
       "_Tombol-BWK_hpHo.js",
@@ -11039,14 +11053,14 @@
     ]
   },
   "resources/js/Halaman/Pengelola/TimInternal/Daftar.tsx": {
-    "file": "assets/Daftar-bc6WKcmH.js",
+    "file": "assets/Daftar-CyDelVrm.js",
     "name": "Daftar",
     "src": "resources/js/Halaman/Pengelola/TimInternal/Daftar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-B23tBWN-.js",
       "_dist-D4veJNCv.js",
-      "_TabelData-J2R2QjkM.js",
+      "_TabelData-CBDC8UA4.js",
       "_BagianTataLetak-B4ozqTBd.js",
       "_BidangTeks-BSPwigcF.js",
       "_DialogFormulir-N5bp9KEl.js",
@@ -11372,7 +11386,7 @@
     ]
   },
   "resources/js/Halaman/Publik/StatusReservasi.tsx": {
-    "file": "assets/StatusReservasi-DPIMmpLa.js",
+    "file": "assets/StatusReservasi-o8pa4Tau.js",
     "name": "StatusReservasi",
     "src": "resources/js/Halaman/Publik/StatusReservasi.tsx",
     "isDynamicEntry": true,
@@ -11650,7 +11664,7 @@
     ]
   },
   "resources/js/Pengelola.tsx": {
-    "file": "assets/Pengelola-B0fAmIj5.js",
+    "file": "assets/Pengelola-CKz64q_N.js",
     "name": "Pengelola",
     "src": "resources/js/Pengelola.tsx",
     "isEntry": true,
@@ -11712,6 +11726,7 @@
       "resources/js/Halaman/Pengelola/Rilis/FlagFitur.tsx",
       "resources/js/Halaman/Pengelola/Rilis/KompatibilitasPerangkat.tsx",
       "resources/js/Halaman/Pengelola/Rilis/Pengumuman.tsx",
+      "resources/js/Halaman/Pengelola/Rilis/SebaranVersi.tsx",
       "resources/js/Halaman/Pengelola/Situs/Artikel/Daftar.tsx",
       "resources/js/Halaman/Pengelola/Situs/Artikel/Ubah.tsx",
       "resources/js/Halaman/Pengelola/Situs/Bantuan/Daftar.tsx",

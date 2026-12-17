@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanDaftarUnduhan from '@/Halaman/Kelola/Unduhan/Daftar';
 import { AturHalamanUji, RenderUji } from '@/Komponen/Katalog/TiruanInertia';
-import TombolEkspor, { BuatAlamatEksporBesar } from '@/Komponen/Laporan/TombolEkspor';
+import TombolEkspor from '@/Komponen/Laporan/TombolEkspor';
 import { BuatHasilTabel } from '@/Komponen/Persediaan/DataUjiPersediaan';
 import { BukaMenu } from '@/Pengujian/InteraksiRadix';
 import type { BarisUnduhan } from '@/Tipe/Unduhan';
@@ -71,23 +71,10 @@ describe('Pusat Unduhan (D-124)', () => {
 });
 
 describe('TombolEkspor: ekspor besar (D-124)', () => {
-    it('BuatAlamatEksporBesar memaksa Excel dan menambah latarbelakang=1 tanpa menggandakan format', () => {
-        expect(BuatAlamatEksporBesar('/kelola/penjualan/ekspor', 'cari=minyak&format=csv')).toBe(
-            '/kelola/penjualan/ekspor?cari=minyak&format=xlsx&latarbelakang=1',
-        );
-    });
-
-    it('pilihan Ekspor besar hanya muncul bila diminta', () => {
+    it('menu ekspor hanya tiga pilihan Excel, CSV, PDF tanpa keterangan', () => {
         render(<TombolEkspor alamat="/laporan/ekspor" query="dari=2026-10-01" />);
         BukaMenu(screen.getByRole('button', { name: 'Ekspor' }));
+        expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Excel', 'CSV', 'PDF']);
         expect(screen.queryByRole('menuitem', { name: /Ekspor besar/ })).toBeNull();
-        cleanup();
-
-        render(<TombolEkspor alamat="/laporan/ekspor" query="dari=2026-10-01" eksporBesar />);
-        BukaMenu(screen.getByRole('button', { name: 'Ekspor' }));
-        expect(screen.getByRole('menuitem', { name: /Ekspor besar/ }).getAttribute('href')).toBe(
-            '/laporan/ekspor?dari=2026-10-01&format=xlsx&latarbelakang=1',
-        );
-        cleanup();
     });
 });
