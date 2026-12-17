@@ -86,6 +86,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::LaporanKeuanganL
     Route::get('/akuntansi/anggaran', [AnggaranKontroler::class, 'Laporan'])->name('kelola.akuntansi.anggaran.laporan');
     Route::get('/akuntansi/anggaran/ekspor', [AnggaranKontroler::class, 'Ekspor'])->name('kelola.akuntansi.anggaran.ekspor');
 
+    Route::get('/akuntansi/laporan/rincian', [LaporanKeuanganKontroler::class, 'Rincian'])->name('kelola.akuntansi.laporan.rincian');
     Route::get('/akuntansi/laporan/buku-besar', [LaporanKeuanganKontroler::class, 'BukuBesar'])->name('kelola.akuntansi.laporan.buku-besar');
     Route::get('/akuntansi/laporan/buku-besar/ekspor', [LaporanKeuanganKontroler::class, 'EksporBukuBesar'])->middleware(EksporDiLatarBelakang::class)->name('kelola.akuntansi.laporan.buku-besar.ekspor');
     Route::get('/akuntansi/laporan/neraca-saldo', [LaporanKeuanganKontroler::class, 'NeracaSaldo'])->name('kelola.akuntansi.laporan.neraca-saldo');

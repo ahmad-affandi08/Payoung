@@ -675,3 +675,23 @@ export type PropsSusunAnggaran = {
     SeluruhUsahaBoleh: boolean;
     Akun: AkunAnggaran[];
 };
+
+/** Satu transaksi pembentuk angka laporan keuangan (`GET /kelola/akuntansi/laporan/rincian`). */
+export type BarisRincianLaporan = {
+    Tanggal: string;
+    Keterangan: string;
+    LabelSumber: string;
+    NomorSumber: string | null;
+    TautanSumber: string | null;
+    UuidJurnal: string;
+    /** Akun: positif = searah saldo normal akun. Arus kas: positif = uang masuk, negatif = uang keluar. */
+    Jumlah: string;
+};
+export type HasilRincianLaporan = {
+    Total: string;
+    Jumlah: number;
+    Terpotong: boolean;
+    Baris: BarisRincianLaporan[];
+};
+/** Yang dirinci: satu akun (laba rugi, neraca) atau satu baris arus kas (`Akun|uuid` atau `Sumber|jenis`). */
+export type SasaranRincianLaporan = { jenis: 'akun' | 'arus'; id: string };

@@ -10,6 +10,7 @@ use App\Domain\Akuntansi\Kueri\BukuBesar;
 use App\Domain\Akuntansi\Kueri\LabaRugi;
 use App\Domain\Akuntansi\Kueri\Neraca;
 use App\Domain\Akuntansi\Kueri\NeracaSaldo;
+use App\Domain\Akuntansi\Kueri\RincianLaporan;
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Bersama\Laporan\ItemRingkasan;
 use App\Domain\Bersama\Laporan\JenisKolom;
@@ -31,6 +32,28 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final class LaporanKeuanganKontroler extends DasarAkuntansiKontroler
 {
+    /**
+     * Transaksi pembentuk satu angka laporan (JSON untuk dialog rincian): `akun` (uuid akun, laba rugi & neraca) atau
+     * `arus` (id baris arus kas), dengan saringan periode dan outlet yang sama dengan laporannya.
+     */
+    public function Rincian(Request $permintaan, RincianLaporan $rincian, BukuBesar $bukuBesar): JsonResponse
+    {
+        $saring = $this->AmbilSaringLaporan($permintaan);
+        $arus = $permintaan->query('arus');
+
+        if (is_string($arus) && $arus !== '') {
+            $hasil = $rincian->ArusKas($arus, $saring);
+            abort_if($hasil === null, 404);
+
+            return response()->json($hasil);
+        }
+
+        $akun = $this->CariAkun($permintaan, $bukuBesar);
+        abort_if($akun === null, 404);
+
+        return response()->json([...$rincian->Akun($akun, $saring), 'SaldoNormal' => $akun->SaldoNormal->value, 'Tipe' => $akun->Jenis->value]);
+    }
+
     public function BukuBesar(Request $permintaan, BukuBesar $kueri): Response|JsonResponse
     {
         $saring = $this->AmbilSaringLaporan($permintaan);

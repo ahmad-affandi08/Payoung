@@ -1,3 +1,6 @@
+import { useState } from 'react';
+
+import RincianLaporan, { SasaranDariBaris, TombolRincian } from '@/Komponen/Akuntansi/RincianLaporan';
 import RingkasanAngka from '@/Komponen/Akuntansi/RingkasanAngka';
 import SaringLaporan, { BuatQueryLaporan } from '@/Komponen/Akuntansi/SaringLaporan';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -7,7 +10,7 @@ import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
-import type { BarisNeraca, PropsNeraca } from '@/Tipe/Akuntansi';
+import type { BarisNeraca, PropsNeraca, SasaranRincianLaporan } from '@/Tipe/Akuntansi';
 
 const alamat = '/kelola/akuntansi/laporan/neraca';
 
@@ -25,6 +28,7 @@ const kelasBaris: Record<BarisNeraca['Jenis'], string> = {
  */
 export default function HalamanNeraca({ Saring, Laporan, OpsiOutlet }: PropsNeraca) {
     const { Posisi, Ringkasan } = Laporan;
+    const [rincian, AturRincian] = useState<{ judul: string; sasaran: SasaranRincianLaporan } | null>(null);
     const labelAkhir = FormatTanggal(Posisi.Akhir);
     const labelAwal = FormatTanggal(Posisi.Awal);
     const kolom: KolomTabel<BarisNeraca>[] = [
@@ -36,7 +40,20 @@ export default function HalamanNeraca({ Saring, Laporan, OpsiOutlet }: PropsNera
             cell: ({ row: { original: b } }) => (
                 <span className={cn('flex flex-wrap gap-2 break-words', kelasBaris[b.Jenis])}>
                     {b.Kode ? <span className="font-mono text-teks-sekunder not-italic">{b.Kode}</span> : null}
-                    {b.Label}
+                    {SasaranDariBaris(b.Id, 'akun') === null ? (
+                        b.Label
+                    ) : (
+                        <TombolRincian
+                            label={b.Label}
+                            saatKlik={() => {
+                                const sasaran = SasaranDariBaris(b.Id, 'akun');
+
+                                if (sasaran !== null) {
+                                    AturRincian({ judul: b.Label, sasaran });
+                                }
+                            }}
+                        />
+                    )}
                 </span>
             ),
         },
@@ -77,7 +94,8 @@ export default function HalamanNeraca({ Saring, Laporan, OpsiOutlet }: PropsNera
     return (
         <TataLetakAplikasi judul="Neraca">
             <p className="max-w-3xl text-isi text-teks-sekunder">
-                Harta, utang, dan modal pada akhir periode, dibanding sehari sebelum periode dimulai.
+                Gambaran usaha pada satu tanggal: harta (aset), utang (kewajiban), dan modal pemilik (ekuitas). Klik
+                nama baris untuk melihat transaksinya.
             </p>
             <SaringLaporan
                 alamat={alamat}
@@ -130,6 +148,15 @@ export default function HalamanNeraca({ Saring, Laporan, OpsiOutlet }: PropsNera
                 cari={false}
                 kosong={{ ilustrasi: true, judul: 'Belum ada jurnal sampai tanggal ini.' }}
             />
+            {rincian !== null ? (
+                <RincianLaporan
+                    judul={rincian.judul}
+                    sasaran={rincian.sasaran}
+                    saring={Saring}
+                    catatan="Yang tampil adalah transaksi selama periode, bukan seluruh saldo."
+                    saatTutup={() => AturRincian(null)}
+                />
+            ) : null}
         </TataLetakAplikasi>
     );
 }

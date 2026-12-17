@@ -1,3 +1,6 @@
+import { useState } from 'react';
+
+import RincianLaporan, { SasaranDariBaris, TombolRincian } from '@/Komponen/Akuntansi/RincianLaporan';
 import RingkasanAngka from '@/Komponen/Akuntansi/RingkasanAngka';
 import SaringLaporan, { BuatQueryLaporan } from '@/Komponen/Akuntansi/SaringLaporan';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -7,7 +10,7 @@ import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
-import type { BarisArusKas, PropsArusKas } from '@/Tipe/Akuntansi';
+import type { BarisArusKas, PropsArusKas, SasaranRincianLaporan } from '@/Tipe/Akuntansi';
 
 const alamat = '/kelola/akuntansi/laporan/arus-kas';
 
@@ -26,6 +29,7 @@ const kelasBaris: Record<BarisArusKas['Jenis'], string> = {
  */
 export default function HalamanArusKas({ Saring, Laporan, OpsiOutlet }: PropsArusKas) {
     const { Periode, Ringkasan } = Laporan;
+    const [rincian, AturRincian] = useState<{ judul: string; sasaran: SasaranRincianLaporan } | null>(null);
     const labelPeriode =
         Periode.Dari === Periode.Sampai
             ? FormatTanggal(Periode.Dari)
@@ -39,7 +43,20 @@ export default function HalamanArusKas({ Saring, Laporan, OpsiOutlet }: PropsAru
             cell: ({ row: { original: b } }) => (
                 <span className={cn('flex flex-wrap gap-2 break-words', kelasBaris[b.Jenis])}>
                     {b.Kode ? <span className="font-mono text-teks-sekunder">{b.Kode}</span> : null}
-                    {b.Label}
+                    {b.Jenis !== 'Rincian' || SasaranDariBaris(b.Id, 'arus') === null ? (
+                        b.Label
+                    ) : (
+                        <TombolRincian
+                            label={b.Label}
+                            saatKlik={() => {
+                                const sasaran = SasaranDariBaris(b.Id, 'arus');
+
+                                if (sasaran !== null) {
+                                    AturRincian({ judul: b.Label, sasaran });
+                                }
+                            }}
+                        />
+                    )}
                 </span>
             ),
         },
@@ -66,7 +83,8 @@ export default function HalamanArusKas({ Saring, Laporan, OpsiOutlet }: PropsAru
     return (
         <TataLetakAplikasi judul="Arus kas">
             <p className="max-w-3xl text-isi text-teks-sekunder">
-                Uang masuk dan keluar dari kas dan bank selama periode, per aktivitas operasi, investasi, dan pendanaan.
+                Uang masuk dan keluar dari kas dan bank. Operasi: kegiatan sehari-hari. Investasi: beli atau jual
+                peralatan. Pendanaan: modal dan pinjaman. Klik nama baris untuk melihat transaksinya.
             </p>
             <SaringLaporan
                 alamat={alamat}
@@ -103,6 +121,14 @@ export default function HalamanArusKas({ Saring, Laporan, OpsiOutlet }: PropsAru
                 cari={false}
                 kosong={{ ilustrasi: true, judul: 'Belum ada jurnal kas atau bank.' }}
             />
+            {rincian !== null ? (
+                <RincianLaporan
+                    judul={rincian.judul}
+                    sasaran={rincian.sasaran}
+                    saring={Saring}
+                    saatTutup={() => AturRincian(null)}
+                />
+            ) : null}
         </TataLetakAplikasi>
     );
 }

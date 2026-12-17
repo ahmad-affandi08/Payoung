@@ -30,7 +30,7 @@ final class ArusKas
     ];
 
     /** Sumber yang dirinci per akun lawan (jurnal dua baris: kas + satu akun lain). */
-    private const SUMBER_PER_AKUN = [JenisSumberJurnal::TransaksiKasBank, JenisSumberJurnal::MutasiKas];
+    public const SUMBER_PER_AKUN = [JenisSumberJurnal::TransaksiKasBank, JenisSumberJurnal::MutasiKas];
 
     /**
      * @return array{Periode: array{Dari: string, Sampai: string}, Baris: list<array<string, mixed>>, Ringkasan: array<string, string>, AdaAkunKas: bool}

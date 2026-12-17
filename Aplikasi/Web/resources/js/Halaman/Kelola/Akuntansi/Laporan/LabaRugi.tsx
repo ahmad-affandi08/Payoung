@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 
+import RincianLaporan, { SasaranDariBaris, TombolRincian } from '@/Komponen/Akuntansi/RincianLaporan';
 import RingkasanAngka from '@/Komponen/Akuntansi/RingkasanAngka';
 import SaringLaporan, { BuatQueryLaporan } from '@/Komponen/Akuntansi/SaringLaporan';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -16,7 +17,7 @@ import {
     type TampilanLabaRugi,
 } from '@/Pustaka/TampilanLabaRugi';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
-import type { BarisLabaRugi, PropsLabaRugi } from '@/Tipe/Akuntansi';
+import type { BarisLabaRugi, PropsLabaRugi, SasaranRincianLaporan } from '@/Tipe/Akuntansi';
 
 const alamat = '/kelola/akuntansi/laporan/laba-rugi';
 
@@ -40,6 +41,7 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
     // D-394: bawaan tampilan ringkas (tanpa kode akun dan istilah pembukuan), tampilan akuntan tetap satu klik.
     const [tampilan, AturTampilan] = useState<TampilanLabaRugi>(BacaTampilanLabaRugi);
     const ringkas = tampilan === 'ringkas';
+    const [rincian, AturRincian] = useState<{ judul: string; sasaran: SasaranRincianLaporan } | null>(null);
     const baris = ringkas ? SusunTampilanRingkas(Laporan.Baris) : Laporan.Baris;
     const labelKini = Rentang(Periode.Dari, Periode.Sampai);
     const labelLalu = Rentang(Periode.DariSebelumnya, Periode.SampaiSebelumnya);
@@ -52,7 +54,20 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
             cell: ({ row: { original: b } }) => (
                 <span className={cn('flex flex-wrap gap-2 break-words', kelasBaris[b.Jenis])}>
                     {b.Kode ? <span className="font-mono text-teks-sekunder">{b.Kode}</span> : null}
-                    {b.Label}
+                    {SasaranDariBaris(b.Id, 'akun') === null ? (
+                        b.Label
+                    ) : (
+                        <TombolRincian
+                            label={b.Label}
+                            saatKlik={() => {
+                                const sasaran = SasaranDariBaris(b.Id, 'akun');
+
+                                if (sasaran !== null) {
+                                    AturRincian({ judul: b.Label, sasaran });
+                                }
+                            }}
+                        />
+                    )}
                 </span>
             ),
         },
@@ -94,7 +109,8 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
                 {ringkas
                     ? 'Pendapatan dikurangi modal barang yang terjual (HPP) menjadi laba kotor, lalu dikurangi biaya usaha menjadi laba bersih.'
                     : 'Pendapatan dikurangi HPP menjadi laba kotor, lalu dikurangi beban menjadi laba bersih.'}{' '}
-                Kolom kanan membandingkan dengan periode sebelumnya. Untuk target, buka{' '}
+                Kolom kanan membandingkan dengan periode sebelumnya. Klik nama baris untuk melihat transaksinya. Untuk
+                target, buka{' '}
                 <Link
                     href="/kelola/akuntansi/anggaran"
                     className="font-semibold text-brand underline underline-offset-2"
@@ -166,6 +182,14 @@ export default function HalamanLabaRugi({ Saring, Laporan, OpsiOutlet }: PropsLa
                 cari={false}
                 kosong={{ ilustrasi: true, judul: 'Belum ada jurnal pendapatan, HPP, atau beban.' }}
             />
+            {rincian !== null ? (
+                <RincianLaporan
+                    judul={rincian.judul}
+                    sasaran={rincian.sasaran}
+                    saring={Saring}
+                    saatTutup={() => AturRincian(null)}
+                />
+            ) : null}
         </TataLetakAplikasi>
     );
 }
