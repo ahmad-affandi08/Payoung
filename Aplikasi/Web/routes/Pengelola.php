@@ -301,6 +301,7 @@ Route::middleware(['auth:pengelola', PastikanPenggunaPengelola::class, WajibGant
         // P-10 Rilis aplikasi & flag fitur (§19.3: Teknis & Super Admin).
         Route::middleware($izin(IzinPengelola::RilisLihat))->group(function () use ($izin): void {
             Route::get('/rilis', [RilisAplikasiKontroler::class, 'Daftar'])->name('pengelola.rilis.daftar');
+            Route::get('/rilis/sebaran-versi', [RilisAplikasiKontroler::class, 'SebaranVersi'])->name('pengelola.rilis.sebaran-versi');
             Route::get('/flag-fitur', [FlagFiturKontroler::class, 'Daftar'])->name('pengelola.flag-fitur.daftar');
             // v3.45 PGL-19: pengumuman & banner pemeliharaan per segmen.
             Route::get('/pengumuman', [PengumumanPlatformKontroler::class, 'Daftar'])->name('pengelola.pengumuman.daftar');
