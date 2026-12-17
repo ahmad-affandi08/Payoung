@@ -38,6 +38,7 @@ export const IzinTenant = {
     // F-04 pembelian: pemasok, PO, penerimaan, faktur, hutang, retur; persetujuan PO & pengaturan pembelian.
     PembelianKelola: 'pembelian.kelola',
     PembelianPoSetujui: 'pembelian.po.setujui',
+    PembelianPermintaanBuat: 'pembelian.permintaan.buat',
     // F-16a pelanggan (CRM-01).
     PelangganLihat: 'pelanggan.lihat',
     PelangganKelola: 'pelanggan.kelola',

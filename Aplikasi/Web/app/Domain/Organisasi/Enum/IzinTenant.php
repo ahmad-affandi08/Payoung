@@ -46,6 +46,8 @@ enum IzinTenant: string
     case PembelianKelola = 'pembelian.kelola';
     // F-04 fase 1 (§19.2): menyetujui PO di atas `BatasPersetujuanPo` (bukan pembuatnya; bawaan Pemilik & Admin).
     case PembelianPoSetujui = 'pembelian.po.setujui';
+    // D-436: mengajukan permintaan pembelian (barang & kebutuhan lain) tanpa membuka pemasok, PO, hutang, atau faktur.
+    case PembelianPermintaanBuat = 'pembelian.permintaan.buat';
     case PenjualanBuat = 'penjualan.buat';
     case PenjualanVoid = 'penjualan.void';
     // K-22 (F-09): menerima retur penjualan / menyetujui retur, terpisah dari void.
@@ -173,6 +175,7 @@ enum IzinTenant: string
             self::PersediaanStokAwalPosting => 'Memposting & membatalkan stok awal (jurnal ekuitas saldo awal)',
             self::PembelianKelola => 'Mengelola pemasok, pesanan pembelian, penerimaan, faktur, hutang, dan retur pembelian',
             self::PembelianPoSetujui => 'Menyetujui pesanan pembelian di atas batas persetujuan',
+            self::PembelianPermintaanBuat => 'Mengajukan permintaan pembelian dan melihat permintaan sendiri',
             self::PenjualanBuat => 'Berjualan di POS (jual, bayar, simpan pesanan, shift sendiri)',
             self::PenjualanVoid => 'Membatalkan (void) transaksi',
             self::PenjualanRetur => 'Menerima & menyetujui retur penjualan (termasuk tukar barang)',
@@ -227,7 +230,7 @@ enum IzinTenant: string
             self::PeranKelola, self::AuditLihat, self::PenggunaPinAtur => 'Pengguna & keamanan',
             self::ProdukLihat, self::ProdukKelola, self::ProdukHargaUbah => 'Produk',
             self::PersediaanLihat, self::PersediaanKelola, self::PersediaanPenyesuaianSetujui, self::PersediaanStokAwalPosting, self::PersediaanTerbuangCatat,
-            self::PembelianKelola, self::PembelianPoSetujui => 'Persediaan & pembelian',
+            self::PembelianKelola, self::PembelianPoSetujui, self::PembelianPermintaanBuat => 'Persediaan & pembelian',
             self::PenjualanBuat, self::PenjualanVoid, self::PenjualanRetur, self::PenjualanReturTanpaStruk, self::PenjualanDiskonManual, self::PosHargaTimpa, self::KasKeluarSetujui,
             self::PenjualanDiskonSetujui, self::PenjualanTempoSetujui, self::ShiftSelisihSetujui, self::PesananMejaCatat, self::DapurRuteAtur,
             self::ReservasiKelola, self::LaundryKelola, self::BengkelKelola, self::GrosirKelola, self::GrosirSetujuiKredit, self::InvoiceKelola, self::SalesmanKunjungan,

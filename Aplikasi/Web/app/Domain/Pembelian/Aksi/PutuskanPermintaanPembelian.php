@@ -9,6 +9,7 @@ use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
+use App\Domain\Pembelian\Tugas\BeritahuPermintaanPembelianTugas;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -56,6 +57,8 @@ final class PutuskanPermintaanPembelian
                 'Status' => $tujuan->value,
                 'Alasan' => $setujui ? null : $alasan,
             ], idPengguna: $idPengguna);
+
+            BeritahuPermintaanPembelianTugas::dispatch($terkunci->IdTenant, $terkunci->Id, $setujui ? 'Disetujui' : 'Ditolak', $idPengguna)->afterCommit();
 
             return $terkunci;
         }, 3);

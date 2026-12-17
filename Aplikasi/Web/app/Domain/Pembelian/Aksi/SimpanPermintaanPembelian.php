@@ -8,7 +8,10 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Enum\JenisDokumenBernomor;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Nilai\Kuantitas;
+use App\Domain\Kasir\Kueri\InfoKategoriKas;
 use App\Domain\Organisasi\Kueri\InfoGudang;
+use App\Domain\Pembelian\Data\DataBarisBebasPermintaan;
 use App\Domain\Pembelian\Data\DataBarisTerhitung;
 use App\Domain\Pembelian\Data\DataPermintaanPembelian;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
@@ -22,12 +25,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * Membuat atau mengubah draf permintaan pembelian (F-04 PR, izin `pembelian.kelola`). Nomor `PP/{OUTLET}/{YYMM}/{SEQ4}`,
  * status Draf; hanya Draf yang bisa diubah (`StatusTidakSesuai`). Lokasi stok harus aktif, pemasok usulan (bila ada)
- * aktif, 1–500 baris, satu baris per (produk, satuan). Tidak ada dampak stok/jurnal. Audit `permintaan-pembelian.simpan`.
+ * aktif, 1–500 baris (produk stok + baris bebas), satu baris produk per (produk, satuan). Baris bebas (D-436) = kebutuhan
+ * non-stok dengan nama sendiri dan kategori biaya keluar yang aktif. Tidak ada dampak stok/jurnal. Audit `permintaan-pembelian.simpan`.
  */
 final class SimpanPermintaanPembelian
 {
     public function __construct(
         private readonly InfoGudang $infoGudang,
+        private readonly InfoKategoriKas $kategori,
         private readonly PenyelesaiBarisPembelian $penyelesai,
         private readonly PenomorPembelian $penomor,
         private readonly PencatatRiwayatStatus $riwayat,
@@ -67,6 +72,7 @@ final class SimpanPermintaanPembelian
             }
 
             $baris = $this->HitungBaris($data);
+            $kategori = $this->CariKategori($data);
             $isian = [
                 'IdGudang' => $gudang->id,
                 'IdOutlet' => $gudang->idOutlet,
@@ -105,9 +111,24 @@ final class SimpanPermintaanPembelian
                 ]);
             }
 
+            foreach ($data->barisBebas as $i => $b) {
+                PermintaanPembelianDetail::query()->create([
+                    'IdPermintaanPembelian' => $terkunci->Id,
+                    'Urutan' => count($baris) + $i + 1,
+                    'IdProduk' => null,
+                    'IdKategoriKas' => $kategori[$b->uuidKategori]['Id'],
+                    'NamaProduk' => mb_substr(trim($b->nama), 0, 150),
+                    'SimbolSatuan' => mb_substr(trim($b->satuan), 0, 20),
+                    'Konversi' => '1',
+                    'Jumlah' => $b->jumlah->KeString(),
+                    'HargaPerkiraan' => $b->harga->KeString(),
+                ]);
+            }
+
             $this->audit->Catat('permintaan-pembelian.simpan', $terkunci, nilaiBaru: [
                 'Nomor' => $terkunci->Nomor,
                 'JumlahBaris' => count($baris),
+                'JumlahBarisBebas' => count($data->barisBebas),
                 'Pemasok' => $pemasok?->Nama,
             ], idPengguna: $data->idPengguna);
 
@@ -120,8 +141,14 @@ final class SimpanPermintaanPembelian
      */
     private function HitungBaris(DataPermintaanPembelian $data): array
     {
-        if ($data->baris === [] || count($data->baris) > SimpanPesananPembelian::MAKS_BARIS) {
+        $jumlahBaris = count($data->baris) + count($data->barisBebas);
+
+        if ($jumlahBaris === 0 || $jumlahBaris > SimpanPesananPembelian::MAKS_BARIS) {
             throw new PelanggaranAturanBisnis('BarisKosong', 'Isi 1 sampai '.SimpanPesananPembelian::MAKS_BARIS.' baris barang.', 'Baris');
+        }
+
+        if ($data->baris === []) {
+            return [];
         }
 
         $produk = $this->penyelesai->AmbilProduk(array_values(array_unique(array_map(fn ($b): string => $b->uuidProduk, $data->baris))));
@@ -141,5 +168,31 @@ final class SimpanPermintaanPembelian
         }
 
         return $hasil;
+    }
+
+    /**
+     * Kategori biaya tiap baris bebas harus kategori keluar yang aktif.
+     *
+     * @return array<string, array{Id: int, Uuid: string, Nama: string}>
+     */
+    private function CariKategori(DataPermintaanPembelian $data): array
+    {
+        $kategori = $this->kategori->AmbilKeluarAktif(array_values(array_unique(array_map(fn (DataBarisBebasPermintaan $b): string => $b->uuidKategori, $data->barisBebas))));
+
+        foreach ($data->barisBebas as $i => $b) {
+            if (trim($b->nama) === '') {
+                throw new PelanggaranAturanBisnis('NamaKosong', 'Isi nama barang atau kebutuhannya.', "BarisBebas.{$i}.Nama");
+            }
+
+            if (! isset($kategori[$b->uuidKategori])) {
+                throw new PelanggaranAturanBisnis('KategoriTidakDikenal', 'Pilih kategori biaya yang masih aktif.', "BarisBebas.{$i}.UuidKategori");
+            }
+
+            if ($b->jumlah->Bandingkan(Kuantitas::Nol()) <= 0) {
+                throw new PelanggaranAturanBisnis('JumlahTidakValid', 'Jumlah harus lebih dari 0.', "BarisBebas.{$i}.Jumlah");
+            }
+        }
+
+        return $kategori;
     }
 }

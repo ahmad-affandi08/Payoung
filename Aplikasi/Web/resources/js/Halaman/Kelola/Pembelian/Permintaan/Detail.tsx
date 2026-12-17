@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
+import Tombol from '@/Komponen/Formulir/Tombol';
 import Panel from '@/Komponen/Kelola/Panel';
 import {
     AlamatPembelian,
@@ -12,6 +13,7 @@ import {
     Keterangan,
     LabelStatusPembelian,
 } from '@/Komponen/Pembelian/BagianDokumenPembelian';
+import DialogCatatPengeluaran from '@/Komponen/Pembelian/DialogCatatPengeluaran';
 import TabelData from '@/Komponen/TabelData/TabelData';
 import type { KolomTabel } from '@/Komponen/TabelData/Tipe';
 import DialogKonfirmasi from '@/Komponen/Tindakan/DialogKonfirmasi';
@@ -24,48 +26,107 @@ import type { BarisDetailPermintaan, PropsDetailPermintaan } from '@/Tipe/Pembel
 
 const alamat = `${AlamatPembelian}/permintaan`;
 
-const kolomBaris: KolomTabel<BarisDetailPermintaan>[] = [
-    {
-        id: 'NamaProduk',
-        accessorFn: (b) => `${b.NamaProduk} ${b.Sku ?? ''}`,
-        header: 'Produk',
-        meta: { label: 'Produk', prioritas: 'utama', wajib: true },
-        cell: ({ row: { original: b } }) => (
-            <span className="flex flex-col">
-                <span className="font-semibold break-words">{b.NamaProduk}</span>
-                <span className="font-mono text-keterangan text-teks-sekunder">{b.Sku ?? 'Tanpa SKU'}</span>
-            </span>
-        ),
-    },
-    {
-        id: 'Jumlah',
-        header: 'Diminta',
-        enableSorting: false,
-        meta: { label: 'Jumlah diminta', angka: true, prioritas: 'penting' },
-        cell: ({ row: { original: b } }) => FormatJumlahStok(b.Jumlah, b.SimbolSatuan),
-    },
-    {
-        id: 'HargaPerkiraan',
-        header: 'Perkiraan harga',
-        enableSorting: false,
-        meta: { label: 'Perkiraan harga per satuan', angka: true, prioritas: 'rendah' },
-        cell: ({ row }) => FormatRupiah(row.original.HargaPerkiraan),
-    },
-];
+function SusunKolom(
+    tampilHarga: boolean,
+    bolehCatat: boolean,
+    saatCatat: (b: BarisDetailPermintaan) => void,
+): KolomTabel<BarisDetailPermintaan>[] {
+    return [
+        {
+            id: 'NamaProduk',
+            accessorFn: (b) => `${b.NamaProduk} ${b.Sku ?? ''}`,
+            header: 'Barang',
+            meta: { label: 'Barang', prioritas: 'utama', wajib: true },
+            cell: ({ row: { original: b } }) => (
+                <span className="flex flex-col">
+                    <span className="font-semibold break-words">{b.NamaProduk}</span>
+                    <span className="text-keterangan text-teks-sekunder">
+                        {b.Bebas ? `Kebutuhan lain | ${b.Kategori ?? 'Tanpa kategori'}` : (b.Sku ?? 'Tanpa SKU')}
+                    </span>
+                </span>
+            ),
+        },
+        {
+            id: 'Jumlah',
+            header: 'Diminta',
+            enableSorting: false,
+            meta: { label: 'Jumlah diminta', angka: true, prioritas: 'penting' },
+            cell: ({ row: { original: b } }) => FormatJumlahStok(b.Jumlah, b.SimbolSatuan),
+        },
+        ...(tampilHarga
+            ? [
+                  {
+                      id: 'HargaPerkiraan',
+                      header: 'Perkiraan harga',
+                      enableSorting: false,
+                      meta: { label: 'Perkiraan harga per satuan', angka: true, prioritas: 'rendah' },
+                      cell: ({ row }) =>
+                          row.original.HargaPerkiraan === null ? '—' : FormatRupiah(row.original.HargaPerkiraan),
+                  } satisfies KolomTabel<BarisDetailPermintaan>,
+              ]
+            : []),
+        {
+            id: 'Pembelian',
+            header: 'Pembelian',
+            enableSorting: false,
+            meta: { label: 'Pembelian', prioritas: 'penting' },
+            cell: ({ row: { original: b } }) => {
+                if (!b.Bebas) {
+                    return '—';
+                }
+
+                if (b.SudahDibeli) {
+                    return (
+                        <span className="flex flex-col">
+                            <span className="font-semibold">
+                                {b.Realisasi === null ? 'Sudah dibeli' : FormatRupiah(b.Realisasi)}
+                            </span>
+                            <span className="text-keterangan text-teks-sekunder">
+                                {b.DibeliOleh ?? '—'}
+                                {b.DibeliPada ? ` | ${FormatTanggalWaktu(b.DibeliPada)}` : ''}
+                            </span>
+                        </span>
+                    );
+                }
+
+                return bolehCatat ? (
+                    <Tombol type="button" varian="sekunder" onClick={() => saatCatat(b)}>
+                        Catat pembelian
+                    </Tombol>
+                ) : (
+                    <span className="text-teks-sekunder">Belum dibeli</span>
+                );
+            },
+        },
+    ];
+}
 
 type Dialog = 'Tolak' | 'Batalkan' | 'JadikanPo' | null;
 
-/** F-04 PR: detail permintaan pembelian (ajukan, setujui/tolak, jadikan PO, batalkan). */
+/**
+ * F-04 PR: detail permintaan pembelian (ajukan, setujui/tolak, jadikan PO, batalkan). Kebutuhan lain (D-436) dibeli lalu
+ * dicatat sebagai pengeluaran per baris, dan ringkasan membandingkan perkiraan dengan nota.
+ */
 export default function HalamanDetailPermintaan({
     Permintaan,
     Baris,
     Riwayat,
+    Ringkasan,
+    TampilHarga,
     OpsiPemasok,
+    OpsiAkunSumber,
+    Lampiran,
+    HariIni,
     Tindakan,
 }: PropsDetailPermintaan) {
     const [dialog, AturDialog] = useState<Dialog>(null);
     const [memproses, AturMemproses] = useState(false);
     const [pemasok, AturPemasok] = useState(Permintaan.Pemasok?.Uuid ?? '');
+    const [dicatat, AturDicatat] = useState<BarisDetailPermintaan | null>(null);
+    const kolomBaris = useMemo(
+        () => SusunKolom(TampilHarga, Tindakan.CatatPengeluaran, AturDicatat),
+        [TampilHarga, Tindakan.CatatPengeluaran],
+    );
     const Kirim = (aksi: string, data: Record<string, string | null> = {}) =>
         router.post(`${alamat}/${Permintaan.Uuid}/${aksi}`, data, {
             preserveScroll: true,
@@ -160,6 +221,28 @@ export default function HalamanDetailPermintaan({
                 {Permintaan.Catatan ? <Keterangan label="Catatan">{Permintaan.Catatan}</Keterangan> : null}
             </KartuKeterangan>
 
+            {Ringkasan !== null && Ringkasan.JumlahDibeli > 0 ? (
+                <Panel judul="Perkiraan dan nota" idJudul="judul-ringkasan-permintaan">
+                    <KartuKeterangan>
+                        <Keterangan label="Kebutuhan lain sudah dibeli">
+                            {Ringkasan.JumlahDibeli.toLocaleString('id-ID')} dari{' '}
+                            {Ringkasan.JumlahBebas.toLocaleString('id-ID')}
+                        </Keterangan>
+                        <Keterangan label="Perkiraan yang sudah dibeli">
+                            {FormatRupiah(Ringkasan.PerkiraanDibeli)}
+                        </Keterangan>
+                        <Keterangan label="Sesuai nota">{FormatRupiah(Ringkasan.Realisasi)}</Keterangan>
+                        <Keterangan label="Selisih">
+                            {Number(Ringkasan.Selisih) > 0
+                                ? `Lebih mahal ${FormatRupiah(Ringkasan.Selisih)}`
+                                : Number(Ringkasan.Selisih) < 0
+                                  ? `Lebih murah ${FormatRupiah(String(Math.abs(Number(Ringkasan.Selisih))))}`
+                                  : 'Sesuai perkiraan'}
+                        </Keterangan>
+                    </KartuKeterangan>
+                </Panel>
+            ) : null}
+
             <Panel judul="Barang" idJudul="judul-barang-permintaan">
                 <TabelData
                     id="pembelian-permintaan-baris"
@@ -173,6 +256,17 @@ export default function HalamanDetailPermintaan({
             </Panel>
 
             <DaftarRiwayatDokumen riwayat={Riwayat} />
+
+            {dicatat !== null ? (
+                <DialogCatatPengeluaran
+                    alamat={`${alamat}/${Permintaan.Uuid}/catat-pengeluaran/${String(dicatat.Id)}`}
+                    baris={dicatat}
+                    opsiAkun={OpsiAkunSumber}
+                    hariIni={HariIni}
+                    lampiran={Lampiran}
+                    saatTutup={() => AturDicatat(null)}
+                />
+            ) : null}
 
             {dialog === 'Tolak' ? (
                 <DialogAlasan

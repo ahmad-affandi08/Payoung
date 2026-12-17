@@ -12,6 +12,7 @@ use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PenyetujuLain;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
+use App\Domain\Pembelian\Tugas\BeritahuPermintaanPembelianTugas;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,6 +67,9 @@ final class AjukanPermintaanPembelian
                 'Status' => $tujuan->value,
                 ...($langsung === null ? [] : ['DisetujuiLangsung' => $langsung]),
             ], idPengguna: $idPengguna);
+
+            // D-436: kabar non-kritis (aturan #10) lewat antrean setelah commit.
+            BeritahuPermintaanPembelianTugas::dispatch($terkunci->IdTenant, $terkunci->Id, $tujuan === StatusPermintaanPembelian::Diajukan ? 'Diajukan' : 'Disetujui', $idPengguna)->afterCommit();
 
             return $terkunci;
         }, 3);

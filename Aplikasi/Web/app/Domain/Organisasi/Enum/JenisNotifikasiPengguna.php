@@ -23,6 +23,7 @@ enum JenisNotifikasiPengguna: string
     case TransferStokMacet = 'TransferStokMacet';
     case HargaOtomatis = 'HargaOtomatis';
     case AntreanKasirMacet = 'AntreanKasirMacet';
+    case PermintaanPembelian = 'PermintaanPembelian';
 
     /**
      * D-183: awalan kode sektor yang punya jenis notifikasi ini; null = umum. Pengaturan notifikasi tidak menawarkan
@@ -59,6 +60,7 @@ enum JenisNotifikasiPengguna: string
             self::TransferStokMacet => 'Kiriman stok belum diterima',
             self::HargaOtomatis => 'Harga jual mengikuti harga beli',
             self::AntreanKasirMacet => 'Data kasir belum terkirim ke server',
+            self::PermintaanPembelian => 'Permintaan pembelian (diajukan, disetujui, ditolak)',
         };
     }
 
@@ -86,6 +88,7 @@ enum JenisNotifikasiPengguna: string
             self::PermintaanStok => '/kelola/persediaan/permintaan',
             self::TransferStokDiterima, self::TransferStokMacet => '/kelola/persediaan/transfer',
             self::HargaOtomatis => '/kelola/produk/harga-otomatis',
+            self::PermintaanPembelian => '/kelola/pembelian/permintaan',
         };
     }
 }

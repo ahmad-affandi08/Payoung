@@ -66,15 +66,8 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::post('/pesanan/{pesanan}/tutup', [PesananPembelianKontroler::class, 'Tutup'])->where('pesanan', $ulid)->name('kelola.pembelian.pesanan.tutup');
     Route::get('/pesanan/{pesanan}/cetak', [PesananPembelianKontroler::class, 'Cetak'])->where('pesanan', $ulid)->name('kelola.pembelian.pesanan.cetak');
 
-    // F-04 PR: permintaan pembelian dari outlet → disetujui → dijadikan draf PO.
-    Route::get('/permintaan', [PermintaanPembelianKontroler::class, 'Daftar'])->name('kelola.pembelian.permintaan.daftar');
-    Route::get('/permintaan/buat', [PermintaanPembelianKontroler::class, 'Buat'])->name('kelola.pembelian.permintaan.buat');
-    Route::post('/permintaan', [PermintaanPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.permintaan.simpan');
-    Route::get('/permintaan/{permintaan}', [PermintaanPembelianKontroler::class, 'Detail'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.detail');
-    Route::get('/permintaan/{permintaan}/ubah', [PermintaanPembelianKontroler::class, 'Ubah'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.ubah');
-    Route::put('/permintaan/{permintaanUuid}', [PermintaanPembelianKontroler::class, 'Perbarui'])->where('permintaanUuid', $ulid)->name('kelola.pembelian.permintaan.perbarui');
-    Route::post('/permintaan/{permintaan}/ajukan', [PermintaanPembelianKontroler::class, 'Ajukan'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.ajukan');
-    Route::post('/permintaan/{permintaanUuid}/batalkan', [PermintaanPembelianKontroler::class, 'Batalkan'])->where('permintaanUuid', $ulid)->name('kelola.pembelian.permintaan.batalkan');
+    // F-04 PR: jadikan PO dan catat pengeluaran kebutuhan non-stok (D-436), khusus `pembelian.kelola`.
+    Route::post('/permintaan/{permintaanUuid}/catat-pengeluaran/{baris}', [PermintaanPembelianKontroler::class, 'CatatPengeluaran'])->where('permintaanUuid', $ulid)->whereNumber('baris')->middleware('throttle:30,1')->middleware(TolakKirimGanda::class)->name('kelola.pembelian.permintaan.catat-pengeluaran');
     Route::post('/permintaan/{permintaanUuid}/jadikan-po', [PermintaanPembelianKontroler::class, 'JadikanPo'])->where('permintaanUuid', $ulid)->middleware('throttle:20,1')->name('kelola.pembelian.permintaan.jadikan-po');
 
     Route::get('/penerimaan', [PenerimaanBarangKontroler::class, 'Daftar'])->name('kelola.pembelian.penerimaan.daftar');
@@ -140,6 +133,20 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::post('/retur', [ReturPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.retur.simpan');
     Route::get('/retur/{retur}', [ReturPembelianKontroler::class, 'Detail'])->where('retur', $ulid)->name('kelola.pembelian.retur.detail');
     Route::post('/retur/{retur}/batalkan', [ReturPembelianKontroler::class, 'Batalkan'])->where('retur', $ulid)->name('kelola.pembelian.retur.batalkan');
+});
+
+// D-436: permintaan pembelian bisa diajukan pemegang `pembelian.permintaan.buat` (bar, dapur, kasir) tanpa membuka sisa
+// pembelian, dan dilihat penyetujunya. Kontroler membatasi pemohon murni ke permintaan buatannya sendiri.
+Route::middleware([SiapkanAuditTenant::class, WajibIzinTenant::class.':'.implode('|', [IzinTenant::PembelianKelola->value, IzinTenant::PembelianPermintaanBuat->value, IzinTenant::PembelianPoSetujui->value])])->prefix('pembelian')->group(function () use ($ulid): void {
+    // F-04 PR: permintaan pembelian dari outlet → disetujui → dijadikan draf PO.
+    Route::get('/permintaan', [PermintaanPembelianKontroler::class, 'Daftar'])->name('kelola.pembelian.permintaan.daftar');
+    Route::get('/permintaan/buat', [PermintaanPembelianKontroler::class, 'Buat'])->name('kelola.pembelian.permintaan.buat');
+    Route::post('/permintaan', [PermintaanPembelianKontroler::class, 'Simpan'])->name('kelola.pembelian.permintaan.simpan');
+    Route::get('/permintaan/{permintaan}', [PermintaanPembelianKontroler::class, 'Detail'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.detail');
+    Route::get('/permintaan/{permintaan}/ubah', [PermintaanPembelianKontroler::class, 'Ubah'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.ubah');
+    Route::put('/permintaan/{permintaanUuid}', [PermintaanPembelianKontroler::class, 'Perbarui'])->where('permintaanUuid', $ulid)->name('kelola.pembelian.permintaan.perbarui');
+    Route::post('/permintaan/{permintaan}/ajukan', [PermintaanPembelianKontroler::class, 'Ajukan'])->where('permintaan', $ulid)->name('kelola.pembelian.permintaan.ajukan');
+    Route::post('/permintaan/{permintaanUuid}/batalkan', [PermintaanPembelianKontroler::class, 'Batalkan'])->where('permintaanUuid', $ulid)->name('kelola.pembelian.permintaan.batalkan');
 });
 
 Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianPoSetujui)])->prefix('pembelian')->group(function () use ($ulid): void {

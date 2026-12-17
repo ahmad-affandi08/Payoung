@@ -44,6 +44,10 @@ final class BatalkanPermintaanPembelian
                 throw new PelanggaranAturanBisnis('StatusTidakSesuai', "Permintaan pembelian berstatus {$terkunci->Status->AmbilLabel()} tidak bisa dibatalkan.");
             }
 
+            if ($terkunci->Detail()->whereNotNull('IdTransaksiKasBank')->exists()) {
+                throw new PelanggaranAturanBisnis('SudahAdaRealisasi', 'Sebagian kebutuhan sudah dicatat pengeluarannya, jadi permintaan tidak bisa dibatalkan. Koreksi lewat pembalikan transaksi kas di Keuangan.');
+            }
+
             $asal = $terkunci->Status;
             $terkunci->UbahStatus(StatusPermintaanPembelian::Dibatalkan);
             $terkunci->fill(['AlasanBatal' => $alasan, 'DibatalkanOleh' => $idPengguna, 'DibatalkanPada' => now(), 'DiubahOleh' => $idPengguna])->save();

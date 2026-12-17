@@ -13,21 +13,27 @@ import Panel from '@/Komponen/Kelola/Panel';
 import { BuatKunciBaris, PeriksaBaris, SusunMasukanBaris } from '@/Komponen/Pembelian/AturanPembelian';
 import { AlamatPembelian } from '@/Komponen/Pembelian/BagianDokumenPembelian';
 import IsianBarisPembelian from '@/Komponen/Pembelian/IsianBarisPembelian';
+import IsianKebutuhanLain, { PeriksaKebutuhanLain } from '@/Komponen/Pembelian/IsianKebutuhanLain';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import { Button } from '@/Komponen/Ui/button';
 import { FormatLabelGudang } from '@/Pustaka/FormatPersediaan';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
-import type { BarisIsianBebas, PropsFormPermintaan } from '@/Tipe/Pembelian';
+import type { BarisIsianBebas, BarisKebutuhanLain, PropsFormPermintaan } from '@/Tipe/Pembelian';
 
 const alamat = `${AlamatPembelian}/permintaan`;
 
-/** F-04 PR: form draf permintaan pembelian (buat/ubah). Harga di baris hanya perkiraan. */
+/**
+ * F-04 PR: form draf permintaan pembelian (buat/ubah). Memuat barang stok dan kebutuhan lain (D-436, bukan produk).
+ * Harga di baris hanya perkiraan, dan tidak tampil bagi pemohon tanpa izin pembelian.
+ */
 export default function HalamanFormPermintaan({
     Mode,
     Permintaan,
     OpsiPemasok,
     OpsiGudang,
+    OpsiKategori,
+    TampilHarga,
     HariIni,
     MaksimalBaris,
 }: PropsFormPermintaan) {
@@ -47,12 +53,15 @@ export default function HalamanFormPermintaan({
             NomorSeri: [],
         })),
     );
+    const [bebas, AturBebas] = useState<BarisKebutuhanLain[]>(() =>
+        (Permintaan?.BarisBebas ?? []).map((b) => ({ ...b, Kunci: BuatKunciBaris() })),
+    );
     const [periksa, AturPeriksa] = useState(false);
     const draf = useDrafLokal({
         nama: 'permintaan-pembelian',
         aktif: Permintaan === null,
-        nilai: { pemasok, gudang, dibutuhkan, catatan, baris },
-        kosong: (n) => n.baris.length === 0 && n.catatan.trim() === '',
+        nilai: { pemasok, gudang, dibutuhkan, catatan, baris, bebas },
+        kosong: (n) => n.baris.length === 0 && n.bebas.length === 0 && n.catatan.trim() === '',
     });
     const PulihkanDraf = () => {
         const isi = draf.Pulihkan();
@@ -66,6 +75,7 @@ export default function HalamanFormPermintaan({
         AturDibutuhkan(isi.dibutuhkan);
         AturCatatan(isi.catatan);
         AturBaris(isi.baris.map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
+        AturBebas((isi.bebas ?? []).map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
     };
     const [memproses, AturMemproses] = useState(false);
     const lanjutkan = useRef(false);
@@ -76,8 +86,9 @@ export default function HalamanFormPermintaan({
         AturPeriksa(true);
         const adaGalat =
             gudang === '' ||
-            baris.length === 0 ||
-            baris.some((b) => Object.keys(PeriksaBaris(b, { wajibHarga: false, pelacakan: false })).length > 0);
+            baris.length + bebas.length === 0 ||
+            baris.some((b) => Object.keys(PeriksaBaris(b, { wajibHarga: false, pelacakan: false })).length > 0) ||
+            bebas.some((b) => Object.keys(PeriksaKebutuhanLain(b)).length > 0);
 
         if (adaGalat) {
             return;
@@ -90,6 +101,13 @@ export default function HalamanFormPermintaan({
             DibutuhkanPada: dibutuhkan === '' ? null : dibutuhkan,
             Catatan: catatan === '' ? null : catatan,
             Baris: baris.map((b) => SusunMasukanBaris(b, false)),
+            BarisBebas: bebas.map((b) => ({
+                Nama: b.Nama.trim(),
+                Satuan: b.Satuan.trim() === '' ? null : b.Satuan.trim(),
+                Jumlah: b.Jumlah,
+                Harga: b.Harga === '' ? null : b.Harga,
+                UuidKategori: b.UuidKategori,
+            })),
         };
         const opsi = {
             preserveScroll: true,
@@ -177,7 +195,7 @@ export default function HalamanFormPermintaan({
                 <Panel
                     judul="Barang"
                     idJudul="judul-barang-permintaan"
-                    keterangan={`${baris.length.toLocaleString('id-ID')} dari ${MaksimalBaris.toLocaleString('id-ID')} baris`}
+                    keterangan={`${(baris.length + bebas.length).toLocaleString('id-ID')} dari ${MaksimalBaris.toLocaleString('id-ID')} baris`}
                 >
                     <IsianBarisPembelian
                         judul="Barang yang diminta"
@@ -189,10 +207,29 @@ export default function HalamanFormPermintaan({
                         periksa={periksa}
                         galatServer={galat}
                         maksimal={MaksimalBaris}
+                        tanpaHarga={!TampilHarga}
                     />
-                    {periksa && baris.length === 0 ? (
-                        <p className="text-keterangan font-semibold text-bahaya">Tambahkan minimal satu produk.</p>
+                    {periksa && baris.length + bebas.length === 0 ? (
+                        <p className="text-keterangan font-semibold text-bahaya">
+                            Tambahkan minimal satu barang atau kebutuhan lain.
+                        </p>
                     ) : null}
+                </Panel>
+
+                <Panel
+                    judul="Kebutuhan lain"
+                    idJudul="judul-kebutuhan-lain-permintaan"
+                    keterangan="Untuk yang tidak dipantau stoknya, seperti sabun cuci piring, tisu, atau gas. Dicatat sebagai pengeluaran setelah dibeli."
+                >
+                    <IsianKebutuhanLain
+                        baris={bebas}
+                        saatBerubah={AturBebas}
+                        opsiKategori={OpsiKategori}
+                        tanpaHarga={!TampilHarga}
+                        periksa={periksa}
+                        galatServer={galat}
+                        maksimal={MaksimalBaris - baris.length}
+                    />
                 </Panel>
 
                 <BilahAksiForm>

@@ -22,8 +22,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Menjadikan permintaan pembelian yang Disetujui sebagai draf PO (F-04 PR, izin `pembelian.kelola`): semua barang,
- * satuan, dan jumlah disalin, harga perkiraan menjadi harga awal PO (bisa diubah di draf), pemasok = yang dipilih saat
+ * Menjadikan permintaan pembelian yang Disetujui sebagai draf PO (F-04 PR, izin `pembelian.kelola`): semua barang
+ * stok (baris bebas tidak ikut), satuan, dan jumlah disalin, harga perkiraan menjadi harga awal PO (bisa diubah di draf), pemasok = yang dipilih saat
  * ini atau usulan permintaan. PO dibuat lewat `SimpanPesananPembelian` (nomor, pajak, audit sama dengan draf manual),
  * permintaan menjadi DijadikanPo dan menyimpan PO-nya. Satu permintaan paling banyak menjadi satu PO; audit
  * `permintaan-pembelian.jadikan-po`.
@@ -58,7 +58,13 @@ final class JadikanPesananPembelian
                 throw new PelanggaranAturanBisnis('PemasokWajib', 'Pilih pemasok untuk pesanan pembelian ini.', 'UuidPemasok');
             }
 
-            $detail = $terkunci->Detail()->get();
+            // D-436: baris bebas (kebutuhan non-stok) tidak ikut PO, realisasinya lewat CatatPengeluaranPermintaan.
+            $detail = $terkunci->Detail()->whereNotNull('IdProduk')->get();
+
+            if ($detail->isEmpty()) {
+                throw new PelanggaranAturanBisnis('TidakAdaBarangStok', 'Permintaan ini hanya berisi kebutuhan non-stok, jadi tidak perlu pesanan pembelian. Catat pengeluarannya langsung.');
+            }
+
             $produk = $this->infoProduk->AmbilBanyak(array_values(array_unique($detail->pluck('IdProduk')->all())), true);
             $satuan = $this->satuan->AmbilUntukProduk(array_keys($produk));
 

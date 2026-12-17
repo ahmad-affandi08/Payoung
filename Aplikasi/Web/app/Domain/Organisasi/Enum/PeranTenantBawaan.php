@@ -186,10 +186,11 @@ enum PeranTenantBawaan: string
                 IzinTenant::DapurRuteAtur,
             ],
             // D-310: Kasir otomatis boleh mengatur ke stasiun mana (dapur, bar, checker) tiap kategori/menu dikirim.
-            self::Kasir => [IzinTenant::ProdukLihat, IzinTenant::PenjualanBuat, IzinTenant::DapurRuteAtur],
+            // D-436: Kasir dan Pelayan boleh mengajukan permintaan pembelian (tanpa melihat pembelian lain).
+            self::Kasir => [IzinTenant::ProdukLihat, IzinTenant::PenjualanBuat, IzinTenant::DapurRuteAtur, IzinTenant::PembelianPermintaanBuat],
             // D-180: tidak ada izin back-office; halaman Absen terbuka bagi siapa pun yang ikut absensi (bukan izin).
             self::Karyawan => [],
-            self::Pelayan => [IzinTenant::ProdukLihat, IzinTenant::PesananMejaCatat],
+            self::Pelayan => [IzinTenant::ProdukLihat, IzinTenant::PesananMejaCatat, IzinTenant::PembelianPermintaanBuat],
             // Salesman hanya mengambil pesanan (draf) dan mencatat kunjungan; konfirmasi SO & BR-12.6 tetap di tangan
             // pemegang `grosir.kelola`/`grosir.setujui-kredit` di back-office.
             self::Salesman => [IzinTenant::ProdukLihat, IzinTenant::PelangganLihat, IzinTenant::SalesmanKunjungan],

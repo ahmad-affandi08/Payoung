@@ -14,6 +14,7 @@ final readonly class DataPermintaanPembelian
 {
     /**
      * @param  list<DataBarisPesananPembelian>  $baris
+     * @param  list<DataBarisBebasPermintaan>  $barisBebas  kebutuhan non-stok (D-436)
      */
     public function __construct(
         public int $idGudang,
@@ -23,5 +24,6 @@ final readonly class DataPermintaanPembelian
         public ?string $catatan,
         public array $baris,
         public int $idPengguna,
+        public array $barisBebas = [],
     ) {}
 }

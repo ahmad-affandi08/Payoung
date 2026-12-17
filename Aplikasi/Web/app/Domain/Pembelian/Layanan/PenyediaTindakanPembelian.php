@@ -13,9 +13,11 @@ use App\Domain\Bersama\Tindakan\Enum\TingkatTindakan;
 use App\Domain\Bersama\Tindakan\Kontrak\PenyediaTindakan;
 use App\Domain\Organisasi\Kueri\NamaTampilUsaha;
 use App\Domain\Pembelian\Enum\StatusFakturPembelian;
+use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
 use App\Domain\Pembelian\Enum\StatusPesananPembelian;
 use App\Domain\Pembelian\Kueri\PesananTerbukaUntukDiterima;
 use App\Domain\Pembelian\Model\FakturPembelian;
+use App\Domain\Pembelian\Model\PermintaanPembelian;
 use App\Domain\Pembelian\Model\PesananPembelian;
 
 /**
@@ -26,6 +28,8 @@ use App\Domain\Pembelian\Model\PesananPembelian;
  * - pesanan pembelian yang menunggu persetujuan (izin `pembelian.po.setujui`);
  * - pesanan pembelian yang disetujui tetapi barangnya terlambat datang (lewat perkiraan tiba, atau lebih dari
  *   [PesananTerbukaUntukDiterima::HARI_TANPA_PERKIRAAN] hari tanpa perkiraan), izin `pembelian.kelola`;
+ * - permintaan pembelian yang menunggu persetujuan (izin `pembelian.po.setujui`) dan yang sudah disetujui tetapi belum
+ *   dibelikan (izin `pembelian.kelola`, D-436);
  * - uang laci kasir yang dicatat keluar untuk belanja stok tetapi barangnya belum dicatat, per outlet (D-256, izin
  *   `pembelian.kelola`).
  */
@@ -179,6 +183,33 @@ final class PenyediaTindakanPembelian implements PenyediaTindakan
                     ),
                     array_slice($terlambat, 0, DataButirTindakan::BATAS_RINCIAN),
                 ),
+            );
+        }
+
+        foreach ([
+            ['permintaan-pembelian.menunggu-persetujuan', 'pembelian.po.setujui', StatusPermintaanPembelian::Diajukan, 'Permintaan pembelian menunggu persetujuan', 'Setujui atau tolak permintaan dari tim.', 'Diajukan', 'Lihat permintaan'],
+            ['permintaan-pembelian.siap-dibeli', 'pembelian.kelola', StatusPermintaanPembelian::Disetujui, 'Permintaan pembelian siap dibelikan', 'Sudah disetujui. Jadikan pesanan pembelian atau catat pengeluarannya setelah dibeli.', 'Disetujui', 'Lihat permintaan'],
+        ] as [$kunci, $izin, $status, $judul, $keterangan, $saring, $tombol]) {
+            if (! $konteks->CekIzin($izin)) {
+                continue;
+            }
+
+            $permintaan = PermintaanPembelian::query()
+                ->where('Status', $status->value)
+                ->when($idOutlet !== null, fn ($k) => $k->where(fn ($q) => $q->whereNull('IdOutlet')->orWhereIn('IdOutlet', $idOutlet)));
+            $jumlah = (clone $permintaan)->count();
+            $butir[] = new DataButirTindakan(
+                $kunci,
+                'Pembelian',
+                TingkatTindakan::Perhatian,
+                $judul,
+                $keterangan,
+                $jumlah,
+                "/kelola/pembelian/permintaan?saring[Status]={$saring}",
+                $tombol,
+                $jumlah === 0 ? [] : array_values($permintaan->orderBy('Id')->limit(DataButirTindakan::BATAS_RINCIAN)->get()->map(
+                    fn (PermintaanPembelian $p): DataRincianTindakan => new DataRincianTindakan($p->Uuid, $p->Nomor, null, $p->Tanggal->toDateString(), '/kelola/pembelian/permintaan/'.$p->Uuid),
+                )->all()),
             );
         }
 

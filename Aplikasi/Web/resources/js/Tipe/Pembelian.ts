@@ -10,7 +10,7 @@ import type { OpsiGudang, PelacakanProduk } from '@/Tipe/Persediaan';
 
 export type StatusPesananPembelian =
     'Draf' | 'MenungguPersetujuan' | 'Disetujui' | 'DiterimaSebagian' | 'Diterima' | 'Ditutup' | 'Dibatalkan';
-export type StatusPermintaanPembelian = 'Draf' | 'Diajukan' | 'Disetujui' | 'DijadikanPo' | 'Dibatalkan';
+export type StatusPermintaanPembelian = 'Draf' | 'Diajukan' | 'Disetujui' | 'DijadikanPo' | 'Selesai' | 'Dibatalkan';
 export type StatusDokumenPembelian = 'Diposting' | 'Dibatalkan';
 export type StatusFakturPembelian = 'BelumDibayar' | 'DibayarSebagian' | 'Lunas' | 'Dibatalkan';
 export type StatusPembelian =
@@ -909,12 +909,26 @@ export type IsianPermintaan = {
     DibutuhkanPada: string | null;
     Catatan: string | null;
     Baris: IsianPesanan['Baris'];
+    BarisBebas: Omit<BarisKebutuhanLain, 'Kunci'>[];
 };
+/** D-436: kebutuhan non-stok dalam permintaan (nama diketik sendiri, kategori biaya menentukan akun beban). */
+export type BarisKebutuhanLain = {
+    Kunci: string;
+    Nama: string;
+    Satuan: string;
+    Jumlah: string;
+    Harga: string;
+    UuidKategori: string;
+};
+export type OpsiKategoriBiaya = { Uuid: string; Nama: string };
+export type OpsiAkunKasBank = { Uuid: string; Kode: string; Nama: string };
 export type PropsFormPermintaan = {
     Mode: 'Buat' | 'Ubah';
     Permintaan: IsianPermintaan | null;
     OpsiPemasok: OpsiPemasok[];
     OpsiGudang: OpsiGudang[];
+    OpsiKategori: OpsiKategoriBiaya[];
+    TampilHarga: boolean;
     HariIni: string;
     MaksimalBaris: number;
 };
@@ -939,23 +953,45 @@ export type DetailPermintaan = {
 };
 export type BarisDetailPermintaan = {
     Id: number;
+    Bebas: boolean;
     NamaProduk: string;
     Sku: string | null;
+    Kategori: string | null;
     SimbolSatuan: string;
     Jumlah: string;
-    HargaPerkiraan: string;
+    /** Null bagi pemohon tanpa izin pembelian. */
+    HargaPerkiraan: string | null;
+    Realisasi: string | null;
+    SudahDibeli: boolean;
+    DibeliOleh: string | null;
+    DibeliPada: string | null;
+};
+/** Perkiraan vs kenyataan kebutuhan non-stok yang sudah dibeli (D-436). Null bagi pemohon tanpa izin pembelian. */
+export type RingkasanPermintaan = {
+    Perkiraan: string;
+    JumlahBebas: number;
+    JumlahDibeli: number;
+    PerkiraanDibeli: string;
+    Realisasi: string;
+    Selisih: string;
 };
 export type PropsDetailPermintaan = {
     Permintaan: DetailPermintaan;
     Baris: BarisDetailPermintaan[];
     Riwayat: RiwayatDokumen[];
+    Ringkasan: RingkasanPermintaan | null;
     Izin: IzinPembelian;
+    TampilHarga: boolean;
     OpsiPemasok: OpsiPemasok[];
+    OpsiAkunSumber: OpsiAkunKasBank[];
+    Lampiran: { Ekstensi: string[]; UkuranMaksimalKb: number };
+    HariIni: string;
     Tindakan: {
         Ubah: boolean;
         Ajukan: boolean;
         Putuskan: boolean;
         JadikanPo: boolean;
+        CatatPengeluaran: boolean;
         Batalkan: boolean;
     };
 };

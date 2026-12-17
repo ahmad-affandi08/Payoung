@@ -223,14 +223,14 @@ describe('akses permintaan pembelian', function (): void {
         $this->getJson('/kelola/pembelian/permintaan?cari=PP%2F')->assertOk()->assertJsonPath('Data.0.Nomor', $pr->Nomor)->assertJsonPath('Data.0.JumlahBaris', 2);
     });
 
-    it('Kasir 403. Tenant lain tidak melihat permintaan ini (404)', function (): void {
+    it('peran tanpa izin pembelian 403 (Kasir sejak D-436 boleh mengajukan, lihat PermintaanPembelianBebasTes). Tenant lain tidak melihat permintaan ini (404)', function (): void {
         $k = SiapkanPermintaanUji();
         MasukPermintaan($this, $k)->post('/kelola/pembelian/permintaan', KirimanPermintaanUji($k))->assertSessionHasNoErrors();
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         $pr = PermintaanPembelian::query()->sole();
 
-        $kasir = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Kasir);
-        MasukPermintaan($this, $k, $kasir)->get('/kelola/pembelian/permintaan')->assertForbidden();
+        $salesman = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Salesman);
+        MasukPermintaan($this, $k, $salesman)->get('/kelola/pembelian/permintaan')->assertForbidden();
         $this->post("/kelola/pembelian/permintaan/{$pr->Uuid}/ajukan")->assertForbidden();
 
         ['Tenant' => $lain, 'Pemilik' => $pemilikLain] = BantuanPembelian::SiapkanTenant(namaUsaha: 'Toko Lain');

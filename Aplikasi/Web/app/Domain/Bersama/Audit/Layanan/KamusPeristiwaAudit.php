@@ -468,8 +468,11 @@ final class KamusPeristiwaAudit
 
         'permintaan-pembelian.ajukan' => 'Permintaan pembelian diajukan',
         'permintaan-pembelian.batalkan' => 'Permintaan pembelian dibatalkan',
+        'permintaan-pembelian.catat-pengeluaran' => 'Pembelian kebutuhan lain dari permintaan dicatat sebagai pengeluaran',
         'permintaan-pembelian.jadikan-po' => 'Permintaan pembelian dijadikan pesanan pembelian',
+        'permintaan-pembelian.setujui' => 'Permintaan pembelian disetujui',
         'permintaan-pembelian.simpan' => 'Permintaan pembelian disimpan',
+        'permintaan-pembelian.tolak' => 'Permintaan pembelian ditolak',
 
         'permintaan-stok.ajukan' => 'Permintaan stok diajukan',
         'permintaan-stok.pemenuhan' => 'Permintaan stok dipenuhi',

@@ -280,6 +280,8 @@ const menuPembelian: ItemMenu[] = [
         label: 'Permintaan pembelian',
         href: '/kelola/pembelian/permintaan',
         izin: IzinTenant.PembelianKelola,
+        // D-436: bar, dapur, dan kasir cukup berizin mengajukan permintaan (hanya melihat milik sendiri).
+        atau: IzinTenant.PembelianPermintaanBuat,
         fitur: 'pembelian.po',
         lanjutan: true,
         kelompok: 'Beli barang',

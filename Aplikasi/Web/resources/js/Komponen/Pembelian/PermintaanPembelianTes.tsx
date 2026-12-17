@@ -70,17 +70,50 @@ function PropsDetail(
         Baris: [
             {
                 Id: 1,
+                Bebas: false,
                 NamaProduk: NamaPanjang,
                 Sku: 'KOPI-JMB',
+                Kategori: null,
                 SimbolSatuan: 'pcs',
                 Jumlah: '12.0000',
                 HargaPerkiraan: '45000.00',
+                Realisasi: null,
+                SudahDibeli: false,
+                DibeliOleh: null,
+                DibeliPada: null,
+            },
+            {
+                Id: 2,
+                Bebas: true,
+                NamaProduk: 'Sunlight 800 ml',
+                Sku: null,
+                Kategori: 'Perlengkapan toko',
+                SimbolSatuan: 'botol',
+                Jumlah: '1.0000',
+                HargaPerkiraan: '25000.00',
+                Realisasi: null,
+                SudahDibeli: false,
+                DibeliOleh: null,
+                DibeliPada: null,
             },
         ],
         Riwayat: [],
+        Ringkasan: null,
         Izin: IzinPenuh,
+        TampilHarga: true,
         OpsiPemasok: [Pemasok],
-        Tindakan: { Ubah: false, Ajukan: false, Putuskan: false, JadikanPo: false, Batalkan: false, ...tindakan },
+        OpsiAkunSumber: [{ Uuid: '01J9AKN0000000000000000001', Kode: '1-1100', Nama: 'Kas Besar' }],
+        Lampiran: { Ekstensi: ['jpg', 'png', 'pdf'], UkuranMaksimalKb: 5120 },
+        HariIni: '2026-10-13',
+        Tindakan: {
+            Ubah: false,
+            Ajukan: false,
+            Putuskan: false,
+            JadikanPo: false,
+            CatatPengeluaran: false,
+            Batalkan: false,
+            ...tindakan,
+        },
     };
 }
 
@@ -110,9 +143,12 @@ function PropsForm(timpa: Partial<PropsFormPermintaan> = {}): PropsFormPermintaa
                     Diskon: '0.00',
                 },
             ],
+            BarisBebas: [],
         },
         OpsiPemasok: [Pemasok],
         OpsiGudang: [GudangUtama],
+        OpsiKategori: [{ Uuid: '01J9KTG0000000000000000001', Nama: 'Perlengkapan toko' }],
+        TampilHarga: true,
         HariIni: '2026-10-13',
         MaksimalBaris: 500,
         ...timpa,
@@ -169,7 +205,7 @@ describe('permintaan pembelian (F-04 PR)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
 
         expect(tiruanRouter.post).not.toHaveBeenCalled();
-        expect(screen.getByText('Tambahkan minimal satu produk.')).toBeTruthy();
+        expect(screen.getByText('Tambahkan minimal satu barang atau kebutuhan lain.')).toBeTruthy();
     });
 
     it('detail: draf punya Ubah & Ajukan, yang menunggu persetujuan punya Setujui/Tolak, yang disetujui punya Jadikan PO', () => {
@@ -209,5 +245,48 @@ describe('permintaan pembelian (F-04 PR)', () => {
         expect(screen.getByRole('link', { name: 'PO/UTAMA/2610/0007' }).getAttribute('href')).toBe(
             '/kelola/pembelian/pesanan/01J9PO00000000000000000001',
         );
+    });
+
+    it('form buat: kebutuhan lain tanpa produk bisa dikirim lewat BarisBebas', () => {
+        RenderUji(<HalamanFormPermintaan {...PropsForm({ Mode: 'Buat', Permintaan: null })} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah kebutuhan lain' }));
+        fireEvent.change(screen.getByLabelText(/Nama kebutuhan/), { target: { value: 'Sunlight 800 ml' } });
+        fireEvent.change(screen.getByLabelText(/^Jumlah/), { target: { value: '1' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/pembelian/permintaan',
+            expect.objectContaining({
+                Baris: [],
+                BarisBebas: [
+                    expect.objectContaining({
+                        Nama: 'Sunlight 800 ml',
+                        Jumlah: '1',
+                        UuidKategori: '01J9KTG0000000000000000001',
+                    }),
+                ],
+            }),
+            expect.anything(),
+        );
+    });
+
+    it('form pemohon: kolom perkiraan harga tidak tampil', () => {
+        RenderUji(<HalamanFormPermintaan {...PropsForm({ TampilHarga: false })} />);
+
+        expect(screen.queryByText('Harga per satuan')).toBeNull();
+        expect(screen.queryByLabelText(/Perkiraan harga per satuan/)).toBeNull();
+    });
+
+    it('detail: kebutuhan lain yang belum dibeli punya tombol Catat pembelian hanya bila berhak', () => {
+        RenderUji(<HalamanDetailPermintaan {...PropsDetail('Disetujui', { CatatPengeluaran: true })} />);
+        expect(screen.getByRole('button', { name: 'Catat pembelian' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Catat pembelian' }));
+        expect(screen.getByText('Catat pembelian Sunlight 800 ml')).toBeTruthy();
+        cleanup();
+
+        RenderUji(<HalamanDetailPermintaan {...PropsDetail('Disetujui')} />);
+        expect(screen.queryByRole('button', { name: 'Catat pembelian' })).toBeNull();
+        expect(screen.getByText('Belum dibeli')).toBeTruthy();
     });
 });

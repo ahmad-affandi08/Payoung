@@ -39,6 +39,8 @@ type PropsIsianBarisPembelian = {
     periksa: boolean;
     galatServer: Record<string, string>;
     maksimal: number;
+    /** D-436: pemohon tanpa izin pembelian tidak melihat kolom harga, diskon, dan total. */
+    tanpaHarga?: boolean;
 };
 
 const kelasSel = 'px-2 py-2 align-top whitespace-normal';
@@ -60,6 +62,7 @@ export default function IsianBarisPembelian({
     periksa,
     galatServer,
     maksimal,
+    tanpaHarga = false,
 }: PropsIsianBarisPembelian) {
     const Ubah = (kunci: string, perubahan: Partial<BarisIsianBebas>) =>
         saatBerubah(baris.map((b) => (b.Kunci === kunci ? { ...b, ...perubahan } : b)));
@@ -113,15 +116,21 @@ export default function IsianBarisPembelian({
                             <TableHead scope="col" className={`${kelasKepala} w-36 text-right`}>
                                 Jumlah
                             </TableHead>
-                            <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
-                                Harga per satuan
-                            </TableHead>
-                            <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
-                                Diskon
-                            </TableHead>
-                            <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
-                                Total
-                            </TableHead>
+                            {!tanpaHarga ? (
+                                <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                                    Harga per satuan
+                                </TableHead>
+                            ) : null}
+                            {!tanpaHarga ? (
+                                <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
+                                    Diskon
+                                </TableHead>
+                            ) : null}
+                            {!tanpaHarga ? (
+                                <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                                    Total
+                                </TableHead>
+                            ) : null}
                             <TableHead scope="col" className="px-2">
                                 <span className="sr-only">Aksi</span>
                             </TableHead>
@@ -196,38 +205,46 @@ export default function IsianBarisPembelian({
                                                 required
                                             />
                                         </TableCell>
-                                        <TableCell data-label="Harga per satuan" className={kelasSel}>
-                                            <BidangUang
-                                                label={`Harga ${b.NamaProduk}`}
-                                                labelTersembunyi
-                                                nilai={b.Harga}
-                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Harga: nilai, Total: '' })}
-                                                galat={AmbilGalat('Harga')}
-                                                required
-                                            />
-                                        </TableCell>
-                                        <TableCell data-label="Diskon" className={kelasSel}>
-                                            <BidangUang
-                                                label={`Diskon ${b.NamaProduk}`}
-                                                labelTersembunyi
-                                                nilai={b.Diskon}
-                                                saatBerubah={(nilai) => Ubah(b.Kunci, { Diskon: nilai, Total: '' })}
-                                                galat={AmbilGalat('Diskon')}
-                                            />
-                                        </TableCell>
-                                        <TableCell data-label="Total" className={kelasSel}>
-                                            <BidangUang
-                                                label={`Total ${b.NamaProduk}`}
-                                                labelTersembunyi
-                                                nilai={b.Total ? b.Total : (subtotal ?? '')}
-                                                saatBerubah={(nilai) =>
-                                                    Ubah(b.Kunci, {
-                                                        Total: nilai,
-                                                        ...(nilai === '' ? {} : HitungHargaDariTotal(b.Jumlah, nilai)),
-                                                    })
-                                                }
-                                            />
-                                        </TableCell>
+                                        {!tanpaHarga ? (
+                                            <TableCell data-label="Harga per satuan" className={kelasSel}>
+                                                <BidangUang
+                                                    label={`Harga ${b.NamaProduk}`}
+                                                    labelTersembunyi
+                                                    nilai={b.Harga}
+                                                    saatBerubah={(nilai) => Ubah(b.Kunci, { Harga: nilai, Total: '' })}
+                                                    galat={AmbilGalat('Harga')}
+                                                    required
+                                                />
+                                            </TableCell>
+                                        ) : null}
+                                        {!tanpaHarga ? (
+                                            <TableCell data-label="Diskon" className={kelasSel}>
+                                                <BidangUang
+                                                    label={`Diskon ${b.NamaProduk}`}
+                                                    labelTersembunyi
+                                                    nilai={b.Diskon}
+                                                    saatBerubah={(nilai) => Ubah(b.Kunci, { Diskon: nilai, Total: '' })}
+                                                    galat={AmbilGalat('Diskon')}
+                                                />
+                                            </TableCell>
+                                        ) : null}
+                                        {!tanpaHarga ? (
+                                            <TableCell data-label="Total" className={kelasSel}>
+                                                <BidangUang
+                                                    label={`Total ${b.NamaProduk}`}
+                                                    labelTersembunyi
+                                                    nilai={b.Total ? b.Total : (subtotal ?? '')}
+                                                    saatBerubah={(nilai) =>
+                                                        Ubah(b.Kunci, {
+                                                            Total: nilai,
+                                                            ...(nilai === ''
+                                                                ? {}
+                                                                : HitungHargaDariTotal(b.Jumlah, nilai)),
+                                                        })
+                                                    }
+                                                />
+                                            </TableCell>
+                                        ) : null}
                                         <TableCell data-aksi className={`${kelasSel} text-right`}>
                                             <Button
                                                 type="button"
@@ -288,7 +305,7 @@ export default function IsianBarisPembelian({
                     </TableBody>
                 </TabelForm>
             )}
-            {baris.length > 0 ? (
+            {baris.length > 0 && !tanpaHarga ? (
                 <p className="text-keterangan text-teks-sekunder">
                     Isi harga per satuan atau total di nota. Yang lain dihitung otomatis.
                 </p>
