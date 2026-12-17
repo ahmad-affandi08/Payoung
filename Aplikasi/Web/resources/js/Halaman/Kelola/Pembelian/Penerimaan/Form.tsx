@@ -25,6 +25,7 @@ import {
 import { usePemasokBaru } from '@/Komponen/Pembelian/PemasokBaru';
 import { AlamatPembelian } from '@/Komponen/Pembelian/BagianDokumenPembelian';
 import IsianBarisPembelian from '@/Komponen/Pembelian/IsianBarisPembelian';
+import TabelKebutuhanLainBelanja from '@/Komponen/Pembelian/TabelKebutuhanLainBelanja';
 import SaranPesananTerbuka, { PetunjukPesananDiBelanja } from '@/Komponen/Pembelian/SaranPesananTerbuka';
 import BidangNomorSeri from '@/Komponen/Persediaan/BidangNomorSeri';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
@@ -647,34 +648,13 @@ export default function HalamanFormPenerimaan({
                                 : 'Hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank. Untuk cara bayar ini, catat nanti lewat Catat pembelian di permintaan.'
                         }
                     >
-                        <ul className="flex flex-col gap-3">
-                            {DariPermintaan.BarisBebas.map((b) => (
-                                <li
-                                    key={b.Id}
-                                    className="grid items-end gap-3 rounded-panel border border-garis bg-permukaan p-3 sm:grid-cols-2"
-                                >
-                                    <span className="flex flex-col">
-                                        <span className="font-semibold break-words">{b.Nama}</span>
-                                        <span className="text-keterangan text-teks-sekunder">
-                                            {RingkasDesimal(b.Jumlah)} {b.Satuan} | {b.Kategori ?? 'Tanpa kategori'}
-                                            {b.Harga !== null && Number(b.Harga) > 0
-                                                ? ` | perkiraan ${FormatRupiah(String(Number(b.Harga) * Number(b.Jumlah)))}`
-                                                : ''}
-                                        </span>
-                                    </span>
-                                    {bebasBisaDicatat ? (
-                                        <BidangUang
-                                            label={`Nominal nota ${b.Nama}`}
-                                            nilai={nominalBebas[b.Id] ?? ''}
-                                            saatBerubah={(nilai) =>
-                                                AturNominalBebas((lama) => ({ ...lama, [b.Id]: nilai }))
-                                            }
-                                            galat={galat[`Pengeluaran.${String(b.Id)}.Jumlah`]}
-                                        />
-                                    ) : null}
-                                </li>
-                            ))}
-                        </ul>
+                        <TabelKebutuhanLainBelanja
+                            baris={DariPermintaan.BarisBebas}
+                            nominal={nominalBebas}
+                            saatBerubah={(id, nilai) => AturNominalBebas((lama) => ({ ...lama, [id]: nilai }))}
+                            bisaDicatat={bebasBisaDicatat}
+                            galat={galat}
+                        />
                     </Panel>
                 ) : null}
 
