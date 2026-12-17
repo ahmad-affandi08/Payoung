@@ -62,7 +62,7 @@ class _LayarPilihKasirState extends ConsumerState<LayarPilihKasir> {
   Widget build(BuildContext context) {
     final teks = Theme.of(context).textTheme;
     final warna = TokenWarna.AmbilDari(context);
-    final staf = ref.watch(penyediaStaf);
+    final staf = ref.watch(penyediaStafPemilihan);
     final terpilih = _dipilih;
 
     return BingkaiLogin(

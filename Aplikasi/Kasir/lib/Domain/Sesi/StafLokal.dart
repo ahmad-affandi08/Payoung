@@ -73,6 +73,11 @@ class StafLokal {
   /// Boleh membuka/menambah/memindah pesanan meja: kasir (`penjualan.buat`) atau pelayan (`pesanan.meja.catat`).
   bool CekBolehCatatPesanan() => PunyaIzin(IzinKasir.penjualanBuat) || PunyaIzin(IzinKasir.pesananMejaCatat);
 
+  /// Anggota yang bekerja di aplikasi kasir (jual, pesanan meja sebagai Pelayan, atau kunjungan Salesman), sama dengan
+  /// `AksesPengguna::CekBolehPakaiKasir` di server (D-404). Staf pembelian, gudang, atau akuntan tidak ikut dipilih saat masuk.
+  bool CekBolehPakaiKasir() =>
+      PunyaIzin(IzinKasir.penjualanBuat) || PunyaIzin(IzinKasir.pesananMejaCatat) || PunyaIzin('salesman.kunjungan');
+
   static StafLokal DariBaris(BarisStaf baris) {
     final izin = jsonDecode(baris.Izin);
     return StafLokal(

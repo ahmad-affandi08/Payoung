@@ -118,7 +118,7 @@ class _LayarKunciState extends ConsumerState<LayarKunci> {
         ],
       );
     } else {
-      final staf = ref.watch(penyediaStaf);
+      final staf = ref.watch(penyediaStafPemilihan);
       isi = Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -1243,6 +1243,12 @@ final penyediaStaf = FutureProvider<List<StafLokal>>(
   (ref) async => (await ref.watch(penyediaRepositori).AmbilStaf()).map(StafLokal.DariBaris).toList(),
 );
 
+/// Staf yang tampil di layar pilih kasir dan layar kunci: hanya yang memakai aplikasi kasir. `penyediaStaf` tetap utuh
+/// karena penyetuju PIN (supervisor, manajer) dicari dari daftar penuh.
+final penyediaStafPemilihan = FutureProvider<List<StafLokal>>(
+  (ref) async => (await ref.watch(penyediaStaf.future)).where((s) => s.CekBolehPakaiKasir()).toList(),
+);
+
 final penyediaKategori = FutureProvider.family<List<BarisKategoriKas>, String>(
   (ref, jenis) => ref.watch(penyediaRepositori).AmbilKategori(jenis),
 );
