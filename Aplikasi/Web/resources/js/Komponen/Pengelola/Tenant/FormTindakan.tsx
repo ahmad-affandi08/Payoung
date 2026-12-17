@@ -351,6 +351,64 @@ export function FormPenanda({
 }
 
 /**
+ * D-435: tautkan tenant ke mitra perujuk, pindahkan ke mitra lain, atau lepas (pilihan dikosongkan). Opsi A: komisi
+ * hanya untuk tagihan yang lunas sesudah penautan, komisi lama tetap milik mitra lamanya.
+ */
+export function FormMitra({
+    uuid,
+    mitraSekarang,
+    pilihanMitra,
+    saatSelesai,
+}: PropsDasar & { mitraSekarang: string | null; pilihanMitra: Pilihan[] }) {
+    const formulir = useForm({ UuidMitra: mitraSekarang ?? '', Alasan: '' });
+    const Kirim = (peristiwa: FormEvent) => {
+        peristiwa.preventDefault();
+        formulir.put(`/tenant/${uuid}/mitra`, { preserveScroll: true, onSuccess: saatSelesai });
+    };
+
+    return (
+        <KerangkaForm
+            judul={mitraSekarang === null ? 'Tautkan ke mitra' : 'Ganti mitra perujuk'}
+            keterangan={
+                <p>
+                    Komisi hanya dihitung dari tagihan yang lunas sesudah ini. Tagihan yang sudah lunas tidak dihitung
+                    mundur, dan komisi lama tetap milik mitra sebelumnya.
+                </p>
+            }
+            labelKirim={
+                formulir.data.UuidMitra !== ''
+                    ? 'Simpan mitra'
+                    : mitraSekarang === null
+                      ? 'Tautkan'
+                      : 'Lepas dari mitra'
+            }
+            memproses={formulir.processing}
+            galatUmum={AmbilGalatUmum(formulir.errors)}
+            saatKirim={Kirim}
+            saatBatal={saatSelesai}
+        >
+            <BidangPilihan
+                label="Mitra perujuk"
+                nilai={formulir.data.UuidMitra}
+                opsi={pilihanMitra}
+                kosong={mitraSekarang === null ? 'Pilih mitra' : 'Lepas dari mitra (mendaftar langsung)'}
+                saatBerubah={(nilai) => formulir.setData('UuidMitra', nilai)}
+                galat={formulir.errors.UuidMitra}
+            />
+            <BidangTeksPanjang
+                label="Alasan"
+                nilai={formulir.data.Alasan}
+                baris={3}
+                maksimal={500}
+                saatBerubah={(nilai) => formulir.setData('Alasan', nilai)}
+                galat={formulir.errors.Alasan}
+                required
+            />
+        </KerangkaForm>
+    );
+}
+
+/**
  * Hapus permanen tenant uji (D-213). Hanya ditawarkan untuk tenant berpenanda Uji/Demo/Internal; server tetap memeriksa
  * penanda, tagihan berbayar, dan slug. Mengetik slug adalah konfirmasi yang disengaja karena tidak bisa dibalik.
  */

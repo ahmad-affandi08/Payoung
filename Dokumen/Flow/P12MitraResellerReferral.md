@@ -27,3 +27,4 @@
 - BR-P12.2 Satu tenant hanya diatribusikan ke satu mitra.
 - BR-P12.3 Mitra tidak otomatis punya akses ke data tenant. Akses mengikuti mekanisme izin P-09.
 - BR-P12.4 Portal mitra (v7.286, D-434): masuk lewat kode 6 digit di email mitra yang terdaftar (tanpa kata sandi), sesi 7 hari. Mitra hanya melihat rujukan, komisi, pencairan, dan materi miliknya sendiri; email, rekening, NPWP, dan catatan internal tidak pernah ditampilkan.
+- BR-P12.5 Penautan manual oleh petugas (v7.287, D-435): izin `mitra.kelola`, alasan wajib, satu tenant satu mitra (memindahkan memperbarui baris atribusi dan mencatat nilai lama di log audit), mitra harus Aktif, tenant `Ditutup` ditolak. Melepas mengakhiri atribusi (`BerakhirPada`) sehingga tagihan berikutnya tidak berkomisi. Komisi tidak pernah dihitung mundur untuk tagihan yang sudah lunas.

@@ -218,7 +218,7 @@ export type Tampilan360 = {
     AksesDukungan: RiwayatAksesDukunganTenant;
     PendaftaranMerchant: { Pendaftaran: PendaftaranMerchantTenant | null; PartnerAktif: boolean };
     /** P-12: mitra perujuk (null = mendaftar langsung). */
-    MitraPerujuk: { Uuid: string; Kode: string; Nama: string; MulaiPada: string } | null;
+    MitraPerujuk: { Uuid: string; Kode: string; Nama: string; MulaiPada: string; Sumber: string } | null;
     Profil: {
         Uuid: string;
         Nama: string;
@@ -267,6 +267,8 @@ export type PilihanTenant = {
     KolomBatas: string[];
     Fitur: Pilihan[];
     PaketNegosiasi: Pilihan[];
+    /** D-435: mitra aktif yang boleh ditautkan (kosong bila peran tanpa izin `mitra.kelola`). */
+    Mitra: Pilihan[];
 };
 
 export type AturanTenant = { MaksHariTrial: number; MaksKaliTrial: number; MaksHariOverride: number };

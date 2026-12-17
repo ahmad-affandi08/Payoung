@@ -312,6 +312,9 @@ final class KamusPeristiwaAudit
         'metode-pembayaran.buat' => 'Metode pembayaran dibuat',
         'metode-pembayaran.teks-qris' => 'Nominal otomatis QRIS statis diubah',
 
+        'mitra.atribusi.tautkan' => 'Tenant ditautkan ke mitra perujuk',
+        'mitra.atribusi.pindah' => 'Mitra perujuk tenant dipindahkan',
+        'mitra.atribusi.lepas' => 'Tenant dilepas dari mitra perujuk',
         'mitra.komisi.batal' => 'Komisi mitra dibatalkan',
         'mitra.pencairan' => 'Komisi mitra dicairkan',
 
@@ -651,7 +654,9 @@ final class KamusPeristiwaAudit
 
         'tagihan.addon-kedaluwarsa' => 'Tagihan add-on kedaluwarsa',
         'tagihan.bukti.lihat' => 'Bukti pembayaran tagihan dilihat',
+        'tagihan.faktur-pajak.catat' => 'Nomor Faktur Pajak tagihan dicatat',
         'tagihan.hapus-buku' => 'Tagihan dihapus buku',
+        'tagihan.identitas-pajak.ubah' => 'Identitas pajak penjual langganan diubah',
         'tagihan.jatuh-tempo' => 'Tagihan jatuh tempo',
         'tagihan.lama-langganan.ubah' => 'Aturan lama langganan platform diubah',
         'tagihan.manual.terbit' => 'Tagihan manual diterbitkan',

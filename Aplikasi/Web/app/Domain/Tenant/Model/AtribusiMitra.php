@@ -24,6 +24,9 @@ final class AtribusiMitra extends ModelDasar
 {
     public const SUMBER_TAUTAN = 'Tautan';
 
+    /** Ditautkan oleh petugas konsol untuk tenant yang dulu mendaftar langsung (D-435). */
+    public const SUMBER_MANUAL = 'Manual';
+
     protected $table = 'AtribusiMitra';
 
     protected bool $pakaiUuid = false;

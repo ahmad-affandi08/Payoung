@@ -508,6 +508,7 @@ describe('Pengelola/Tenant 360°: Tabs & tindakan berisiko (P-07, BR-P07.3)', ()
         KolomBatas: ['BatasOutlet'],
         Fitur: [],
         PaketNegosiasi: [{ Nilai: 'ENTERPRISE', Label: 'Enterprise' }],
+        Mitra: [{ Nilai: 'M1', Label: 'Agen Solo (AGEN-SOLO)' }],
     };
     const aturan = { MaksHariTrial: 14, MaksKaliTrial: 2, MaksHariOverride: 30 };
 
@@ -658,6 +659,57 @@ describe('Pengelola/Tenant 360°: Tabs & tindakan berisiko (P-07, BR-P07.3)', ()
                 metode: 'delete',
                 url: '/tenant/T-1/hapus-permanen',
                 data: { KonfirmasiSlug: 'kopi-nusantara', Alasan: 'Tenant percobaan, sudah tidak dipakai.' },
+            },
+        ]);
+    });
+
+    it('D-435: tautkan/ganti mitra hanya untuk yang berizin mitra.kelola dan ada mitra aktif, alasan ikut terkirim', () => {
+        const tanpaMitra = BuatTenant();
+        const bermitra = {
+            ...tanpaMitra,
+            MitraPerujuk: {
+                Uuid: 'M1',
+                Kode: 'AGEN-SOLO',
+                Nama: 'Agen Solo',
+                MulaiPada: '2026-09-01T03:00:00Z',
+                Sumber: 'Manual',
+            },
+        };
+
+        AturPropsPengelola(['tenant.lihat']);
+        const { unmount: LepasTanpaIzin } = RenderDenganKueri(
+            <TampilTenant Tenant={tanpaMitra} Pilihan={pilihan} Aturan={aturan} />,
+        );
+        expect(screen.queryByRole('button', { name: 'Tautkan ke mitra' })).toBeNull();
+        LepasTanpaIzin();
+
+        AturPropsPengelola(['tenant.lihat', 'mitra.kelola']);
+        const { unmount: LepasKosong } = RenderDenganKueri(
+            <TampilTenant Tenant={tanpaMitra} Pilihan={{ ...pilihan, Mitra: [] }} Aturan={aturan} />,
+        );
+        expect(screen.queryByRole('button', { name: 'Tautkan ke mitra' })).toBeNull();
+        LepasKosong();
+
+        const { unmount: LepasBaru } = RenderDenganKueri(
+            <TampilTenant Tenant={tanpaMitra} Pilihan={pilihan} Aturan={aturan} />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Tautkan ke mitra' }));
+        expect(screen.getByRole('dialog', { name: 'Tautkan ke mitra' })).toBeTruthy();
+        LepasBaru();
+
+        RenderDenganKueri(<TampilTenant Tenant={bermitra} Pilihan={pilihan} Aturan={aturan} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Ganti mitra' }));
+        const dialog = screen.getByRole('dialog', { name: 'Ganti mitra perujuk' });
+        fireEvent.change(within(dialog).getByLabelText('Alasan'), {
+            target: { value: 'Tenant dibawa mitra baru, sudah dikonfirmasi' },
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan mitra' }));
+
+        expect(AmbilKiriman()).toEqual([
+            {
+                metode: 'put',
+                url: '/tenant/T-1/mitra',
+                data: { UuidMitra: 'M1', Alasan: 'Tenant dibawa mitra baru, sudah dikonfirmasi' },
             },
         ]);
     });

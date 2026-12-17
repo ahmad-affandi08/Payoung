@@ -7,6 +7,7 @@ import {
     FormCabutOverride,
     FormCatatan,
     FormHapusPermanen,
+    FormMitra,
     FormOverride,
     FormPenanda,
     FormPerpanjangTrial,
@@ -42,6 +43,7 @@ type Tindakan =
     | 'tangguhkan'
     | 'aktifkan'
     | 'penanda'
+    | 'mitra'
     | 'hapus-permanen'
     | { cabut: string; kunci: string }
     | null;
@@ -182,6 +184,14 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
                 status !== null &&
                 status !== 'Berhenti',
         },
+        {
+            kunci: 'mitra',
+            label: Tenant.MitraPerujuk === null ? 'Tautkan ke mitra' : 'Ganti mitra',
+            boleh:
+                PunyaIzin(pengguna, IzinPengelola.MitraKelola) &&
+                Pilihan.Mitra.length > 0 &&
+                Profil.Status !== 'Ditutup',
+        },
         { kunci: 'penanda', label: 'Ubah penanda', boleh: PunyaIzin(pengguna, IzinPengelola.TenantPenandaUbah) },
         {
             kunci: 'tangguhkan',
@@ -266,6 +276,14 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
                 <FormAktifkan
                     uuid={Profil.Uuid}
                     statusTujuan={Langganan?.StatusSetelahDiaktifkan ?? null}
+                    saatSelesai={Tutup}
+                />
+            ) : null}
+            {tindakan === 'mitra' ? (
+                <FormMitra
+                    uuid={Profil.Uuid}
+                    mitraSekarang={Tenant.MitraPerujuk?.Uuid ?? null}
+                    pilihanMitra={Pilihan.Mitra}
                     saatSelesai={Tutup}
                 />
             ) : null}
@@ -359,12 +377,15 @@ export default function Tampil({ Tenant, Pilihan, Aturan }: PropsTampil) {
                                     Tenant.MitraPerujuk === null ? (
                                         'Mendaftar langsung'
                                     ) : PunyaIzin(pengguna, IzinPengelola.MitraLihat) ? (
-                                        <Link
-                                            href={`/mitra/${Tenant.MitraPerujuk.Uuid}`}
-                                            className="font-semibold text-brand underline"
-                                        >
-                                            {Tenant.MitraPerujuk.Nama} ({Tenant.MitraPerujuk.Kode})
-                                        </Link>
+                                        <>
+                                            <Link
+                                                href={`/mitra/${Tenant.MitraPerujuk.Uuid}`}
+                                                className="font-semibold text-brand underline"
+                                            >
+                                                {Tenant.MitraPerujuk.Nama} ({Tenant.MitraPerujuk.Kode})
+                                            </Link>
+                                            {Tenant.MitraPerujuk.Sumber === 'Manual' ? ' | ditautkan petugas' : ''}
+                                        </>
                                     ) : (
                                         `${Tenant.MitraPerujuk.Nama} (${Tenant.MitraPerujuk.Kode})`
                                     ),

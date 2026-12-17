@@ -303,14 +303,17 @@ final class TampilanTenant
         ];
     }
 
-    /** @return array{Uuid: string, Kode: string, Nama: string, MulaiPada: string}|null */
+    /** @return array{Uuid: string, Kode: string, Nama: string, MulaiPada: string, Sumber: string}|null */
     private static function AmbilMitraPerujuk(int $idTenant): ?array
     {
         $atribusi = AtribusiMitra::query()->where('IdTenant', $idTenant)->first();
         $mitra = $atribusi === null ? null : Mitra::query()->whereKey($atribusi->IdMitra)->first();
 
-        return $atribusi === null || $mitra === null ? null : [
-            'Uuid' => $mitra->Uuid, 'Kode' => $mitra->Kode, 'Nama' => $mitra->Nama, 'MulaiPada' => $atribusi->MulaiPada->toIso8601String(),
+        // Atribusi yang sudah diakhiri (dilepas petugas, D-435) dianggap tenant mendaftar langsung.
+        $berakhir = $atribusi?->BerakhirPada !== null && $atribusi->BerakhirPada->isPast();
+
+        return $atribusi === null || $mitra === null || $berakhir ? null : [
+            'Uuid' => $mitra->Uuid, 'Kode' => $mitra->Kode, 'Nama' => $mitra->Nama, 'MulaiPada' => $atribusi->MulaiPada->toIso8601String(), 'Sumber' => $atribusi->Sumber,
         ];
     }
 }

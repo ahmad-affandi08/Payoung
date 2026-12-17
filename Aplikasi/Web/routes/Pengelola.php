@@ -636,6 +636,9 @@ Route::middleware(['auth:pengelola', PastikanPenggunaPengelola::class, WajibGant
                     ->middleware('throttle:20,1')
                     ->name('pengelola.tenant.alat-dukungan.verifikasi-email');
             });
+            Route::put('/tenant/{tenant}/mitra', [TindakanTenantKontroler::class, 'TautkanMitra'])
+                ->middleware($izin(IzinPengelola::MitraKelola))
+                ->name('pengelola.tenant.mitra.tautkan');
             Route::put('/tenant/{tenant}/penanda', [TindakanTenantKontroler::class, 'UbahPenanda'])
                 ->middleware($izin(IzinPengelola::TenantPenandaUbah))
                 ->name('pengelola.tenant.penanda.ubah');

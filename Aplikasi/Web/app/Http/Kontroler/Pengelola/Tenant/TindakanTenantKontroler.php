@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Kontroler\Pengelola\Tenant;
 
+use App\Domain\Pengelola\Mitra\Aksi\TautkanTenantKeMitra;
 use App\Domain\Pengelola\Tenant\Aksi\AktifkanKembaliTenant;
 use App\Domain\Pengelola\Tenant\Aksi\BuatOverrideTenant;
 use App\Domain\Pengelola\Tenant\Aksi\CabutOverrideTenant;
@@ -21,6 +22,7 @@ use App\Http\Permintaan\Pengelola\Tenant\BuatOverrideTenantPermintaan;
 use App\Http\Permintaan\Pengelola\Tenant\HapusPermanenTenantPermintaan;
 use App\Http\Permintaan\Pengelola\Tenant\PerpanjangTrialPermintaan;
 use App\Http\Permintaan\Pengelola\Tenant\TangguhkanTenantPermintaan;
+use App\Http\Permintaan\Pengelola\Tenant\TautkanMitraTenantPermintaan;
 use App\Http\Permintaan\Pengelola\Tenant\TulisCatatanTenantPermintaan;
 use App\Http\Permintaan\Pengelola\Tenant\UbahPenandaTenantPermintaan;
 use Illuminate\Http\RedirectResponse;
@@ -92,6 +94,17 @@ final class TindakanTenantKontroler extends Kontroler
         return back()->with('Kilat', $tenant->Penanda === null
             ? 'Penanda dihapus. Tenant kembali dihitung di metrik bisnis.'
             : "Tenant ditandai {$tenant->Penanda->AmbilLabel()} dan dikecualikan dari metrik bisnis.");
+    }
+
+    /** D-435: tautkan tenant ke mitra perujuk, pindahkan, atau lepas (UuidMitra kosong). */
+    public function TautkanMitra(Tenant $tenant, TautkanMitraTenantPermintaan $permintaan, TautkanTenantKeMitra $tautkan): RedirectResponse
+    {
+        $mitra = $permintaan->AmbilMitra();
+        $tautkan->Jalankan($this->AmbilPelaku(), $tenant, $mitra, $permintaan->AmbilAlasan());
+
+        return back()->with('Kilat', $mitra === null
+            ? "{$tenant->Nama} dilepas dari mitra perujuk. Tagihan berikutnya tidak berkomisi."
+            : "{$tenant->Nama} ditautkan ke {$mitra->Nama}. Komisi dihitung dari tagihan yang lunas mulai sekarang.");
     }
 
     /**

@@ -17,6 +17,8 @@ use App\Domain\Pengelola\TimInternal\Enum\IzinPengelola;
 use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Tenant\Enum\PenandaTenant;
 use App\Domain\Tenant\Enum\StatusLangganan;
+use App\Domain\Tenant\Enum\StatusMitra;
+use App\Domain\Tenant\Model\Mitra;
 use App\Domain\Tenant\Model\Paket;
 use App\Domain\Tenant\Model\Tenant;
 use App\Http\Kontroler\Kontroler;
@@ -121,6 +123,11 @@ final class TenantKontroler extends Kontroler
                 'PaketNegosiasi' => array_map(
                     fn (Paket $paket) => ['Nilai' => $paket->Kode, 'Label' => $paket->Nama],
                     array_values(Paket::query()->where('HargaNegosiasi', true)->orderBy('Urutan')->get()->all()),
+                ),
+                // D-435: mitra aktif yang boleh ditautkan petugas berizin `mitra.kelola`.
+                'Mitra' => ! $pelaku->PunyaIzin(IzinPengelola::MitraKelola) ? [] : array_map(
+                    fn (Mitra $mitra) => ['Nilai' => $mitra->Uuid, 'Label' => "{$mitra->Nama} ({$mitra->Kode})"],
+                    array_values(Mitra::query()->where('Status', StatusMitra::Aktif->value)->orderBy('Nama')->get()->all()),
                 ),
             ],
             'Aturan' => [
