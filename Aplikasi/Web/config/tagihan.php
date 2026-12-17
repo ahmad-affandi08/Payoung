@@ -37,6 +37,11 @@ return [
         ],
     ],
 
+    // Faktur Pajak langganan (PGL-14, D-433): kode jasa & kode satuan Coretax pada baris faktur. Belum divalidasi ke
+    // aplikasi Coretax resmi, ganti lewat `.env` bila Coretax menolak.
+    'KodeCoretaxLangganan' => env('TAGIHAN_KODE_CORETAX', '000000'),
+    'SatuanCoretaxLangganan' => env('TAGIHAN_SATUAN_CORETAX', 'UM.0033'),
+
     // Bukti transfer: gambar atau PDF, disimpan privat (disk `local` = storage/app/private), tidak pernah publik.
     'DiskBukti' => 'local',
     'FolderBukti' => 'tagihan-langganan/bukti',

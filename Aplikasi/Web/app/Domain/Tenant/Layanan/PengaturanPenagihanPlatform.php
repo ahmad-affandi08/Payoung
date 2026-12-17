@@ -18,6 +18,8 @@ final class PengaturanPenagihanPlatform
 
     public const KUNCI_REKENING = 'tagihan.rekening-tujuan';
 
+    public const KUNCI_IDENTITAS_PAJAK = 'tagihan.identitas-pajak';
+
     public function PlatformPkp(): bool
     {
         $nilai = $this->Baca(self::KUNCI_PKP);
@@ -58,6 +60,19 @@ final class PengaturanPenagihanPlatform
         }
 
         return $hasil;
+    }
+
+    /**
+     * Identitas Payoung sebagai penjual di Faktur Pajak langganan (PGL-14, D-433). Kosong sampai Super Admin mengisinya.
+     *
+     * @return array{Nama: string, Npwp: string, Alamat: string}
+     */
+    public function IdentitasPajak(): array
+    {
+        $nilai = json_decode($this->Baca(self::KUNCI_IDENTITAS_PAJAK) ?? '', true);
+        $nilai = is_array($nilai) ? $nilai : [];
+
+        return ['Nama' => self::Teks($nilai, 'Nama'), 'Npwp' => self::Teks($nilai, 'Npwp'), 'Alamat' => self::Teks($nilai, 'Alamat')];
     }
 
     public function RekeningDariKonsol(): bool

@@ -41,6 +41,7 @@ use App\Http\Kontroler\Pengelola\Rilis\KompatibilitasPerangkatKontroler;
 use App\Http\Kontroler\Pengelola\Rilis\PengumumanPlatformKontroler;
 use App\Http\Kontroler\Pengelola\Rilis\RilisAplikasiKontroler;
 use App\Http\Kontroler\Pengelola\SesiKontroler;
+use App\Http\Kontroler\Pengelola\Tagihan\FakturPajakLanggananKontroler;
 use App\Http\Kontroler\Pengelola\Tagihan\TagihanKontroler;
 use App\Http\Kontroler\Pengelola\Tagihan\TagihanManualKontroler;
 use App\Http\Kontroler\Pengelola\TemplateSektor\TemplateSektorKontroler;
@@ -415,11 +416,15 @@ Route::middleware(['auth:pengelola', PastikanPenggunaPengelola::class, WajibGant
         Route::middleware($izin(IzinPengelola::TagihanLihat))->group(function () use ($izin): void {
             Route::get('/tagihan', [TagihanKontroler::class, 'Daftar'])->name('pengelola.tagihan.daftar');
             Route::get('/laporan-langganan', [TagihanKontroler::class, 'Laporan'])->name('pengelola.tagihan.laporan');
+            Route::get('/faktur-pajak-langganan', [FakturPajakLanggananKontroler::class, 'Tampilkan'])->name('pengelola.tagihan.faktur-pajak');
+            Route::get('/faktur-pajak-langganan/xml', [FakturPajakLanggananKontroler::class, 'UnduhXml'])->name('pengelola.tagihan.faktur-pajak.xml');
+            Route::get('/faktur-pajak-langganan/nota-kredit', [FakturPajakLanggananKontroler::class, 'UnduhNotaKredit'])->name('pengelola.tagihan.faktur-pajak.nota-kredit');
             Route::get('/tagihan/{tagihan}', [TagihanKontroler::class, 'Tampilkan'])->name('pengelola.tagihan.tampil');
             Route::get('/tagihan/pembayaran/{pembayaran}/bukti', [TagihanKontroler::class, 'LihatBukti'])->name('pengelola.tagihan.pembayaran.bukti');
             // D-112: tagihan manual, pembayaran dicatat langsung, hapus-buku, dan refund (P-08, BR-P08.2).
             Route::middleware($izin(IzinPengelola::TagihanTerbitkan))->group(function (): void {
                 Route::post('/tenant/{tenant}/tagihan-manual', [TagihanManualKontroler::class, 'Terbitkan'])->name('pengelola.tagihan.manual.terbit');
+                Route::put('/tagihan/{tagihan}/nomor-faktur-pajak', [FakturPajakLanggananKontroler::class, 'CatatNomor'])->name('pengelola.tagihan.faktur-pajak.nomor');
                 Route::post('/tagihan/{tagihan}/catat-pembayaran', [TagihanManualKontroler::class, 'CatatPembayaran'])->name('pengelola.tagihan.catat-pembayaran');
                 Route::post('/tagihan/{tagihan}/hapus-buku', [TagihanManualKontroler::class, 'HapusBuku'])->middleware(WajibDuaFaktorBaru::class)->name('pengelola.tagihan.hapus-buku');
             });
@@ -429,6 +434,7 @@ Route::middleware(['auth:pengelola', PastikanPenggunaPengelola::class, WajibGant
             // D-114: rekening tujuan transfer dan status PKP hanya Super Admin (izin tagihan.pengaturan).
             Route::middleware([$izin(IzinPengelola::TagihanPengaturan), WajibDuaFaktorBaru::class])->group(function (): void {
                 Route::put('/tagihan/pengaturan/rekening-tujuan', [TagihanManualKontroler::class, 'SimpanRekeningTujuan'])->name('pengelola.tagihan.rekening-tujuan.simpan');
+                Route::put('/tagihan/pengaturan/identitas-pajak', [FakturPajakLanggananKontroler::class, 'SimpanIdentitas'])->name('pengelola.tagihan.identitas-pajak.simpan');
                 Route::put('/tagihan/pengaturan/pkp', [TagihanManualKontroler::class, 'UbahStatusPkp'])->name('pengelola.tagihan.pkp.ubah');
                 Route::put('/tagihan/pengaturan/lama-langganan', [TagihanManualKontroler::class, 'UbahLamaLangganan'])->name('pengelola.tagihan.lama-langganan.ubah');
                 Route::put('/tagihan/pengaturan/saldo-whatsapp', [TagihanManualKontroler::class, 'UbahSaldoWhatsapp'])->name('pengelola.tagihan.saldo-whatsapp.ubah');

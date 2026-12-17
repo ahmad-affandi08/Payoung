@@ -201,7 +201,12 @@ export default function HalamanDaftarTagihan({
                 </div>
 
                 <TabsContent value="tagihan" className="flex flex-col gap-6">
-                    <AksiHalaman lainnya={[{ label: 'Laporan langganan', href: '/laporan-langganan' }]} />
+                    <AksiHalaman
+                        lainnya={[
+                            { label: 'Laporan langganan', href: '/laporan-langganan' },
+                            { label: 'Faktur pajak langganan', href: '/faktur-pajak-langganan' },
+                        ]}
+                    />
                     <ul className="grid gap-3 sm:grid-cols-2" aria-label="Ringkasan tagihan">
                         <li>
                             <KartuRingkasan

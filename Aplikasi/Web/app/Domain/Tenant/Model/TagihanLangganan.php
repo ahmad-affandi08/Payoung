@@ -49,6 +49,7 @@ use LogicException;
  * @property string $DasarPengenaanPajak
  * @property string $JumlahPpn
  * @property string $Total
+ * @property string|null $NomorFakturPajak NSFP Coretax, dicatat Keuangan sesudah faktur terbit (PGL-14, D-433)
  * @property Carbon $TerbitPada
  * @property Carbon $JatuhTempoPada
  * @property Carbon|null $DibayarPada
@@ -77,7 +78,7 @@ final class TagihanLangganan extends ModelDasar
     /** Kolom yang boleh berubah setelah terbit. */
     public const KOLOM_BOLEH_BERUBAH = [
         'Status', 'DibayarPada', 'DibatalkanPada', 'AlasanBatal', 'DihapusBukuPada', 'AlasanHapusBuku', 'DikembalikanPada', 'PeriodeMulai', 'PeriodeSelesai', 'MulaiLanggananPaket',
-        'RefGateway', 'PengingatTerakhir', 'PengingatTerakhirPada', self::UPDATED_AT,
+        'RefGateway', 'PengingatTerakhir', 'PengingatTerakhirPada', 'NomorFakturPajak', self::UPDATED_AT,
     ];
 
     protected $table = 'TagihanLangganan';
