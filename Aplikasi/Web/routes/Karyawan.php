@@ -151,6 +151,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelo
     Route::put('/aturan-gaji', [AturanGajiKontroler::class, 'Simpan'])->name('kelola.karyawan.aturan-gaji.simpan');
     // D-376: rekap disetujui sebelum dibayar, izin sendiri `karyawan.gaji.setujui` (bawaan Pemilik & Admin).
     Route::post('/gaji/{rekap}/setujui', [RekapGajiKontroler::class, 'Setujui'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.setujui');
+    Route::post('/gaji/{rekap}/batalkan-bayar', [RekapGajiKontroler::class, 'BatalkanBayar'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.batalkan-bayar');
     Route::post('/gaji/{rekap}/kembalikan', [RekapGajiKontroler::class, 'KembalikanKeDraf'])->where('rekap', $ulid)->middleware($izin(IzinTenant::KaryawanGajiSetujui))->name('kelola.karyawan.gaji.kembalikan');
     Route::delete('/gaji/{rekap}', [RekapGajiKontroler::class, 'Hapus'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.hapus');
 });

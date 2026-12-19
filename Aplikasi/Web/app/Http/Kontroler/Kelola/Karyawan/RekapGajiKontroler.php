@@ -10,6 +10,7 @@ use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
+use App\Domain\Karyawan\Aksi\BatalkanPembayaranRekapGaji;
 use App\Domain\Karyawan\Aksi\KelolaRekapGaji;
 use App\Domain\Karyawan\Aksi\KembalikanRekapGajiKeDraf;
 use App\Domain\Karyawan\Aksi\SetujuiRekapGaji;
@@ -82,6 +83,15 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         $model = $setujui->Jalankan(RekapGaji::query()->where('Uuid', $rekap)->firstOrFail(), $this->Pelaku()->Id);
 
         return to_route('kelola.karyawan.gaji.detail', ['rekap' => $model->Uuid])->with('Kilat', "Rekap gaji {$model->AmbilLabel()} disetujui dan siap dibayar.");
+    }
+
+    /** D-441: balik jurnal gaji, rekap kembali ke draf. */
+    public function BatalkanBayar(Request $permintaan, string $rekap, BatalkanPembayaranRekapGaji $batalkan): RedirectResponse
+    {
+        $data = $permintaan->validate(['Alasan' => ['required', 'string', 'max:200']]);
+        $model = $batalkan->Jalankan(RekapGaji::query()->where('Uuid', $rekap)->firstOrFail(), $data['Alasan'], $this->Pelaku()->Id);
+
+        return to_route('kelola.karyawan.gaji.detail', ['rekap' => $model->Uuid])->with('Kilat', "Pembayaran gaji {$model->AmbilLabel()} dibatalkan. Rekap kembali ke draf.");
     }
 
     public function KembalikanKeDraf(string $rekap, KembalikanRekapGajiKeDraf $kembalikan): RedirectResponse

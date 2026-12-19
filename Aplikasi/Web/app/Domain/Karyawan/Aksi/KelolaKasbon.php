@@ -134,6 +134,25 @@ final class KelolaKasbon
         return $this->SimpanPelunasan($kasbon, $tanggal, $jumlah, CaraPelunasanKasbon::PotongGaji, null, $idRekapGaji, 'Potong gaji', $idPengguna);
     }
 
+    /** D-441: baris pembalik (jumlah negatif) untuk potongan gaji. Jurnalnya sudah ikut dibalik bersama jurnal gaji. */
+    public function BatalkanPotonganGaji(int $idRekapGaji, CarbonImmutable $tanggal, int $idPengguna): void
+    {
+        $potongan = [];
+
+        foreach (PelunasanKasbon::query()->where('IdRekapGaji', $idRekapGaji)->get(['IdKasbon', 'Jumlah']) as $p) {
+            $potongan[$p->IdKasbon] = ($potongan[$p->IdKasbon] ?? Uang::Nol())->Tambah(Uang::Dari($p->Jumlah));
+        }
+
+        foreach ($potongan as $idKasbon => $jumlah) {
+            if ($jumlah->BernilaiNol()) {
+                continue;
+            }
+
+            $kasbon = Kasbon::query()->whereKey($idKasbon)->lockForUpdate()->firstOrFail();
+            $this->SimpanPelunasan($kasbon, $tanggal, Uang::Nol()->Kurangi($jumlah), CaraPelunasanKasbon::PotongGaji, null, $idRekapGaji, 'Pembatalan potong gaji', $idPengguna);
+        }
+    }
+
     public function Batalkan(Kasbon $kasbon, string $alasan, int $idPengguna): Kasbon
     {
         $alasan = trim($alasan);

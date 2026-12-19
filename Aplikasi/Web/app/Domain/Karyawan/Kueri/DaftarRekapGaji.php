@@ -6,7 +6,7 @@ namespace App\Domain\Karyawan\Kueri;
 
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
-use App\Domain\Akuntansi\Kueri\JurnalSumber;
+use App\Domain\Akuntansi\Kueri\JurnalSumberAktif;
 use App\Domain\Akuntansi\Layanan\PenjagaKunciPeriode;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
@@ -39,7 +39,7 @@ final class DaftarRekapGaji
     public function __construct(
         private readonly DaftarKasbon $kasbon,
         private readonly DaftarAkunPilihan $akun,
-        private readonly JurnalSumber $jurnal,
+        private readonly JurnalSumberAktif $jurnalAktif,
         private readonly KonteksTenant $konteks,
         private readonly ProfilTenant $profil,
         private readonly DaftarAnggota $anggota,
@@ -115,7 +115,7 @@ final class DaftarRekapGaji
         }
 
         $akun = $this->akun->AmbilBanyak(array_values(array_filter([$rekap->IdAkunKasBank, $rekap->IdAkunBeban])));
-        $jurnal = $rekap->Status === StatusRekapGaji::Dibayar ? ($this->jurnal->Ambil(JenisSumberJurnal::RekapGaji, $rekap->Id)[0] ?? null) : null;
+        $jurnal = $rekap->Status === StatusRekapGaji::Dibayar ? $this->jurnalAktif->AmbilRingkas(JenisSumberJurnal::RekapGaji, $rekap->Id) : null;
         $namaAkun = fn (?int $id): ?string => $id !== null && isset($akun[$id]) ? $akun[$id]['Kode'].' '.$akun[$id]['Nama'] : null;
 
         $hasil = $baris->map(fn (RekapGajiBaris $b): array => [

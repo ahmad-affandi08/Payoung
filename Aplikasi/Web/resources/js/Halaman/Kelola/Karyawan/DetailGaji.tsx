@@ -187,7 +187,8 @@ type Dialog =
     | { jenis: 'bayar' }
     | { jenis: 'hapus' }
     | { jenis: 'setujui' }
-    | { jenis: 'kembalikan' };
+    | { jenis: 'kembalikan' }
+    | { jenis: 'batalkan-bayar' };
 
 /**
  * Rincian rekap gaji (F-18 bagian 3). Draf: ubah tambahan & potongan per karyawan, setujui (D-376), atau hapus.
@@ -234,6 +235,15 @@ export default function HalamanDetailRekapGaji({
                     ...(Baris.length > 0 ? [{ label: 'Cetak semua slip', href: `${alamat}/slip`, tabBaru: true }] : []),
                     ...(disetujui && Izin.Setujui
                         ? [{ label: 'Kembalikan ke draf', saatKlik: () => AturDialog({ jenis: 'kembalikan' }) }]
+                        : []),
+                    ...(Rekap.Status === 'Dibayar' && Izin.Setujui
+                        ? [
+                              {
+                                  label: 'Batalkan pembayaran',
+                                  saatKlik: () => AturDialog({ jenis: 'batalkan-bayar' }),
+                                  bahaya: true,
+                              },
+                          ]
                         : []),
                     ...(draf
                         ? [{ label: 'Hapus draf', saatKlik: () => AturDialog({ jenis: 'hapus' }), bahaya: true }]
@@ -394,6 +404,7 @@ export default function HalamanDetailRekapGaji({
                     <p>Rekap bisa diubah lagi, lalu perlu disetujui ulang sebelum dibayar.</p>
                 </DialogKonfirmasi>
             ) : null}
+            {dialog?.jenis === 'batalkan-bayar' ? <FormBatalkanBayar alamat={alamat} saatSelesai={Tutup} /> : null}
         </TataLetakAplikasi>
     );
 }
@@ -574,7 +585,7 @@ function FormBayar({
     return (
         <DialogFormulir
             judul="Bayar gaji"
-            keterangan={`Gaji bersih ${FormatRupiah(totalBersih)} keluar dari akun kas/bank. Potongan kasbon dicatat sebagai pelunasan kasbon. Setelah dibayar, rekap tidak bisa diubah.`}
+            keterangan={`Gaji bersih ${FormatRupiah(totalBersih)} keluar dari akun kas/bank. Potongan kasbon dicatat sebagai pelunasan kasbon. Salah angka sesudah dibayar diperbaiki lewat Batalkan pembayaran.`}
             saatTutup={saatSelesai}
         >
             <form onSubmit={Kirim} className="grid gap-4 sm:grid-cols-2" noValidate>
@@ -607,6 +618,42 @@ function FormBayar({
                 <DialogFooter className="sm:col-span-2 sm:justify-start">
                     <Tombol type="submit" memproses={formulir.processing}>
                         Bayar dan jurnal
+                    </Tombol>
+                    <Tombol varian="sekunder" onClick={saatSelesai}>
+                        Batal
+                    </Tombol>
+                </DialogFooter>
+            </form>
+        </DialogFormulir>
+    );
+}
+
+function FormBatalkanBayar({ alamat, saatSelesai }: { alamat: string; saatSelesai: () => void }) {
+    const formulir = useForm({ Alasan: '' });
+
+    const Kirim = (peristiwa: FormEvent) => {
+        peristiwa.preventDefault();
+        formulir.post(`${alamat}/batalkan-bayar`, { preserveScroll: true, onSuccess: saatSelesai });
+    };
+
+    return (
+        <DialogFormulir
+            judul="Batalkan pembayaran gaji"
+            keterangan="Jurnal gaji dibalik dan potongan kasbon dikembalikan. Rekap kembali ke draf untuk diperbaiki, disetujui, lalu dibayar ulang."
+            saatTutup={saatSelesai}
+        >
+            <form onSubmit={Kirim} className="grid gap-4" noValidate>
+                <BidangTeks
+                    label="Alasan"
+                    nilai={formulir.data.Alasan}
+                    saatBerubah={(nilai) => formulir.setData('Alasan', nilai)}
+                    galat={formulir.errors.Alasan}
+                    maxLength={200}
+                    required
+                />
+                <DialogFooter className="sm:justify-start">
+                    <Tombol type="submit" varian="bahaya" memproses={formulir.processing}>
+                        Batalkan pembayaran
                     </Tombol>
                     <Tombol varian="sekunder" onClick={saatSelesai}>
                         Batal

@@ -441,6 +441,7 @@
 | D-438 | Pemilik produk 18/12/2026 (laporan judul tab "Belanja stok \| PAYOU"). Bundel front-end tidak boleh bergantung pada env mesin pembangunnya untuk nama merek, karena bundel ikut di-commit dan dipasang ke produksi. |
 | D-439 | **Periode gaji bulanan mengikuti tanggal gajian usaha** | Banyak usaha tutup buku gaji di tanggal 19, 20, atau 25, bukan akhir bulan. Rentang dipilih saat membuat rekap (tanpa pengaturan baru dan tanpa migrasi), dibatasi 28 sampai 31 hari karena gaji pokok yang dibayar tetap sebulan, dan tidak boleh beririsan supaya tidak dibayar dua kali. |
 | D-440 | **Rekap gaji mencatat hari masuk dan lama lembur, bukan hanya rupiah** | Pemilik perlu memeriksa gaji terhadap kehadiran tanpa membuka halaman lain. Hari masuk hanya keterangan bagi gaji tetap (tidak mengubah rupiah). Lembur yang ditambahkan atas perintah atasan dicatat dalam jam supaya slip menjelaskan asal angkanya. |
+| D-441 | **Salah bayar gaji dikoreksi dengan pembatalan pembalik, bukan diedit** (menyesuaikan D-376) | Angka yang baru diketahui salah sesudah dibayar tidak punya jalan perbaikan. Jurnal lama tetap tersimpan, jadi aturan dokumen terposting tidak dilanggar, dan jejaknya ada di log audit. |
 
 
 ### 25.2 Keputusan atas Pertanyaan Agen (v1.26, D-12)

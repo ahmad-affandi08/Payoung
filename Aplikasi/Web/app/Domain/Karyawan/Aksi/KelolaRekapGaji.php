@@ -11,6 +11,7 @@ use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
+use App\Domain\Akuntansi\Kueri\JurnalSumber;
 use App\Domain\Akuntansi\Layanan\PenyediaAkunPeran;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
@@ -83,6 +84,7 @@ final class KelolaRekapGaji
         private readonly KelolaKasbon $kelolaKasbon,
         private readonly DaftarAkunPilihan $akun,
         private readonly PostingJurnal $posting,
+        private readonly JurnalSumber $jurnalSumber,
         private readonly PencatatAudit $audit,
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly AturanGajiTenant $aturanGaji,
@@ -430,6 +432,8 @@ final class KelolaRekapGaji
                 }
             }
 
+            // D-441: bayar ulang sesudah pembatalan butuh kunci jurnal sendiri (jurnal lama tetap ada).
+            $ke = count($this->jurnalSumber->Ambil(JenisSumberJurnal::RekapGaji, $rekap->Id));
             $hasil = $this->posting->Jalankan(new DataJurnal(
                 jenisSumber: JenisSumberJurnal::RekapGaji,
                 idSumber: $rekap->Id,
@@ -439,6 +443,7 @@ final class KelolaRekapGaji
                 keterangan: "Rekap gaji {$rekap->AmbilLabel()}",
                 baris: $barisJurnal,
                 idPengguna: $idPengguna,
+                kunciSumber: $ke === 0 ? 'Utama' : "Utama-{$ke}",
             ));
 
             $this->PotongKasbon($rekap, array_values($baris->all()), $tanggal, $idPengguna);

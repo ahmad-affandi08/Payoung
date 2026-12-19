@@ -38,7 +38,7 @@ final class KembalikanRekapGajiKeDraf
     {
         $rekap = RekapGaji::query()->whereKey($rekap->Id)->lockForUpdate()->firstOrFail();
 
-        if (! $rekap->Status->BisaBerubahKe(StatusRekapGaji::Draf)) {
+        if ($rekap->Status !== StatusRekapGaji::Disetujui) {
             throw $rekap->Status === StatusRekapGaji::Dibayar
                 ? new PelanggaranAturanBisnis('RekapSudahDibayar', 'Rekap gaji yang sudah dibayar tidak bisa dikembalikan ke draf.')
                 : new PelanggaranAturanBisnis('RekapBelumDisetujui', 'Rekap gaji ini masih draf.');

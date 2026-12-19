@@ -214,6 +214,34 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
             ->where('Rekap.AkunBeban', '6-1000 Beban Gaji & Komisi'));
         $csv = $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/ekspor")->assertOk()->streamedContent();
         expect($csv)->toContain('Nama,Jabatan,"Gaji pokok"')->toContain('Dewi Junior')->toContain('650000.00');
+
+        // D-441: batalkan pembayaran → jurnal dibalik, kasbon kembali, rekap draf, lalu diperbaiki dan dibayar ulang.
+        $batalkan = "/kelola/karyawan/gaji/{$rekap->Uuid}/batalkan-bayar";
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/kembalikan")->assertSessionHasErrors('Umum');
+        $this->post($batalkan, ['Alasan' => 'x'])->assertSessionHasErrors('Alasan');
+        $this->post($batalkan, ['Alasan' => 'Gaji Maya salah angka'])->assertSessionHasNoErrors();
+        $this->post($batalkan, ['Alasan' => 'Dua kali'])->assertSessionHasErrors('Umum');
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect($rekap->refresh()->Status->value)->toBe('Draf')
+            ->and($rekap->IdJurnal)->toBeNull()
+            ->and(SaldoAkunGaji($beban->Id))->toBe('0.00')
+            ->and(Uang::Dari(SaldoAkunGaji($kas->Id))->KeString())->toBe($saldoKasSebelum->KeString())
+            ->and(Kasbon::query()->orderBy('Tanggal')->pluck('Sisa')->all())->toBe(['600000.00', '700000.00'])
+            ->and(Kasbon::query()->orderBy('Tanggal')->first()?->Status->value)->toBe('Aktif');
+
+        $this->put($alamatDewi, ['Tambahan' => '700000', 'PotonganKasbon' => '800000', 'PotonganLain' => '50000'])->assertSessionHasNoErrors();
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/setujui")->assertSessionHasNoErrors();
+        $this->post("/kelola/karyawan/gaji/{$rekap->Uuid}/bayar", ['Tanggal' => '2026-10-20', 'AkunKasBank' => $kas->Uuid, 'AkunBeban' => $beban->Uuid])->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $bersihUlang = $bersih->Tambah(Uang::Dari('200000'));
+        expect($rekap->refresh()->Status->value)->toBe('Dibayar')
+            ->and($rekap->TotalBersih)->toBe($bersihUlang->KeString())
+            ->and(Uang::Dari(SaldoAkunGaji($kas->Id))->KeString())->toBe($saldoKasSebelum->Kurangi($bersihUlang)->KeString())
+            ->and(SaldoAkunGaji(BantuanJurnal::IdAkunPeran(PeranAkun::PiutangKaryawan)))->toBe('500000.00');
+        $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}")->assertInertia(fn (AssertableInertia $h) => $h
+            ->where('Rekap.Jurnal.Nomor', Jurnal::query()->whereKey($rekap->IdJurnal)->sole()->Nomor));
     });
 
     it('draf bisa dihapus. Periode yang dipakai kembali tersedia. Butuh karyawan.kelola. Tenant lain tidak bisa mengakses', function (): void {

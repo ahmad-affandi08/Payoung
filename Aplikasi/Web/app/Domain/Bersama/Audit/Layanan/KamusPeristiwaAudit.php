@@ -561,6 +561,7 @@ final class KamusPeristiwaAudit
         'referensi.tarif-pajak.tolak' => 'Tarif pajak referensi ditolak',
         'referensi.wilayah.impor' => 'Data wilayah diimpor',
 
+        'rekap-gaji.batalkan-bayar' => 'Pembayaran rekap gaji dibatalkan',
         'rekap-gaji.bayar' => 'Rekap gaji dibayar',
         'rekap-gaji.buat' => 'Rekap gaji dibuat',
         'rekap-gaji.hapus' => 'Rekap gaji dihapus',
