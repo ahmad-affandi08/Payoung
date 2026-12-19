@@ -69,26 +69,19 @@ final class DaftarRekapGaji
     }
 
     /**
-     * Periode bulanan yang bisa dibuatkan rekap: 12 bulan terakhir sampai bulan berjalan (zona waktu tenant) yang belum punya
-     * rekap, terbaru dulu.
+     * Usulan periode gaji bulanan: sehari setelah rekap bulanan terakhir selama sebulan (jadi tanggal gajian yang dipakai
+     * sebelumnya terbawa), tanpa rekap sebelumnya bulan kalender berjalan.
      *
-     * @return list<array{Nilai: string, Label: string}>
+     * @return array{Dari: string, Sampai: string}
      */
-    public function AmbilOpsiPeriode(): array
+    public function AmbilUsulanBulanan(): array
     {
-        $bulan = CarbonImmutable::now($this->profil->Ambil($this->konteks->Wajib())['ZonaWaktu'])->startOfMonth();
-        $ada = RekapGaji::query()->where('Siklus', SiklusGaji::Bulanan->value)->pluck('Periode')->all();
-        $hasil = [];
+        $terakhir = RekapGaji::query()->where('Siklus', SiklusGaji::Bulanan->value)->orderByDesc('TanggalMulai')->first();
+        $dari = $terakhir === null
+            ? CarbonImmutable::parse(CarbonImmutable::now($this->profil->Ambil($this->konteks->Wajib())['ZonaWaktu'])->startOfMonth()->toDateString())
+            : CarbonImmutable::parse($terakhir->TanggalSelesai->toDateString())->addDay();
 
-        for ($i = 0; $i < 12; $i++) {
-            $periode = $bulan->subMonthsNoOverflow($i)->format('Y-m');
-
-            if (! in_array($periode, $ada, true)) {
-                $hasil[] = ['Nilai' => $periode, 'Label' => PenjagaKunciPeriode::FormatPeriode($periode)];
-            }
-        }
-
-        return $hasil;
+        return ['Dari' => $dari->toDateString(), 'Sampai' => $dari->addMonthNoOverflow()->subDay()->toDateString()];
     }
 
     /**

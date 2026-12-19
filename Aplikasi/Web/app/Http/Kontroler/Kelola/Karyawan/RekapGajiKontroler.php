@@ -43,7 +43,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarRekapGaji::KOLOM_URUT, DaftarRekapGaji::URUT_BAWAAN, DaftarRekapGaji::KOLOM_SARING);
 
         return ResponsTabel::Kirim($permintaan, 'Kelola/Karyawan/Gaji', 'Rekap', fn (): array => $daftar->Ambil($tabel), fn (): array => [
-            'OpsiPeriode' => $daftar->AmbilOpsiPeriode(),
+            'UsulanBulanan' => $daftar->AmbilUsulanBulanan(),
             'UsulanMingguan' => $daftar->AmbilUsulanMingguan(),
             'OpsiSiklus' => array_map(fn (SiklusGaji $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], SiklusGaji::cases()),
             'OpsiStatus' => array_map(fn (StatusRekapGaji $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusRekapGaji::cases()),
@@ -54,10 +54,12 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
     {
         $data = $permintaan->validate([
             'Siklus' => ['nullable', 'string', Rule::enum(SiklusGaji::class)],
-            'Periode' => ['required', 'string', 'regex:/^\d{4}-\d{2}(-\d{2})?$/'],
-        ], ['Siklus.*' => 'Pilih siklus gaji: bulanan atau mingguan.', 'Periode.*' => 'Pilih periode bulan atau isi tanggal mulai minggu.']);
+            'Periode' => ['required_without:Dari', 'nullable', 'string', 'regex:/^\d{4}-\d{2}(-\d{2})?$/'],
+            'Dari' => ['nullable', 'required_with:Sampai', 'date_format:Y-m-d'],
+            'Sampai' => ['nullable', 'required_with:Dari', 'date_format:Y-m-d'],
+        ], ['Siklus.*' => 'Pilih siklus gaji: bulanan atau mingguan.', 'Periode.*' => 'Pilih periode bulan atau isi tanggal mulai minggu.', 'Dari.*' => 'Isi tanggal mulai periode gaji.', 'Sampai.*' => 'Isi tanggal akhir periode gaji.']);
         $siklus = SiklusGaji::tryFrom((string) ($data['Siklus'] ?? '')) ?? SiklusGaji::Bulanan;
-        $rekap = $kelola->Buat($data['Periode'], $this->Pelaku()->Id, $siklus);
+        $rekap = $kelola->Buat((string) ($data['Periode'] ?? ''), $this->Pelaku()->Id, $siklus, $data['Dari'] ?? null, $data['Sampai'] ?? null);
 
         return to_route('kelola.karyawan.gaji.detail', ['rekap' => $rekap->Uuid])->with('Kilat', "Draf rekap gaji {$rekap->AmbilLabel()} dibuat.");
     }

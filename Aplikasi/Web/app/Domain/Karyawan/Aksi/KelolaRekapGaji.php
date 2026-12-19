@@ -42,9 +42,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * F-18 bagian 3 rekap gaji (EMP-06), bulanan atau mingguan (D-219):
- * - **Buat** draf `Bulanan` periode `YYYY-MM` (tidak setelah bulan berjalan, satu per periode) atau `Mingguan` rentang
- *   tujuh hari sejak tanggal mulai `YYYY-MM-DD` (tidak setelah hari ini, tidak boleh beririsan dengan rekap mingguan
- *   lain): baris untuk karyawan aktif **bersiklus sama** yang punya gaji pokok atau komisi di rentang itu. Karyawan
+ * - **Buat** draf `Bulanan` (bulan kalender `YYYY-MM`, atau tanggal Dari–Sampai bebas 28–31 hari untuk gajian yang
+ *   tidak mengikuti bulan kalender, `Periode` = bulan tanggal Sampai, D-439) atau `Mingguan` rentang tujuh hari sejak
+ *   tanggal mulai `YYYY-MM-DD`. Tidak mulai setelah hari ini dan tidak boleh beririsan dengan rekap bersiklus sama: baris untuk karyawan aktif **bersiklus sama** yang punya gaji pokok atau komisi di rentang itu. Karyawan
  *   berdasar `PerHariMasuk` digaji upah per hari × hari masuk (absensi + cuti berbayar berjadwal, bisa diubah selama
  *   draf) dan tidak kena potongan tidak masuk. Komisi = komisi bersih (komisi − dibatalkan) tanggal bisnis periode.
  *   Potongan kasbon awal = min(sisa kasbon aktif, gaji kotor). Audit `rekap-gaji.buat`.
@@ -90,23 +90,26 @@ final class KelolaRekapGaji
         private readonly PenyediaAkunPeran $akunPeran,
     ) {}
 
-    public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan): RekapGaji
+    public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan, ?string $dari = null, ?string $sampai = null): RekapGaji
     {
-        [$awal, $akhir] = $this->TentukanRentang($periode, $siklus);
+        if ($siklus === SiklusGaji::Bulanan && $dari !== null && $sampai !== null) {
+            [$awal, $akhir] = $this->TentukanRentangBebas($dari, $sampai);
+            $periode = $akhir->format('Y-m');
+        } else {
+            [$awal, $akhir] = $this->TentukanRentang($periode, $siklus);
+        }
 
         return DB::transaction(function () use ($periode, $awal, $akhir, $idPengguna, $siklus): RekapGaji {
             if (RekapGaji::query()->where('Periode', $periode)->lockForUpdate()->exists()) {
                 throw new PelanggaranAturanBisnis('RekapSudahAda', "Rekap gaji {$periode} sudah dibuat.", 'Periode');
             }
 
-            if ($siklus === SiklusGaji::Mingguan) {
-                $bertabrakan = RekapGaji::query()->where('Siklus', SiklusGaji::Mingguan->value)
-                    ->where('TanggalMulai', '<=', $akhir->toDateString())->where('TanggalSelesai', '>=', $awal->toDateString())
-                    ->lockForUpdate()->first();
+            $bertabrakan = RekapGaji::query()->where('Siklus', $siklus->value)
+                ->where('TanggalMulai', '<=', $akhir->toDateString())->where('TanggalSelesai', '>=', $awal->toDateString())
+                ->lockForUpdate()->first();
 
-                if ($bertabrakan !== null) {
-                    throw new PelanggaranAturanBisnis('RentangBertabrakan', 'Rentang ini beririsan dengan rekap gaji mingguan '.$bertabrakan->AmbilLabel().'. Pilih tanggal mulai setelah rekap itu.', 'Periode');
-                }
+            if ($bertabrakan !== null) {
+                throw new PelanggaranAturanBisnis('RentangBertabrakan', 'Rentang ini beririsan dengan rekap gaji '.mb_strtolower($siklus->AmbilLabel()).' '.$bertabrakan->AmbilLabel().'. Pilih tanggal mulai setelah rekap itu.', 'Periode');
             }
 
             $komisi = $this->komisi->AmbilBersihPerKaryawan($awal->toDateString(), $akhir->toDateString());
@@ -481,6 +484,29 @@ final class KelolaRekapGaji
         }
 
         return [$awal, $awal->addDays(6)];
+    }
+
+    /**
+     * Periode gajian bulanan bertanggal bebas (misal 20 November – 19 Desember). Dibatasi sepanjang satu bulan karena
+     * gaji pokok yang dibayar tetap gaji sebulan.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    private function TentukanRentangBebas(string $dari, string $sampai): array
+    {
+        $awal = CarbonImmutable::parse($dari);
+        $akhir = CarbonImmutable::parse($sampai);
+        $jumlahHari = (int) $awal->diffInDays($akhir, false) + 1;
+
+        if ($jumlahHari < 28 || $jumlahHari > 31) {
+            throw new PelanggaranAturanBisnis('PeriodeTidakValid', 'Periode gaji bulanan harus 28 sampai 31 hari, misal 20 November sampai 19 Desember.', 'Periode');
+        }
+
+        if ($awal > $this->HariIni()) {
+            throw new PelanggaranAturanBisnis('PeriodeBelumMulai', 'Rekap gaji tidak bisa dimulai setelah hari ini.', 'Periode');
+        }
+
+        return [$awal, $akhir];
     }
 
     /**

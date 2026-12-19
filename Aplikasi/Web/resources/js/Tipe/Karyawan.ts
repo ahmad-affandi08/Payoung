@@ -411,7 +411,8 @@ export type BarisRekapGaji = {
 
 export type PropsDaftarRekapGaji = {
     Rekap: HasilTabel<BarisRekapGaji>;
-    OpsiPeriode: { Nilai: string; Label: string }[];
+    /** Usulan periode bulanan: sehari setelah rekap bulanan terakhir (tanpa rekap, bulan berjalan). */
+    UsulanBulanan: { Dari: string; Sampai: string };
     OpsiStatus: { Nilai: StatusRekapGaji; Label: string }[];
     OpsiSiklus: { Nilai: SiklusGaji; Label: string }[];
     /** Usulan rekap mingguan berikutnya: sehari setelah rekap mingguan terakhir (tanpa rekap, Senin pekan ini). */

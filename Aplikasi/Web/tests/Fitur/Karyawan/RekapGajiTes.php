@@ -48,6 +48,29 @@ function SaldoAkunGaji(int $idAkun): string
 }
 
 describe('F-18 bagian 3 rekap gaji', function (): void {
+    it('D-439: gaji bulanan bisa bertanggal bebas sepanjang sebulan dan tidak boleh beririsan', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Gajian Tanggal Dua Puluh');
+        Karyawan::query()->create(['Nama' => 'Maya Senior', 'GajiPokok' => '3000000', 'IdOutlet' => $k['Outlet']->Id]);
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-01', 'Sampai' => '2026-10-19'])->assertSessionHasErrors(['Periode' => 'Periode gaji bulanan harus 28 sampai 31 hari, misal 20 November sampai 19 Desember.']);
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-21', 'Sampai' => '2026-11-20'])->assertSessionHasErrors('Periode');
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-09-19', 'Sampai' => '2026-10-19'])->assertRedirect()->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $rekap = RekapGaji::query()->sole();
+        // 31 hari penuh: gaji pokok sebulan utuh, Periode = bulan tanggal akhir, label = rentangnya.
+        expect([$rekap->Periode, $rekap->TanggalMulai->toDateString(), $rekap->TanggalSelesai->toDateString(), $rekap->TotalBersih])
+            ->toBe(['2026-10', '2026-09-19', '2026-10-19', '3000000.00'])
+            ->and($rekap->AmbilLabel())->toBe('19 September – 19 Oktober 2026');
+
+        // Bulan kalender September beririsan dengan rentang itu: ditolak supaya tidak dibayar dua kali.
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-09'])->assertSessionHasErrors('Periode');
+        $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h->where('UsulanBulanan.Dari', '2026-10-20')->where('UsulanBulanan.Sampai', '2026-11-19'));
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(RekapGaji::query()->count())->toBe(1);
+    });
+
     it('D-327: gaji dan kasbon butuh izin karyawan.gaji.kelola: Manajer Outlet ditolak, Pemilik, Admin, dan Akuntan boleh', function (): void {
         $k = BantuanPenjualan::Siapkan($this, 'Salon Izin Gaji');
         $alamat = ['/kelola/karyawan/gaji', '/kelola/karyawan/kasbon'];
@@ -185,13 +208,12 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
         BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Pemilik);
         $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h
             ->component('Kelola/Karyawan/Gaji')
-            ->where('OpsiPeriode.0', ['Nilai' => '2026-10', 'Label' => 'Oktober 2026'])
-            ->count('OpsiPeriode', 12));
+            ->where('UsulanBulanan', ['Dari' => '2026-10-01', 'Sampai' => '2026-10-31']));
         $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
         BantuanOrganisasi::AturKonteks($a['Tenant']->Id);
         $rekap = RekapGaji::query()->sole();
         expect($rekap->TotalBersih)->toBe('2500000.00');
-        $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h->where('OpsiPeriode.0.Nilai', '2026-09'));
+        $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h->where('UsulanBulanan.Dari', '2026-11-01'));
 
         BantuanPersediaan::MasukSebagai($this, $b['Tenant']->Id, PeranTenantBawaan::Pemilik);
         $this->getJson('/kelola/karyawan/gaji')->assertOk()->assertJsonPath('Meta.Total', 0);

@@ -90,14 +90,11 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
     beforeEach(() => AturHalamanUji({}, '/kelola/karyawan/gaji'));
     afterEach(() => cleanup());
 
-    it('daftar: buat rekap mengirim periode terbaru yang tersedia', () => {
+    it('daftar: buat rekap bulanan mengirim rentang tanggal usulan (D-439)', () => {
         RenderUji(
             <HalamanRekapGaji
                 Rekap={BuatHasilTabel([rekap])}
-                OpsiPeriode={[
-                    { Nilai: '2026-09', Label: 'September 2026' },
-                    { Nilai: '2026-08', Label: 'Agustus 2026' },
-                ]}
+                UsulanBulanan={{ Dari: '2026-09-20', Sampai: '2026-10-19' }}
                 OpsiStatus={[
                     { Nilai: 'Draf', Label: 'Draf' },
                     { Nilai: 'Dibayar', Label: 'Dibayar' },
@@ -115,13 +112,13 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
         expect(kirimanForm.at(-1)).toMatchObject({
             metode: 'post',
             url: '/kelola/karyawan/gaji',
-            data: { Periode: '2026-09' },
+            data: { Siklus: 'Bulanan', Periode: '', Dari: '2026-09-20', Sampai: '2026-10-19' },
         });
     });
 
     it('daftar: pilih siklus mingguan mengirim tanggal mulai usulan. Pengingat tampil bila rentang sudah lewat (D-219)', () => {
         const props = {
-            OpsiPeriode: [{ Nilai: '2026-10', Label: 'Oktober 2026' }],
+            UsulanBulanan: { Dari: '2026-10-01', Sampai: '2026-10-31' },
             OpsiStatus: [{ Nilai: 'Draf' as const, Label: 'Draf' }],
             OpsiSiklus: [
                 { Nilai: 'Bulanan' as const, Label: 'Bulanan' },

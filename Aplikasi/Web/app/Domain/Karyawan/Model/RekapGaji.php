@@ -12,8 +12,8 @@ use App\Domain\Karyawan\Enum\StatusRekapGaji;
 use Illuminate\Support\Carbon;
 
 /**
- * Rekap gaji satu periode (F-18 bagian 3, EMP-06; D-219): `Bulanan` = bulan kalender (`Periode` `YYYY-MM`), `Mingguan` =
- * tujuh hari sejak `TanggalMulai` (`Periode` = tanggal mulai `YYYY-MM-DD`). Total = Σ baris; dihitung ulang setiap baris
+ * Rekap gaji satu periode (F-18 bagian 3, EMP-06; D-219): `Bulanan` = bulan kalender atau rentang tanggal bebas 28–31
+ * hari (`Periode` `YYYY-MM` = bulan tanggal selesai, D-439), `Mingguan` = tujuh hari sejak `TanggalMulai` (`Periode` = tanggal mulai `YYYY-MM-DD`). Total = Σ baris; dihitung ulang setiap baris
  * berubah.
  *
  * @property int $Id
@@ -75,7 +75,9 @@ final class RekapGaji extends ModelDasar
     /** Label untuk manusia: bulanan "September 2026", mingguan "19–25 Oktober 2026". */
     public function AmbilLabel(): string
     {
-        return $this->Siklus === SiklusGaji::Mingguan
+        $sebulanKalender = $this->TanggalMulai->toDateString() === $this->Periode.'-01' && $this->TanggalSelesai->isSameDay($this->TanggalMulai->copy()->endOfMonth());
+
+        return $this->Siklus === SiklusGaji::Mingguan || ! $sebulanKalender
             ? PenjagaKunciPeriode::FormatRentang($this->TanggalMulai->toDateString(), $this->TanggalSelesai->toDateString())
             : PenjagaKunciPeriode::FormatPeriode($this->Periode);
     }
