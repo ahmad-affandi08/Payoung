@@ -11,12 +11,31 @@ use App\Domain\Situs\Layanan\SkemaBagianSitus;
  * JavaScript). Test ini menjaga isinya: sorotan pertama carousel, escape HTML, dan ringkasan teks blok lainnya.
  */
 
-it('mengambil sorotan pertama dari blok HeroGeser beserta gambar spesimennya', function (): void {
+it('mengambil judul HeroPayung beranda beserta gambar layar kasir pertama', function (): void {
     $bagian = KontenSitusBawaan::AmbilHalaman()['beranda']['Bagian'];
     $pembuka = KerangkaHalamanSitus::AmbilPembuka($bagian);
 
-    expect($bagian[0]['Jenis'])->toBe('HeroGeser')
-        ->and($pembuka)->not->toBeNull()
+    expect($bagian[0]['Jenis'])->toBe('HeroPayung')
+        ->and($pembuka['Judul'])->toBe($bagian[0]['Judul'])
+        ->and($pembuka['JudulSorot'])->toBe($bagian[0]['JudulSorot'])
+        ->and($pembuka['Tengah'])->toBeTrue()
+        ->and($pembuka['TombolUtama']['Label'])->toBe('Coba gratis')
+        ->and($pembuka['Gambar']['Berkas'])->toBe('KasirSektorKafe')
+        ->and($pembuka['Gambar']['Lebar'])->toBe(1600);
+
+    expect(resource_path('js/Aset/Situs/KasirSektorKafe.webp'))->toBeFile();
+});
+
+it('mengambil sorotan pertama dari blok HeroGeser beserta gambar spesimennya', function (): void {
+    $bagian = [['Jenis' => 'HeroGeser', 'Sorotan' => [[
+        'Judul' => 'Sorotan pertama',
+        'TombolUtama' => ['Label' => 'Coba gratis', 'Tautan' => '/daftar'],
+        'Spesimen' => 'KasirSektorKafe',
+    ]]]];
+    $pembuka = KerangkaHalamanSitus::AmbilPembuka($bagian);
+
+    expect($pembuka)->not->toBeNull()
+        ->and($pembuka['Tengah'])->toBeFalse()
         ->and($pembuka['Judul'])->toBe($bagian[0]['Sorotan'][0]['Judul'])
         ->and($pembuka['TombolUtama']['Label'])->toBe('Coba gratis')
         ->and($pembuka['Gambar']['Url'])->toBeNull()

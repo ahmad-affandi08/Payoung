@@ -1,4 +1,5 @@
 import ChipIkon from '@/Komponen/Situs/ChipIkon';
+import IkonSitus from '@/Komponen/Situs/IkonSitus';
 import TautanSitus from '@/Komponen/Situs/TautanSitus';
 import { cn } from '@/Komponen/Ui/utils';
 import type { BagianSitus } from '@/Tipe/Situs';
@@ -155,58 +156,97 @@ export function BagianSektor({
     return (
         <WadahBagian latar={latar} garisAtas={garisAtas}>
             <KepalaBagian label={bagian.Label} judul={bagian.Judul} subjudul={bagian.Subjudul} gelap={gelap} />
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {bagian.Item.map((item, i) => {
-                    const isi = (
-                        <>
-                            {item.Gambar ? (
-                                <GambarBagian
-                                    gambar={item.Gambar}
-                                    className={cn(
-                                        'aspect-[4/3] w-full rounded-panel border object-cover',
-                                        gelap ? 'border-brand-gelap-garis' : 'border-garis',
-                                    )}
-                                />
-                            ) : null}
-                            <div className="flex flex-col gap-2">
-                                <JudulItem
-                                    ikon={item.Gambar ? null : item.Ikon}
-                                    judul={item.Nama}
-                                    gelap={gelap}
-                                    indeks={i}
-                                />
-                                {item.Teks ? <TeksItem teks={item.Teks} gelap={gelap} /> : null}
-                            </div>
-                            {item.Tautan ? (
+            {bagian.Tampilan === 'Ikon' ? (
+                <ul className="grid grid-cols-3 gap-x-3 gap-y-6 lg:grid-cols-6">
+                    {bagian.Item.map((item, i) => {
+                        const isi = (
+                            <>
+                                <span className="inline-flex size-14 items-center justify-center rounded-full bg-brand-lembut text-brand transition-transform group-hover:-translate-y-1 motion-reduce:transition-none">
+                                    {item.Ikon ? <IkonSitus nama={item.Ikon} className="size-7" /> : null}
+                                </span>
                                 <span
                                     className={cn(
-                                        'text-isi mt-auto font-semibold',
-                                        gelap ? 'text-permukaan' : 'text-brand',
+                                        'text-label font-semibold',
+                                        gelap ? 'text-permukaan' : 'text-teks-utama',
                                     )}
                                 >
-                                    Selengkapnya →
+                                    {item.Nama}
                                 </span>
-                            ) : null}
-                        </>
-                    );
-                    const kelas = 'flex h-full flex-col gap-4';
+                            </>
+                        );
+                        const kelas = 'group flex flex-col items-center gap-2 text-center';
 
-                    return (
-                        <li key={`${item.Nama}-${i}`}>
-                            {item.Tautan ? (
-                                <TautanSitus
-                                    href={item.Tautan}
-                                    className={cn(kelas, 'group', gelap ? 'hover:text-permukaan' : 'hover:text-brand')}
-                                >
-                                    {isi}
-                                </TautanSitus>
-                            ) : (
-                                <div className={kelas}>{isi}</div>
-                            )}
-                        </li>
-                    );
-                })}
-            </ul>
+                        return (
+                            <li key={`${item.Nama}-${i}`}>
+                                {item.Tautan ? (
+                                    <TautanSitus href={item.Tautan} className={kelas}>
+                                        {isi}
+                                    </TautanSitus>
+                                ) : (
+                                    <div className={kelas}>{isi}</div>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            ) : (
+                <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {bagian.Item.map((item, i) => {
+                        const isi = (
+                            <>
+                                {item.Gambar ? (
+                                    <GambarBagian
+                                        gambar={item.Gambar}
+                                        className={cn(
+                                            'aspect-[4/3] w-full rounded-panel border object-cover',
+                                            gelap ? 'border-brand-gelap-garis' : 'border-garis',
+                                        )}
+                                    />
+                                ) : null}
+                                <div className="flex flex-col gap-2">
+                                    <JudulItem
+                                        ikon={item.Gambar ? null : item.Ikon}
+                                        judul={item.Nama}
+                                        gelap={gelap}
+                                        indeks={i}
+                                    />
+                                    {item.Teks ? <TeksItem teks={item.Teks} gelap={gelap} /> : null}
+                                </div>
+                                {item.Tautan ? (
+                                    <span
+                                        className={cn(
+                                            'text-isi mt-auto font-semibold',
+                                            gelap ? 'text-permukaan' : 'text-brand',
+                                        )}
+                                    >
+                                        Selengkapnya →
+                                    </span>
+                                ) : null}
+                            </>
+                        );
+                        const kelas = 'flex h-full flex-col gap-4';
+
+                        return (
+                            <li key={`${item.Nama}-${i}`}>
+                                {item.Tautan ? (
+                                    <TautanSitus
+                                        href={item.Tautan}
+                                        className={cn(
+                                            kelas,
+                                            'group',
+                                            gelap ? 'hover:text-permukaan' : 'hover:text-brand',
+                                        )}
+                                    >
+                                        {isi}
+                                    </TautanSitus>
+                                ) : (
+                                    <div className={kelas}>{isi}</div>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </WadahBagian>
     );
 }

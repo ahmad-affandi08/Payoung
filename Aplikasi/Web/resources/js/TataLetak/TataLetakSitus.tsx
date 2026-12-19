@@ -22,12 +22,12 @@ const LABEL_MEDIA_SOSIAL: Record<string, string> = {
 
 const LABEL_UNDUH: Record<string, string> = { Android: 'Google Play', Ios: 'App Store', Windows: 'Windows' };
 
-function LogoSitus({ situs }: { situs: DataSitus }) {
+function LogoSitus({ situs, gelap }: { situs: DataSitus; gelap: boolean }) {
     if (situs.Logo) {
         return <img src={situs.Logo.Url} alt={situs.NamaSitus} className="h-10 w-auto sm:h-12" />;
     }
 
-    return <LogoMerek nama={situs.NamaSitus} className="h-9 sm:h-12" />;
+    return <LogoMerek nama={situs.NamaSitus} varian={gelap ? 'putih' : 'warna'} className="h-9 sm:h-12" />;
 }
 
 function CekAktif(tautan: string, jalurKini: string): boolean {
@@ -82,17 +82,24 @@ function BilahAjakanHp({ situs }: { situs: DataSitus }) {
     );
 }
 
-type PropsTataLetakSitus = { judul: string; children: ReactNode; pratinjau?: boolean };
+type PropsTataLetakSitus = { judul: string; children: ReactNode; pratinjau?: boolean; kepalaGelap?: boolean };
 
 /**
  * Tata letak situs pemasaran (D-21, payoung.id): pengumuman, kepala (logo, menu, Masuk & Coba gratis), menu lipat di
  * layar sempit, kaki (kolom tautan, kontak, media sosial, unduhan), dan tombol WhatsApp melayang. Semua isi dari konsol.
  */
-export default function TataLetakSitus({ judul, children, pratinjau = false }: PropsTataLetakSitus) {
+export default function TataLetakSitus({
+    judul,
+    children,
+    pratinjau = false,
+    kepalaGelap = false,
+}: PropsTataLetakSitus) {
     const { props, url } = usePage<{ Situs: DataSitus }>();
     const situs = props.Situs;
     const [menuTerbuka, AturMenuTerbuka] = useState(false);
     const jalurKini = url.split(/[?#]/)[0] ?? '/';
+    // Logo unggahan konsol dibuat untuk latar terang, jadi kepala tetap putih bila ada.
+    const gelap = kepalaGelap && !situs.Logo;
 
     return (
         <>
@@ -122,10 +129,12 @@ export default function TataLetakSitus({ judul, children, pratinjau = false }: P
                     )}
                 </div>
             ) : null}
-            <header className="sticky top-0 z-40 border-b border-garis bg-permukaan">
+            <header
+                className={`sticky top-0 z-40 border-b ${gelap ? 'kepala-gelap border-brand-gelap bg-brand-gelap' : 'border-garis bg-permukaan'}`}
+            >
                 <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-20">
                     <TautanSitus href="/" className="shrink-0" aria-label={`${situs.NamaSitus}, beranda`}>
-                        <LogoSitus situs={situs} />
+                        <LogoSitus situs={situs} gelap={gelap} />
                     </TautanSitus>
                     <nav aria-label="Menu utama" className="hidden lg:block">
                         <ul className="flex items-center gap-1">

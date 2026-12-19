@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import Lengkung from '@/Komponen/Situs/Lengkung';
 import { cn } from '@/Komponen/Ui/utils';
 
 /** Latar satu bagian. `navy`/`merek` adalah jeda gelap yang memutus deretan bagian terang (D-25). */
@@ -57,6 +58,7 @@ export function KepalaBagian({ label, judul, subjudul, rata = 'tengah', gelap = 
                     {judul}
                 </h2>
             ) : null}
+            {judul && rata === 'tengah' ? <Lengkung className="w-40" /> : null}
             {subjudul ? (
                 <p
                     className={cn(

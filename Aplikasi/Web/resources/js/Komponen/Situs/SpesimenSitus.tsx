@@ -360,6 +360,11 @@ function Ponsel(foto: Foto) {
     };
 }
 
+/** Tangkapan layar tablet sebuah spesimen (untuk ditempel di ilustrasi hero); null untuk yang bukan gambar. */
+export function AmbilFotoSpesimen(nama: NamaSpesimen): { src: string; alt: string } | null {
+    return nama in FOTO ? FOTO[nama as keyof typeof FOTO] : null;
+}
+
 export const SPESIMEN: Record<NamaSpesimen, (props: PropsFoto) => ReactNode> = {
     Kasir: SpesimenKasir,
     KasirBayar: Tablet(FOTO.KasirBayar),

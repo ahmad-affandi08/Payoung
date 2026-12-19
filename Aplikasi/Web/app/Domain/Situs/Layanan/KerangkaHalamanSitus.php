@@ -75,7 +75,7 @@ final class KerangkaHalamanSitus
      * Isi pembuka dari blok pertama halaman, atau null bila halaman tanpa blok.
      *
      * @param  list<array<string, mixed>>  $bagian
-     * @return array{Label: ?string, Judul: string, Teks: ?string, TombolUtama: ?array<string, string>, TombolKedua: ?array<string, string>, Gambar: ?array{Url: ?string, Berkas: ?string, Lebar: ?int, Tinggi: ?int, Alt: string}}|null
+     * @return array{Label: ?string, Judul: string, Tengah: bool, JudulSorot: ?string, Teks: ?string, TombolUtama: ?array<string, string>, TombolKedua: ?array<string, string>, Gambar: ?array{Url: ?string, Berkas: ?string, Lebar: ?int, Tinggi: ?int, Alt: string}}|null
      */
     public static function AmbilPembuka(array $bagian): ?array
     {
@@ -85,7 +85,13 @@ final class KerangkaHalamanSitus
             return null;
         }
 
-        $sumber = ($blok['Jenis'] ?? null) === 'HeroGeser' ? ($blok['Sorotan'][0] ?? null) : $blok;
+        $payung = ($blok['Jenis'] ?? null) === 'HeroPayung';
+        $sumber = match ($blok['Jenis'] ?? null) {
+            'HeroGeser' => $blok['Sorotan'][0] ?? null,
+            // Teks blok itu sendiri plus gambar layar pertama.
+            'HeroPayung' => ['Gambar' => $blok['Layar'][0]['Gambar'] ?? null, 'Spesimen' => $blok['Layar'][0]['Spesimen'] ?? null] + $blok,
+            default => $blok,
+        };
 
         if (! is_array($sumber) || ! is_string($sumber['Judul'] ?? null)) {
             return null;
@@ -111,6 +117,8 @@ final class KerangkaHalamanSitus
         return [
             'Label' => is_string($sumber['Label'] ?? null) ? $sumber['Label'] : null,
             'Judul' => $sumber['Judul'],
+            'Tengah' => $payung,
+            'JudulSorot' => $payung && is_string($blok['JudulSorot'] ?? null) ? $blok['JudulSorot'] : null,
             'Teks' => is_string($teks) ? $teks : null,
             'TombolUtama' => self::AmbilTombol($sumber['TombolUtama'] ?? null),
             'TombolKedua' => self::AmbilTombol($sumber['TombolKedua'] ?? null),

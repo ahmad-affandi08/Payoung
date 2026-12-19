@@ -47,6 +47,8 @@ final class SkemaBagianSitus
     public const LABEL = [
         'Hero' => 'Pembuka (hero)',
         'HeroGeser' => 'Pembuka geser (carousel)',
+        'HeroPayung' => 'Pembuka payung (layar kasir berganti)',
+        'FiturSelang' => 'Fitur selang-seling',
         'TabUsaha' => 'Tab jenis usaha',
         'Langkah' => 'Langkah bernomor',
         'Integrasi' => 'Integrasi & perangkat',
@@ -102,6 +104,34 @@ final class SkemaBagianSitus
                 'Poin' => ['Daftar', 0, 4, ['Teks' => ['Teks', 60, true]]],
                 'Catatan' => ['Teks', 160],
             ],
+            // D-442: judul di tengah, lalu ilustrasi payung dengan layar kasir yang berganti per jenis usaha.
+            'HeroPayung' => [
+                'Judul' => ['Teks', 80, true],
+                'JudulSorot' => ['Teks', 30],
+                'Teks' => ['TeksPanjang', 260],
+                'TombolUtama' => ['Tombol'],
+                'TombolKedua' => ['Tombol'],
+                'Poin' => ['Daftar', 0, 4, ['Teks' => ['Teks', 60, true]]],
+                'Layar' => ['Daftar', 2, 8, [
+                    'Label' => ['Teks', 30, true],
+                    'Total' => ['Teks', 16],
+                    'Gambar' => ['Gambar'],
+                    'Spesimen' => ['Pilihan', self::SPESIMEN],
+                ]],
+            ],
+            'FiturSelang' => $judulBagian + [
+                'Item' => ['Daftar', 1, 6, [
+                    'Label' => ['Teks', 40],
+                    'Ikon' => ['Ikon'],
+                    'Judul' => ['Teks', 120, true],
+                    'Teks' => ['TeksPanjang', 400],
+                    'Poin' => ['Daftar', 0, 6, ['Teks' => ['Teks', 140, true]]],
+                    'Lencana' => ['Daftar', 0, 2, ['Teks' => ['Teks', 30, true]]],
+                    'Gambar' => ['Gambar'],
+                    'Spesimen' => ['Pilihan', self::SPESIMEN],
+                    'Tombol' => ['Tombol'],
+                ]],
+            ],
             'TabUsaha' => $judulBagian + [
                 'Item' => ['Daftar', 2, 8, [
                     'Label' => ['Teks', 40, true],
@@ -133,6 +163,7 @@ final class SkemaBagianSitus
                 'Item' => ['Daftar', 1, 12, ['Ikon' => ['Ikon'], 'Judul' => ['Teks', 80, true], 'Teks' => ['TeksPanjang', 300]]],
             ],
             'Sektor' => $judulBagian + [
+                'Tampilan' => ['Pilihan', ['Kartu', 'Ikon']],
                 'Item' => ['Daftar', 1, 12, [
                     'Ikon' => ['Ikon'],
                     'Nama' => ['Teks', 60, true],

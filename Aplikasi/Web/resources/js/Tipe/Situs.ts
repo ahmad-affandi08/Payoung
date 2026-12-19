@@ -121,6 +121,31 @@ export type BagianSitus =
           /** D-25: spesimen keluaran produk sebagai jangkar visual bila belum ada gambar. */
           Spesimen: NamaSpesimen | null;
       })
+    | {
+          Jenis: 'HeroPayung';
+          Judul: string;
+          /** Bagian judul yang disorot warna aksen dengan garis tepi payung. */
+          JudulSorot: string | null;
+          Teks: string | null;
+          TombolUtama: Tombol;
+          TombolKedua: Tombol;
+          Poin?: { Teks: string }[];
+          /** Layar kasir per jenis usaha yang berganti di ilustrasi. */
+          Layar: { Label: string; Total: string | null; Gambar: GambarSitus | null; Spesimen: NamaSpesimen | null }[];
+      }
+    | ({ Jenis: 'FiturSelang' } & JudulBagian & {
+              Item: {
+                  Label: string | null;
+                  Ikon: string | null;
+                  Judul: string;
+                  Teks: string | null;
+                  Poin: { Teks: string }[];
+                  Lencana?: { Teks: string }[];
+                  Gambar: GambarSitus | null;
+                  Spesimen: NamaSpesimen | null;
+                  Tombol: Tombol;
+              }[];
+          })
     | { Jenis: 'HeroGeser'; Sorotan: SorotanHero[]; Poin?: { Teks: string }[]; Catatan: string | null }
     | ({ Jenis: 'TabUsaha' } & JudulBagian & {
               Item: {
@@ -149,6 +174,8 @@ export type BagianSitus =
               Item: { Ikon: string | null; Judul: string; Teks: string | null }[];
           })
     | ({ Jenis: 'Sektor' } & JudulBagian & {
+              /** `Ikon` = deretan ikon ringkas; bawaan kartu. */
+              Tampilan?: 'Kartu' | 'Ikon' | null;
               Item: {
                   Ikon: string | null;
                   Nama: string;

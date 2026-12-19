@@ -78,7 +78,11 @@ export default function Halaman() {
     );
 
     return (
-        <TataLetakSitus judul={halaman.Seo.Judul} pratinjau={halaman.Pratinjau === true}>
+        <TataLetakSitus
+            judul={halaman.Seo.Judul}
+            pratinjau={halaman.Pratinjau === true}
+            kepalaGelap={halaman.Bagian[0]?.Jenis === 'HeroPayung'}
+        >
             <RenderBagian bagian={halaman.Bagian} {...(penyunting ? { penyunting } : {})} />
         </TataLetakSitus>
     );

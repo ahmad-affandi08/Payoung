@@ -6,7 +6,9 @@ import BagianBelumLengkap from './BagianBelumLengkap';
 import BagianFormulirProspek from './BagianFormulirProspek';
 import BagianHarga from './BagianHarga';
 import BagianHero from './BagianHero';
+import BagianFiturSelang from './BagianFiturSelang';
 import BagianHeroGeser from './BagianHeroGeser';
+import BagianHeroPayung from './BagianHeroPayung';
 import { BagianIntegrasi, BagianLangkah } from './BagianLangkahIntegrasi';
 import { BagianTabUsaha } from './BagianTabUsaha';
 import { BagianKeunggulan, BagianLogoMitra, BagianSektor, BagianStatistik, BagianTestimoni } from './BagianKartu';
@@ -22,7 +24,7 @@ import {
 import type { LatarBagian } from './KepalaBagian';
 
 /** Blok yang mengatur latarnya sendiri dan tidak ikut irama terang/gelap. */
-const LATAR_SENDIRI = new Set<BagianSitus['Jenis']>(['Hero', 'HeroGeser', 'Statistik', 'Cta']);
+const LATAR_SENDIRI = new Set<BagianSitus['Jenis']>(['Hero', 'HeroGeser', 'HeroPayung', 'Statistik', 'Cta']);
 
 /** Setelah sebanyak ini bagian terang berturut-turut, satu bagian dibuat gelap sebagai jeda baca. */
 const JEDA_GELAP_SETIAP = 4;
@@ -38,6 +40,7 @@ const SELALU_TERANG = new Set<BagianSitus['Jenis']>([
     'Video',
     'Faq',
     'TabUsaha',
+    'FiturSelang',
 ]);
 
 export type IramaBagian = { latar: LatarBagian; garisAtas: boolean };
@@ -188,6 +191,13 @@ export default function RenderBagian({ bagian, penyunting }: { bagian: BagianSit
                         return Bungkus(i, <BagianHero key={kunci} bagian={b} utama={i === 0} />);
                     case 'HeroGeser':
                         return Bungkus(i, <BagianHeroGeser key={kunci} bagian={b} utama={i === 0} />);
+                    case 'HeroPayung':
+                        return Bungkus(i, <BagianHeroPayung key={kunci} bagian={b} utama={i === 0} />);
+                    case 'FiturSelang':
+                        return Bungkus(
+                            i,
+                            <BagianFiturSelang key={kunci} bagian={b} latar={latar} garisAtas={garisAtas} />,
+                        );
                     case 'TabUsaha':
                         return Bungkus(
                             i,

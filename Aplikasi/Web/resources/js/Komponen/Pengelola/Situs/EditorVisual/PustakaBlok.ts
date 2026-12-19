@@ -47,6 +47,16 @@ export const INFO_BLOK: Record<string, InfoBlok> = {
             'Pembuka berupa carousel 2 sampai 6 sorotan: judul, satu kalimat, tombol, dan tangkapan layar aplikasi.',
         ikon: GalleryHorizontal,
     },
+    HeroPayung: {
+        kategori: 'Pembuka',
+        deskripsi: 'Judul di tengah dengan ilustrasi payung dan layar kasir yang berganti per jenis usaha.',
+        ikon: GalleryHorizontal,
+    },
+    FiturSelang: {
+        kategori: 'Isi',
+        deskripsi: 'Beberapa fitur dengan teks dan tampilan aplikasi yang bergantian sisi.',
+        ikon: Rows3,
+    },
     TabUsaha: {
         kategori: 'Isi',
         deskripsi: 'Tab per jenis usaha (kafe, retail, salon, apotek, dsb.) dengan poin fitur dan tangkapan layar.',
