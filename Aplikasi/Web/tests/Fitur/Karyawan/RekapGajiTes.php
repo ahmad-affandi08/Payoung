@@ -12,6 +12,7 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Enum\CakupanKomisi;
 use App\Domain\Karyawan\Enum\JenisKomisi;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
+use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\AturanKomisi;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\Kasbon;
@@ -69,6 +70,26 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
         $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h->where('UsulanBulanan.Dari', '2026-10-20')->where('UsulanBulanan.Sampai', '2026-11-19'));
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(RekapGaji::query()->count())->toBe(1);
+    });
+
+    it('D-440: hari masuk tersimpan untuk gaji tetap, dan jam lembur yang diubah menghitung uang lemburnya', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Jam Lembur');
+        $maya = Karyawan::query()->create(['Nama' => 'Maya Senior', 'GajiPokok' => '3000000', 'TarifLemburPerJam' => '10000', 'IdOutlet' => $k['Outlet']->Id]);
+        foreach (['2026-09-01', '2026-09-02'] as $tanggal) {
+            Absensi::query()->create(['IdKaryawan' => $maya->Id, 'IdOutlet' => $k['Outlet']->Id, 'TanggalBisnis' => $tanggal, 'MasukPada' => "{$tanggal} 01:00:00"]);
+        }
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-09'])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $rekap = RekapGaji::query()->sole();
+        expect(RekapGajiBaris::query()->sole()->HariMasuk)->toBe(2);
+
+        $alamat = "/kelola/karyawan/gaji/{$rekap->Uuid}/baris/{$maya->Uuid}";
+        $isi = ['Tambahan' => '0', 'PotonganKasbon' => '0', 'PotonganLain' => '0', 'Lembur' => '0'];
+        $this->put($alamat, $isi + ['LemburMenit' => 300])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $baris = RekapGajiBaris::query()->sole();
+        expect([$baris->LemburMenit, $baris->Lembur, $baris->Bersih])->toBe([300, '50000.00', '3050000.00']);
     });
 
     it('D-327: gaji dan kasbon butuh izin karyawan.gaji.kelola: Manajer Outlet ditolak, Pemilik, Admin, dan Akuntan boleh', function (): void {

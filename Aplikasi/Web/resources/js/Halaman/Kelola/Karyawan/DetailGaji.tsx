@@ -20,6 +20,7 @@ import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import { JumlahkanDesimal } from '@/Pustaka/HitungDesimal';
 import { TulisTanggal } from '@/Pustaka/Tanggal';
+import { FormatDurasi } from '@/Fitur/Karyawan/PeriksaJadwal';
 import { JenisStatusRekap, KeteranganStatusRekap } from '@/Fitur/Karyawan/StatusRekapGaji';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { BarisGajiKaryawan, OpsiAkunGaji, PropsDetailRekapGaji } from '@/Tipe/Karyawan';
@@ -68,6 +69,14 @@ const kolom: KolomTabel<BarisGajiKaryawan>[] = [
         ),
     },
     {
+        id: 'HariMasuk',
+        accessorKey: 'HariMasuk',
+        header: 'Hari masuk',
+        enableSorting: false,
+        meta: { label: 'Hari masuk', prioritas: 'rendah', angka: true },
+        cell: ({ row: { original: b } }) => (b.HariMasuk === null ? '—' : `${String(b.HariMasuk)} hari`),
+    },
+    {
         id: 'Tunjangan',
         accessorKey: 'Tunjangan',
         header: 'Tunjangan',
@@ -110,7 +119,7 @@ const kolom: KolomTabel<BarisGajiKaryawan>[] = [
             <span className="flex flex-col items-end">
                 <span>{Rupiah(b.Lembur)}</span>
                 {b.LemburMenit > 0 ? (
-                    <span className="text-keterangan text-teks-sekunder">{b.LemburMenit} menit</span>
+                    <span className="text-keterangan text-teks-sekunder">{FormatDurasi(b.LemburMenit)}</span>
                 ) : null}
             </span>
         ),
@@ -393,6 +402,10 @@ function TanpaDesimalNol(nilai: string): string {
     return nilai.replace(/\.00$/, '');
 }
 
+function KeAngka(teks: string): number {
+    return Number(teks.replace(/\D/g, ''));
+}
+
 function FormUbahBaris({
     alamat,
     baris,
@@ -411,7 +424,8 @@ function FormUbahBaris({
         PotonganTidakMasuk: TanpaDesimalNol(baris.PotonganTidakMasuk),
         PotonganKasbon: TanpaDesimalNol(baris.PotonganKasbon),
         PotonganLain: TanpaDesimalNol(baris.PotonganLain),
-        HariMasuk: baris.HariMasuk === null ? '' : String(baris.HariMasuk),
+        HariMasuk: baris.UpahHarian === null || baris.HariMasuk === null ? '' : String(baris.HariMasuk),
+        LemburMenit: baris.LemburMenit,
         Catatan: baris.Catatan ?? '',
     });
 
@@ -448,11 +462,36 @@ function FormUbahBaris({
                     galat={formulir.errors.Tambahan}
                     required
                 />
+                <div className="grid grid-cols-2 gap-4">
+                    <BidangTeks
+                        label="Lembur (jam)"
+                        nilai={String(Math.floor(formulir.data.LemburMenit / 60))}
+                        saatBerubah={(nilai) =>
+                            formulir.setData('LemburMenit', KeAngka(nilai) * 60 + (formulir.data.LemburMenit % 60))
+                        }
+                        galat={formulir.errors.LemburMenit}
+                        inputMode="numeric"
+                        maxLength={3}
+                    />
+                    <BidangTeks
+                        label="Menit"
+                        nilai={String(formulir.data.LemburMenit % 60)}
+                        saatBerubah={(nilai) =>
+                            formulir.setData(
+                                'LemburMenit',
+                                Math.floor(formulir.data.LemburMenit / 60) * 60 + Math.min(KeAngka(nilai), 59),
+                            )
+                        }
+                        inputMode="numeric"
+                        maxLength={2}
+                    />
+                </div>
                 <BidangUang
-                    label={`Lembur${baris.LemburMenit > 0 ? ` (${String(baris.LemburMenit)} menit terhitung)` : ''}`}
+                    label="Uang lembur"
                     nilai={formulir.data.Lembur}
                     saatBerubah={(nilai) => formulir.setData('Lembur', nilai)}
                     galat={formulir.errors.Lembur}
+                    keterangan="Dihitung otomatis bila jam lembur diubah."
                     required
                 />
                 <BidangUang

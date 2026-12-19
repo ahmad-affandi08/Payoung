@@ -121,9 +121,8 @@ final class KelolaRekapGaji
                 ->get();
             $hadir = $this->kehadiran->Hitung($awal->toDateString(), $akhir->toDateString(), $this->HariIni());
             $tunjangan = TunjanganKaryawan::query()->whereIn('IdKaryawan', $karyawan->pluck('Id')->all())->orderBy('Urutan')->orderBy('Id')->get()->groupBy('IdKaryawan');
-            $hariMasuk = $karyawan->contains(fn (Karyawan $k): bool => $k->DasarGaji === DasarGaji::PerHariMasuk) || $tunjangan->flatten()->contains(fn (TunjanganKaryawan $t): bool => $t->Dasar === DasarTunjangan::PerHariMasuk)
-                ? $this->kehadiran->HitungHariMasuk($awal->toDateString(), $akhir->toDateString())
-                : [];
+            // D-440: dihitung untuk semua karyawan supaya hari masuk tampil juga bagi yang digaji tetap.
+            $hariMasuk = $this->kehadiran->HitungHariMasuk($awal->toDateString(), $akhir->toDateString());
             $jumlahHari = (int) $awal->diffInDays($akhir) + 1;
             $bpjs = $siklus === SiklusGaji::Bulanan ? $this->SiapkanBpjs($awal->toDateString()) : null;
             $sisaKasbon = $this->HitungSisaKasbon(array_values(array_map('intval', $karyawan->pluck('Id')->all())));
@@ -140,6 +139,7 @@ final class KelolaRekapGaji
                 $pokok = Uang::Dari($k->GajiPokok ?? '0');
                 $upahHarian = null;
                 $hari = null;
+                $hariHadir = isset($hariMasuk[$k->Id]) ? min($hariMasuk[$k->Id], $jumlahHari) : null;
                 $hariKerja = PenghitungGajiProrata::HitungHariKerja($k->TanggalMulaiKerja, $k->TanggalBerhentiKerja, $awal, $akhir);
                 $masuk = min($hariMasuk[$k->Id] ?? 0, $jumlahHari);
 
@@ -190,7 +190,7 @@ final class KelolaRekapGaji
                     'IdKaryawan' => $k->Id,
                     'GajiPokok' => $pokok->KeString(),
                     'UpahHarian' => $upahHarian?->KeString(),
-                    'HariMasuk' => $hari,
+                    'HariMasuk' => $hari ?? $hariHadir,
                     'HariProrata' => $hariKerja < $jumlahHari ? $hariKerja : null,
                     'Tunjangan' => $tunj['Total']->KeString(),
                     'RincianTunjangan' => $tunj['Rincian'] === [] ? null : $tunj['Rincian'],
@@ -218,7 +218,7 @@ final class KelolaRekapGaji
         });
     }
 
-    public function UbahBaris(RekapGaji $rekap, string $uuidKaryawan, Uang $tambahan, Uang $potonganKasbon, Uang $potonganLain, ?string $catatan, ?Uang $lembur = null, ?Uang $potonganTerlambat = null, ?Uang $potonganTidakMasuk = null, ?int $hariMasuk = null, bool $hitungTotal = true): RekapGajiBaris
+    public function UbahBaris(RekapGaji $rekap, string $uuidKaryawan, Uang $tambahan, Uang $potonganKasbon, Uang $potonganLain, ?string $catatan, ?Uang $lembur = null, ?Uang $potonganTerlambat = null, ?Uang $potonganTidakMasuk = null, ?int $hariMasuk = null, bool $hitungTotal = true, ?int $lemburMenit = null): RekapGajiBaris
     {
         foreach (['Tambahan' => $tambahan, 'PotonganKasbon' => $potonganKasbon, 'PotonganLain' => $potonganLain, 'Lembur' => $lembur, 'PotonganTerlambat' => $potonganTerlambat, 'PotonganTidakMasuk' => $potonganTidakMasuk] as $bidang => $nilai) {
             if ($nilai?->BernilaiNegatif() === true) {
@@ -226,7 +226,7 @@ final class KelolaRekapGaji
             }
         }
 
-        return DB::transaction(function () use ($rekap, $uuidKaryawan, $tambahan, $potonganKasbon, $potonganLain, $catatan, $lembur, $potonganTerlambat, $potonganTidakMasuk, $hariMasuk, $hitungTotal): RekapGajiBaris {
+        return DB::transaction(function () use ($rekap, $uuidKaryawan, $tambahan, $potonganKasbon, $potonganLain, $catatan, $lembur, $potonganTerlambat, $potonganTidakMasuk, $hariMasuk, $hitungTotal, $lemburMenit): RekapGajiBaris {
             $rekap = $this->KunciDraf($rekap);
             $idKaryawan = Karyawan::query()->where('Uuid', $uuidKaryawan)->value('Id');
             $baris = $idKaryawan === null ? null : RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->where('IdKaryawan', $idKaryawan)->first();
@@ -241,7 +241,7 @@ final class KelolaRekapGaji
                 throw new PelanggaranAturanBisnis('MelebihiSisaKasbon', 'Potongan kasbon melebihi sisa kasbon '.$sisa->FormatRupiah().'.', 'PotonganKasbon');
             }
 
-            $kolomAudit = ['HariMasuk', 'Tambahan', 'Lembur', 'PotonganKasbon', 'PotonganLain', 'PotonganTerlambat', 'PotonganTidakMasuk', 'Catatan'];
+            $kolomAudit = ['HariMasuk', 'Tambahan', 'LemburMenit', 'Lembur', 'PotonganKasbon', 'PotonganLain', 'PotonganTerlambat', 'PotonganTidakMasuk', 'Catatan'];
             $lama = $baris->only($kolomAudit);
             $baris->fill([
                 'Tambahan' => $tambahan->KeString(),
@@ -252,6 +252,16 @@ final class KelolaRekapGaji
                 'PotonganTidakMasuk' => ($potonganTidakMasuk ?? Uang::Dari($baris->PotonganTidakMasuk))->KeString(),
                 'Catatan' => $catatan,
             ]);
+
+            // D-440: jam lembur yang diubah menghitung ulang uang lemburnya dari tarif; tanpa tarif, nominal isian dipakai.
+            if ($lemburMenit !== null && $lemburMenit !== $baris->LemburMenit) {
+                $baris->LemburMenit = $lemburMenit;
+                $karyawan = Karyawan::query()->findOrFail($baris->IdKaryawan);
+
+                if ($karyawan->TarifLemburPerJam !== null) {
+                    $baris->Lembur = PenghitungTarifKehadiran::HitungLembur($karyawan, $lemburMenit)->KeString();
+                }
+            }
 
             if ($hariMasuk !== null) {
                 if ($baris->UpahHarian === null) {

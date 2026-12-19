@@ -189,6 +189,19 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
         expect(screen.queryByRole('menuitem', { name: 'Ubah tambahan & potongan' })).toBeNull();
     });
 
+    it('D-440: hari masuk dan jam lembur tampil, dan jam lembur dikirim sebagai menit', () => {
+        RenderUji(
+            <HalamanDetailRekapGaji {...PropsDetail()} Baris={[{ ...baris, HariMasuk: 17, LemburMenit: 129 }]} />,
+        );
+        expect(screen.getByText('17 hari')).toBeTruthy();
+        expect(screen.getByText('2 jam 9 menit')).toBeTruthy();
+        BukaMenu(screen.getAllByRole('button', { name: /Aksi gaji Dewi Junior/ })[0] as HTMLElement);
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Ubah tambahan & potongan' }));
+        fireEvent.change(screen.getByRole('textbox', { name: /Lembur \(jam\)/ }), { target: { value: '5' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan gaji' }));
+        expect(kirimanForm.at(-1)).toMatchObject({ data: { LemburMenit: 309, HariMasuk: '' } });
+    });
+
     it('draf: ubah baris mengirim nilai tanpa desimal nol. Bayar memilih akun beban gaji 6-1000', () => {
         RenderUji(<HalamanDetailRekapGaji {...PropsDetail()} />);
         BukaMenu(screen.getAllByRole('button', { name: /Aksi gaji Dewi Junior/ })[0] as HTMLElement);

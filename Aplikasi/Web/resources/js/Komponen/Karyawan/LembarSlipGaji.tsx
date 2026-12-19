@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import JudulHalaman from '@/Komponen/Umpan/JudulHalaman';
 import { FormatPersen, LabelProgramBpjs } from '@/Fitur/Karyawan/LabelBpjs';
+import { FormatDurasi } from '@/Fitur/Karyawan/PeriksaJadwal';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import type { BarisGajiKaryawan, PropsSlipGaji, RincianTunjanganGaji } from '@/Tipe/Karyawan';
@@ -54,6 +55,9 @@ function Slip({ baris, props }: { baris: BarisGajiKaryawan; props: PropsSlipGaji
             <div>
                 <p className="font-semibold">{baris.Nama}</p>
                 {baris.Jabatan ? <p className="text-teks-sekunder">{baris.Jabatan}</p> : null}
+                {baris.HariMasuk !== null ? (
+                    <p className="text-teks-sekunder">Hari masuk: {baris.HariMasuk} hari</p>
+                ) : null}
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2">
@@ -78,7 +82,10 @@ function Slip({ baris, props }: { baris: BarisGajiKaryawan; props: PropsSlipGaji
                             <BarisNilai label="Tambahan (tunjangan)" nilai={baris.Tambahan} />
                         ) : null}
                         {CekAda(baris.Lembur) ? (
-                            <BarisNilai label={`Lembur (${String(baris.LemburMenit)} menit)`} nilai={baris.Lembur} />
+                            <BarisNilai
+                                label={baris.LemburMenit > 0 ? `Lembur (${FormatDurasi(baris.LemburMenit)})` : 'Lembur'}
+                                nilai={baris.Lembur}
+                            />
                         ) : null}
                         <div className="flex justify-between gap-3 border-t border-garis pt-1 font-semibold">
                             <dt>Gaji kotor</dt>

@@ -432,6 +432,7 @@ export type BarisGajiKaryawan = {
     GajiPokok: string;
     /** D-219: hanya karyawan berupah per hari masuk (GajiPokok = UpahHarian × HariMasuk). */
     UpahHarian: string | null;
+    /** Hari hadir menurut absensi (D-440). Untuk upah harian juga dasar GajiPokok. */
     HariMasuk: number | null;
     /** D-376: hari kalender bekerja bila gaji pokok diprorata (null = penuh). */
     HariProrata: number | null;

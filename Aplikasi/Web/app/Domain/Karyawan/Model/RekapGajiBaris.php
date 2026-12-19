@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property int $HariTidakMasuk
  * @property string $PotonganTidakMasuk
  * @property string|null $UpahHarian D-219: upah per hari (hanya karyawan DasarGaji PerHariMasuk); GajiPokok = UpahHarian × HariMasuk
- * @property int|null $HariMasuk
+ * @property int|null $HariMasuk hari hadir menurut absensi (D-440). Untuk upah harian juga dasar GajiPokok; null = tanpa absensi
  * @property string $Bersih
  * @property string|null $Catatan
  * @property Carbon|null $DibuatPada

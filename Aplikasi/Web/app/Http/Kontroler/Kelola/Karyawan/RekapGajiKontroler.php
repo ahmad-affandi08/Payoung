@@ -101,6 +101,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
             'PotonganTerlambat' => ['nullable', 'string', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             'PotonganTidakMasuk' => ['nullable', 'string', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             'HariMasuk' => ['nullable', 'integer', 'min:0', 'max:31'],
+            'LemburMenit' => ['nullable', 'integer', 'min:0', 'max:44640'],
             'Catatan' => ['nullable', 'string', 'max:255'],
         ], [
             'HariMasuk.*' => 'Isi hari masuk dengan angka bulat, misal 6.',
@@ -110,11 +111,12 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
             'Lembur.*' => 'Isi lembur dalam rupiah.',
             'PotonganTerlambat.*' => 'Isi potongan terlambat dalam rupiah.',
             'PotonganTidakMasuk.*' => 'Isi potongan tidak masuk dalam rupiah.',
+            'LemburMenit.*' => 'Isi jam lembur dengan angka bulat, misal 5.',
             'Catatan.*' => 'Catatan paling panjang 255 karakter.',
         ]);
         $catatan = is_string($data['Catatan'] ?? null) && trim($data['Catatan']) !== '' ? trim($data['Catatan']) : null;
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
-        $kelola->UbahBaris($model, $karyawan, Uang::Dari($data['Tambahan']), Uang::Dari($data['PotonganKasbon']), Uang::Dari($data['PotonganLain']), $catatan, self::UangAtauNull($data['Lembur'] ?? null), self::UangAtauNull($data['PotonganTerlambat'] ?? null), self::UangAtauNull($data['PotonganTidakMasuk'] ?? null), isset($data['HariMasuk']) && $data['HariMasuk'] !== '' ? (int) $data['HariMasuk'] : null);
+        $kelola->UbahBaris($model, $karyawan, Uang::Dari($data['Tambahan']), Uang::Dari($data['PotonganKasbon']), Uang::Dari($data['PotonganLain']), $catatan, self::UangAtauNull($data['Lembur'] ?? null), self::UangAtauNull($data['PotonganTerlambat'] ?? null), self::UangAtauNull($data['PotonganTidakMasuk'] ?? null), isset($data['HariMasuk']) && $data['HariMasuk'] !== '' ? (int) $data['HariMasuk'] : null, lemburMenit: isset($data['LemburMenit']) ? (int) $data['LemburMenit'] : null);
 
         return to_route('kelola.karyawan.gaji.detail', ['rekap' => $model->Uuid])->with('Kilat', 'Baris gaji diperbarui.');
     }
