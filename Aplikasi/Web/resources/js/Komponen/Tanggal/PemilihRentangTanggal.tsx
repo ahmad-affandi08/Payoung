@@ -149,7 +149,8 @@ export function PanelRentangTanggal({
                         : {})}
                     selected={tanggalDari ? { from: tanggalDari, to: tanggalSampai ?? tanggalDari } : undefined}
                     disabled={batasKalender}
-                    onDayClick={(hari, modifier) => {
+                    // Harus `onSelect`: tanpanya react-day-picker menyimpan pilihan sendiri dan sorotannya menyimpang.
+                    onSelect={(_rentang, hari, modifier) => {
                         if (!modifier.disabled) {
                             PilihHari(hari);
                         }

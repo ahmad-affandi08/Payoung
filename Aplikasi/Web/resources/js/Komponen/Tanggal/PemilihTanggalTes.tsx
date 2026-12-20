@@ -137,6 +137,18 @@ describe('PemilihRentangTanggal (§17.6.5)', () => {
         expect(SaatBerubah).toHaveBeenLastCalledWith('2026-09-03..2026-09-18');
     });
 
+    it('sorotan kalender selalu mengikuti nilai, juga setelah klik tanggal akhir yang sama', () => {
+        render(<Terkendali jenis="rentang" awal="2026-09-01..2026-09-20" saatBerubah={vi.fn()} />);
+        const Hari = (teks: string) => within(screen.getByRole('grid')).getAllByText(teks)[0]?.closest('button');
+
+        fireEvent.click(Hari('10') ?? document.body);
+        fireEvent.click(Hari('20') ?? document.body);
+
+        expect(Hari('10')?.getAttribute('data-range-start')).toBe('true');
+        expect(Hari('15')?.getAttribute('data-range-middle')).toBe('true');
+        expect(Hari('20')?.getAttribute('data-range-end')).toBe('true');
+    });
+
     it('ringkasan tombol: preset, satu hari, rentang, sejak/sampai', () => {
         const hariIni = new Date(2026, 8, 24);
 
