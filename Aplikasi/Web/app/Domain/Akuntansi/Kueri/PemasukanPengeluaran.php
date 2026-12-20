@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\DB;
  * akun kas) tidak tampil. Jurnal penjualan dipisah dari biaya layanan, jurnal pencairan dana non-tunai dirinci menjadi
  * dana kotor dan potongan platform, dan jurnal kas & bank dirinci per akun lawan. Modal, prive, pinjaman, dan beli aset
  * dipisah ke "di luar hitungan usaha" supaya tidak mengubah selisih. Selisih + di luar usaha = perubahan saldo kas.
+ * Dokumen yang dibatalkan di periode yang sama tidak dihitung di kedua sisi (D-443).
  */
 final class PemasukanPengeluaran
 {
@@ -683,6 +684,31 @@ final class PemasukanPengeluaran
     }
 
     /**
+     * Pembatalan yang jurnal asalnya ada di periode yang sama saling menghapus: tidak ada uang yang benar-benar masuk
+     * atau keluar (mis. gaji dibatalkan lalu dibayar ulang). Void penjualan tetap tampil sebagai pengembalian ke
+     * pelanggan.
+     *
+     * @return list<int>
+     */
+    private function IdSalingMenghapus(string $dari, string $sampai): array
+    {
+        $pembalik = Jurnal::query()
+            ->whereBetween('Tanggal', [$dari, $sampai])
+            ->whereNotNull('IdJurnalDibalik')
+            ->where('JenisSumber', '!=', JenisSumberJurnal::Penjualan->value)
+            ->pluck('IdJurnalDibalik', 'Id');
+
+        if ($pembalik->isEmpty()) {
+            return [];
+        }
+
+        $asal = Jurnal::query()->whereKey($pembalik->values()->all())->whereBetween('Tanggal', [$dari, $sampai])->pluck('Id');
+        $pasangan = $pembalik->intersect($asal);
+
+        return array_values(array_map(intval(...), [...$pasangan->keys()->all(), ...$pasangan->values()->all()]));
+    }
+
+    /**
      * Perubahan kas bersih tiap jurnal pada rentang tanggal (hanya yang tidak nol), dengan tanggal dan jenis sumbernya.
      *
      * @param  list<int>  $idKas
@@ -696,6 +722,12 @@ final class PemasukanPengeluaran
 
         if ($hanya !== null) {
             $kueri->where('Jurnal.JenisSumber', $hanya->value);
+        }
+
+        $batal = $this->IdSalingMenghapus($dari, $sampai);
+
+        if ($batal !== []) {
+            $kueri->whereNotIn('Jurnal.Id', $batal);
         }
 
         return $saring->TerapkanOutlet($kueri, 'JurnalDetail.IdOutlet')

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Akuntansi\Aksi\BalikkanJurnal;
 use App\Domain\Akuntansi\Aksi\PostingJurnal;
 use App\Domain\Akuntansi\Aksi\SimpanTransaksiKasBank;
 use App\Domain\Akuntansi\Data\DataBarisJurnal;
@@ -15,6 +16,7 @@ use App\Domain\Akuntansi\Kueri\PemasukanPengeluaran;
 use App\Domain\Akuntansi\Layanan\PenggolongUangKas;
 use App\Domain\Akuntansi\Layanan\PenyusunBukuPemasukanPengeluaran;
 use App\Domain\Akuntansi\Model\Akun;
+use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Bersama\Laporan\PenulisXlsxLaporan;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
@@ -169,6 +171,35 @@ describe('D-255 pemasukan & pengeluaran', function (): void {
         $titik = collect($laporan['Grafik']['Titik'])->keyBy('Kunci');
         expect($titik[$hari->toDateString()]['Masuk'])->toBe($penjualan->KeString())
             ->and($titik[$hari->toDateString()]['Keluar'])->toBe('250000.00');
+    });
+
+    it('pembatalan di periode yang sama tidak dihitung dua kali, pembatalan atas pembayaran periode lalu tetap tampil (D-443)', function (): void {
+        $k = BantuanPenjualan::Siapkan($this);
+        $hari = CarbonImmutable::today();
+        $gaji = fn (int $id, CarbonImmutable $tanggal, string $jumlah) => app(PostingJurnal::class)->Jalankan(new DataJurnal(JenisSumberJurnal::RekapGaji, $id, null, null, $tanggal, 'Gaji uji', [
+            DataBarisJurnal::Debit(PeranAkun::BebanGaji, Uang::Dari($jumlah)),
+            DataBarisJurnal::Kredit(PeranAkun::KasOutlet, Uang::Dari($jumlah)),
+        ], null));
+        $balik = fn (int $idJurnal, int $id) => app(BalikkanJurnal::class)->Jalankan($idJurnal, $hari, 'Batal uji', JenisSumberJurnal::RekapGaji, $id, "Pembatalan-{$id}", null);
+
+        $salah = $gaji(1, $hari, '900000.00');
+        $balik(Jurnal::query()->where('JenisSumber', 'RekapGaji')->where('IdSumber', 1)->value('Id'), 1);
+        $gaji(2, $hari, '1000000.00');
+
+        $laporan = LaporanUang($this, $k['Tenant']->Id, $hari->toDateString(), $hari->toDateString());
+        expect($laporan['Ringkasan']['Masuk'])->toBe('0.00')
+            ->and($laporan['Ringkasan']['Keluar'])->toBe('1000000.00')
+            ->and($laporan['Masuk'])->toBe([])
+            ->and($laporan['Kecocokan'])->toBe(['Cocok' => true, 'Selisih' => '0.00']);
+
+        $lama = $hari->subDays(3);
+        $gaji(3, $lama, '400000.00');
+        $balik(Jurnal::query()->where('JenisSumber', 'RekapGaji')->where('IdSumber', 3)->value('Id'), 3);
+
+        $hariIni = LaporanUang($this, $k['Tenant']->Id, $hari->toDateString(), $hari->toDateString());
+        expect($hariIni['Ringkasan']['Masuk'])->toBe('400000.00')
+            ->and(collect($hariIni['Masuk'])->pluck('Label')->all())->toBe(['Pembayaran gaji dibatalkan'])
+            ->and($hariIni['Kecocokan']['Cocok'])->toBeTrue();
     });
 
     it('biaya layanan dipisah dari penjualan dan dibatasi kas yang benar-benar diterima', function (): void {
