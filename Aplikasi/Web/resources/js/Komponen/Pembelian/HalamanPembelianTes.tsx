@@ -686,6 +686,34 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         expect(screen.queryByLabelText(/Nominal nota Sunlight 800 ml/)).toBeNull();
     });
 
+    it('belanja stok: barang bukan stok tampil bagi bayar kas/bank, hilang saat bayar nanti, dan isiannya diperiksa (D-444)', () => {
+        RenderUji(
+            <HalamanFormPenerimaan
+                Mode="BelanjaStok"
+                PesananTerbuka={[]}
+                Pesanan={null}
+                OpsiPemasok={[Pemasok]}
+                OpsiGudang={[GudangUtama]}
+                OpsiAkun={[{ Uuid: '01J9AKN0000000000000000001', Kode: '1-1100', Nama: 'Kas Toko' }]}
+                OpsiKategori={[{ Uuid: '01J9KTG0000000000000000001', Nama: 'Perlengkapan toko' }]}
+                UangLaci={{ Total: '0.00', PerGudang: {} }}
+                HariIni="2026-09-30"
+                Lampiran={{ Ekstensi: ['pdf', 'jpg'], UkuranMaksimalKb: 5120 }}
+                MaksimalBaris={500}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah barang bukan stok' }));
+        expect(screen.getByLabelText(/Nama barang/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja stok' }));
+        expect(screen.getByText('Isi nama barangnya.')).toBeTruthy();
+        expect(screen.getByText('Isi jumlah rupiah sesuai nota.')).toBeTruthy();
+        expect(tiruanRouter.post).not.toHaveBeenCalled();
+
+        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Nanti');
+        expect(screen.queryByRole('button', { name: 'Tambah barang bukan stok' })).toBeNull();
+    });
+
     it('belanja kas/bank saat uang laci menunggu: wajib dikonfirmasi bukan dari uang laci (D-257)', () => {
         RenderUji(
             <HalamanFormPenerimaan

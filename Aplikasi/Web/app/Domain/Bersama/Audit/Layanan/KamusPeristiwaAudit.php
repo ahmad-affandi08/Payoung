@@ -72,6 +72,7 @@ final class KamusPeristiwaAudit
         'bahan-terbuang.catat' => 'Bahan terbuang dicatat',
 
         'belanja-stok.simpan' => 'Belanja stok disimpan',
+        'belanja-stok.barang-bukan-stok' => 'Barang bukan stok dicatat bersama belanja stok',
 
         'bengkel.perintah-kerja-status' => 'Status perintah kerja bengkel diubah',
         'bengkel.persetujuan-minta' => 'Persetujuan servis diminta ke pelanggan',

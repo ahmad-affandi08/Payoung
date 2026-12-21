@@ -12,9 +12,11 @@ use App\Domain\Bersama\Laporan\JenisKolom;
 use App\Domain\Bersama\Laporan\KolomLaporan;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Kasir\Kueri\InfoKategoriKas;
+use App\Domain\Kasir\Kueri\OpsiPengeluaranPemilik;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\InfoGudang;
 use App\Domain\Pembelian\Aksi\BatalkanPenerimaanBarang;
+use App\Domain\Pembelian\Aksi\CatatBarangBukanStokBelanja;
 use App\Domain\Pembelian\Aksi\CatatPengeluaranPermintaan;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStok;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
@@ -151,6 +153,7 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
             'OpsiPemasok' => $pemasok->AmbilPilihan(),
             'OpsiGudang' => $this->AmbilOpsiGudang(),
             'OpsiAkun' => array_map(fn (array $a): array => ['Uuid' => $a['Uuid'], 'Kode' => $a['Kode'], 'Nama' => $a['Nama']], $akun->AmbilKasBank()),
+            'OpsiKategori' => app(OpsiPengeluaranPemilik::class)->Ambil()['Kategori'],
             'UangLaci' => $this->AmbilUangLaci($saldoLaci),
             'HariIni' => $this->HariIni(),
             'Lampiran' => self::AturanLampiran(),
@@ -198,7 +201,7 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         ];
     }
 
-    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan, CatatPengeluaranPermintaan $catat): RedirectResponse
+    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan, CatatPengeluaranPermintaan $catat, CatatBarangBukanStokBelanja $catatBukanStok): RedirectResponse
     {
         $gudang = $this->CariGudangBoleh((string) $permintaan->AmbilUuidGudang());
         $uuidPermintaan = $permintaan->AmbilUuidPermintaan();
@@ -210,7 +213,15 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
             throw new PelanggaranAturanBisnis('PengeluaranTidakBisa', 'Kebutuhan lain hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank. Untuk cara bayar lain, catat lewat Catat pembelian di permintaan.');
         }
 
-        $Tautkan = function (PenerimaanBarang $grn) use ($dokumenPermintaan, $tautkan, $catat, $pengeluaran, $permintaan): void {
+        $bukanStok = $permintaan->AmbilBarangBukanStok();
+
+        if ($bukanStok !== [] && ($permintaan->CekBayarNanti() || $permintaan->CekDariUangLaci())) {
+            throw new PelanggaranAturanBisnis('BarangBukanStokTidakBisa', 'Barang bukan stok hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank.', 'BarangBukanStok');
+        }
+
+        $Tautkan = function (PenerimaanBarang $grn) use ($dokumenPermintaan, $tautkan, $catat, $pengeluaran, $permintaan, $catatBukanStok, $bukanStok): void {
+            $catatBukanStok->Jalankan($grn, $bukanStok, (string) $permintaan->AmbilUuidAkun(), $permintaan->AmbilTanggalBelanja(), $this->Pelaku()->Id);
+
             if ($dokumenPermintaan === null) {
                 return;
             }

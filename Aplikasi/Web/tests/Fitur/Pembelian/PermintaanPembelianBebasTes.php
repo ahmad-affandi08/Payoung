@@ -250,3 +250,34 @@ describe('kabar permintaan pembelian', function (): void {
             ->and(count($semua))->toBe(count(array_unique($semua)));
     });
 });
+
+describe('barang bukan stok di belanja stok tanpa permintaan', function (): void {
+    it('mencatat pengeluaran biaya bersama belanja stok, dan batal bersama bila ditolak', function (): void {
+        $k = SiapkanBebasUji();
+        BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id);
+        $dasar = ['UuidGudang' => $k['Gudang']->Uuid, 'UuidAkun' => $k['Kas']->Uuid, 'Tanggal' => BantuanPembelian::Hari()->toDateString(),
+            'Baris' => [['UuidProduk' => $k['Beras']->Uuid, 'Jumlah' => '1', 'Harga' => '318000']]];
+        $tusukan = ['Nama' => 'Tusukan buah', 'UuidKategori' => $k['Kategori']->Uuid, 'Jumlah' => '45000'];
+
+        // Bayar nanti atau uang laci: tidak ada akun kas/bank yang dipakai, jadi ditolak dan belanja ikut batal.
+        $this->post('/kelola/pembelian/belanja-stok', [...$dasar, 'BayarNanti' => true, 'UuidPemasok' => $k['Pemasok']->Uuid, 'BarangBukanStok' => [$tusukan]])->assertSessionHasErrors('BarangBukanStok');
+        // Jumlah Rp 0 ditolak dan seluruh belanja batal (satu transaksi).
+        $this->post('/kelola/pembelian/belanja-stok', [...$dasar, 'BarangBukanStok' => [[...$tusukan, 'Jumlah' => '0']]])->assertSessionHasErrors('BarangBukanStok');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(PenerimaanBarang::query()->count())->toBe(0)->and(TransaksiKasBank::query()->count())->toBe(0);
+
+        $this->post('/kelola/pembelian/belanja-stok', [...$dasar, 'BarangBukanStok' => [$tusukan]])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+        $kas = TransaksiKasBank::query()->sole();
+        expect(PenerimaanBarang::query()->count())->toBe(1)->and($kas->Jumlah)->toBe('45000.00')->and($kas->Keterangan)->toContain('Tusukan buah')
+            ->and($kas->IdAkunSumber)->toBe($k['Kas']->Id)->and($kas->IdAkunTujuan)->toBe($k['Kategori']->IdAkun);
+    });
+
+    it('form belanja stok membawa pilihan kategori biaya', function (): void {
+        $k = SiapkanBebasUji();
+        BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id);
+
+        $this->get('/kelola/pembelian/belanja-stok')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('Mode', 'BelanjaStok')->has('OpsiKategori'));
+    });
+});

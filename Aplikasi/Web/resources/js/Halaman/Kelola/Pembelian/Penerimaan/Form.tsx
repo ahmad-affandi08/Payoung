@@ -25,6 +25,7 @@ import {
 import { usePemasokBaru } from '@/Komponen/Pembelian/PemasokBaru';
 import { AlamatPembelian } from '@/Komponen/Pembelian/BagianDokumenPembelian';
 import IsianBarisPembelian from '@/Komponen/Pembelian/IsianBarisPembelian';
+import IsianBarangBukanStok, { PeriksaBarangBukanStok } from '@/Komponen/Pembelian/IsianBarangBukanStok';
 import TabelKebutuhanLainBelanja from '@/Komponen/Pembelian/TabelKebutuhanLainBelanja';
 import SaranPesananTerbuka, { PetunjukPesananDiBelanja } from '@/Komponen/Pembelian/SaranPesananTerbuka';
 import BidangNomorSeri from '@/Komponen/Persediaan/BidangNomorSeri';
@@ -44,7 +45,13 @@ import {
 } from '@/Pustaka/HitungDesimal';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
-import type { BarisIsianBebas, BarisPesananUntukPenerimaan, OpsiPemasok, PropsFormPenerimaan } from '@/Tipe/Pembelian';
+import type {
+    BarisBarangBukanStok,
+    BarisIsianBebas,
+    BarisPesananUntukPenerimaan,
+    OpsiPemasok,
+    PropsFormPenerimaan,
+} from '@/Tipe/Pembelian';
 
 type MasukanBarisDariPesanan = {
     IdBarisPesanan: number;
@@ -100,6 +107,7 @@ export default function HalamanFormPenerimaan({
     OpsiPemasok: OpsiPemasokAwal,
     OpsiGudang,
     OpsiAkun,
+    OpsiKategori = [],
     UangLaci,
     HariIni,
     Lampiran,
@@ -148,6 +156,8 @@ export default function HalamanFormPenerimaan({
     );
     // D-437: nominal nota kebutuhan lain dari permintaan, per Id baris permintaan. Kosong = belum dibeli.
     const [nominalBebas, AturNominalBebas] = useState<Record<number, string>>({});
+    // D-444: barang bukan stok dari nota yang sama, dicatat sebagai pengeluaran biaya bersama belanja.
+    const [bukanStok, AturBukanStok] = useState<BarisBarangBukanStok[]>([]);
     const [periksa, AturPeriksa] = useState(false);
     // Uang laci yang dicatat kasir untuk lokasi ini dan belum ada barangnya (D-256).
     const saldoLaciGudang = gudang === '' ? undefined : UangLaci.PerGudang[gudang];
@@ -187,6 +197,7 @@ export default function HalamanFormPenerimaan({
         AturCatatan(isi.catatan);
         AturBaris(isi.baris.map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
     };
+    const bukanStokBisaDicatat = belanja && !Pesanan && !DariPermintaan && !bayarNanti && !dariLaci;
     const bebasBisaDicatat = belanja && !bayarNanti && !dariLaci && (DariPermintaan?.BarisBebas.length ?? 0) > 0;
     const [memproses, AturMemproses] = useState(false);
     const judul = belanja ? 'Belanja stok' : Pesanan ? `Terima barang ${Pesanan.Nomor}` : 'Terima barang tanpa pesanan';
@@ -203,7 +214,10 @@ export default function HalamanFormPenerimaan({
         });
 
     const totalBebas = HitungTotalBaris(baris);
-    const totalBelanja = JumlahkanDesimal([totalBebas, ongkir === '' ? '0' : ongkir]);
+    const totalBukanStok = bukanStokBisaDicatat
+        ? JumlahkanDesimal(bukanStok.map((b) => (CekDesimalValid(b.Jumlah) ? b.Jumlah : '0')))
+        : '0';
+    const totalBelanja = JumlahkanDesimal([totalBebas, ongkir === '' ? '0' : ongkir, totalBukanStok]);
 
     const Simpan = (peristiwa: FormEvent) => {
         peristiwa.preventDefault();
@@ -243,7 +257,8 @@ export default function HalamanFormPenerimaan({
                 (butuhKonfirmasiLaci && !bukanLaci) ||
                 (belanja && bayarNanti && (pemasok === '' || !CekTerminValid(termin))) ||
                 baris.length === 0 ||
-                baris.some((b) => Object.keys(PeriksaBaris(b, { wajibHarga: true, pelacakan: true })).length > 0);
+                baris.some((b) => Object.keys(PeriksaBaris(b, { wajibHarga: true, pelacakan: true })).length > 0) ||
+                (bukanStokBisaDicatat && bukanStok.some((b) => Object.keys(PeriksaBarangBukanStok(b)).length > 0));
             dataBaris = baris.map((b) => SusunMasukanBaris(b, true));
         }
 
@@ -259,6 +274,15 @@ export default function HalamanFormPenerimaan({
                       Pengeluaran: (DariPermintaan?.BarisBebas ?? [])
                           .filter((b) => (nominalBebas[b.Id] ?? '') !== '')
                           .map((b) => ({ IdBaris: b.Id, Jumlah: nominalBebas[b.Id] })),
+                  }
+                : {}),
+            ...(bukanStokBisaDicatat && bukanStok.length > 0
+                ? {
+                      BarangBukanStok: bukanStok.map((b) => ({
+                          Nama: b.Nama.trim(),
+                          UuidKategori: b.UuidKategori,
+                          Jumlah: b.Jumlah,
+                      })),
                   }
                 : {}),
             UuidPemasok: Pesanan ? null : pemasok === '' ? null : pemasok,
@@ -637,6 +661,26 @@ export default function HalamanFormPenerimaan({
                         </p>
                     ) : null}
                 </Panel>
+
+                {bukanStokBisaDicatat ? (
+                    <Panel
+                        judul="Barang bukan stok"
+                        idJudul="judul-barang-bukan-stok"
+                        keterangan="Tidak menambah stok. Dicatat sebagai pengeluaran biaya sesuai kategorinya, dibayar dari akun kas atau bank di atas."
+                    >
+                        <IsianBarangBukanStok
+                            baris={bukanStok}
+                            saatBerubah={AturBukanStok}
+                            opsiKategori={OpsiKategori}
+                            periksa={periksa}
+                            galatServer={galat}
+                            maksimal={50}
+                        />
+                        {galat.BarangBukanStok ? (
+                            <p className="text-keterangan font-semibold text-bahaya">{galat.BarangBukanStok}</p>
+                        ) : null}
+                    </Panel>
+                ) : null}
 
                 {DariPermintaan && DariPermintaan.BarisBebas.length > 0 ? (
                     <Panel

@@ -362,6 +362,8 @@ export type PropsFormPenerimaan = {
     OpsiPemasok: OpsiPemasok[];
     OpsiGudang: OpsiGudang[];
     OpsiAkun: OpsiAkunKas[];
+    /** D-444: kategori biaya untuk barang bukan stok (hanya Belanja stok). */
+    OpsiKategori?: OpsiKategoriBiaya[];
     /** D-256: uang laci kasir yang dicatat keluar untuk belanja stok tetapi barangnya belum dicatat. */
     UangLaci: { Total: string; PerGudang: Record<string, string> };
     HariIni: string;
@@ -938,6 +940,8 @@ export type BarisKebutuhanLain = {
     UuidKategori: string;
 };
 export type OpsiKategoriBiaya = { Uuid: string; Nama: string };
+/** D-444: barang bukan stok di form Belanja stok (nama, kategori biaya, jumlah rupiah sesuai nota). */
+export type BarisBarangBukanStok = { Kunci: string; Nama: string; UuidKategori: string; Jumlah: string };
 export type OpsiAkunKasBank = { Uuid: string; Kode: string; Nama: string };
 export type PropsFormPermintaan = {
     Mode: 'Buat' | 'Ubah';

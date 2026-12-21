@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Permintaan\Kelola\Pembelian;
 
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Pembelian\Aksi\CatatBarangBukanStokBelanja;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
 use App\Domain\Pembelian\Data\DataBarisPenerimaanBarang;
 use App\Domain\Pembelian\Data\DataBelanjaStok;
@@ -35,6 +36,11 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
             'Pengeluaran' => ['nullable', 'array', 'max:100'],
             'Pengeluaran.*.IdBaris' => ['required', 'integer', 'min:1'],
             'Pengeluaran.*.Jumlah' => ['required', 'string', AturanPembelian::UANG],
+            // D-444: barang bukan stok dari nota yang sama, dicatat sebagai pengeluaran biaya per baris (hanya belanja kas/bank).
+            'BarangBukanStok' => ['nullable', 'array', 'max:'.CatatBarangBukanStokBelanja::MAKS_BARIS],
+            'BarangBukanStok.*.Nama' => ['required', 'string', 'max:150'],
+            'BarangBukanStok.*.UuidKategori' => ['required', 'string', 'ulid'],
+            'BarangBukanStok.*.Jumlah' => ['required', 'string', AturanPembelian::UANG],
             'UuidGudang' => ['nullable', 'string', 'ulid', 'required_without:UuidPesananPembelian'],
             'UuidAkun' => ['nullable', 'string', 'ulid'],
             // D-256: belanja stok dibayar dari uang laci kasir yang sudah dicatat keluar di POS (tanpa akun kas/bank).
@@ -97,6 +103,18 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
         }
 
         return $hasil;
+    }
+
+    /**
+     * @return list<array{Nama: string, UuidKategori: string, Nominal: Uang}>
+     */
+    public function AmbilBarangBukanStok(): array
+    {
+        return array_values(array_map(fn (array $b): array => [
+            'Nama' => trim((string) $b['Nama']),
+            'UuidKategori' => (string) $b['UuidKategori'],
+            'Nominal' => AturanPembelian::Uang($b['Jumlah']),
+        ], (array) $this->validated('BarangBukanStok', [])));
     }
 
     public function AmbilUuidAkun(): ?string
