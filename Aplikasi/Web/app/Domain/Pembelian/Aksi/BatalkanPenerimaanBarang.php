@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Pembelian\Aksi;
 
+use App\Domain\Akuntansi\Aksi\BalikkanTransaksiKasBank;
 use App\Domain\Akuntansi\Aksi\PostingJurnal;
 use App\Domain\Akuntansi\Data\DataBarisJurnal;
 use App\Domain\Akuntansi\Data\DataJurnal;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
+use App\Domain\Akuntansi\Model\TransaksiKasBank;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
@@ -25,6 +27,7 @@ use App\Domain\Pembelian\Model\FakturPembelian;
 use App\Domain\Pembelian\Model\PembayaranHutang;
 use App\Domain\Pembelian\Model\PembayaranHutangAlokasi;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use App\Domain\Pembelian\Model\PenerimaanBarangBukanStok;
 use App\Domain\Pembelian\Model\PenerimaanBarangDetail;
 use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Domain\Pembelian\Model\PesananPembelianDetail;
@@ -40,6 +43,7 @@ use App\Domain\Persediaan\Kueri\MutasiDokumen;
 use App\Domain\Persediaan\Kueri\SaldoStokPasangan;
 use App\Domain\Tenant\Kueri\PengaturanPersediaanTenant;
 use Brick\Math\BigDecimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,6 +69,7 @@ final class BatalkanPenerimaanBarang
         private readonly PostingJurnal $postingJurnal,
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly PencatatAudit $audit,
+        private readonly BalikkanTransaksiKasBank $balikkanKas,
     ) {}
 
     /**
@@ -156,6 +161,10 @@ final class BatalkanPenerimaanBarang
             idJurnalDibalik: $dokumen->IdJurnal,
         ));
 
+        if ($dokumen->BelanjaStok) {
+            $this->BalikkanBarangBukanStok($dokumen, $tanggal, $idPengguna);
+        }
+
         if ($po !== null) {
             $this->KembalikanPo($po, $dokumen, $idPengguna);
         }
@@ -229,6 +238,16 @@ final class BatalkanPenerimaanBarang
             $faktur->PpnDikreditkan ? DataBarisJurnal::DariSelisih(PeranAkun::PpnMasukan, Uang::Nol()->Kurangi(Uang::Dari($faktur->Pajak)), $dokumen->IdOutlet) : null,
             PenyusunJurnalPembelian::BarisAkun($pembayaran->IdAkun, Uang::Dari($pembayaran->Jumlah), $dokumen->IdOutlet, "Pembatalan belanja stok {$dokumen->Nomor}"),
         ];
+    }
+
+    /** D-445: pengeluaran barang bukan stok yang dicatat bersama belanja ikut dibalik (aturan #8, lewat dokumen pembalik). */
+    private function BalikkanBarangBukanStok(PenerimaanBarang $dokumen, CarbonImmutable $tanggal, int $idPengguna): void
+    {
+        foreach (PenerimaanBarangBukanStok::query()->where('IdPenerimaanBarang', $dokumen->Id)->orderBy('Urutan')->get() as $b) {
+            $asal = TransaksiKasBank::query()->whereKey($b->IdTransaksiKasBank)->firstOrFail();
+            // Tanggal pembalik tidak boleh sebelum tanggal asal (belanja bisa bertanggal hari ini sementara hari bisnis outlet belum berganti).
+            $this->balikkanKas->Jalankan($asal, $tanggal->max($asal->Tanggal->toImmutable()->startOfDay()), "Pembatalan belanja stok {$dokumen->Nomor}", $idPengguna);
+        }
     }
 
     private function BatalkanBagianBelanja(FakturPembelian $faktur, ?int $idJurnal, string $alasan, int $idPengguna): void

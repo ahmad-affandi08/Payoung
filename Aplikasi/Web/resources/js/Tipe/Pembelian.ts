@@ -420,9 +420,18 @@ export type BarisDetailPenerimaan = {
     UuidSatuanLabel: string | null;
     JumlahLabel: number | null;
 };
+/** D-445: barang bukan stok dari nota belanja (nominal dan kategori dari transaksi kas & banknya). */
+export type BarisBukanStokBelanja = {
+    Nama: string;
+    Kategori: string;
+    Jumlah: string;
+    NomorKas: string;
+    Dibalik: boolean;
+};
 export type PropsDetailPenerimaanData = {
     Penerimaan: DetailPenerimaan;
     Baris: BarisDetailPenerimaan[];
+    BukanStok?: BarisBukanStokBelanja[];
     Retur: (RingkasDokumen & { Total: string })[];
     Jurnal: JurnalDokumen[];
     Riwayat: RiwayatDokumen[];

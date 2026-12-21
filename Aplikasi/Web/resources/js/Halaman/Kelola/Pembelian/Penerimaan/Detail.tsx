@@ -18,10 +18,11 @@ import TabelData from '@/Komponen/TabelData/TabelData';
 import type { KolomTabel } from '@/Komponen/TabelData/Tipe';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
+import { JumlahkanDesimal } from '@/Pustaka/HitungDesimal';
 import { FormatHppSatuan, FormatJumlahStok } from '@/Pustaka/FormatPersediaan';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
-import type { BarisDetailPenerimaan, PropsDetailPenerimaan } from '@/Tipe/Pembelian';
+import type { BarisBukanStokBelanja, BarisDetailPenerimaan, PropsDetailPenerimaan } from '@/Tipe/Pembelian';
 
 const alamat = `${AlamatPembelian}/penerimaan`;
 
@@ -118,10 +119,40 @@ export function BuatTautanLabel(baris: readonly BarisDetailPenerimaan[]): string
     return item.length === 0 ? null : `/kelola/produk/label?${item.join('&')}`;
 }
 
+const kolomBukanStok: KolomTabel<BarisBukanStokBelanja>[] = [
+    {
+        id: 'Nama',
+        accessorKey: 'Nama',
+        header: 'Barang',
+        meta: { label: 'Barang', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) => <span className="font-semibold break-words">{b.Nama}</span>,
+    },
+    {
+        id: 'Kategori',
+        accessorKey: 'Kategori',
+        header: 'Kategori biaya',
+        meta: { label: 'Kategori biaya', prioritas: 'penting' },
+    },
+    {
+        id: 'Jumlah',
+        accessorKey: 'Jumlah',
+        header: 'Jumlah',
+        meta: { label: 'Jumlah', angka: true, prioritas: 'penting' },
+        cell: ({ row }) => FormatRupiah(row.original.Jumlah),
+    },
+    {
+        id: 'NomorKas',
+        accessorFn: (b) => `${b.NomorKas}${b.Dibalik ? ' (dibalik)' : ''}`,
+        header: 'Catatan kas',
+        meta: { label: 'Catatan kas', prioritas: 'rendah' },
+    },
+];
+
 /** F-04 fase 1: detail penerimaan barang / belanja stok (batalkan, retur, fakturkan). */
 export default function HalamanDetailPenerimaan({
     Penerimaan: p,
     Baris,
+    BukanStok = [],
     Retur,
     Jurnal,
     Riwayat,
@@ -248,6 +279,40 @@ export default function HalamanDetailPenerimaan({
                 />
             </Panel>
 
+            {BukanStok.length > 0 ? (
+                <Panel
+                    judul="Barang bukan stok"
+                    idJudul="judul-bukan-stok-penerimaan"
+                    keterangan="Dari nota yang sama. Tidak menambah stok, dicatat sebagai pengeluaran biaya."
+                >
+                    <TabelData
+                        id="pembelian-penerimaan-bukan-stok"
+                        label={`Barang bukan stok, ${String(BukanStok.length)} baris`}
+                        kolom={kolomBukanStok}
+                        sumber={{ mode: 'lokal', data: BukanStok }}
+                        ambilIdBaris={(b) => b.NomorKas}
+                        kosong={{ judul: 'Tidak ada barang bukan stok.' }}
+                    />
+                    <RingkasanNilai
+                        baris={[
+                            { label: 'Nilai persediaan', nilai: p.TotalNilai },
+                            {
+                                label: 'Barang bukan stok',
+                                nilai: JumlahkanDesimal(BukanStok.filter((b) => !b.Dibalik).map((b) => b.Jumlah)),
+                            },
+                            {
+                                label: 'Total nota',
+                                nilai: JumlahkanDesimal([
+                                    p.TotalNilai,
+                                    ...BukanStok.filter((b) => !b.Dibalik).map((b) => b.Jumlah),
+                                ]),
+                                tebal: true,
+                            },
+                        ]}
+                    />
+                </Panel>
+            ) : null}
+
             <DaftarDokumenTerkait
                 judul="Retur pembelian"
                 alamat={`${AlamatPembelian}/retur`}
@@ -260,7 +325,7 @@ export default function HalamanDetailPenerimaan({
             {batalkan ? (
                 <DialogAlasan
                     judul={`Batalkan ${p.Nomor}?`}
-                    keterangan={`Stok ${FormatRupiah(p.TotalNilai)} ditarik kembali dan jurnalnya dibalik. Hanya bisa bila barangnya belum terpakai, belum difakturkan, dan belum diretur.`}
+                    keterangan={`Stok ${FormatRupiah(p.TotalNilai)} ditarik kembali dan jurnalnya dibalik${BukanStok.length > 0 ? ', termasuk pengeluaran barang bukan stoknya' : ''}. Hanya bisa bila barangnya belum terpakai, belum difakturkan, dan belum diretur.`}
                     labelAksi="Batalkan penerimaan"
                     alamat={`${alamat}/${p.Uuid}/batalkan`}
                     saatTutup={() => AturBatalkan(false)}

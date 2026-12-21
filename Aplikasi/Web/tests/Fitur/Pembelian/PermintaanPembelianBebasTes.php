@@ -272,6 +272,17 @@ describe('barang bukan stok di belanja stok tanpa permintaan', function (): void
         $kas = TransaksiKasBank::query()->sole();
         expect(PenerimaanBarang::query()->count())->toBe(1)->and($kas->Jumlah)->toBe('45000.00')->and($kas->Keterangan)->toContain('Tusukan buah')
             ->and($kas->IdAkunSumber)->toBe($k['Kas']->Id)->and($kas->IdAkunTujuan)->toBe($k['Kategori']->IdAkun);
+
+        // D-445: tampil di detail belanja dengan jumlahnya.
+        $grn = PenerimaanBarang::query()->sole();
+        $this->get("/kelola/pembelian/penerimaan/{$grn->Uuid}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->has('BukanStok', 1)->where('BukanStok.0.Nama', 'Tusukan buah')->where('BukanStok.0.Jumlah', '45000.00')->where('BukanStok.0.Dibalik', false));
+
+        // Membatalkan belanja ikut membalik pengeluarannya (dokumen pembalik, bukan hapus).
+        $this->post("/kelola/pembelian/penerimaan/{$grn->Uuid}/batalkan", ['Alasan' => 'Salah input nota'])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(TransaksiKasBank::query()->count())->toBe(2)->and(TransaksiKasBank::query()->where('IdTransaksiDibalik', $kas->Id)->exists())->toBeTrue();
+        $this->get("/kelola/pembelian/penerimaan/{$grn->Uuid}")->assertInertia(fn (AssertableInertia $p) => $p->where('BukanStok.0.Dibalik', true));
     });
 
     it('form belanja stok membawa pilihan kategori biaya', function (): void {

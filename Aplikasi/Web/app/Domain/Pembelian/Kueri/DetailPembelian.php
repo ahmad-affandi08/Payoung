@@ -7,6 +7,8 @@ namespace App\Domain\Pembelian\Kueri;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Kueri\DaftarAkunPilihan;
 use App\Domain\Akuntansi\Kueri\JurnalSumber;
+use App\Domain\Akuntansi\Model\Akun;
+use App\Domain\Akuntansi\Model\TransaksiKasBank;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
 use App\Domain\Bersama\Dokumen\Model\RiwayatStatusDokumen;
 use App\Domain\Bersama\Nilai\Kuantitas;
@@ -18,6 +20,7 @@ use App\Domain\Pembelian\Model\FakturPembelianDetail;
 use App\Domain\Pembelian\Model\PembayaranHutang;
 use App\Domain\Pembelian\Model\PembayaranHutangAlokasi;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use App\Domain\Pembelian\Model\PenerimaanBarangBukanStok;
 use App\Domain\Pembelian\Model\PenerimaanBarangDetail;
 use App\Domain\Pembelian\Model\PengirimanPesananPembelian;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
@@ -41,6 +44,39 @@ final class DetailPembelian
         private readonly DaftarAkunPilihan $akun,
         private readonly SatuanProdukPembelian $satuanProduk,
     ) {}
+
+    /**
+     * D-445: barang bukan stok dari nota belanja ini (nominal & kategori dari transaksi kas & bank-nya).
+     *
+     * @return list<array{Nama: string, Kategori: string, Jumlah: string, NomorKas: string, Dibalik: bool}>
+     */
+    private function BukanStok(PenerimaanBarang $grn): array
+    {
+        $baris = PenerimaanBarangBukanStok::query()->where('IdPenerimaanBarang', $grn->Id)->orderBy('Urutan')->get();
+        $kas = TransaksiKasBank::query()->whereIn('Id', $baris->pluck('IdTransaksiKasBank'))->get()->keyBy('Id');
+        $dibalik = TransaksiKasBank::query()->whereIn('IdTransaksiDibalik', $baris->pluck('IdTransaksiKasBank'))->pluck('IdTransaksiDibalik')->all();
+        $akun = Akun::query()->whereIn('Id', $kas->pluck('IdAkunTujuan'))->pluck('Nama', 'Id');
+
+        $hasil = [];
+
+        foreach ($baris as $b) {
+            $k = $kas->get($b->IdTransaksiKasBank);
+
+            if (! $k instanceof TransaksiKasBank) {
+                continue;
+            }
+
+            $hasil[] = [
+                'Nama' => $b->Nama,
+                'Kategori' => (string) ($akun[$k->IdAkunTujuan] ?? ''),
+                'Jumlah' => (string) $k->Jumlah,
+                'NomorKas' => $k->Nomor,
+                'Dibalik' => in_array($b->IdTransaksiKasBank, $dibalik, true),
+            ];
+        }
+
+        return $hasil;
+    }
 
     /**
      * @return array<string, mixed>
@@ -195,6 +231,7 @@ final class DetailPembelian
                     'JumlahLabel' => $labelBisa ? $dasar->toInt() : null,
                 ];
             })->all()),
+            'BukanStok' => $this->BukanStok($grn),
             'Retur' => array_values(ReturPembelian::query()->where('IdPenerimaanBarang', $grn->Id)->orderBy('Id')->get()->map(fn (ReturPembelian $r): array => [
                 'Uuid' => $r->Uuid, 'Nomor' => $r->Nomor, 'Tanggal' => $r->Tanggal->format('Y-m-d'), 'Status' => $r->Status->value, 'LabelStatus' => $r->Status->AmbilLabel(),
                 'Total' => Uang::Dari($r->NilaiHutang)->Tambah(Uang::Dari($r->Pajak))->KeString(),

@@ -9,6 +9,7 @@ use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Kasir\Aksi\CatatPengeluaranPemilik;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use App\Domain\Pembelian\Model\PenerimaanBarangBukanStok;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -41,12 +42,13 @@ final class CatatBarangBukanStokBelanja
         DB::transaction(function () use ($belanja, $barang, $uuidAkun, $tanggal, $idPengguna): void {
             $nomor = [];
 
-            foreach ($barang as $b) {
+            foreach (array_values($barang) as $urutan => $b) {
                 if ($b['Nominal']->Bandingkan(Uang::Nol()) <= 0) {
                     throw new PelanggaranAturanBisnis('JumlahTidakValid', "Isi jumlah rupiah {$b['Nama']} lebih dari Rp 0.", 'BarangBukanStok');
                 }
 
                 $transaksi = $this->catat->Jalankan($b['UuidKategori'], $uuidAkun, $b['Nominal'], mb_substr("Belanja stok {$belanja->Nomor}, {$b['Nama']}", 0, 255), $tanggal, $belanja->IdOutlet, null, $idPengguna);
+                PenerimaanBarangBukanStok::query()->create(['IdPenerimaanBarang' => $belanja->Id, 'IdTransaksiKasBank' => $transaksi->Id, 'Nama' => mb_substr($b['Nama'], 0, 150), 'Urutan' => $urutan]);
                 $nomor[] = ['Barang' => $b['Nama'], 'Jumlah' => $b['Nominal']->KeString(), 'NomorTransaksi' => $transaksi->Nomor];
             }
 
