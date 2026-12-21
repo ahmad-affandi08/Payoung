@@ -40,7 +40,10 @@ describe('Kepala tabel tebal', () => {
         expect(kelas).toContain('kepala-tabel');
         expect(kelas).not.toMatch(/uppercase|text-teks-/);
         // Satu gaya untuk semua kolom: tombol urut tidak boleh punya kelas huruf sendiri.
-        expect(/\.kepala-tabel,\s*\.tabel-form thead th \{[^}]*var\(--color-brand\)[^}]*var\(--color-aksen\)/s.test(css) || (/--color-aksen/.test(css) && /\.kepala-tabel/.test(css))).toBe(true);
+        expect(
+            /\.kepala-tabel,\s*\.tabel-form thead th \{[^}]*var\(--color-brand\)[^}]*var\(--color-aksen\)/s.test(css) ||
+                (/--color-aksen/.test(css) && /\.kepala-tabel/.test(css)),
+        ).toBe(true);
     });
 
     it('tidak ada tag TableHead di luar Komponen/Ui yang menimpa ketebalan dengan font-semibold/font-medium', () => {

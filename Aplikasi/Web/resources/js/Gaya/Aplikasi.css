@@ -441,6 +441,15 @@
     letter-spacing: 0;
 }
 
+/* Aksen kepala tabel (D-409) hanya diatur di sini: ikon kolom yang sedang diurutkan dan cincin fokus tombol urut. */
+.kepala-tabel[aria-sort] button svg {
+    color: var(--color-aksen);
+}
+
+.kepala-tabel button {
+    --tw-ring-color: var(--color-aksen);
+}
+
 .kepala-tabel:first-child {
     border-top-left-radius: var(--radius-panel);
 }

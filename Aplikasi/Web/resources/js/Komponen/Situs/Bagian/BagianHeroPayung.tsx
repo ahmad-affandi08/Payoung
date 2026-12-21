@@ -6,12 +6,15 @@ import PanggungPayung from '@/Komponen/Situs/PanggungPayung';
 import { AmbilFotoSpesimen } from '@/Komponen/Situs/SpesimenSitus';
 import TombolSitus from '@/Komponen/Situs/TombolSitus';
 import { cn } from '@/Komponen/Ui/utils';
+import JudulHalaman from '@/Komponen/Umpan/JudulHalaman';
 import type { BagianSitus } from '@/Tipe/Situs';
 
 type Props = { bagian: Extract<BagianSitus, { Jenis: 'HeroPayung' }>; utama: boolean };
 
 /** Selang pergantian layar kasir. */
 export const SELANG_LAYAR_MS = 3500;
+
+const KELAS_JUDUL = 'payung-naik text-balance text-permukaan';
 
 const KUERI_KURANGI_GERAK = '(prefers-reduced-motion: reduce)';
 
@@ -80,25 +83,33 @@ export default function BagianHeroPayung({ bagian, utama }: Props) {
         return () => document.documentElement.classList.remove('payung-jeda');
     }, [jeda]);
 
-    const Judul = utama ? 'h1' : 'h2';
+    const isiJudul = (
+        <>
+            {bagian.Judul}
+            {bagian.JudulSorot ? (
+                <>
+                    {' '}
+                    <span className="relative inline-block whitespace-nowrap text-aksen sm:block">
+                        <span className="relative inline-block">
+                            {bagian.JudulSorot}
+                            <Lengkung className="absolute -bottom-3 left-0 w-full" />
+                        </span>
+                    </span>
+                </>
+            ) : null}
+        </>
+    );
 
     return (
         <section className="overflow-hidden bg-brand-gelap text-center">
             <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 sm:pt-10">
-                <Judul className="payung-naik text-sorotan-hp font-bold text-balance text-permukaan sm:text-sorotan">
-                    {bagian.Judul}
-                    {bagian.JudulSorot ? (
-                        <>
-                            {' '}
-                            <span className="relative inline-block whitespace-nowrap text-aksen sm:block">
-                                <span className="relative inline-block">
-                                    {bagian.JudulSorot}
-                                    <Lengkung className="absolute -bottom-3 left-0 w-full" />
-                                </span>
-                            </span>
-                        </>
-                    ) : null}
-                </Judul>
+                {utama ? (
+                    <JudulHalaman skala="sorotan" className={KELAS_JUDUL}>
+                        {isiJudul}
+                    </JudulHalaman>
+                ) : (
+                    <h2 className={cn('text-sorotan-hp font-bold sm:text-sorotan', KELAS_JUDUL)}>{isiJudul}</h2>
+                )}
                 {bagian.Teks ? (
                     <p className="payung-naik text-pengantar mt-6 max-w-2xl whitespace-pre-line text-brand-gelap-teks [animation-delay:120ms]">
                         {bagian.Teks}

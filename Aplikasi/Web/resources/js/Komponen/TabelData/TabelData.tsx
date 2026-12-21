@@ -119,11 +119,11 @@ function BuatPenyaringLokal(saring: DefinisiSaring[]): FilterFn<unknown> {
 
 function IkonUrut({ arah }: { arah: false | 'asc' | 'desc' }) {
     if (arah === 'asc') {
-        return <ArrowUpIcon aria-hidden="true" className="size-4 text-aksen" />;
+        return <ArrowUpIcon aria-hidden="true" className="size-4" />;
     }
 
     if (arah === 'desc') {
-        return <ArrowDownIcon aria-hidden="true" className="size-4 text-aksen" />;
+        return <ArrowDownIcon aria-hidden="true" className="size-4" />;
     }
 
     return <ArrowUpDownIcon aria-hidden="true" className="size-4 opacity-60" />;
@@ -161,7 +161,7 @@ function SelKepala<T>({
                     type="button"
                     onClick={header.column.getToggleSortingHandler()}
                     className={cn(
-                        'inline-flex min-h-8 items-center gap-1 rounded-kontrol text-left hover:underline focus-visible:ring-2 focus-visible:ring-aksen focus-visible:outline-none',
+                        'inline-flex min-h-8 items-center gap-1 rounded-kontrol text-left hover:underline focus-visible:ring-2 focus-visible:outline-none',
                         meta?.angka && 'text-right',
                     )}
                     title="Klik untuk mengurutkan. Shift+klik untuk urut bertingkat."

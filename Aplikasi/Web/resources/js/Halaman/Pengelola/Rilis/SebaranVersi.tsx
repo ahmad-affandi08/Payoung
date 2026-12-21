@@ -117,7 +117,7 @@ export default function HalamanSebaranVersi({ Sebaran }: { Sebaran: SebaranVersi
                                 sumber={{ mode: 'lokal', data: p.Baris }}
                                 ambilIdBaris={(b) => b.Versi ?? 'belum-melapor'}
                                 labelBaris={(b) => b.Versi ?? 'Belum melapor'}
-                                kosong={{ judul: 'Belum ada perangkat di platform ini.' }}
+                                kosong={{ ilustrasi: true, judul: 'Belum ada perangkat di platform ini.' }}
                             />
                             {p.TenantLama.length > 0 ? (
                                 <div className="grid gap-2">
@@ -131,7 +131,7 @@ export default function HalamanSebaranVersi({ Sebaran }: { Sebaran: SebaranVersi
                                         sumber={{ mode: 'lokal', data: p.TenantLama }}
                                         ambilIdBaris={(b) => b.NamaTenant}
                                         labelBaris={(b) => b.NamaTenant}
-                                        kosong={{ judul: 'Semua perangkat sudah di versi terbaru.' }}
+                                        kosong={{ ilustrasi: true, judul: 'Semua perangkat sudah di versi terbaru.' }}
                                     />
                                 </div>
                             ) : null}
