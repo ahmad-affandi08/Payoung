@@ -20,6 +20,7 @@ use App\Domain\Pembelian\Aksi\CatatBarangBukanStokBelanja;
 use App\Domain\Pembelian\Aksi\CatatPengeluaranPermintaan;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStok;
 use App\Domain\Pembelian\Aksi\SimpanBelanjaStokTempo;
+use App\Domain\Pembelian\Aksi\SimpanLampiranTambahanPenerimaan;
 use App\Domain\Pembelian\Aksi\TautkanBelanjaKePermintaan;
 use App\Domain\Pembelian\Aksi\TerimaBarang;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
@@ -32,6 +33,7 @@ use App\Domain\Pembelian\Kueri\TampilanPermintaanPembelian;
 use App\Domain\Pembelian\Layanan\PemrosesPenerimaanBarang;
 use App\Domain\Pembelian\Layanan\PenyimpanLampiranPembelian;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use App\Domain\Pembelian\Model\PenerimaanBarangLampiran;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
 use App\Domain\Pembelian\Model\PermintaanPembelianDetail;
 use App\Domain\Pembelian\Model\PesananPembelian;
@@ -125,7 +127,7 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         ]);
     }
 
-    public function Simpan(SimpanPenerimaanBarangPermintaan $permintaan, TerimaBarang $terima): RedirectResponse
+    public function Simpan(SimpanPenerimaanBarangPermintaan $permintaan, TerimaBarang $terima, SimpanLampiranTambahanPenerimaan $lampiranTambahan): RedirectResponse
     {
         $uuidPesanan = $permintaan->validated('UuidPesananPembelian');
         $idGudang = null;
@@ -136,7 +138,12 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
             $idGudang = $this->CariGudangBoleh((string) $permintaan->AmbilUuidGudang())->id;
         }
 
-        $grn = $terima->Jalankan($permintaan->AmbilData($idGudang, $this->Pelaku()->Id));
+        $grn = DB::transaction(function () use ($terima, $permintaan, $idGudang, $lampiranTambahan): PenerimaanBarang {
+            $grn = $terima->Jalankan($permintaan->AmbilData($idGudang, $this->Pelaku()->Id));
+            $lampiranTambahan->Jalankan($grn, $permintaan->AmbilLampiranTambahan());
+
+            return $grn;
+        });
 
         return to_route('kelola.pembelian.penerimaan.detail', ['penerimaan' => $grn->Uuid])->with('Kilat', "{$grn->Nomor} dicatat. Stok bertambah dan hutang belum difakturkan tercatat.");
     }
@@ -201,7 +208,7 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         ];
     }
 
-    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan, CatatPengeluaranPermintaan $catat, CatatBarangBukanStokBelanja $catatBukanStok): RedirectResponse
+    public function SimpanBelanja(SimpanPenerimaanBarangPermintaan $permintaan, SimpanBelanjaStok $simpan, SimpanBelanjaStokTempo $simpanTempo, TautkanBelanjaKePermintaan $tautkan, CatatPengeluaranPermintaan $catat, CatatBarangBukanStokBelanja $catatBukanStok, SimpanLampiranTambahanPenerimaan $lampiranTambahan): RedirectResponse
     {
         $gudang = $this->CariGudangBoleh((string) $permintaan->AmbilUuidGudang());
         $uuidPermintaan = $permintaan->AmbilUuidPermintaan();
@@ -219,7 +226,8 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
             throw new PelanggaranAturanBisnis('BarangBukanStokTidakBisa', 'Barang bukan stok hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank.', 'BarangBukanStok');
         }
 
-        $Tautkan = function (PenerimaanBarang $grn) use ($dokumenPermintaan, $tautkan, $catat, $pengeluaran, $permintaan, $catatBukanStok, $bukanStok): void {
+        $Tautkan = function (PenerimaanBarang $grn) use ($dokumenPermintaan, $tautkan, $catat, $pengeluaran, $permintaan, $catatBukanStok, $bukanStok, $lampiranTambahan): void {
+            $lampiranTambahan->Jalankan($grn, $permintaan->AmbilLampiranTambahan());
             $catatBukanStok->Jalankan($grn, $bukanStok, (string) $permintaan->AmbilUuidAkun(), $permintaan->AmbilTanggalBelanja(), $this->Pelaku()->Id);
 
             if ($dokumenPermintaan === null) {
@@ -310,6 +318,14 @@ final class PenerimaanBarangKontroler extends DasarPembelianKontroler
         $grn = $this->CariDokumen(PenerimaanBarang::class, $penerimaan);
 
         return $penyimpan->Unduh($grn->PathLampiran, $grn->NamaLampiran, $grn->MimeLampiran);
+    }
+
+    public function LampiranTambahan(string $penerimaan, int $lampiran, PenyimpanLampiranPembelian $penyimpan): StreamedResponse
+    {
+        $grn = $this->CariDokumen(PenerimaanBarang::class, $penerimaan);
+        $berkas = PenerimaanBarangLampiran::query()->where('IdPenerimaanBarang', $grn->Id)->whereKey($lampiran)->firstOrFail();
+
+        return $penyimpan->Unduh($berkas->PathLampiran, $berkas->NamaLampiran, $berkas->MimeLampiran);
     }
 
     /**

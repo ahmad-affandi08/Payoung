@@ -18,6 +18,9 @@ final class AturanPembelian
 
     public const JUMLAH = 'regex:/^\d{1,14}(\.\d{1,4})?$/';
 
+    /** D-446: foto nota maksimal per belanja/penerimaan. */
+    public const MAKS_LAMPIRAN_NOTA = 5;
+
     /**
      * @return list<string>
      */

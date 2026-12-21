@@ -22,6 +22,16 @@ use Illuminate\Http\UploadedFile;
  */
 final class SimpanPenerimaanBarangPermintaan extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        // Satu berkas (klien lama) dibungkus menjadi daftar supaya aturan `Lampiran.*` berlaku sama.
+        $satu = $this->files->get('Lampiran');
+
+        if ($satu instanceof UploadedFile) {
+            $this->files->set('Lampiran', [$satu]);
+        }
+    }
+
     /**
      * @return array<string, list<mixed>>
      */
@@ -55,7 +65,8 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
             'NomorNota' => ['nullable', 'string', 'max:60'],
             'Ongkir' => ['nullable', 'string', AturanPembelian::UANG],
             'Catatan' => ['nullable', 'string', 'max:500'],
-            'Lampiran' => AturanPembelian::Lampiran(),
+            'Lampiran' => ['nullable', 'array', 'max:'.AturanPembelian::MAKS_LAMPIRAN_NOTA],
+            'Lampiran.*' => AturanPembelian::Lampiran(),
             'Baris' => ['required', 'array', 'min:1', 'max:'.PemrosesPenerimaanBarang::MAKS_BARIS],
             'Baris.*.IdBarisPesanan' => ['nullable', 'integer', 'min:1'],
             'Baris.*.UuidProduk' => ['nullable', 'string', 'ulid'],
@@ -83,7 +94,7 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
      */
     public function attributes(): array
     {
-        return ['UuidGudang' => 'lokasi stok', 'Tanggal' => 'tanggal', 'Baris' => 'barang', 'Baris.*.Jumlah' => 'jumlah', 'Baris.*.Harga' => 'harga', 'Baris.*.Diskon' => 'diskon', 'Ongkir' => 'ongkir', 'Lampiran' => 'lampiran', 'UuidAkun' => 'akun kas/bank'];
+        return ['UuidGudang' => 'lokasi stok', 'Tanggal' => 'tanggal', 'Baris' => 'barang', 'Baris.*.Jumlah' => 'jumlah', 'Baris.*.Harga' => 'harga', 'Baris.*.Diskon' => 'diskon', 'Ongkir' => 'ongkir', 'Lampiran' => 'lampiran', 'Lampiran.*' => 'lampiran', 'UuidAkun' => 'akun kas/bank'];
     }
 
     public function AmbilUuidGudang(): ?string
@@ -187,11 +198,30 @@ final class SimpanPenerimaanBarangPermintaan extends FormRequest
         return AturanPembelian::Tanggal($this->validated('Tanggal')) ?? CarbonImmutable::today();
     }
 
+    /** Lampiran pertama ikut dokumennya; sisanya lewat `AmbilLampiranTambahan` (D-446). */
     private function AmbilLampiran(): ?UploadedFile
+    {
+        return $this->DaftarLampiran()[0] ?? null;
+    }
+
+    /**
+     * @return list<UploadedFile>
+     */
+    public function AmbilLampiranTambahan(): array
+    {
+        return array_slice($this->DaftarLampiran(), 1);
+    }
+
+    /**
+     * Satu berkas atau banyak berkas pada kunci `Lampiran` diterima sama (klien lama mengirim satu berkas).
+     *
+     * @return list<UploadedFile>
+     */
+    private function DaftarLampiran(): array
     {
         $berkas = $this->file('Lampiran');
 
-        return $berkas instanceof UploadedFile ? $berkas : null;
+        return array_values(array_filter(is_array($berkas) ? $berkas : [$berkas], fn (mixed $f): bool => $f instanceof UploadedFile));
     }
 
     /**

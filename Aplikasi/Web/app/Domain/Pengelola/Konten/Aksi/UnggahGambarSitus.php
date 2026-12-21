@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Pengelola\Konten\Aksi;
 
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
@@ -33,11 +34,14 @@ final class UnggahGambarSitus
             throw new PelanggaranAturanBisnis('GambarTerlaluBesar', 'Ukuran gambar paling besar '.((int) config('situs.UkuranGambarMaksKb') / 1024).' MB.', 'Berkas');
         }
 
-        $ukuran = @getimagesize($berkas->getRealPath());
+        $olah = app(KompresorGambar::class)->Olah($berkas, 2000, 82, true);
+        $ekstensi = $olah['Ekstensi'];
+        $tipe = $olah['Mime'];
+        $ukuran = @getimagesizefromstring($olah['Isi']);
         $uuid = (string) Str::ulid();
-        $path = Storage::disk((string) config('situs.Disk'))->putFileAs('situs', $berkas, "{$uuid}.{$ekstensi}");
+        $path = "situs/{$uuid}.{$ekstensi}";
 
-        if ($path === false) {
+        if (! Storage::disk((string) config('situs.Disk'))->put($path, $olah['Isi'])) {
             throw new PelanggaranAturanBisnis('GagalMenyimpan', 'Gambar gagal disimpan. Coba lagi.', 'Berkas');
         }
 
@@ -45,9 +49,9 @@ final class UnggahGambarSitus
         $gambar = GambarSitus::query()->create([
             'Uuid' => $uuid,
             'Path' => $path,
-            'NamaBerkas' => mb_substr($berkas->getClientOriginalName(), 0, 150),
+            'NamaBerkas' => KompresorGambar::NamaBaru($berkas->getClientOriginalName(), $olah['Dikompres'], $ekstensi),
             'TipeMime' => $tipe,
-            'Ukuran' => (int) $berkas->getSize(),
+            'Ukuran' => $olah['Ukuran'],
             'Lebar' => is_array($ukuran) ? $ukuran[0] : null,
             'Tinggi' => is_array($ukuran) ? $ukuran[1] : null,
             'TeksAlternatif' => $alt === '' ? null : $alt,

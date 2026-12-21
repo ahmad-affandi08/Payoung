@@ -300,7 +300,7 @@ export default function HalamanFormPenerimaan({
             [belanja ? 'NomorNota' : 'NomorSuratJalan']: nomor === '' ? null : nomor,
             Ongkir: ongkir === '' ? '0' : ongkir,
             Catatan: catatan === '' ? null : catatan,
-            Lampiran: berkas[0] ?? null,
+            Lampiran: berkas.length > 0 ? berkas : null,
             Baris: dataBaris,
         };
 
@@ -529,13 +529,20 @@ export default function HalamanFormPenerimaan({
                         maksimal={500}
                     />
                     <BidangBerkas
-                        label={belanja ? 'Lampiran nota (opsional)' : 'Lampiran surat jalan (opsional)'}
+                        label={
+                            belanja
+                                ? 'Foto nota (opsional, bisa lebih dari satu)'
+                                : 'Lampiran surat jalan (opsional, bisa lebih dari satu)'
+                        }
                         berkas={berkas}
                         saatBerubah={AturBerkas}
                         ekstensi={Lampiran.Ekstensi}
-                        maksimal={1}
+                        maksimal={5}
                         ukuranMaksimalKb={Lampiran.UkuranMaksimalKb}
-                        galat={galat.Lampiran}
+                        galat={
+                            galat.Lampiran ??
+                            Object.entries(galat).find(([kunci]) => kunci.startsWith('Lampiran.'))?.[1]
+                        }
                     />
                 </Panel>
 

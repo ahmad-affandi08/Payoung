@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Dukungan\Layanan;
 
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -29,18 +30,18 @@ final class PenyimpanLampiran
         try {
             foreach ($berkas as $file) {
                 $uuid = (string) Str::ulid();
-                $ekstensi = Str::lower($file->guessExtension() ?? $file->getClientOriginalExtension());
-                $path = $this->AmbilDisk()->putFileAs("dukungan/{$idTenant}/{$uuidTiket}", $file, "{$uuid}.{$ekstensi}");
+                $olah = app(KompresorGambar::class)->Olah($file);
+                $path = "dukungan/{$idTenant}/{$uuidTiket}/{$uuid}.{$olah['Ekstensi']}";
 
-                if ($path === false) {
+                if (! $this->AmbilDisk()->put($path, $olah['Isi'])) {
                     throw new RuntimeException('Lampiran gagal disimpan.');
                 }
 
                 $hasil[] = [
                     'Uuid' => $uuid,
-                    'NamaAsli' => Str::limit(basename($file->getClientOriginalName()), 150, ''),
-                    'Mime' => (string) $file->getMimeType(),
-                    'UkuranByte' => (int) $file->getSize(),
+                    'NamaAsli' => KompresorGambar::NamaBaru($file->getClientOriginalName(), $olah['Dikompres'], $olah['Ekstensi']),
+                    'Mime' => $olah['Mime'],
+                    'UkuranByte' => $olah['Ukuran'],
                     'Path' => $path,
                 ];
             }

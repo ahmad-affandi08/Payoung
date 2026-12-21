@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Integrasi\Merchant;
 
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -33,6 +34,7 @@ final class PenyimpanBerkasKyc
             throw new PelanggaranAturanBisnis('FotoTerlaluBesar', "{$label} terlalu besar. Maksimal ".((int) config('merchant.UkuranMaksimalFotoKb') / 1024).' MB.', $kolom);
         }
 
+        $isi = app(KompresorGambar::class)->Olah($berkas, 2000, 85)['Isi'];
         $path = "merchant/kyc/{$idTenant}/".Str::ulid().'.enc';
 
         if (! $this->AmbilDisk()->put($path, Crypt::encryptString($isi))) {

@@ -432,6 +432,8 @@ export type PropsDetailPenerimaanData = {
     Penerimaan: DetailPenerimaan;
     Baris: BarisDetailPenerimaan[];
     BukanStok?: BarisBukanStokBelanja[];
+    /** D-446: foto nota ke-2 dst. (yang pertama ada di `Penerimaan.Lampiran`). */
+    LampiranTambahan?: { Id: number; Nama: string; Ukuran: number }[];
     Retur: (RingkasDokumen & { Total: string })[];
     Jurnal: JurnalDokumen[];
     Riwayat: RiwayatDokumen[];

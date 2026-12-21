@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Akuntansi\Layanan;
 
 use App\Domain\Akuntansi\Model\TransaksiKasBank;
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use App\Domain\Tenant\Layanan\PenjagaPenyimpanan;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
@@ -26,21 +27,21 @@ final class PenyimpanLampiranKasBank
     public function Simpan(int $idTenant, UploadedFile $berkas, string $folder = 'kas-bank'): array
     {
         $penjaga = app(PenjagaPenyimpanan::class);
-        $penjaga->Pastikan($idTenant, (int) $berkas->getSize());
-        $ekstensi = Str::lower($berkas->guessExtension() ?? $berkas->getClientOriginalExtension());
-        $path = $this->AmbilDisk()->putFileAs("akuntansi/{$folder}/{$idTenant}", $berkas, Str::ulid().'.'.$ekstensi);
+        $olah = app(KompresorGambar::class)->Olah($berkas);
+        $penjaga->Pastikan($idTenant, $olah['Ukuran']);
+        $path = "akuntansi/{$folder}/{$idTenant}/".Str::ulid().'.'.$olah['Ekstensi'];
 
-        if ($path === false) {
+        if (! $this->AmbilDisk()->put($path, $olah['Isi'])) {
             throw new RuntimeException('Lampiran gagal disimpan.');
         }
 
-        $penjaga->Catat($idTenant, (int) $berkas->getSize());
+        $penjaga->Catat($idTenant, $olah['Ukuran']);
 
         return [
             'Path' => $path,
-            'NamaAsli' => Str::limit(basename($berkas->getClientOriginalName()), 150, ''),
-            'Mime' => (string) $berkas->getMimeType(),
-            'Ukuran' => (int) $berkas->getSize(),
+            'NamaAsli' => KompresorGambar::NamaBaru($berkas->getClientOriginalName(), $olah['Dikompres'], $olah['Ekstensi']),
+            'Mime' => $olah['Mime'],
+            'Ukuran' => $olah['Ukuran'],
         ];
     }
 

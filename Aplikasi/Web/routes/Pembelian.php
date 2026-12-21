@@ -77,6 +77,7 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::PembelianKelola)
     Route::get('/penerimaan/{penerimaan}', [PenerimaanBarangKontroler::class, 'Detail'])->where('penerimaan', $ulid)->name('kelola.pembelian.penerimaan.detail');
     Route::post('/penerimaan/{penerimaan}/batalkan', [PenerimaanBarangKontroler::class, 'Batalkan'])->where('penerimaan', $ulid)->name('kelola.pembelian.penerimaan.batalkan');
     Route::get('/penerimaan/{penerimaan}/lampiran', [PenerimaanBarangKontroler::class, 'Lampiran'])->where('penerimaan', $ulid)->name('kelola.pembelian.penerimaan.lampiran');
+    Route::get('/penerimaan/{penerimaan}/lampiran/{lampiran}', [PenerimaanBarangKontroler::class, 'LampiranTambahan'])->where('penerimaan', $ulid)->whereNumber('lampiran')->name('kelola.pembelian.penerimaan.lampiran-tambahan');
 
     Route::get('/belanja-stok', [PenerimaanBarangKontroler::class, 'BuatBelanja'])->name('kelola.pembelian.belanja-stok.buat');
     Route::post('/belanja-stok', [PenerimaanBarangKontroler::class, 'SimpanBelanja'])->middleware(TolakKirimGanda::class)->name('kelola.pembelian.belanja-stok.simpan');

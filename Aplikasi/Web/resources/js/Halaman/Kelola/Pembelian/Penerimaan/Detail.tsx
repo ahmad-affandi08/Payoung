@@ -153,6 +153,7 @@ export default function HalamanDetailPenerimaan({
     Penerimaan: p,
     Baris,
     BukanStok = [],
+    LampiranTambahan = [],
     Retur,
     Jurnal,
     Riwayat,
@@ -243,10 +244,21 @@ export default function HalamanDetailPenerimaan({
                 <Keterangan label={p.BelanjaStok ? 'Nomor nota' : 'Surat jalan'}>{p.NomorSuratJalan ?? '—'}</Keterangan>
                 <Keterangan label="Dicatat oleh">{p.DibuatOleh ?? '—'}</Keterangan>
                 {p.Lampiran ? (
-                    <Keterangan label="Lampiran">
-                        <a href={`${alamat}/${p.Uuid}/lampiran`} className="text-brand underline">
-                            {p.Lampiran.Nama}
-                        </a>
+                    <Keterangan label={LampiranTambahan.length > 0 ? 'Lampiran (foto nota)' : 'Lampiran'}>
+                        <span className="flex flex-col gap-1">
+                            <a href={`${alamat}/${p.Uuid}/lampiran`} className="text-brand break-all underline">
+                                {p.Lampiran.Nama}
+                            </a>
+                            {LampiranTambahan.map((l) => (
+                                <a
+                                    key={l.Id}
+                                    href={`${alamat}/${p.Uuid}/lampiran/${String(l.Id)}`}
+                                    className="text-brand break-all underline"
+                                >
+                                    {l.Nama}
+                                </a>
+                            ))}
+                        </span>
                     </Keterangan>
                 ) : null}
                 {p.Catatan ? <Keterangan label="Catatan">{p.Catatan}</Keterangan> : null}

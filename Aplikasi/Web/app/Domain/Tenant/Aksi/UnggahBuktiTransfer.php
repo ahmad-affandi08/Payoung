@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Tenant\Aksi;
 
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Tenant\Data\DataBuktiTransfer;
@@ -77,10 +78,10 @@ final class UnggahBuktiTransfer
                 }
 
                 $folder = trim((string) config('tagihan.FolderBukti'), '/').'/'.$tagihan->IdTenant;
-                $namaBerkas = Str::lower((string) Str::ulid()).'.'.($data->berkas->extension() ?: 'bin');
-                $path = $data->berkas->storeAs($folder, $namaBerkas, ['disk' => $disk]) ?: null;
+                $olah = app(KompresorGambar::class)->Olah($data->berkas);
+                $path = $folder.'/'.Str::lower((string) Str::ulid()).'.'.($olah['Ekstensi'] ?: 'bin');
 
-                if ($path === null) {
+                if (! Storage::disk($disk)->put($path, $olah['Isi'])) {
                     throw new PelanggaranAturanBisnis('BuktiGagalDisimpan', 'Bukti transfer gagal disimpan. Coba unggah lagi.', 'Bukti');
                 }
 
@@ -97,9 +98,9 @@ final class UnggahBuktiTransfer
                     'BankTujuan' => $rekening['NamaBank'],
                     'NomorRekeningTujuan' => $rekening['NomorRekening'],
                     'PathBukti' => $path,
-                    'NamaFileBukti' => Str::limit($data->berkas->getClientOriginalName(), 250, ''),
-                    'MimeBukti' => (string) $data->berkas->getMimeType(),
-                    'UkuranBukti' => (int) $data->berkas->getSize(),
+                    'NamaFileBukti' => KompresorGambar::NamaBaru($data->berkas->getClientOriginalName(), $olah['Dikompres'], $olah['Ekstensi']),
+                    'MimeBukti' => $olah['Mime'],
+                    'UkuranBukti' => $olah['Ukuran'],
                     'IdPenggunaPengunggah' => $idPengguna,
                     'EmailPemberitahuan' => $emailPengguna,
                     'NamaPemberitahuan' => $namaPengguna,

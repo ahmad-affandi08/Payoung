@@ -22,6 +22,7 @@ use App\Domain\Pembelian\Model\PembayaranHutangAlokasi;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pembelian\Model\PenerimaanBarangBukanStok;
 use App\Domain\Pembelian\Model\PenerimaanBarangDetail;
+use App\Domain\Pembelian\Model\PenerimaanBarangLampiran;
 use App\Domain\Pembelian\Model\PengirimanPesananPembelian;
 use App\Domain\Pembelian\Model\PermintaanPembelian;
 use App\Domain\Pembelian\Model\PesananPembelian;
@@ -232,6 +233,7 @@ final class DetailPembelian
                 ];
             })->all()),
             'BukanStok' => $this->BukanStok($grn),
+            'LampiranTambahan' => array_values(PenerimaanBarangLampiran::query()->where('IdPenerimaanBarang', $grn->Id)->orderBy('Urutan')->get()->map(fn (PenerimaanBarangLampiran $l): array => ['Id' => $l->Id, 'Nama' => $l->NamaLampiran, 'Ukuran' => $l->UkuranLampiran])->all()),
             'Retur' => array_values(ReturPembelian::query()->where('IdPenerimaanBarang', $grn->Id)->orderBy('Id')->get()->map(fn (ReturPembelian $r): array => [
                 'Uuid' => $r->Uuid, 'Nomor' => $r->Nomor, 'Tanggal' => $r->Tanggal->format('Y-m-d'), 'Status' => $r->Status->value, 'LabelStatus' => $r->Status->AmbilLabel(),
                 'Total' => Uang::Dari($r->NilaiHutang)->Tambah(Uang::Dari($r->Pajak))->KeString(),

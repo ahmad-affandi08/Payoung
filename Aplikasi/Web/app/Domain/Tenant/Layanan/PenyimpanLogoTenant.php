@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenant\Layanan;
 
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -20,10 +21,10 @@ final class PenyimpanLogoTenant
 {
     public function Simpan(int $idTenant, UploadedFile $berkas): string
     {
-        $ekstensi = Str::lower($berkas->guessExtension() ?? $berkas->getClientOriginalExtension());
-        $path = $this->AmbilDisk()->putFileAs("tenant/{$idTenant}", $berkas, 'logo-'.Str::lower((string) Str::ulid()).".{$ekstensi}");
+        $olah = app(KompresorGambar::class)->Olah($berkas, 512, 85, true);
+        $path = "tenant/{$idTenant}/logo-".Str::lower((string) Str::ulid()).".{$olah['Ekstensi']}";
 
-        if ($path === false) {
+        if (! $this->AmbilDisk()->put($path, $olah['Isi'])) {
             throw new RuntimeException('Logo gagal disimpan.');
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Penjualan\Layanan;
 
+use App\Domain\Bersama\Berkas\Layanan\KompresorGambar;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,10 +20,11 @@ final class PenyimpanGambarQris
 {
     public function Simpan(int $idTenant, UploadedFile $berkas): string
     {
-        $ekstensi = Str::lower($berkas->guessExtension() ?? $berkas->getClientOriginalExtension());
-        $path = $this->AmbilDisk()->putFileAs("metode-pembayaran/{$idTenant}", $berkas, Str::lower((string) Str::ulid()).".{$ekstensi}");
+        // Mutu tinggi dan sisi 1200 px supaya kode QR tetap terpindai.
+        $olah = app(KompresorGambar::class)->Olah($berkas, 1200, 90);
+        $path = "metode-pembayaran/{$idTenant}/".Str::lower((string) Str::ulid()).".{$olah['Ekstensi']}";
 
-        if ($path === false) {
+        if (! $this->AmbilDisk()->put($path, $olah['Isi'])) {
             throw new RuntimeException('Gambar QRIS gagal disimpan.');
         }
 
