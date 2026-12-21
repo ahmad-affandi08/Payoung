@@ -792,6 +792,11 @@ final penyediaJumlahVoidReturShift = StreamProvider.family<int, String>(
   (ref, uuidShift) => ref.watch(penyediaRepositoriPenjualan).PantauJumlahVoidReturShift(uuidShift),
 );
 
+/// Jumlah penjualan sebuah shift: penjualan QRIS/nontunai tidak mengubah tunai bersih, jadi tanpa ini laporan shift tertinggal.
+final penyediaJumlahPenjualanShift = StreamProvider.family<int, String>(
+  (ref, uuidShift) => ref.watch(penyediaRepositoriPenjualan).PantauJumlahPenjualanShift(uuidShift),
+);
+
 /// Retur perangkat pada tanggal bisnis hari ini beserta status sinkron (F-09).
 final penyediaReturHariIni = StreamProvider<List<RiwayatRetur>>((ref) async* {
   final konteks = await ref.watch(penyediaKonteksPenjualan.future);
@@ -805,6 +810,7 @@ final penyediaLaporanShift = FutureProvider.family<LaporanShift, String>((ref, u
   ref.watch(penyediaShift(uuidShift));
   ref.watch(penyediaMutasiShift(uuidShift));
   ref.watch(penyediaTunaiShift(uuidShift));
+  ref.watch(penyediaJumlahPenjualanShift(uuidShift));
   ref.watch(penyediaRefundTunaiShift(uuidShift));
   ref.watch(penyediaJumlahVoidReturShift(uuidShift));
   return ref.watch(penyediaLayananTutupShift).SusunLaporan(uuidShift);

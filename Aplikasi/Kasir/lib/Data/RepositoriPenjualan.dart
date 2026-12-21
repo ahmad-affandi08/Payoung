@@ -304,6 +304,16 @@ class RepositoriPenjualan {
     });
   }
 
+  /// Jumlah penjualan sebuah shift (pemicu hitung ulang laporan shift: penjualan nontunai tidak mengubah tunai bersih).
+  Stream<int> PantauJumlahPenjualanShift(String uuidShift) => db
+      .customSelect(
+        'SELECT COUNT(*) AS Jumlah FROM Penjualan WHERE UuidShift = ?1',
+        variables: [Variable.withString(uuidShift)],
+        readsFrom: {db.penjualan},
+      )
+      .watchSingle()
+      .map((b) => b.read<int>('Jumlah'));
+
   /// Semua penjualan sebuah shift beserta detail & pembayarannya (laporan shift X/Z, F-11).
   Future<
     ({List<BarisPenjualan> penjualan, List<BarisPenjualanDetail> detail, List<BarisPenjualanPembayaran> pembayaran})

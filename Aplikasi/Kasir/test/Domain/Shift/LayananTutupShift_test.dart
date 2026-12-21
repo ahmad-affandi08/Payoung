@@ -98,6 +98,31 @@ void main() {
   setUp(() => u = LingkunganUji.Buat());
   tearDown(() => u.Tutup());
 
+  test('penjualan QRIS murni menggerakkan pemicu laporan shift padahal tunai bersih tidak berubah', () async {
+    await Siapkan();
+    final repo = u.repositoriPenjualan;
+    final jumlah = <int>[];
+    final tunai = <String>[];
+    final langgananJumlah = repo.PantauJumlahPenjualanShift(shift.Uuid).listen(jumlah.add);
+    final langgananTunai = repo.PantauTunaiBersihShift(shift.Uuid).listen((t) => tunai.add(t.toString()));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final awal = jumlah.last;
+    final tunaiAwal = tunai.last;
+
+    await u.penjualan.Bayar(
+      keranjang: KeranjangContoh(),
+      pembayaran: [PembayaranMasukan(metode: Metode('QrisStatis'), jumlah: Uang.DariBulat(67100))],
+      kasir: rina,
+      k: k,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(jumlah.last, awal + 1);
+    expect(tunai.last, tunaiAwal);
+    await langgananJumlah.cancel();
+    await langgananTunai.cancel();
+  });
+
   test('HitungKasSeharusnya = kas awal + tunai bersih + masuk − keluar − setoran − refund tunai', () {
     expect(
       LayananTutupShift.HitungKasSeharusnya(
