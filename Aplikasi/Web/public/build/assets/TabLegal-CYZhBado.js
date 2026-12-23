@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-C8M1-3wQ.js";import{t}from"./NavigasiTab-i9e-FJwC.js";var n=e(),r=[{label:`Dokumen legal`,href:`/legal`},{label:`Templat pesan`,href:`/template-komunikasi`}];function i(){return(0,n.jsx)(t,{label:`Legal`,daftarTab:r})}export{i as t};

@@ -110,10 +110,10 @@ void main() {
         judul: 'Es Kopi Susu Aren',
         saatTutup: () {},
         tataLetak: TataLetakPanel.Layar,
-        anak: Column(
+        anak: const Column(
           children: [
-            const Expanded(child: SizedBox.shrink()),
-            const KakiPanelTugas(anak: Text('Tambah')),
+            Expanded(child: SizedBox.shrink()),
+            KakiPanelTugas(anak: Text('Tambah')),
           ],
         ),
       ),

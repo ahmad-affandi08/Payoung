@@ -10,7 +10,6 @@ use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Kueri\InfoProdukStok;
 use App\Domain\Organisasi\Data\DataInfoGudang;
 use App\Domain\Organisasi\Kueri\InfoGudang;
-use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Persediaan\Data\DataBarisStokAwal;
 use App\Domain\Persediaan\Layanan\Hpp\AritmetikaHpp;
 use Brick\Math\BigDecimal;
@@ -22,7 +21,7 @@ use Carbon\CarbonImmutable;
  *
  * - lokasi stok dikenal dan aktif (`GudangTidakDikenal` / `GudangDiarsipkan`);
  * - 1 ≤ baris ≤ `persediaan.StokAwal.MaksimalBaris` (`BarisKosong` / `BarisTerlaluBanyak`);
- * - tanggal ≤ tanggal bisnis hari ini di outlet lokasi (`TanggalDiMasaDepan`);
+ * - tanggal ≤ tanggal kalender hari ini di outlet lokasi, sama dengan dokumen persediaan lain (`TanggalDiMasaDepan`);
  * - per baris: produk dikenal, berstok, bukan Konsinyasi (H-1), belum diarsipkan; jumlah > 0 dalam satuan dasar
  *   (bulat bila satuan tidak desimal, H-2); HPP ≥ 0 maksimal 6 desimal; batch/seri (`PemvalidasiPelacakan`); tanpa
  *   pasangan (produk, batch) ganda.
@@ -42,7 +41,7 @@ final class PemeriksaStokAwal
     public function __construct(
         private readonly InfoProdukStok $infoProduk,
         private readonly InfoGudang $infoGudang,
-        private readonly TanggalBisnisOutlet $tanggalBisnis,
+        private readonly PemeriksaLokasiDokumen $lokasi,
         private readonly PemvalidasiPelacakan $pelacakan,
     ) {}
 
@@ -71,7 +70,7 @@ final class PemeriksaStokAwal
             throw new PelanggaranAturanBisnis('BarisTerlaluBanyak', "Satu dokumen stok awal maksimal {$maksimal} baris. Pecah menjadi beberapa dokumen.", 'Baris');
         }
 
-        $hariIni = $this->tanggalBisnis->Hitung($gudang->idOutlet);
+        $hariIni = $this->lokasi->HariIni($gudang->idOutlet);
 
         if ($tanggal->format('Y-m-d') > $hariIni->format('Y-m-d')) {
             throw new PelanggaranAturanBisnis('TanggalDiMasaDepan', 'Tanggal stok awal tidak boleh melewati hari ini ('.$hariIni->format('d/m/Y').').', 'Tanggal');

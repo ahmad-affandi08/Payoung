@@ -179,6 +179,16 @@ describe('F-05a stok awal draf: pemeriksaan isi (C.6.1)', function (): void {
             ->and(StokAwalDetail::query()->where('IdProduk', $p['Batch']->Id)->value('NomorBatch'))->toBe('B-01');
     });
 
+    it('lewat tengah malam sebelum jam tutup buku, stok awal bertanggal hari ini (kalender) diterima dan besok ditolak', function (): void {
+        [$t, $p] = SiapkanDrafStokAwalUji();
+        $baris = [BantuanStokAwal::Baris($p['Stok'], '1', '38000')];
+        $this->travelTo(CarbonImmutable::now('Asia/Jakarta')->setTime(1, 30));
+        $hariIni = CarbonImmutable::now('Asia/Jakarta');
+
+        expect(AmbilKodeGalatDraf(fn () => BantuanStokAwal::BuatDraf($t['Gudang'], $baris, $hariIni->format('Y-m-d'))))->toBeNull()
+            ->and(AmbilKodeGalatDraf(fn () => BantuanStokAwal::BuatDraf($t['Gudang'], $baris, $hariIni->addDay()->format('Y-m-d'))))->toBe('TanggalDiMasaDepan');
+    });
+
     it('tanggal di masa depan, lokasi stok diarsipkan, dan dokumen tanpa baris ditolak', function (): void {
         [$t, $p] = SiapkanDrafStokAwalUji();
         $baris = [BantuanStokAwal::Baris($p['Stok'], '1', '38000')];

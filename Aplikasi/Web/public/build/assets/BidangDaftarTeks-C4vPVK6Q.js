@@ -1,0 +1,3 @@
+import{i as e,rt as t,t as n}from"./jsx-runtime-C8M1-3wQ.js";import{a as r,i,o as a,r as o,t as s}from"./BagianBidang-t4rG6G_6.js";import{t as c}from"./textarea-C-yCXnZu.js";var l=t(e(),1),u=n();function d({label:e,nilai:t,saatBerubah:n,keterangan:d=`Satu per baris.`,galat:f,disabled:p}){let m=(0,l.useId)();return(0,u.jsxs)(i,{galat:f,children:[(0,u.jsx)(a,{htmlFor:m,children:e}),(0,u.jsx)(c,{id:m,rows:Math.max(3,t.length+1),value:t.join(`
+`),onChange:e=>n(e.target.value.split(`
+`)),disabled:p,"aria-invalid":f?!0:void 0,"aria-describedby":`${m}-keterangan`,className:s(f,`h-auto py-2 field-sizing-fixed`)}),(0,u.jsx)(r,{id:`${m}-keterangan`,children:d}),f?(0,u.jsx)(o,{children:f}):null]})}export{d as t};

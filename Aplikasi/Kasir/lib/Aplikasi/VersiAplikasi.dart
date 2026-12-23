@@ -3,7 +3,7 @@
 /// supaya keduanya tidak menyimpang.
 abstract final class VersiAplikasi {
   static const String versi = '1.0.49';
-  static const int build = 62;
+  static const int build = 63;
 
   /// Contoh `1.0.27+41`.
   static const String lengkap = '$versi+$build';

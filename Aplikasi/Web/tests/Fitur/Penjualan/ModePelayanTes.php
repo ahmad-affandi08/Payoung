@@ -20,8 +20,8 @@ beforeEach(function (): void {
 });
 
 describe('v2.00 mode Pelayan', function (): void {
-    it('peran Pelayan hanya melihat produk & mencatat pesanan meja', function (): void {
-        expect(PeranTenantBawaan::Pelayan->AmbilIzin())->toBe([IzinTenant::ProdukLihat, IzinTenant::PesananMejaCatat])
+    it('peran Pelayan hanya melihat produk, mencatat pesanan meja, dan mengajukan permintaan pembelian (D-436)', function (): void {
+        expect(PeranTenantBawaan::Pelayan->AmbilIzin())->toBe([IzinTenant::ProdukLihat, IzinTenant::PesananMejaCatat, IzinTenant::PembelianPermintaanBuat])
             ->and(IzinTenant::PesananMejaCatat->AmbilKelompok())->toBe('Penjualan');
     });
 

@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-C8M1-3wQ.js";import{a as t}from"./dist-Bt6_ctn9.js";import{n}from"./TabTautan-L6Ywxcs2.js";var r=e();function i({label:e,daftarTab:i}){let{url:a}=t();return(0,r.jsx)(n,{label:e,tab:i.map(e=>({...e,aktif:a.startsWith(e.href)}))})}export{i as t};

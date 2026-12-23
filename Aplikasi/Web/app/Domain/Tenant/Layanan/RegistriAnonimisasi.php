@@ -158,6 +158,7 @@ final class RegistriAnonimisasi
         'FakturPembelian.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
         'PembayaranHutang.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
         'PenerimaanBarang.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
+        'PenerimaanBarangLampiran.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
         'MutasiKas.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
         'TransaksiKasBank.PathLampiran' => 'Bukti pembukuan: berkas dipertahankan selama masa retensi pajak.',
         'KonfirmasiPembayaranInvoice.PathBukti' => 'Bukti pembukuan: foto bukti transfer pelanggan dipertahankan selama masa retensi pajak.',

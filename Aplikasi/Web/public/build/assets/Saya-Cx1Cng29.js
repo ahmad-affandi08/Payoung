@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-C8M1-3wQ.js";import{t}from"./TampilanAbsen-BctxT-WJ.js";var n=e();function r(e){return(0,n.jsx)(t,{...e})}export{r as default};
