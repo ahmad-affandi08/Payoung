@@ -25,7 +25,7 @@ class MetodeLaporanShift {
   bool get tunai => jenis == LayananTutupShift.jenisTunai;
 }
 
-/// D-40: satu produk terlaris shift (jumlah terjual & total baris, tanpa penjualan yang di-void).
+/// D-40: satu produk terlaris shift (jumlah terjual & pendapatan setelah diskon sebelum pajak, tanpa penjualan yang di-void).
 class ProdukLaporanShift {
   const ProdukLaporanShift({required this.nama, required this.jumlah, required this.total});
 
@@ -280,21 +280,11 @@ class LayananTutupShift {
       ..sort((a, b) => a.tunai == b.tunai ? a.nama.compareTo(b.nama) : (a.tunai ? -1 : 1));
 
     // D-40: produk terlaris & penjualan per jam, dari penjualan yang dihitung saja (void tidak ikut).
-    final perProduk = <String, ProdukLaporanShift>{};
-    for (final d in dokumen.detail.where((d) => uuidDihitung.contains(d.UuidPenjualan))) {
-      final lama = perProduk[d.UuidProduk];
-      perProduk[d.UuidProduk] = ProdukLaporanShift(
-        nama: lama?.nama ?? d.NamaProduk,
-        jumlah: (lama?.jumlah ?? Kuantitas.Nol()).Tambah(Kuantitas.Dari(d.Jumlah)),
-        total: (lama?.total ?? Uang.Nol()).Tambah(Uang.Dari(d.TotalBaris)),
-      );
-    }
     int UrutTerbanyak(ProdukLaporanShift a, ProdukLaporanShift b) {
       final banding = b.jumlah.compareTo(a.jumlah);
       return banding != 0 ? banding : b.total.Bandingkan(a.total);
     }
 
-    final terlaris = perProduk.values.toList()..sort(UrutTerbanyak);
     // Pendapatan per menu di kertas rekap = setelah diskon, sebelum pajak & biaya layanan, sehingga jumlahnya sama
     // dengan "Penjualan bersih" di rekap yang sama.
     final perMenu = <String, ProdukLaporanShift>{};
@@ -316,7 +306,7 @@ class LayananTutupShift {
 
     return LaporanShift(
       shift: shift,
-      terlaris: terlaris.take(LaporanShift.batasTerlaris).toList(),
+      terlaris: menuTerjual.take(LaporanShift.batasTerlaris).toList(),
       menuTerjual: menuTerjual,
       perJam: perJam,
       jumlahTransaksi: dihitung.length,

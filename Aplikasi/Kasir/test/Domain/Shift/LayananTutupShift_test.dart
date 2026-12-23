@@ -173,6 +173,8 @@ void main() {
     // Daftar untuk kertas rekap memuat semua menu, bukan hanya lima teratas, dan jumlah pendapatannya = penjualan bersih.
     expect(laporan.menuTerjual.map((p) => (p.nama, p.jumlah)), laporan.terlaris.map((p) => (p.nama, p.jumlah)));
     expect(laporan.menuTerjual.fold(Uang.Nol(), (t, p) => t.Tambah(p.total)), laporan.penjualanBersih);
+    // Kartu Produk terlaris di layar memakai angka yang sama dengan kertas rekap.
+    expect(laporan.terlaris.map((p) => p.total), laporan.menuTerjual.take(laporan.terlaris.length).map((p) => p.total));
     expect(laporan.perJam.values.fold(Uang.Nol(), (t, n) => t.Tambah(n)), laporan.totalAkhir);
     expect(laporan.rataRataTransaksi, Uang.DariBulat(67100));
   });
