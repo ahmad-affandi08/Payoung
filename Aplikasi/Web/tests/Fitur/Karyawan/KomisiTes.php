@@ -80,6 +80,16 @@ describe('F-18 komisi penjualan', function (): void {
             ->and(Komisi::query()->count())->toBe(2);
     });
 
+    it('staf yang sama di beberapa baris diterima, staf ganda dalam satu baris ditolak', function (): void {
+        $k = SiapkanKomisi($this);
+        $baris = fn (array $staf): array => ['Produk' => $k['Produk'], 'Jumlah' => '1', 'Harga' => '38500.00', 'Staf' => $staf];
+        $sama = BantuanPenjualan::Item($k, ['Baris' => [$baris([$k['Senior']->Uuid]), $baris([$k['Senior']->Uuid])]]);
+        $ganda = BantuanPenjualan::Item($k, ['Baris' => [$baris([$k['Senior']->Uuid, $k['Senior']->Uuid])]]);
+
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$sama]))->toBe([['Diterima', null]])
+            ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [$ganda])[0][0])->toBe('Ditolak');
+    });
+
     it('aturan sama untuk semua staf: sisa pembulatan ke staf terakhir sehingga Σ bagian = komisi penuh', function (): void {
         $k = SiapkanKomisi($this);
         $ketiga = Karyawan::query()->create(['Nama' => 'Rani Junior', 'LevelStaf' => 'Junior']);

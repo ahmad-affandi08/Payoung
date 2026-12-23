@@ -130,8 +130,13 @@ final class PenanganSinkronBuatPenjualan implements PenanganItemSinkron
             'Baris.*.HargaManual.HargaAsli' => ['required_with:Baris.*.HargaManual', 'string', $uang],
             'Baris.*.HargaManual.Alasan' => ['sometimes', 'nullable', 'string', 'max:100'],
             // F-18: staf yang melayani baris (komisi).
-            'Baris.*.Staf' => ['sometimes', 'nullable', 'array', 'max:'.PencatatKomisiPenjualan::MAKS_STAF_PER_BARIS],
-            'Baris.*.Staf.*' => ['string', 'ulid', 'distinct'],
+            // `distinct` di `Staf.*` membandingkan lintas baris, padahal "Dilayani oleh" boleh sama di semua baris. Ganda hanya dilarang dalam satu baris.
+            'Baris.*.Staf' => ['sometimes', 'nullable', 'array', 'max:'.PencatatKomisiPenjualan::MAKS_STAF_PER_BARIS, function (string $atribut, mixed $nilai, \Closure $gagal): void {
+                if (is_array($nilai) && count($nilai) !== count(array_unique($nilai))) {
+                    $gagal('berisi staf ganda dalam satu baris.');
+                }
+            }],
+            'Baris.*.Staf.*' => ['string', 'ulid'],
             'Baris.*.NomorSeri' => ['sometimes', 'nullable', 'array', 'max:200'],
             'Baris.*.NomorSeri.*' => ['string', 'min:1', 'max:100', 'distinct'],
             'Baris.*.DenganResep' => ['sometimes', 'nullable', 'boolean'],
