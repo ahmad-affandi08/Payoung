@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Organisasi\Kueri;
 
 use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Organisasi\Enum\StatusOrganisasi;
 use App\Domain\Organisasi\Model\Outlet;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,25 @@ final class TanggalBisnisOutlet
         }
 
         return $lokal->startOfDay();
+    }
+
+    /**
+     * Tanggal bisnis paling awal di antara outlet yang boleh diakses (null = semua): bawaan isian tanggal formulir yang
+     * outletnya belum dipilih. Tanpa ini, formulir yang dibuka sebelum `JamTutupBuku` mengisi tanggal yang ditolak server.
+     *
+     * @param  list<int>|null  $idOutlet
+     */
+    public function HitungPalingAwal(?array $idOutlet): CarbonImmutable
+    {
+        $tanggal = Outlet::query()
+            ->where('Status', StatusOrganisasi::Aktif->value)
+            ->when($idOutlet !== null, fn ($kueri) => $kueri->whereKey($idOutlet))
+            ->pluck('Id')
+            ->map(fn ($id): CarbonImmutable => $this->Hitung((int) $id))
+            ->sortBy(fn (CarbonImmutable $t): string => $t->format('Y-m-d'))
+            ->first();
+
+        return $tanggal ?? $this->Hitung(null);
     }
 
     /**

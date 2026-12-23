@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Dipasang di tingkat rute SETELAH middleware izin & cakupan outlet, sehingga otorisasi sudah diperiksa sebelum apa pun
  * ditunda, dan penangan yang ditunda berjalan dengan pengguna, tenant, dan saringan yang sama dengan permintaan aslinya.
- * Cetak/PDF tidak didukung di latar belakang (halaman itu dirender peramban) dan jatuh ke perilaku biasa.
+ * Cetak dan PDF tidak didukung di latar belakang (cetak dirender peramban, PDF dibatasi 1.500 baris) dan jatuh ke perilaku biasa.
  */
 final class EksporDiLatarBelakang
 {
@@ -39,7 +39,7 @@ final class EksporDiLatarBelakang
     {
         $format = PenyajiLaporan::AmbilFormat($permintaan);
 
-        if (! $permintaan->isMethod('GET') || $format === PenyajiLaporan::FORMAT_CETAK) {
+        if (! $permintaan->isMethod('GET') || in_array($format, [PenyajiLaporan::FORMAT_CETAK, PenyajiLaporan::FORMAT_PDF], true)) {
             return $lanjut($permintaan);
         }
 

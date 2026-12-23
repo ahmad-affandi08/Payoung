@@ -11,6 +11,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/Komponen/Ui/alert-dialog';
+import { FokusKeMasalah, PakaiFokusSaatKirimDitolak } from '@/Pustaka/FokusMasalah';
 
 /** Lama dialog berhasil terbuka sebelum menutup sendiri. Dialog gagal tidak pernah menutup sendiri. */
 export const LAMA_DIALOG_BERHASIL_MS = 5000;
@@ -52,6 +53,13 @@ type IsiDialog = { jenis: 'berhasil' | 'gagal'; pesan: string };
  */
 export default function DialogHasil({ berhasil, gagal, penanda, galatBidang }: PropsDialogHasil) {
     const [isi, AturIsi] = useState<IsiDialog | null>(null);
+    // Terpisah dari isi: isi dipertahankan selama animasi tutup, kalau tidak "Berhasil" berkedip jadi "Belum berhasil".
+    const [terbuka, AturTerbuka] = useState(false);
+    const Buka = (isiBaru: IsiDialog) => {
+        AturIsi(isiBaru);
+        AturTerbuka(true);
+    };
+    PakaiFokusSaatKirimDitolak();
 
     // Respons baru (penanda berganti) membuka dialog; menutupnya tidak boleh membukanya lagi. Disetel saat render
     // (pola "menyesuaikan state terhadap prop"), bukan di efek, supaya tidak ada satu render dengan isi lama.
@@ -61,9 +69,9 @@ export default function DialogHasil({ berhasil, gagal, penanda, galatBidang }: P
         AturPenandaDilihat(penanda);
 
         if (gagal && !AdaDialogPenampilGalat()) {
-            AturIsi({ jenis: 'gagal', pesan: gagal });
+            Buka({ jenis: 'gagal', pesan: gagal });
         } else if (!gagal && berhasil) {
-            AturIsi({ jenis: 'berhasil', pesan: berhasil });
+            Buka({ jenis: 'berhasil', pesan: berhasil });
         }
     }
 
@@ -81,7 +89,10 @@ export default function DialogHasil({ berhasil, gagal, penanda, galatBidang }: P
                 .map(([, pesan]) => pesan);
 
             if (hilang.length > 0 && !AdaDialogPenampilGalat()) {
-                AturIsi({ jenis: 'gagal', pesan: [...new Set(hilang)].join(' ') });
+                Buka({ jenis: 'gagal', pesan: [...new Set(hilang)].join(' ') });
+            } else if (Object.keys(galatBidang).length > 0) {
+                // D-448: pesannya ada di halaman, tetapi bisa jauh di luar layar.
+                FokusKeMasalah();
             }
         }, 0);
 
@@ -97,7 +108,7 @@ export default function DialogHasil({ berhasil, gagal, penanda, galatBidang }: P
             return;
         }
 
-        const pewaktu = window.setTimeout(() => AturIsi(null), LAMA_DIALOG_BERHASIL_MS);
+        const pewaktu = window.setTimeout(() => AturTerbuka(false), LAMA_DIALOG_BERHASIL_MS);
 
         return () => window.clearTimeout(pewaktu);
     }, [jenis, isi]);
@@ -105,7 +116,7 @@ export default function DialogHasil({ berhasil, gagal, penanda, galatBidang }: P
     const berhasilTampil = isi?.jenis === 'berhasil';
 
     return (
-        <AlertDialog open={isi !== null} onOpenChange={(buka) => (buka ? undefined : AturIsi(null))}>
+        <AlertDialog open={terbuka} onOpenChange={AturTerbuka}>
             <AlertDialogContent
                 size="sm"
                 data-jenis={isi?.jenis}

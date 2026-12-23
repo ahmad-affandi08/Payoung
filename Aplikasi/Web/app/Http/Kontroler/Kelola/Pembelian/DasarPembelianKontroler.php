@@ -41,7 +41,7 @@ abstract class DasarPembelianKontroler extends DasarPersediaanKontroler
 
     protected function HariIni(): string
     {
-        return app(TanggalBisnisOutlet::class)->Hitung(null)->format('Y-m-d');
+        return app(TanggalBisnisOutlet::class)->HitungPalingAwal($this->IdOutletBoleh())->format('Y-m-d');
     }
 
     /**

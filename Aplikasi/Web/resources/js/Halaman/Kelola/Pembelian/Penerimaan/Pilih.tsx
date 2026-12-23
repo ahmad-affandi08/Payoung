@@ -45,16 +45,8 @@ export default function HalamanPilihPenerimaan({ PesananTerbuka }: PropsPilihPen
 
     return (
         <TataLetakAplikasi judul="Terima barang">
-            <p className="max-w-3xl text-isi text-teks-sekunder">
-                Pilih pesanan yang barangnya datang. Barisnya terisi dari sisa pesanan dan statusnya ikut berubah.
-            </p>
-            <Panel judul="Pesanan yang menunggu barang">
-                <BidangTeks
-                    label="Cari pesanan"
-                    nilai={kata}
-                    saatBerubah={AturKata}
-                    keterangan="Ketik nomor pesanan, nama pemasok, atau lokasi."
-                />
+            <Panel judul="Pesanan mana yang datang?">
+                <BidangTeks label="Cari pesanan" nilai={kata} saatBerubah={AturKata} />
                 {tampil.length === 0 ? (
                     <p className="text-isi text-teks-sekunder">Tidak ada pesanan yang cocok dengan pencarian.</p>
                 ) : (
@@ -87,16 +79,12 @@ export default function HalamanPilihPenerimaan({ PesananTerbuka }: PropsPilihPen
                 )}
             </Panel>
             <Panel judul="Barang tidak dari pesanan?">
-                <p className="text-isi text-teks-sekunder">
-                    Untuk barang yang dibeli langsung atau dipesan lewat telepon, catat penerimaan tanpa pesanan. Untuk
-                    belanja tunai di pasar, pakai Belanja stok.
-                </p>
                 <div className="flex flex-wrap gap-2">
                     <Button asChild variant="outline" className="h-8 pointer-coarse:h-11">
                         <Link href={`${AlamatPembelian}/penerimaan/buat?tanpa-pesanan=1`}>Terima tanpa pesanan</Link>
                     </Button>
                     <Button asChild variant="outline" className="h-8 pointer-coarse:h-11">
-                        <Link href={`${AlamatPembelian}/belanja-stok`}>Belanja stok</Link>
+                        <Link href={`${AlamatPembelian}/belanja-stok`}>Catat belanja</Link>
                     </Button>
                 </div>
             </Panel>

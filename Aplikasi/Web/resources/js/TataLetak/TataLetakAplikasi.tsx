@@ -270,8 +270,9 @@ const menuPersediaan: ItemMenu[] = [
 const menuPembelian: ItemMenu[] = [
     // D-252: "Beli barang" = dari butuh sampai barang diterima. Permintaan pembelian dulu hanya terjangkau lewat tombol
     // di daftar Pesanan pembelian.
+    // D-448: langsung membuka form belanja, tanpa halaman pilihan.
     {
-        label: 'Belanja stok',
+        label: 'Catat belanja',
         href: '/kelola/pembelian/belanja-stok',
         izin: IzinTenant.PembelianKelola,
         kelompok: 'Beli barang',
@@ -986,7 +987,7 @@ const tabProdukStok = SusunTab(
 );
 
 const tabPembelian = SusunTab(menuPembelian, [
-    ['Belanja stok', ['pembelian/belanja-stok']],
+    ['Catat belanja', ['pembelian/belanja-stok']],
     ['Pesanan beli', ['pembelian/pesanan', 'pembelian/permintaan', 'pembelian/penerimaan']],
     [
         'Tagihan pemasok',
@@ -1165,6 +1166,29 @@ export const daftarMenu: (ItemMenu | GrupMenu)[] = [
  * Sumber data pencarian cepat. Aktif hanya bila halaman daftarnya (`alamat`) ada di menu yang boleh dilihat, jadi
  * mengikuti izin yang sama dengan sidebar; server tetap memeriksa izin & tenant pada endpoint JSON TabelData.
  */
+/** Dokumen bernomor yang rinciannya ada di `{alamat}/{uuid}` (D-448). */
+function SumberDokumen(
+    id: string,
+    label: string,
+    alamat: string,
+    ikon: SumberPencarian['ikon'],
+    AmbilKeterangan: (b: Record<string, unknown>) => string | null = (b) =>
+        typeof b.NamaPemasok === 'string' ? b.NamaPemasok : null,
+): SumberPencarian {
+    return {
+        id,
+        label,
+        alamat,
+        ikon,
+        hanyaNomor: true,
+        AmbilHasil: (b) => ({
+            judul: String(b.Nomor),
+            keterangan: AmbilKeterangan(b) || null,
+            href: `${alamat}/${String(b.Uuid)}`,
+        }),
+    };
+}
+
 const sumberPencarian: SumberPencarian[] = [
     {
         id: 'produk',
@@ -1246,6 +1270,13 @@ const sumberPencarian: SumberPencarian[] = [
             href: `/kelola/penjualan/${String(b.Uuid)}`,
         }),
     },
+    SumberDokumen('permintaan-pembelian', 'Permintaan pembelian', '/kelola/pembelian/permintaan', 'Pembelian'),
+    SumberDokumen('pesanan-pembelian', 'Pesanan pembelian', '/kelola/pembelian/pesanan', 'Pembelian'),
+    SumberDokumen('penerimaan-barang', 'Belanja & penerimaan barang', '/kelola/pembelian/penerimaan', 'Pembelian'),
+    SumberDokumen('faktur-pembelian', 'Faktur pembelian', '/kelola/pembelian/faktur', 'Pembelian'),
+    SumberDokumen('transfer-stok', 'Transfer stok', '/kelola/persediaan/transfer', 'Gudang', (b) =>
+        [b.NamaGudangAsal, b.NamaGudangTujuan].filter((x): x is string => typeof x === 'string').join(' ke '),
+    ),
 ];
 
 /**

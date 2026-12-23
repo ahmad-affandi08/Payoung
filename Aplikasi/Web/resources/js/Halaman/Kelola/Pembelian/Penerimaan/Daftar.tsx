@@ -69,7 +69,7 @@ export default function HalamanDaftarPenerimaan({ Penerimaan, OpsiStatus, OpsiPe
             <AksiHalaman
                 utama={<TombolBuat href={`${alamat}/buat`} label="Terima barang" izin={Izin} />}
                 lainnya={[
-                    ...(Izin.Kelola ? [{ label: 'Belanja stok', href: `${AlamatPembelian}/belanja-stok` }] : []),
+                    ...(Izin.Kelola ? [{ label: 'Catat belanja', href: `${AlamatPembelian}/belanja-stok` }] : []),
                     { label: 'Biaya tambahan', href: `${AlamatPembelian}/biaya-tambahan` },
                 ]}
             />

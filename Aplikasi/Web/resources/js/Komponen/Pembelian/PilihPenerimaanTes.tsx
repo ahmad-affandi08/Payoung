@@ -108,7 +108,7 @@ describe('Halaman pilih pesanan untuk terima barang', () => {
         expect(screen.getByRole('link', { name: 'Terima tanpa pesanan' }).getAttribute('href')).toBe(
             '/kelola/pembelian/penerimaan/buat?tanpa-pesanan=1',
         );
-        expect(screen.getByRole('link', { name: 'Belanja stok' }).getAttribute('href')).toBe(
+        expect(screen.getByRole('link', { name: 'Catat belanja' }).getAttribute('href')).toBe(
             '/kelola/pembelian/belanja-stok',
         );
     });
@@ -167,8 +167,8 @@ describe('Saran pesanan terbuka di form tanpa pesanan', () => {
         expect(container.textContent).toBe('');
 
         RenderUlang(<PetunjukPesananDiBelanja jumlah={2} />);
-        expect(screen.getByText('Ada 2 pesanan pembelian yang belum diterima')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'terima dari pesanan' }).getAttribute('href')).toBe(
+        expect(screen.getByText('2 pesanan belum diterima')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Terima barang dari pesanan' }).getAttribute('href')).toBe(
             '/kelola/pembelian/penerimaan/buat',
         );
     });

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RenderUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
@@ -44,6 +44,23 @@ describe('Aksi massal rekap gaji (tambahan)', () => {
                 Catatan: 'THR 2026',
                 Uuid: ['01J9KRY0000000000000000001', '01J9KRY0000000000000000002'],
             },
+            expect.anything(),
+        );
+    });
+
+    it('D-448: isi dari absensi meminta konfirmasi lalu mengirim karyawan terpilih', () => {
+        const konteks = Konteks(['01J9KRY0000000000000000001']);
+        RenderUji(<AksiMassalGaji alamat="/kelola/karyawan/gaji/REKAP" konteks={konteks} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Isi dari absensi' }));
+        const dialog = screen.getByRole('alertdialog');
+        expect(dialog.textContent).toContain('Jam lembur yang diketik sendiri ikut diganti.');
+        expect(tiruanRouter.post).not.toHaveBeenCalled();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Isi dari absensi' }));
+
+        expect(tiruanRouter.post).toHaveBeenCalledWith(
+            '/kelola/karyawan/gaji/REKAP/isi-dari-absensi',
+            { Uuid: ['01J9KRY0000000000000000001'] },
             expect.anything(),
         );
     });

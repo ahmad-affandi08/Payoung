@@ -152,6 +152,26 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         return back()->with('Kilat', "Tambahan ditambahkan ke {$jumlah} karyawan.");
     }
 
+    /** D-448: hitung ulang hari masuk, lembur, dan potongan kehadiran karyawan terpilih dari absensi terbaru. */
+    public function IsiDariAbsensi(string $rekap, Request $permintaan, KelolaRekapGaji $kelola): RedirectResponse
+    {
+        $data = $permintaan->validate([
+            'Uuid' => ['required', 'array', 'min:1', 'max:'.KelolaRekapGaji::MAKS_TAMBAHAN_MASSAL],
+            'Uuid.*' => ['required', 'ulid', 'distinct'],
+        ], [], ['Uuid' => 'karyawan terpilih']);
+        $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
+        /** @var list<string> $uuid */
+        $uuid = array_values($data['Uuid']);
+        $hasil = $kelola->IsiDariAbsensi($model, $uuid);
+        $pesan = $hasil['Diubah'] === 0 ? 'Angka sudah sesuai absensi, tidak ada yang berubah.' : "Gaji {$hasil['Diubah']} karyawan dihitung ulang dari absensi.";
+
+        if ($hasil['TanpaAbsensi'] !== []) {
+            $pesan .= ' Tidak diubah karena belum punya absensi di periode ini: '.implode(', ', $hasil['TanpaAbsensi']).'.';
+        }
+
+        return back()->with('Kilat', $pesan);
+    }
+
     public function Bayar(string $rekap, Request $permintaan, KelolaRekapGaji $kelola): RedirectResponse
     {
         $data = $permintaan->validate([

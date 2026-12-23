@@ -321,6 +321,30 @@ describe('TabelData (D-16, PRD §17.4.3)', () => {
         expect(screen.getByRole('button', { name: 'Filter' })).toBeTruthy();
     });
 
+    it('HP: kolom utama kedua tetap tampil berlabel, tidak hilang (D-448)', () => {
+        AturLebar('hp');
+        const kolomNota: KolomTabel<{ Nomor: string; Jumlah: string }>[] = [
+            { id: 'Nomor', accessorKey: 'Nomor', meta: { label: 'Nomor', prioritas: 'utama' } },
+            { id: 'Jumlah', accessorKey: 'Jumlah', meta: { label: 'Jumlah', prioritas: 'utama' } },
+        ];
+        Render(
+            <TabelData
+                id="nota"
+                label="Daftar nota"
+                kolom={kolomNota}
+                sumber={{ mode: 'lokal', data: [{ Nomor: 'GR/1', Jumlah: 'Rp 5.000' }] }}
+                ambilIdBaris={(b) => b.Nomor}
+                cari={false}
+                kosong={{ judul: 'Kosong.' }}
+            />,
+        );
+        const baris = within(screen.getByRole('list', { name: 'Daftar nota' })).getByRole('listitem');
+
+        expect(within(baris).getByText('Jumlah')).toBeTruthy();
+        expect(within(baris).getByText('Rp 5.000')).toBeTruthy();
+        expect(within(baris).queryByText('Nomor')).toBeNull();
+    });
+
     it('HP: penuhDiHp menaruh label di atas sel selebar kartu, bukan berdampingan dengan nilai (D-291)', () => {
         AturLebar('hp');
         type BarisHarga = { Id: string; Nama: string; Harga: string };

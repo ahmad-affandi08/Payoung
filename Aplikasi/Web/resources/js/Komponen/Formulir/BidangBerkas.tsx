@@ -21,7 +21,7 @@ type PropsBidangBerkas = {
     maksimal: number;
     ukuranMaksimalKb: number;
     galat?: string | undefined;
-    /** Berkas wajib diisi: keterangan tidak lagi bertuliskan "Opsional". */
+    /** Berkas wajib diisi: keterangan diawali "Wajib diisi". */
     wajib?: boolean;
 };
 
@@ -38,7 +38,7 @@ export default function BidangBerkas({
 }: PropsBidangBerkas) {
     const id = useId();
     const masukan = useRef<HTMLInputElement>(null);
-    const keterangan = `${wajib ? 'Wajib diisi.' : 'Opsional.'} Maksimal ${maksimal} berkas, masing-masing ${FormatUkuranBerkas(ukuranMaksimalKb * 1024)} (${ekstensi.join(', ')}).`;
+    const keterangan = `${wajib ? 'Wajib diisi. ' : ''}Maksimal ${maksimal} berkas, masing-masing ${FormatUkuranBerkas(ukuranMaksimalKb * 1024)}.`;
     const Hapus = (indeks: number) => {
         saatBerubah(berkas.filter((_, i) => i !== indeks));
 

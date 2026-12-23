@@ -1,4 +1,4 @@
-import { ChevronDownIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, PrinterIcon } from 'lucide-react';
+import { ChevronDownIcon, DownloadIcon, FileSpreadsheetIcon, FileTextIcon, FileTypeIcon } from 'lucide-react';
 
 import { Button } from '@/Komponen/Ui/button';
 import { cn } from '@/Komponen/Ui/utils';
@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 /** Ukuran sama dengan `Tombol` (h-8, 44px di layar sentuh) supaya sejajar dengan tombol aksi di sebelahnya. */
 const kelasTombol = 'h-8 pointer-coarse:h-11 px-4 text-label font-semibold';
 
-export type FormatEkspor = 'xlsx' | 'csv' | 'cetak';
+export type FormatEkspor = 'xlsx' | 'csv' | 'pdf';
 
 type PropsTombolEkspor = {
     /** Alamat ekspor tanpa query, mis. `/kelola/laporan/penjualan/ekspor`. */
@@ -24,7 +24,7 @@ type PropsTombolEkspor = {
 const DAFTAR_FORMAT: Record<FormatEkspor, { judul: string; ikon: typeof DownloadIcon }> = {
     xlsx: { judul: 'Excel', ikon: FileSpreadsheetIcon },
     csv: { judul: 'CSV', ikon: FileTextIcon },
-    cetak: { judul: 'PDF', ikon: PrinterIcon },
+    pdf: { judul: 'PDF', ikon: FileTypeIcon },
 };
 
 /** Alamat unduhan satu format: menambahkan `format` ke query saringan halaman. */
@@ -36,15 +36,16 @@ export function BuatAlamatEkspor(alamat: string, query: string, format: FormatEk
 }
 
 /**
- * Tombol ekspor seragam semua laporan (D-43): satu tombol "Ekspor" dengan pilihan Excel, CSV, dan PDF (halaman cetak). Excel dan CSV yang terlalu besar dialihkan server ke Pusat Unduhan (D-430).
- * Semua pilihan memakai saringan halaman yang sedang aktif. Pilihan cetak dibuka di tab baru.
+ * Tombol ekspor seragam semua laporan (D-43): satu tombol "Ekspor" dengan pilihan Excel, CSV, dan PDF. PDF dibuat server dan
+ * langsung diunduh (D-448, bukan halaman cetak peramban). Excel dan CSV yang terlalu besar dialihkan server ke Pusat Unduhan (D-430).
+ * Semua pilihan memakai saringan halaman yang sedang aktif.
  */
 export default function TombolEkspor({
     alamat,
     query = '',
     label = 'Ekspor',
     nonaktif = false,
-    format = ['xlsx', 'csv', 'cetak'],
+    format = ['xlsx', 'csv', 'pdf'],
     className,
 }: PropsTombolEkspor) {
     if (nonaktif) {
@@ -71,10 +72,7 @@ export default function TombolEkspor({
 
                     return (
                         <DropdownMenuItem key={jenis} asChild className="cursor-pointer gap-3">
-                            <a
-                                href={BuatAlamatEkspor(alamat, query, jenis)}
-                                {...(jenis === 'cetak' ? { target: '_blank', rel: 'noopener' } : {})}
-                            >
+                            <a href={BuatAlamatEkspor(alamat, query, jenis)}>
                                 <Ikon aria-hidden="true" className="size-4 shrink-0 text-teks-sekunder" />
                                 <span className="text-label font-semibold text-teks-utama">{judul}</span>
                             </a>

@@ -81,6 +81,42 @@ describe('Pencarian cepat di kepala halaman', () => {
         expect(tiruanRouter.visit).toHaveBeenCalledWith('/kelola/produk/P1');
     });
 
+    it('D-448: dokumen pembelian & transfer dicari menurut nomor, hanya bila kata memuat angka', async () => {
+        const akses = { Pemilik: false, Izin: ['pembelian.kelola', 'persediaan.lihat'] };
+        const dokumen = SusunPencarian(SaringMenuTerlihat(akses), akses).sumber.filter((s) => s.hanyaNomor);
+        expect(dokumen.map((s) => s.id)).toEqual([
+            'permintaan-pembelian',
+            'pesanan-pembelian',
+            'penerimaan-barang',
+            'faktur-pembelian',
+            'transfer-stok',
+        ]);
+        expect(dokumen[2]?.AmbilHasil({ Uuid: 'T1', Nomor: 'GRN/1', NamaPemasok: null })).toEqual({
+            judul: 'GRN/1',
+            keterangan: null,
+            href: '/kelola/pembelian/penerimaan/T1',
+        });
+        expect(
+            dokumen[4]?.AmbilHasil({ Uuid: 'T2', Nomor: 'TS/2', NamaGudangAsal: 'Gudang', NamaGudangTujuan: 'Toko' }),
+        ).toMatchObject({ keterangan: 'Gudang ke Toko' });
+
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        RenderDenganKueri(<PencarianCepat halaman={halaman} sumber={[...sumber, ...dokumen]} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Pencarian cepat' }));
+        const Ketik = async (kata: string) => {
+            fireEvent.change(screen.getByLabelText('Kata pencarian'), { target: { value: kata } });
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(350);
+            });
+        };
+
+        await Ketik('beras');
+        expect(panggilanFetch).toEqual(['/kelola/produk?cari=beras']);
+        await Ketik('2612');
+        await waitFor(() => expect(panggilanFetch).toContain('/kelola/pembelian/penerimaan?cari=2612'));
+        expect(panggilanFetch).toHaveLength(7);
+    });
+
     it('halaman & sumber data mengikuti menu yang boleh dilihat (izin)', () => {
         const aksesKosong = { Pemilik: false, Izin: [] };
         const tanpaIzin = SusunPencarian(SaringMenuTerlihat(aksesKosong), aksesKosong);

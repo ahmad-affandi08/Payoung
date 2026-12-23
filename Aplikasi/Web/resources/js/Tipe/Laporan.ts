@@ -164,6 +164,7 @@ export type BarisHarian = AngkaPenjualan & { Tanggal: string };
 /** Satu baris keranjang pada tab Detail penjualan (D-43). `Waktu` ISO 8601 UTC. */
 export type BarisDetailPenjualan = {
     Id: number;
+    UuidPenjualan: string;
     Nomor: string;
     Waktu: string;
     NamaOutlet: string;

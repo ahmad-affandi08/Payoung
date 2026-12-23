@@ -269,7 +269,9 @@ function BarisBertumpuk<T>({ row, alamatDetail }: { row: Row<T>; alamatDetail: (
         const nilai = punyaNilai ? c.getValue() : undefined;
 
         return (
-            meta?.prioritas === 'penting' &&
+            // Kolom `utama` kedua dan seterusnya (mis. Jumlah, Produk) ikut tampil sebagai pasangan label dan nilai.
+            (meta?.prioritas === 'penting' || meta?.prioritas === 'utama') &&
+            c !== aksi &&
             Boolean(meta.label) &&
             !(punyaNilai && CekNilaiKosong(nilai)) &&
             !(meta.sembunyiBilaKosong && nilai == null) &&

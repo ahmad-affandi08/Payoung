@@ -226,7 +226,7 @@ export default function HalamanRekapKehadiran({ Dari, Sampai, UuidOutlet, Baris,
                 Perlu dicek untuk melihat tanggalnya. Hari ini belum dihitung tidak masuk karena shiftnya belum selesai.
             </p>
             <AksiHalaman>
-                <TombolEkspor alamat={`${alamat}/ekspor`} query={queryEkspor} format={['xlsx', 'csv', 'cetak']} />
+                <TombolEkspor alamat={`${alamat}/ekspor`} query={queryEkspor} format={['xlsx', 'csv', 'pdf']} />
             </AksiHalaman>
             <section className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Periode dan outlet">
                 <PemilihRentangTanggal

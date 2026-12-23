@@ -5,7 +5,9 @@ import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import { BuatKunciBaris } from '@/Komponen/Pembelian/AturanPembelian';
+import TabelForm from '@/Komponen/TabelData/TabelForm';
 import { Button } from '@/Komponen/Ui/button';
+import { TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/Komponen/Ui/table';
 import { BandingkanDesimal, CekDesimalValid } from '@/Pustaka/HitungDesimal';
 import type { BarisBarangBukanStok, OpsiKategoriBiaya } from '@/Tipe/Pembelian';
 
@@ -17,6 +19,9 @@ type PropsIsianBarangBukanStok = {
     galatServer: Record<string, string>;
     maksimal: number;
 };
+
+const kelasSel = 'px-2 py-2 align-top whitespace-normal';
+const kelasKepala = 'px-2 text-label text-teks-sekunder';
 
 /** Kategori bawaan baris baru: "Perlengkapan toko" bila ada, selain itu yang pertama. */
 export function BuatBarisBarangBukanStok(opsiKategori: OpsiKategoriBiaya[]): BarisBarangBukanStok {
@@ -46,7 +51,7 @@ export function PeriksaBarangBukanStok(b: BarisBarangBukanStok): Record<string, 
 
 /**
  * D-444: barang dari nota yang sama tetapi bukan stok (tusukan, sabun, gas). Cukup nama, kategori biaya, dan jumlah rupiah,
- * tanpa mendaftarkan produk. Dicatat sebagai pengeluaran biaya dari akun kas/bank belanja ini dan tidak menambah stok.
+ * tanpa mendaftarkan produk. Tabelnya bergaya sama dengan tabel barang stok di atasnya. Dicatat sebagai pengeluaran biaya dari akun kas/bank belanja ini dan tidak menambah stok.
  */
 export default function IsianBarangBukanStok({
     baris,
@@ -61,68 +66,83 @@ export default function IsianBarangBukanStok({
 
     return (
         <div className="flex flex-col gap-3">
-            {baris.length === 0 ? (
-                <p className="text-isi text-teks-sekunder">
-                    Belum ada. Tambahkan bila di nota yang sama ada tusukan, sabun, gas, atau barang lain yang tidak
-                    dipantau stoknya.
-                </p>
-            ) : (
-                <ul className="flex flex-col gap-3" aria-label="Barang bukan stok">
-                    {baris.map((b, i) => {
-                        const lokal = periksa ? PeriksaBarangBukanStok(b) : {};
-                        const AmbilGalat = (bidang: string) =>
-                            galatServer[`BarangBukanStok.${String(i)}.${bidang}`] ?? lokal[bidang];
+            {baris.length === 0 ? null : (
+                <TabelForm tumpuk label="Barang bukan stok" lebar="dokumen">
+                    <TableCaption className="sr-only">Barang bukan stok</TableCaption>
+                    <TableHeader>
+                        <TableRow className="border-garis hover:bg-transparent">
+                            <TableHead scope="col" className={kelasKepala}>
+                                Barang bukan stok
+                            </TableHead>
+                            <TableHead scope="col" className={`${kelasKepala} w-72`}>
+                                Kategori biaya
+                            </TableHead>
+                            <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
+                                Total
+                            </TableHead>
+                            <TableHead scope="col" className="w-12 px-2">
+                                <span className="sr-only">Aksi</span>
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {baris.map((b, i) => {
+                            const lokal = periksa ? PeriksaBarangBukanStok(b) : {};
+                            const AmbilGalat = (bidang: string) =>
+                                galatServer[`BarangBukanStok.${String(i)}.${bidang}`] ?? lokal[bidang];
+                            const sebutan = b.Nama.trim() === '' ? `bukan stok ${String(i + 1)}` : b.Nama;
 
-                        return (
-                            <li
-                                key={b.Kunci}
-                                className="grid gap-3 rounded-panel border border-garis bg-permukaan p-3 sm:grid-cols-2 lg:grid-cols-12"
-                            >
-                                <div className="sm:col-span-2 lg:col-span-5">
-                                    <BidangTeks
-                                        label="Nama barang"
-                                        nilai={b.Nama}
-                                        saatBerubah={(nilai) => Ubah(b.Kunci, { Nama: nilai })}
-                                        galat={AmbilGalat('Nama')}
-                                        maxLength={150}
-                                        required
-                                    />
-                                </div>
-                                <div className="lg:col-span-3">
-                                    <BidangPilihan
-                                        label="Kategori biaya"
-                                        nilai={b.UuidKategori}
-                                        kosong="Pilih kategori"
-                                        opsi={opsiKategori.map((k) => ({ Nilai: k.Uuid, Label: k.Nama }))}
-                                        saatBerubah={(nilai) => Ubah(b.Kunci, { UuidKategori: nilai })}
-                                        galat={AmbilGalat('UuidKategori')}
-                                        required
-                                    />
-                                </div>
-                                <div className="lg:col-span-3">
-                                    <BidangUang
-                                        label="Jumlah rupiah sesuai nota"
-                                        nilai={b.Jumlah}
-                                        saatBerubah={(nilai) => Ubah(b.Kunci, { Jumlah: nilai })}
-                                        galat={AmbilGalat('Jumlah')}
-                                        required
-                                    />
-                                </div>
-                                <div className="flex items-end justify-end lg:col-span-1">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        aria-label={`Hapus barang ${b.Nama.trim() === '' ? String(i + 1) : b.Nama}`}
-                                        onClick={() => saatBerubah(baris.filter((x) => x.Kunci !== b.Kunci))}
-                                    >
-                                        <Trash2Icon aria-hidden="true" />
-                                    </Button>
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
+                            return (
+                                <TableRow key={b.Kunci} className="border-garis">
+                                    <TableCell data-label="Barang bukan stok" data-penuh className={kelasSel}>
+                                        <BidangTeks
+                                            label={`Nama barang bukan stok ${String(i + 1)}`}
+                                            labelTersembunyi
+                                            nilai={b.Nama}
+                                            saatBerubah={(nilai) => Ubah(b.Kunci, { Nama: nilai })}
+                                            galat={AmbilGalat('Nama')}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </TableCell>
+                                    <TableCell data-label="Kategori biaya" className={kelasSel}>
+                                        <BidangPilihan
+                                            label={`Kategori biaya ${sebutan}`}
+                                            labelTersembunyi
+                                            nilai={b.UuidKategori}
+                                            kosong="Pilih kategori"
+                                            opsi={opsiKategori.map((k) => ({ Nilai: k.Uuid, Label: k.Nama }))}
+                                            saatBerubah={(nilai) => Ubah(b.Kunci, { UuidKategori: nilai })}
+                                            galat={AmbilGalat('UuidKategori')}
+                                            required
+                                        />
+                                    </TableCell>
+                                    <TableCell data-label="Total" className={kelasSel}>
+                                        <BidangUang
+                                            label={`Total ${sebutan}`}
+                                            labelTersembunyi
+                                            nilai={b.Jumlah}
+                                            saatBerubah={(nilai) => Ubah(b.Kunci, { Jumlah: nilai })}
+                                            galat={AmbilGalat('Jumlah')}
+                                            required
+                                        />
+                                    </TableCell>
+                                    <TableCell data-aksi className={`${kelasSel} text-right`}>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label={`Hapus barang ${sebutan}`}
+                                            onClick={() => saatBerubah(baris.filter((x) => x.Kunci !== b.Kunci))}
+                                        >
+                                            <Trash2Icon aria-hidden="true" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </TabelForm>
             )}
             <div>
                 <Tombol

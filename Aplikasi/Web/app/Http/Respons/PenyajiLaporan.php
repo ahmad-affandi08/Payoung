@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Menyajikan satu `DefinisiLaporan` sebagai Excel, CSV (data mentah), atau halaman cetak/PDF sesuai `?format=` (D-43).
+ * Menyajikan satu `DefinisiLaporan` sebagai Excel, CSV (data mentah), PDF, atau halaman cetak sesuai `?format=` (D-43).
  * Tanpa `format` = CSV, agar tautan ekspor lama tetap bekerja; antarmuka selalu menyebut format dengan jelas.
  */
 final class PenyajiLaporan
@@ -29,6 +29,12 @@ final class PenyajiLaporan
 
     public const FORMAT_CETAK = 'cetak';
 
+    /** PDF asli dari server (D-448), satu berkas langsung diunduh tanpa lewat jendela cetak peramban. */
+    public const FORMAT_PDF = 'pdf';
+
+    /** Lebih dari ini berkasnya ratusan halaman dan tidak enak dibaca. Selebihnya diarahkan ke Excel. */
+    public const MAKS_BARIS_PDF = 5000;
+
     /** Halaman cetak memuat semua baris di peramban; di atas batas ini disarankan Excel. */
     public const MAKS_BARIS_CETAK = 3000;
 
@@ -37,6 +43,7 @@ final class PenyajiLaporan
         return match (self::AmbilFormat($permintaan)) {
             self::FORMAT_XLSX => PenulisXlsxLaporan::Alirkan($definisi),
             self::FORMAT_CETAK => self::Cetak($permintaan, $definisi),
+            self::FORMAT_PDF => PenulisPdfLaporan::Alirkan(self::SusunData($definisi, self::MAKS_BARIS_PDF)),
             default => PenulisCsvDefinisi::Alirkan($definisi),
         };
     }
@@ -45,10 +52,21 @@ final class PenyajiLaporan
     {
         $format = $permintaan->query('format');
 
-        return in_array($format, [self::FORMAT_XLSX, self::FORMAT_CSV, self::FORMAT_CETAK], true) ? $format : self::FORMAT_CSV;
+        return in_array($format, [self::FORMAT_XLSX, self::FORMAT_CSV, self::FORMAT_CETAK, self::FORMAT_PDF], true) ? $format : self::FORMAT_CSV;
     }
 
     private static function Cetak(Request $permintaan, DefinisiLaporan $d): Response
+    {
+        return Inertia::render('Kelola/Laporan/Cetak', self::SusunData($d, self::MAKS_BARIS_CETAK))->toResponse($permintaan);
+    }
+
+    /**
+     * Data tampilan satu laporan yang sudah diformat (kop, saringan, ringkasan, baris, jumlah), dipakai bersama oleh
+     * halaman cetak dan PDF supaya isinya tidak pernah berbeda.
+     *
+     * @return array<string, mixed>
+     */
+    public static function SusunData(DefinisiLaporan $d, int $maksBaris): array
     {
         $baris = [];
         $jumlahBaris = 0;
@@ -67,7 +85,7 @@ final class PenyajiLaporan
                 }
             }
 
-            if ($jumlahBaris >= self::MAKS_BARIS_CETAK) {
+            if ($jumlahBaris >= $maksBaris) {
                 $terpotong = true;
 
                 continue;
@@ -88,7 +106,7 @@ final class PenyajiLaporan
             ? 'data:'.$tipe.';base64,'.base64_encode($d->logo)
             : null;
 
-        return Inertia::render('Kelola/Laporan/Cetak', [
+        return [
             'Judul' => $d->judul,
             'NamaBerkas' => NamaBerkasUnduhan::DariDefinisi($d),
             'NamaUsaha' => $d->namaUsaha,
@@ -105,10 +123,10 @@ final class PenyajiLaporan
                 ? array_map(fn ($k, int $i): string => $k->jumlahkan && $k->jenis->CekAngka() ? FormatLaporanId::Nilai((string) ($total[$i] ?? BigDecimal::zero()), $k->jenis, $d->zonaWaktu) : ($i === 0 ? 'Jumlah' : ''), $d->kolom, array_keys($d->kolom))
                 : null,
             'Terpotong' => $terpotong,
-            'MaksBaris' => self::MAKS_BARIS_CETAK,
+            'MaksBaris' => $maksBaris,
             'DibuatPada' => ZonaLaporan::Jejak($dibuat, $d->zonaWaktu),
             'DataTerakhir' => $d->dataTerakhir === null ? null : ZonaLaporan::Jejak($d->dataTerakhir, $d->zonaWaktu),
             'JumlahKolom' => $jumlahKolom,
-        ])->toResponse($permintaan);
+        ];
     }
 }

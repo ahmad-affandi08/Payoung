@@ -18,10 +18,10 @@ export function PilihTab(tab: HTMLElement): void {
  * Alamat unduhan satu format dari `TombolEkspor` (D-43): membuka menunya lalu membaca `href` item format tersebut.
  * `label` = nama tombol (bawaan "Ekspor").
  */
-export function AmbilHrefEkspor(format: 'xlsx' | 'csv' | 'cetak', label: string | RegExp = 'Ekspor'): string | null {
+export function AmbilHrefEkspor(format: 'xlsx' | 'csv' | 'pdf', label: string | RegExp = 'Ekspor'): string | null {
     const pemicu = screen.getByRole('button', { name: label });
     BukaMenu(pemicu);
-    const nama = { xlsx: /Excel/, csv: /CSV/, cetak: /PDF/ }[format];
+    const nama = { xlsx: /Excel/, csv: /CSV/, pdf: /PDF/ }[format];
 
     const href = screen.getByRole('menuitem', { name: nama }).getAttribute('href');
     // Tutup lagi: menu terbuka menyembunyikan sisa halaman dari kueri aksesibilitas.

@@ -1,7 +1,8 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
-import AksiMassalGaji from '@/Komponen/Karyawan/AksiMassalGaji';
+import AksiMassalGaji, { MaksTambahanMassal } from '@/Komponen/Karyawan/AksiMassalGaji';
+import DialogIsiAbsensi from '@/Komponen/Karyawan/DialogIsiAbsensi';
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
@@ -186,6 +187,7 @@ type Dialog =
     | { jenis: 'ubah'; baris: BarisGajiKaryawan }
     | { jenis: 'bayar' }
     | { jenis: 'hapus' }
+    | { jenis: 'isi-absensi' }
     | { jenis: 'setujui' }
     | { jenis: 'kembalikan' }
     | { jenis: 'batalkan-bayar' };
@@ -233,6 +235,10 @@ export default function HalamanDetailRekapGaji({
                 ]}
                 lainnya={[
                     ...(Baris.length > 0 ? [{ label: 'Cetak semua slip', href: `${alamat}/slip`, tabBaru: true }] : []),
+                    // Di atas batas server, pakai centang di tabel (per potongan karyawan).
+                    ...(draf && Baris.length > 0 && Baris.length <= MaksTambahanMassal
+                        ? [{ label: 'Isi dari absensi', saatKlik: () => AturDialog({ jenis: 'isi-absensi' }) }]
+                        : []),
                     ...(disetujui && Izin.Setujui
                         ? [{ label: 'Kembalikan ke draf', saatKlik: () => AturDialog({ jenis: 'kembalikan' }) }]
                         : []),
@@ -365,6 +371,9 @@ export default function HalamanDetailRekapGaji({
                     opsiBeban={OpsiAkunBeban}
                     saatSelesai={Tutup}
                 />
+            ) : null}
+            {dialog?.jenis === 'isi-absensi' ? (
+                <DialogIsiAbsensi alamat={alamat} uuidKaryawan={Baris.map((b) => b.UuidKaryawan)} saatTutup={Tutup} />
             ) : null}
             {dialog?.jenis === 'hapus' ? (
                 <DialogKonfirmasi

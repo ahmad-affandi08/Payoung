@@ -38,6 +38,8 @@ export type SumberPencarian = {
     label: string;
     alamat: string;
     ikon: NamaIkonNavigasi;
+    /** Dokumen bernomor: hanya dicari bila kata memuat angka, supaya tiap ketikan nama tidak mengirim belasan permintaan. */
+    hanyaNomor?: boolean;
     AmbilHasil: (baris: Record<string, unknown>) => HasilPencarian;
 };
 
@@ -121,7 +123,7 @@ export default function PencarianCepat({ halaman, sumber }: PropsPencarianCepat)
                 aria-label="Pencarian cepat"
                 data-tur="pencarian-cepat"
                 aria-keyshortcuts="Control+K Meta+K"
-                className="relative size-9 min-w-0 gap-2 rounded-lg border-transparent bg-transparent px-0 text-label font-normal text-teks-sekunder shadow-none after:absolute after:-inset-1 has-[>svg]:px-0 pointer-coarse:size-9 max-lg:-mx-0.5 lg:mr-1 lg:border-garis lg:bg-permukaan lg:size-8 lg:w-72 lg:justify-start lg:rounded-md lg:border-garis-input lg:px-3 lg:after:hidden lg:has-[>svg]:px-3 lg:pointer-coarse:h-11"
+                className="relative size-9 min-w-0 gap-2 rounded-lg border-transparent bg-transparent px-0 text-label font-normal text-teks-sekunder shadow-none after:absolute after:-inset-1 has-[>svg]:px-0 pointer-coarse:size-9 max-lg:-mx-0.5 lg:mr-1 lg:border-garis lg:bg-permukaan lg:size-8 lg:w-44 xl:w-72 lg:justify-start lg:rounded-md lg:border-garis-input lg:px-3 lg:after:hidden lg:has-[>svg]:px-3 lg:pointer-coarse:h-11"
             >
                 <SearchIcon aria-hidden="true" className="shrink-0" />
                 <span className="hidden min-w-0 flex-1 truncate text-left lg:inline">Cari halaman atau data…</span>
@@ -137,7 +139,7 @@ export default function PencarianCepat({ halaman, sumber }: PropsPencarianCepat)
                     <DialogHeader className="sr-only">
                         <DialogTitle>Pencarian cepat</DialogTitle>
                         <DialogDescription>
-                            Cari halaman, produk, pelanggan, pemasok, atau nomor penjualan.
+                            Cari halaman, produk, pelanggan, pemasok, atau nomor dokumen.
                         </DialogDescription>
                     </DialogHeader>
                     {/* Isi (kata & kueri) hanya terpasang selama dialog terbuka: kata kosong lagi saat dibuka ulang. */}
@@ -159,7 +161,7 @@ function IsiPencarianCepat({ halaman, sumber, Buka }: PropsIsiPencarianCepat) {
         queries: sumber.map((s) => ({
             queryKey: KunciKueri.PencarianCepat(s.id, kataTertunda),
             queryFn: ({ signal }: { signal: AbortSignal }) => AmbilHasilSumber(s, kataTertunda, signal),
-            enabled: cariData,
+            enabled: cariData && (s.hanyaNomor !== true || /\d/.test(kataTertunda)),
             staleTime: 30_000,
             retry: false,
         })),
@@ -176,7 +178,7 @@ function IsiPencarianCepat({ halaman, sumber, Buka }: PropsIsiPencarianCepat) {
                 <CommandInput
                     value={kata}
                     onValueChange={AturKata}
-                    placeholder="Ketik nama halaman, produk, pelanggan, atau nomor…"
+                    placeholder="Nama halaman, produk, pemasok, atau nomor nota…"
                     aria-label="Kata pencarian"
                     className="h-12 text-isi"
                 />

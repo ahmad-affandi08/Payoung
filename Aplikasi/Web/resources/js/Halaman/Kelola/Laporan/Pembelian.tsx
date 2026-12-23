@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+
 import { KolomBilangan, KolomQty, KolomUang } from '@/Komponen/Laporan/KolomLaporan';
 import NavigasiTab from '@/Komponen/Laporan/NavigasiTab';
 import SaringLaporan from '@/Komponen/Laporan/SaringLaporan';
@@ -24,12 +26,27 @@ const daftarTab: { nilai: TabLaporanPembelian; label: string }[] = [
     { nilai: 'po', label: 'PO outstanding' },
 ];
 
-const kolomPemasok: KolomTabel<BarisPembelianPemasok>[] = [
+/** Faktur penyusun angka satu pemasok pada periode laporan (D-448). */
+export function BuatAlamatFakturPemasok(uuid: string, dari: string, sampai: string): string {
+    const query = new URLSearchParams({ 'saring[Pemasok]': uuid, 'saring[Tanggal]': `${dari}..${sampai}` });
+
+    return `/kelola/pembelian/faktur?${query.toString()}`;
+}
+
+const BuatKolomPemasok = (dari: string, sampai: string): KolomTabel<BarisPembelianPemasok>[] => [
     {
         id: 'NamaPemasok',
         accessorKey: 'NamaPemasok',
         header: 'Pemasok',
         meta: { label: 'Pemasok', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) =>
+            b.Kunci === '' ? (
+                b.NamaPemasok
+            ) : (
+                <Link href={BuatAlamatFakturPemasok(b.Kunci, dari, sampai)} className="text-brand underline">
+                    {b.NamaPemasok}
+                </Link>
+            ),
     },
     KolomBilangan<BarisPembelianPemasok>('JumlahFaktur', 'Faktur', 'penting'),
     KolomUang<BarisPembelianPemasok>('Subtotal', 'DPP', 'rendah'),
@@ -64,6 +81,11 @@ const kolomPesanan: KolomTabel<BarisPesananOutstanding>[] = [
         accessorKey: 'Nomor',
         header: 'No PO',
         meta: { label: 'No PO', prioritas: 'utama', wajib: true, kelasSel: 'font-mono whitespace-nowrap' },
+        cell: ({ row: { original: b } }) => (
+            <Link href={`/kelola/pembelian/pesanan/${b.Kunci}`} className="text-brand underline">
+                {b.Nomor}
+            </Link>
+        ),
     },
     {
         id: 'NamaPemasok',
@@ -179,7 +201,7 @@ export default function HalamanLaporanPembelian({
                         key={`pemasok-${JSON.stringify(query)}`}
                         id="laporan-pembelian-pemasok"
                         label="Pembelian per pemasok"
-                        kolom={kolomPemasok}
+                        kolom={BuatKolomPemasok(Saring.Dari, Saring.Sampai)}
                         sumber={{ mode: 'lokal', data: Isi as BarisPembelianPemasok[] }}
                         ambilIdBaris={(b) => b.Kunci}
                         urutBawaan="-Bersih"

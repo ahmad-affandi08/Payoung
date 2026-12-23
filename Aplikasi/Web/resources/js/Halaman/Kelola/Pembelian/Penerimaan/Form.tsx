@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { PlusIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import BilahAksiForm from '@/Komponen/Formulir/BilahAksiForm';
@@ -170,14 +171,19 @@ export default function HalamanFormPenerimaan({
     const pesanKonfirmasiLaci =
         galat.BukanUangLaci ??
         (periksa && butuhKonfirmasiLaci && !bukanLaci
-            ? 'Centang bila belanja ini bukan dari uang laci, atau pilih "Pakai uang laci kasir".'
+            ? 'Centang bila bukan dari uang laci, atau pilih "Uang laci kasir".'
             : undefined);
     // Draf otomatis hanya untuk penerimaan tanpa pesanan dan belanja stok (baris diketik sendiri).
     const draf = useDrafLokal({
         nama: belanja ? 'belanja-stok' : 'penerimaan-tanpa-pesanan',
         aktif: !Pesanan && !DariPermintaan,
-        nilai: { pemasok, gudang, akun, bayarNanti, dariLaci, termin, nomor, ongkir, catatan, baris },
-        kosong: (n) => n.baris.length === 0 && n.catatan.trim() === '' && n.nomor.trim() === '',
+        nilai: { pemasok, gudang, akun, bayarNanti, dariLaci, termin, nomor, ongkir, catatan, baris, bukanStok },
+        // Draf yang tersimpan sebelum v7.304 belum memuat barang bukan stok.
+        kosong: (n) =>
+            n.baris.length === 0 &&
+            (n.bukanStok ?? []).length === 0 &&
+            n.catatan.trim() === '' &&
+            n.nomor.trim() === '',
     });
     const PulihkanDraf = () => {
         const isi = draf.Pulihkan();
@@ -195,12 +201,30 @@ export default function HalamanFormPenerimaan({
         AturNomor(isi.nomor);
         AturOngkir(isi.ongkir);
         AturCatatan(isi.catatan);
+        AturRincian([isi.pemasok, isi.nomor, isi.ongkir, isi.catatan].some((n) => n !== ''));
+        AturBukanStok((isi.bukanStok ?? []).map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
         AturBaris(isi.baris.map((b) => ({ ...b, Kunci: BuatKunciBaris() })));
     };
     const bukanStokBisaDicatat = belanja && !Pesanan && !DariPermintaan && !bayarNanti && !dariLaci;
     const bebasBisaDicatat = belanja && !bayarNanti && !dariLaci && (DariPermintaan?.BarisBebas.length ?? 0) > 0;
+    // Barang bukan stok yang sudah diketik tidak boleh hilang diam-diam saat cara bayarnya diganti.
+    const pesanBukanStok =
+        galat.BarangBukanStok ??
+        (belanja && bukanStok.length > 0 && !bukanStokBisaDicatat
+            ? 'Barang bukan stok hanya bisa dibayar dari kas atau bank.'
+            : undefined);
+    // Isian yang jarang dipakai dilipat, dan terbuka sendiri bila server menolak salah satunya.
+    const [rincian, AturRincian] = useState(false);
+    const rincianTerbuka =
+        rincian ||
+        ['NomorNota', 'Ongkir', 'Catatan'].some((kunci) => galat[kunci] !== undefined) ||
+        (galat.UuidPemasok !== undefined && !bayarNanti);
     const [memproses, AturMemproses] = useState(false);
-    const judul = belanja ? 'Belanja stok' : Pesanan ? `Terima barang ${Pesanan.Nomor}` : 'Terima barang tanpa pesanan';
+    const judul = belanja
+        ? 'Catat belanja'
+        : Pesanan
+          ? `Terima barang ${Pesanan.Nomor}`
+          : 'Terima barang tanpa pesanan';
     const alamatKembali = Pesanan ? `${AlamatPembelian}/pesanan/${Pesanan.Uuid}` : `${AlamatPembelian}/penerimaan`;
 
     const UbahPesanan = (id: number, ubah: Partial<IsianBarisPesanan>) =>
@@ -258,6 +282,7 @@ export default function HalamanFormPenerimaan({
                 (belanja && bayarNanti && (pemasok === '' || !CekTerminValid(termin))) ||
                 baris.length === 0 ||
                 baris.some((b) => Object.keys(PeriksaBaris(b, { wajibHarga: true, pelacakan: true })).length > 0) ||
+                (belanja && bukanStok.length > 0 && !bukanStokBisaDicatat) ||
                 (bukanStokBisaDicatat && bukanStok.some((b) => Object.keys(PeriksaBarangBukanStok(b)).length > 0));
             dataBaris = baris.map((b) => SusunMasukanBaris(b, true));
         }
@@ -321,18 +346,122 @@ export default function HalamanFormPenerimaan({
         }
     });
 
+    const bidangLokasi = (
+        <BidangOutlet
+            label="Lokasi stok"
+            sembunyiBilaTunggal={belanja}
+            nilai={gudang}
+            kosong="Pilih lokasi stok"
+            opsi={OpsiGudang.filter((g) => g.Aktif).map((g) => ({
+                Nilai: g.Uuid,
+                Label: FormatLabelGudang(g),
+            }))}
+            saatBerubah={AturGudang}
+            galat={galat.UuidGudang ?? (periksa && gudang === '' ? 'Pilih lokasi stok.' : undefined)}
+        />
+    );
+    const bidangPemasok = (
+        <BidangPilihan
+            label={belanja && !bayarNanti ? 'Pemasok (opsional)' : 'Pemasok'}
+            nilai={pemasok}
+            kosong={belanja && !bayarNanti ? 'Tanpa pemasok' : 'Pilih pemasok'}
+            opsi={OpsiPemasok.filter((p) => p.Aktif).map((p) => ({
+                Nilai: p.Uuid,
+                Label: p.Nama,
+                Keterangan: p.Kode,
+            }))}
+            saatBerubah={(nilai) => {
+                AturPemasok(nilai);
+                const dipilih = OpsiPemasok.find((p) => p.Uuid === nilai);
+                if (dipilih && dipilih.TerminHari > 0) {
+                    AturTermin(String(dipilih.TerminHari));
+                }
+            }}
+            aksiTambah={tambahPemasok.aksiTambah}
+            required={belanja && bayarNanti}
+            galat={
+                galat.UuidPemasok ?? (periksa && belanja && bayarNanti && pemasok === '' ? 'Pilih pemasok.' : undefined)
+            }
+        />
+    );
+    const bidangTempo = (
+        <BidangTeks
+            label="Jatuh tempo (hari)"
+            nilai={termin}
+            saatBerubah={(nilai) => AturTermin(nilai.replace(/\D/g, '').slice(0, 3))}
+            inputMode="numeric"
+            required
+            galat={galat.TerminHari ?? (periksa && !CekTerminValid(termin) ? 'Isi tempo 0–365 hari.' : undefined)}
+        />
+    );
+    const bidangTanggal = (
+        <PemilihTanggal
+            id="tanggal-penerimaan"
+            label={belanja ? 'Tanggal' : 'Tanggal terima'}
+            nilai={tanggal}
+            max={HariIni}
+            required
+            saatBerubah={AturTanggal}
+            galat={galat.Tanggal}
+        />
+    );
+    const bidangNomor = (
+        <BidangTeks
+            label={belanja ? 'Nomor nota (opsional)' : 'Nomor surat jalan (opsional)'}
+            nilai={nomor}
+            saatBerubah={AturNomor}
+            galat={galat.NomorSuratJalan ?? galat.NomorNota}
+            maxLength={60}
+            kode
+        />
+    );
+    const bidangOngkir = (
+        <BidangUang
+            label="Ongkos kirim (opsional)"
+            nilai={ongkir}
+            saatBerubah={AturOngkir}
+            {...(Pesanan
+                ? {
+                      keterangan: `Ongkir pesanan ${FormatRupiah(Pesanan.Ongkir)}, sudah terpakai ${FormatRupiah(Pesanan.OngkirTerpakai)}.`,
+                  }
+                : {})}
+            galat={galat.Ongkir}
+        />
+    );
+    const bidangCatatan = (
+        <BidangTeksPanjang
+            label="Catatan (opsional)"
+            nilai={catatan}
+            saatBerubah={AturCatatan}
+            galat={galat.Catatan}
+            baris={2}
+            maksimal={500}
+        />
+    );
+    const bidangBerkas = (
+        <BidangBerkas
+            label={belanja ? 'Foto nota (opsional)' : 'Foto surat jalan (opsional)'}
+            berkas={berkas}
+            saatBerubah={AturBerkas}
+            ekstensi={Lampiran.Ekstensi}
+            maksimal={5}
+            ukuranMaksimalKb={Lampiran.UkuranMaksimalKb}
+            galat={galat.Lampiran ?? Object.entries(galat).find(([kunci]) => kunci.startsWith('Lampiran.'))?.[1]}
+        />
+    );
+
     return (
         <TataLetakAplikasi judul={judul}>
-            <p className="max-w-3xl text-isi text-teks-sekunder">
-                {belanja
-                    ? 'Sekali simpan mencatat barang masuk dan fakturnya. Pilih cara bayar: sekarang, uang laci, atau nanti (hutang).'
-                    : 'Stok bertambah saat penerimaan disimpan. Harga, diskon, dan ongkos kirim menjadi dasar HPP; PPN masukan yang dapat dikreditkan tidak masuk HPP.'}
-            </p>
+            {DariPermintaan ? (
+                <p className="text-isi text-teks-sekunder">Dari permintaan {DariPermintaan.Nomor}</p>
+            ) : null}
+            {belanja && !DariPermintaan ? <PetunjukPesananDiBelanja jumlah={PesananTerbuka.length} /> : null}
             <DaftarGalatServer
                 galat={galat}
                 kecuali={[
                     'UuidPemasok',
-                    'UuidGudang',
+                    // Lokasi tunggal tidak ditampilkan di form belanja, jadi masalahnya harus muncul di sini.
+                    ...(belanja && OpsiGudang.filter((g) => g.Aktif).length === 1 ? [] : ['UuidGudang']),
                     'UuidAkun',
                     'BukanUangLaci',
                     'TerminHari',
@@ -348,212 +477,42 @@ export default function HalamanFormPenerimaan({
                 <TawaranDraf disimpan={draf.tawaran.Disimpan} saatLanjutkan={PulihkanDraf} saatBuang={draf.Buang} />
             ) : null}
             <form onSubmit={Simpan} noValidate aria-label={judul} className="flex flex-col gap-4">
-                <Panel judul="Dokumen" idJudul="judul-dokumen-penerimaan">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {Pesanan ? (
-                            <>
-                                <div className="flex flex-col gap-1">
-                                    <span className="text-label font-semibold text-teks-sekunder">Lokasi tujuan</span>
-                                    <span>{Pesanan.NamaGudang}</span>
-                                </div>
-                                <div className="flex flex-col gap-1">
-                                    <span className="text-label font-semibold text-teks-sekunder">Pemasok</span>
-                                    <span>{Pesanan.NamaPemasok}</span>
-                                </div>
-                            </>
-                        ) : (
-                            <>
-                                <BidangOutlet
-                                    label="Lokasi stok"
-                                    nilai={gudang}
-                                    kosong="Pilih lokasi stok"
-                                    opsi={OpsiGudang.filter((g) => g.Aktif).map((g) => ({
-                                        Nilai: g.Uuid,
-                                        Label: FormatLabelGudang(g),
-                                    }))}
-                                    saatBerubah={AturGudang}
-                                    galat={
-                                        galat.UuidGudang ??
-                                        (periksa && gudang === '' ? 'Pilih lokasi stok.' : undefined)
-                                    }
-                                />
+                {belanja ? null : (
+                    <Panel judul="Dokumen" idJudul="judul-dokumen-penerimaan">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {Pesanan ? (
                                 <>
-                                    <BidangPilihan
-                                        label={belanja && !bayarNanti ? 'Pemasok (opsional)' : 'Pemasok'}
-                                        nilai={pemasok}
-                                        kosong={belanja && !bayarNanti ? 'Tanpa pemasok' : 'Pilih pemasok'}
-                                        opsi={OpsiPemasok.filter((p) => p.Aktif).map((p) => ({
-                                            Nilai: p.Uuid,
-                                            Label: p.Nama,
-                                            Keterangan: p.Kode,
-                                        }))}
-                                        saatBerubah={(nilai) => {
-                                            AturPemasok(nilai);
-                                            const dipilih = OpsiPemasok.find((p) => p.Uuid === nilai);
-                                            if (dipilih && dipilih.TerminHari > 0) {
-                                                AturTermin(String(dipilih.TerminHari));
-                                            }
-                                        }}
-                                        aksiTambah={tambahPemasok.aksiTambah}
-                                        required={belanja && bayarNanti}
-                                        galat={
-                                            galat.UuidPemasok ??
-                                            (periksa && belanja && bayarNanti && pemasok === ''
-                                                ? 'Pilih pemasok untuk belanja yang dibayar nanti.'
-                                                : undefined)
-                                        }
-                                    />
-                                    {tambahPemasok.dialog}
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-label font-semibold text-teks-sekunder">
+                                            Lokasi tujuan
+                                        </span>
+                                        <span>{Pesanan.NamaGudang}</span>
+                                    </div>
+                                    <div className="flex flex-col gap-1">
+                                        <span className="text-label font-semibold text-teks-sekunder">Pemasok</span>
+                                        <span>{Pesanan.NamaPemasok}</span>
+                                    </div>
                                 </>
-                            </>
-                        )}
-                        {belanja ? (
-                            <BidangPilihan
-                                label="Pembayaran"
-                                nilai={bayarNanti ? 'Nanti' : dariLaci ? 'Laci' : 'Sekarang'}
-                                opsi={[
-                                    { Nilai: 'Sekarang', Label: 'Bayar sekarang (lunas)' },
-                                    ...(BandingkanDesimal(UangLaci.Total, '0') > 0 || dariLaci
-                                        ? [
-                                              {
-                                                  Nilai: 'Laci',
-                                                  Label: 'Pakai uang laci kasir',
-                                                  Keterangan: `${FormatRupiah(UangLaci.Total)} menunggu dicatat barangnya`,
-                                              },
-                                          ]
-                                        : []),
-                                    { Nilai: 'Nanti', Label: 'Bayar nanti (tempo)' },
-                                ]}
-                                saatBerubah={(nilai) => {
-                                    AturBayarNanti(nilai === 'Nanti');
-                                    AturDariLaci(nilai === 'Laci');
-                                }}
-                                galat={dariLaci ? galat.UuidAkun : undefined}
-                            />
-                        ) : null}
-                        {belanja && dariLaci ? (
-                            <p className="text-keterangan text-teks-sekunder sm:col-span-2 lg:col-span-3">
-                                {gudang !== '' && UangLaci.PerGudang[gudang] !== undefined
-                                    ? `Uang laci yang dicatat kasir untuk belanja stok di lokasi ini: ${FormatRupiah(UangLaci.PerGudang[gudang])}. Total belanja tidak boleh melebihi angka itu.`
-                                    : 'Pilih lokasi stok untuk melihat uang laci yang dicatat kasir di outlet itu.'}
-                            </p>
-                        ) : null}
-                        {butuhKonfirmasiLaci && saldoLaciGudang !== undefined ? (
-                            <div className="grid gap-1 sm:col-span-2 lg:col-span-3">
-                                <p className="text-keterangan text-teks-sekunder">
-                                    {`Kasir sudah mencatat ${FormatRupiah(saldoLaciGudang)} dari uang laci untuk belanja stok di lokasi ini, dan barangnya belum dicatat. Kalau belanja ini memakai uang itu, ubah pembayaran ke "Pakai uang laci kasir" supaya tidak tercatat dua kali.`}
-                                </p>
-                                <KotakCentang
-                                    label="Belanja ini bukan dari uang laci kasir"
-                                    nilai={bukanLaci}
-                                    saatBerubah={AturBukanLaci}
-                                />
-                                {pesanKonfirmasiLaci !== undefined ? (
-                                    <p role="alert" className="text-keterangan font-semibold text-bahaya">
-                                        {pesanKonfirmasiLaci}
-                                    </p>
-                                ) : null}
-                            </div>
-                        ) : null}
-                        {belanja && !bayarNanti && !dariLaci ? (
-                            <BidangPilihan
-                                label="Dibayar dari akun"
-                                nilai={akun}
-                                kosong="Pilih akun kas/bank"
-                                opsi={OpsiAkun.map((a) => ({ Nilai: a.Uuid, Label: a.Nama, Keterangan: a.Kode }))}
-                                saatBerubah={AturAkun}
-                                required
-                                galat={galat.UuidAkun ?? (periksa && akun === '' ? 'Pilih akun kas/bank.' : undefined)}
-                            />
-                        ) : null}
-                        {belanja && bayarNanti ? (
-                            <BidangTeks
-                                label="Tempo (hari)"
-                                nilai={termin}
-                                saatBerubah={(nilai) => AturTermin(nilai.replace(/\D/g, '').slice(0, 3))}
-                                inputMode="numeric"
-                                required
-                                keterangan="Hutang tercatat di halaman Hutang dengan jatuh tempo sejak tanggal terima."
-                                galat={
-                                    galat.TerminHari ??
-                                    (periksa && !CekTerminValid(termin) ? 'Isi tempo 0–365 hari.' : undefined)
-                                }
-                            />
-                        ) : null}
-                        <PemilihTanggal
-                            id="tanggal-penerimaan"
-                            label="Tanggal terima"
-                            nilai={tanggal}
-                            max={HariIni}
-                            required
-                            saatBerubah={AturTanggal}
-                            galat={galat.Tanggal}
-                        />
-                        <BidangTeks
-                            label={belanja ? 'Nomor nota (opsional)' : 'Nomor surat jalan (opsional)'}
-                            nilai={nomor}
-                            saatBerubah={AturNomor}
-                            galat={galat.NomorSuratJalan ?? galat.NomorNota}
-                            maxLength={60}
-                            kode
-                        />
-                        <BidangUang
-                            label="Ongkos kirim (opsional)"
-                            nilai={ongkir}
-                            saatBerubah={AturOngkir}
-                            keterangan={
-                                Pesanan
-                                    ? `Ongkir pesanan ${FormatRupiah(Pesanan.Ongkir)}, sudah terpakai ${FormatRupiah(Pesanan.OngkirTerpakai)}.`
-                                    : 'Dibagi ke barang sebanding nilainya.'
-                            }
-                            galat={galat.Ongkir}
-                        />
-                    </div>
-                    {DariPermintaan ? (
-                        <p className="text-isi text-teks-sekunder">
-                            Barang diisi dari permintaan {DariPermintaan.Nomor}. Isi harga sesuai nota. Pemasok boleh
-                            dikosongkan bila beli di pasar.
-                        </p>
-                    ) : null}
-                    {Pesanan || DariPermintaan ? null : belanja ? (
-                        <PetunjukPesananDiBelanja jumlah={PesananTerbuka.length} />
-                    ) : (
-                        <SaranPesananTerbuka pesanan={PesananTerbuka} uuidPemasok={pemasok} />
-                    )}
-                    <BidangTeksPanjang
-                        label="Catatan (opsional)"
-                        nilai={catatan}
-                        saatBerubah={AturCatatan}
-                        galat={galat.Catatan}
-                        baris={2}
-                        maksimal={500}
-                    />
-                    <BidangBerkas
-                        label={
-                            belanja
-                                ? 'Foto nota (opsional, bisa lebih dari satu)'
-                                : 'Lampiran surat jalan (opsional, bisa lebih dari satu)'
-                        }
-                        berkas={berkas}
-                        saatBerubah={AturBerkas}
-                        ekstensi={Lampiran.Ekstensi}
-                        maksimal={5}
-                        ukuranMaksimalKb={Lampiran.UkuranMaksimalKb}
-                        galat={
-                            galat.Lampiran ??
-                            Object.entries(galat).find(([kunci]) => kunci.startsWith('Lampiran.'))?.[1]
-                        }
-                    />
-                </Panel>
+                            ) : (
+                                <>
+                                    {bidangLokasi}
+                                    {bidangPemasok}
+                                </>
+                            )}
+                            {bidangTanggal}
+                            {bidangNomor}
+                            {bidangOngkir}
+                        </div>
+                        {Pesanan ? null : <SaranPesananTerbuka pesanan={PesananTerbuka} uuidPemasok={pemasok} />}
+                        {bidangCatatan}
+                        {bidangBerkas}
+                    </Panel>
+                )}
 
                 <Panel
-                    judul="Barang diterima"
+                    judul={belanja ? 'Barang yang dibeli' : 'Barang diterima'}
                     idJudul="judul-barang-penerimaan"
-                    keterangan={
-                        Pesanan
-                            ? 'Isi jumlah yang benar-benar diterima (boleh sebagian). Kosongkan atau 0 bila baris belum datang.'
-                            : undefined
-                    }
+                    keterangan={Pesanan ? 'Isi 0 bila barangnya belum datang.' : undefined}
                 >
                     {Pesanan ? (
                         <ul className="flex flex-col gap-3">
@@ -636,6 +595,11 @@ export default function HalamanFormPenerimaan({
                         </ul>
                     ) : (
                         <>
+                            {belanja && OpsiGudang.filter((g) => g.Aktif).length !== 1 ? (
+                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{bidangLokasi}</div>
+                            ) : belanja ? (
+                                bidangLokasi
+                            ) : null}
                             <IsianBarisPembelian
                                 judul="Barang diterima"
                                 baris={baris}
@@ -652,10 +616,25 @@ export default function HalamanFormPenerimaan({
                                     Tambahkan minimal satu produk.
                                 </p>
                             ) : null}
+                            {bukanStokBisaDicatat || (belanja && bukanStok.length > 0) ? (
+                                <IsianBarangBukanStok
+                                    baris={bukanStok}
+                                    saatBerubah={AturBukanStok}
+                                    opsiKategori={OpsiKategori}
+                                    periksa={periksa}
+                                    galatServer={galat}
+                                    maksimal={50}
+                                />
+                            ) : null}
+                            {pesanBukanStok !== undefined ? (
+                                <p role="alert" className="text-keterangan font-semibold text-bahaya">
+                                    {pesanBukanStok}
+                                </p>
+                            ) : null}
                             <dl className="ml-auto flex w-full max-w-md flex-col gap-1 border-t border-garis pt-3">
                                 <div className="flex justify-between gap-3">
                                     <dt className="font-semibold">
-                                        {belanja ? 'Total dibayar (sebelum PPN)' : 'Perkiraan nilai barang + ongkir'}
+                                        {belanja ? 'Total belanja' : 'Perkiraan nilai barang + ongkir'}
                                     </dt>
                                     <dd className="font-semibold tabular-nums">{FormatRupiah(totalBelanja)}</dd>
                                 </div>
@@ -669,34 +648,12 @@ export default function HalamanFormPenerimaan({
                     ) : null}
                 </Panel>
 
-                {bukanStokBisaDicatat ? (
-                    <Panel
-                        judul="Barang bukan stok"
-                        idJudul="judul-barang-bukan-stok"
-                        keterangan="Tidak menambah stok. Dicatat sebagai pengeluaran biaya sesuai kategorinya, dibayar dari akun kas atau bank di atas."
-                    >
-                        <IsianBarangBukanStok
-                            baris={bukanStok}
-                            saatBerubah={AturBukanStok}
-                            opsiKategori={OpsiKategori}
-                            periksa={periksa}
-                            galatServer={galat}
-                            maksimal={50}
-                        />
-                        {galat.BarangBukanStok ? (
-                            <p className="text-keterangan font-semibold text-bahaya">{galat.BarangBukanStok}</p>
-                        ) : null}
-                    </Panel>
-                ) : null}
-
                 {DariPermintaan && DariPermintaan.BarisBebas.length > 0 ? (
                     <Panel
                         judul="Kebutuhan lain dari permintaan"
                         idJudul="judul-kebutuhan-lain-belanja"
                         keterangan={
-                            bebasBisaDicatat
-                                ? 'Isi nominal sesuai nota untuk yang sudah dibeli. Yang dikosongkan tetap menunggu dicatat nanti. Dibayar dari akun kas atau bank di atas.'
-                                : 'Hanya bisa dicatat bersama belanja yang dibayar dari kas atau bank. Untuk cara bayar ini, catat nanti lewat Catat pembelian di permintaan.'
+                            bebasBisaDicatat ? 'Kosongkan yang belum dibeli.' : 'Hanya bisa dibayar dari kas atau bank.'
                         }
                     >
                         <TabelKebutuhanLainBelanja
@@ -709,9 +666,97 @@ export default function HalamanFormPenerimaan({
                     </Panel>
                 ) : null}
 
+                {belanja ? (
+                    <Panel judul="Pembayaran" idJudul="judul-pembayaran-belanja">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <BidangPilihan
+                                label="Dibayar dari"
+                                nilai={bayarNanti ? 'Nanti' : dariLaci ? 'Laci' : akun}
+                                kosong="Pilih kas atau bank"
+                                opsi={[
+                                    ...OpsiAkun.map((a) => ({ Nilai: a.Uuid, Label: a.Nama })),
+                                    ...(BandingkanDesimal(UangLaci.Total, '0') > 0 || dariLaci
+                                        ? [
+                                              {
+                                                  Nilai: 'Laci',
+                                                  Label: `Uang laci kasir (${FormatRupiah(saldoLaciGudang ?? (gudang === '' ? UangLaci.Total : '0'))})`,
+                                              },
+                                          ]
+                                        : []),
+                                    { Nilai: 'Nanti', Label: 'Bayar nanti (hutang)' },
+                                ]}
+                                saatBerubah={(nilai) => {
+                                    AturBayarNanti(nilai === 'Nanti');
+                                    AturDariLaci(nilai === 'Laci');
+                                    if (nilai !== 'Nanti' && nilai !== 'Laci') {
+                                        AturAkun(nilai);
+                                    }
+                                }}
+                                required
+                                galat={
+                                    galat.UuidAkun ??
+                                    (periksa && !bayarNanti && !dariLaci && akun === ''
+                                        ? 'Pilih kas atau bank.'
+                                        : undefined)
+                                }
+                            />
+                            {bayarNanti ? (
+                                <>
+                                    {bidangPemasok}
+                                    {bidangTempo}
+                                </>
+                            ) : null}
+                            {bidangTanggal}
+                            {butuhKonfirmasiLaci && saldoLaciGudang !== undefined ? (
+                                <div className="grid gap-1 sm:col-span-2 lg:col-span-3">
+                                    <p className="text-keterangan text-teks-sekunder">
+                                        {`Kasir sudah mengambil ${FormatRupiah(saldoLaciGudang)} dari laci untuk belanja. Kalau ini belanjanya, pilih "Uang laci kasir".`}
+                                    </p>
+                                    <KotakCentang
+                                        label="Belanja ini bukan dari uang laci kasir"
+                                        nilai={bukanLaci}
+                                        saatBerubah={AturBukanLaci}
+                                    />
+                                    {pesanKonfirmasiLaci !== undefined ? (
+                                        <p role="alert" className="text-keterangan font-semibold text-bahaya">
+                                            {pesanKonfirmasiLaci}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            ) : null}
+                        </div>
+                        {bidangBerkas}
+                        {rincianTerbuka ? (
+                            <>
+                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    {bayarNanti ? null : bidangPemasok}
+                                    {bidangNomor}
+                                    {bidangOngkir}
+                                </div>
+                                {bidangCatatan}
+                            </>
+                        ) : (
+                            <div>
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    className="h-auto min-h-8 p-0 whitespace-normal pointer-coarse:min-h-11"
+                                    onClick={() => AturRincian(true)}
+                                >
+                                    <PlusIcon aria-hidden="true" />
+                                    {bayarNanti
+                                        ? 'Nomor nota, ongkir, catatan'
+                                        : 'Pemasok, nomor nota, ongkir, catatan'}
+                                </Button>
+                            </div>
+                        )}
+                    </Panel>
+                ) : null}
+                {tambahPemasok.dialog}
+
                 <BilahAksiForm>
                     <Tombol type="submit" memproses={memproses}>
-                        {belanja ? 'Simpan belanja stok' : 'Simpan penerimaan'}
+                        {belanja ? 'Simpan belanja' : 'Simpan penerimaan'}
                     </Tombol>
                     <Button asChild variant="outline">
                         <Link href={alamatKembali}>Batal</Link>

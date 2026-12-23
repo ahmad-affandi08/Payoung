@@ -1,3 +1,6 @@
+import { Link } from '@inertiajs/react';
+
+import TautanTelusur from '@/Komponen/Laporan/TautanTelusur';
 import TabelData from '@/Komponen/TabelData/TabelData';
 import type { HasilTabel, KolomTabel } from '@/Komponen/TabelData/Tipe';
 import { KolomAngkaPenjualan, KolomBilangan, KolomQty, KolomUang } from '@/Komponen/Laporan/KolomLaporan';
@@ -80,7 +83,11 @@ const kolomHarian: KolomTabel<BarisHarian>[] = [
         accessorKey: 'Tanggal',
         header: 'Tanggal',
         meta: { label: 'Tanggal', prioritas: 'utama', wajib: true, kelasSel: 'whitespace-nowrap' },
-        cell: ({ row }) => FormatTanggal(row.original.Tanggal),
+        cell: ({ row: { original: b } }) => (
+            <TautanTelusur ubah={{ tab: 'detail', dari: b.Tanggal, sampai: b.Tanggal }}>
+                {FormatTanggal(b.Tanggal)}
+            </TautanTelusur>
+        ),
     },
     ...KolomAngkaPenjualan<BarisHarian>(),
     KolomUang<BarisHarian>('Pajak', 'Pajak', 'rendah'),
@@ -94,6 +101,9 @@ const kolomProduk: KolomTabel<BarisProdukLaporan>[] = [
         accessorKey: 'NamaProduk',
         header: 'Produk',
         meta: { label: 'Produk', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) => (
+            <TautanTelusur ubah={{ tab: 'detail', cari: b.NamaProduk }}>{b.NamaProduk}</TautanTelusur>
+        ),
     },
     KolomQty<BarisProdukLaporan>('Qty', 'Qty'),
     ...KolomAngkaPenjualan<BarisProdukLaporan>(),
@@ -106,6 +116,11 @@ const kolomDetail: KolomTabel<BarisDetailPenjualan>[] = [
         accessorKey: 'Nomor',
         header: 'No transaksi',
         meta: { label: 'No transaksi', prioritas: 'utama', wajib: true, kelasSel: 'font-mono whitespace-nowrap' },
+        cell: ({ row: { original: b } }) => (
+            <Link href={`/kelola/penjualan/${b.UuidPenjualan}`} className="text-brand underline">
+                {b.Nomor}
+            </Link>
+        ),
     },
     {
         id: 'Waktu',
@@ -186,6 +201,9 @@ const kolomKasir: KolomTabel<BarisKasirLaporan>[] = [
         accessorKey: 'NamaKasir',
         header: 'Kasir',
         meta: { label: 'Kasir', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) => (
+            <TautanTelusur ubah={{ tab: 'detail', kasir: b.Kunci }}>{b.NamaKasir}</TautanTelusur>
+        ),
     },
     ...KolomAngkaPenjualan<BarisKasirLaporan>(),
     KolomBilangan<BarisKasirLaporan>('JumlahTransaksi', 'Transaksi', 'penting'),
@@ -199,6 +217,9 @@ const kolomKanal: KolomTabel<BarisKanalLaporan>[] = [
         accessorKey: 'LabelKanal',
         header: 'Kanal',
         meta: { label: 'Kanal', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) => (
+            <TautanTelusur ubah={{ tab: 'detail', kanal: b.Kunci }}>{b.LabelKanal}</TautanTelusur>
+        ),
     },
     ...KolomAngkaPenjualan<BarisKanalLaporan>(),
     KolomBilangan<BarisKanalLaporan>('JumlahTransaksi', 'Transaksi', 'penting'),
@@ -234,6 +255,9 @@ const kolomOutlet: KolomTabel<BarisOutletLaporan>[] = [
         accessorKey: 'NamaOutlet',
         header: 'Outlet',
         meta: { label: 'Outlet', prioritas: 'utama', wajib: true },
+        cell: ({ row: { original: b } }) => (
+            <TautanTelusur ubah={{ tab: 'detail', outlet: b.Kunci }}>{b.NamaOutlet}</TautanTelusur>
+        ),
     },
     ...KolomAngkaPenjualan<BarisOutletLaporan>(),
     KolomBilangan<BarisOutletLaporan>('JumlahTransaksi', 'Transaksi', 'penting'),

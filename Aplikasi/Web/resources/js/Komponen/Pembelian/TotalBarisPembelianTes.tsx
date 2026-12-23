@@ -63,7 +63,6 @@ describe('Isian baris pembelian: total di nota (D-388)', () => {
         fireEvent.change(Isian('Jumlah Selada Romaine'), { target: { value: '1000' } });
         expect(Isian('Harga Selada Romaine').value).toBe('20');
         expect(Isian('Total Selada Romaine').value).toBe('20.000');
-        expect(screen.getByText('Isi harga per satuan atau total di nota. Yang lain dihitung otomatis.')).toBeTruthy();
     });
 
     it('mengisi harga per satuan menghitung total seperti biasa', () => {

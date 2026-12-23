@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
 use App\Domain\Pembelian\Model\PenerimaanBarangLampiran;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
@@ -79,4 +80,15 @@ describe('foto nota banyak di belanja stok (D-446)', function (): void {
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(PenerimaanBarang::query()->count())->toBe(1)->and(PenerimaanBarangLampiran::query()->count())->toBe(0);
     });
+});
+
+it('form belanja yang dibuka sebelum jam tutup buku outlet mengisi hari bisnis, bukan tanggal kalender, dan bisa disimpan (D-448)', function (): void {
+    $k = SiapkanNotaUji();
+    $k['Outlet']->update(['ZonaWaktu' => 'Asia/Jakarta', 'JamTutupBuku' => '04:00']);
+    BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id);
+    // 02.30 WIB tanggal 24 masih hari bisnis tanggal 23.
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 02:30', 'Asia/Jakarta'));
+
+    $this->get('/kelola/pembelian/belanja-stok')->assertInertia(fn (AssertableInertia $h) => $h->where('HariIni', '2026-12-23'));
+    $this->post('/kelola/pembelian/belanja-stok', IsianBelanjaNota($k, ['Tanggal' => '2026-12-23']))->assertSessionHasNoErrors();
 });

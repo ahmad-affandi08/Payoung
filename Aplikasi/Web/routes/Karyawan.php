@@ -145,6 +145,8 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanGajiKelo
     Route::get('/gaji/{rekap}/slip', [RekapGajiKontroler::class, 'Slip'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.slip');
     Route::put('/gaji/{rekap}/baris/{karyawan}', [RekapGajiKontroler::class, 'UbahBaris'])->where(['rekap' => $ulid, 'karyawan' => $ulid])->name('kelola.karyawan.gaji.baris');
     Route::post('/gaji/{rekap}/tambahan-massal', [RekapGajiKontroler::class, 'TambahanMassal'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.tambahan-massal');
+    // D-448: hitung ulang draf dari absensi tanpa menghapus tambahan yang sudah diisi.
+    Route::post('/gaji/{rekap}/isi-dari-absensi', [RekapGajiKontroler::class, 'IsiDariAbsensi'])->where('rekap', $ulid)->middleware('throttle:30,1')->name('kelola.karyawan.gaji.isi-dari-absensi');
     Route::post('/gaji/{rekap}/bayar', [RekapGajiKontroler::class, 'Bayar'])->where('rekap', $ulid)->name('kelola.karyawan.gaji.bayar');
     // D-380: aturan gaji (iuran BPJS opsional per usaha).
     Route::get('/aturan-gaji', [AturanGajiKontroler::class, 'Tampil'])->name('kelola.karyawan.aturan-gaji');

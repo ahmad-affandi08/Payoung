@@ -19,7 +19,12 @@ export default function DaftarGalatServer({
     return (
         // Area live harus selalu ada di DOM supaya galat baru diumumkan; saat kosong ia `absolute` agar tidak menjadi
         // anak aliran yang menambah satu celah `gap` kosong di antara blok halaman.
-        <div aria-live="polite" aria-atomic="true" className={pesan.length > 0 ? undefined : 'absolute'}>
+        <div
+            aria-live="polite"
+            aria-atomic="true"
+            data-daftar-masalah={pesan.length > 0 ? '' : undefined}
+            className={pesan.length > 0 ? undefined : 'absolute'}
+        >
             {pesan.length > 0 ? (
                 <Pemberitahuan jenis="bahaya" judul="Perubahan tidak disimpan">
                     <ul className="list-disc pl-5">

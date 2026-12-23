@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Http\Respons\PenulisPdfLaporan;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Laporan\BantuanLaporan;
@@ -90,6 +91,45 @@ describe('Kop laporan seragam (D-43): laporan penjualan', function (): void {
                 ->where('Jumlah.0', 'Jumlah'));
     });
 
+    it('format pdf mengunduh PDF asli berisi laporan yang sama dengan halaman cetak (D-448)', function (): void {
+        $d = BantuanLaporan::SiapkanDataPenjualan($this);
+        BantuanPersediaan::MasukSebagai($this, $d['Tenant']->Id);
+
+        $respons = $this->get('/kelola/laporan/penjualan/ekspor?tab=harian&dari=2026-10-01&sampai=2026-10-07&format=pdf')->assertOk();
+        $isi = $respons->getContent();
+
+        expect($respons->headers->get('Content-Type'))->toBe('application/pdf')
+            ->and((string) $respons->headers->get('Content-Disposition'))->toContain('attachment')->toContain('.pdf')
+            ->and(substr((string) $isi, 0, 5))->toBe('%PDF-')
+            ->and(strlen((string) $isi))->toBeGreaterThan(1500);
+    });
+
+    it('pdf 20 kolom dan ribuan baris: semua kolom di dalam kertas, berhalaman, dan hemat memori (D-448)', function (): void {
+        $kolom = array_map(static fn (int $i): array => ['Judul' => "Potongan terlambat {$i}", 'Rata' => $i < 2 ? 'kiri' : 'kanan'], range(0, 19));
+        $sebelum = memory_get_usage();
+        memory_reset_peak_usage();
+        $pdf = (string) PenulisPdfLaporan::Alirkan([
+            'Judul' => 'Rekap Gaji', 'NamaBerkas' => 'Rekap Gaji', 'NamaUsaha' => 'Uji', 'Cakupan' => 'Semua Outlet', 'Logo' => null,
+            'Saringan' => [], 'Ringkasan' => [], 'DibuatPada' => '-', 'DataTerakhir' => null, 'Terpotong' => false, 'MaksBaris' => 5000,
+            'Kolom' => $kolom, 'JumlahKolom' => 20,
+            'Baris' => array_fill(0, 2000, ['Bowo Barista Senior', str_repeat('kata-panjang', 20), ...array_fill(0, 18, 'Rp 12.345.678')]),
+            'Jumlah' => array_fill(0, 20, 'Rp 99.999.999'),
+        ])->getContent();
+
+        expect(memory_get_peak_usage() - $sebelum)->toBeLessThan(100 * 1048576)
+            ->and(preg_match_all('~/Type /Page\b(?!s)~', $pdf))->toBeGreaterThan(20);
+
+        // Posisi x tiap teks dibaca dari isi halaman: tidak boleh melewati tepi kanan A4 mendatar (842 pt - 34 pt).
+        preg_match_all('~stream\r?\n(.*?)\r?\nendstream~s', $pdf, $aliran);
+        $x = [];
+        foreach ($aliran[1] as $isi) {
+            preg_match_all('~BT ([\d.]+) [\d.]+ Td~', (string) @gzuncompress($isi), $posisi);
+            array_push($x, ...array_map(floatval(...), $posisi[1]));
+        }
+        expect(count($x))->toBeGreaterThan(2000 * 20)
+            ->and(max($x))->toBeLessThan(808.0);
+    });
+
     it('tab detail di halaman: TabelData mode server dengan cari, urut, dan halaman. Tenant lain tidak terlihat', function (): void {
         $d = BantuanLaporan::SiapkanDataPenjualan($this);
         BantuanPersediaan::MasukSebagai($this, $d['Tenant']->Id);
@@ -101,7 +141,7 @@ describe('Kop laporan seragam (D-43): laporan penjualan', function (): void {
                 ->where('Saring.Tab', 'detail')
                 ->where('Isi.Meta.Halaman', 1)
                 ->has('Isi.Data.0', fn (AssertableInertia $b) => $b
-                    ->hasAll(['Id', 'Nomor', 'Waktu', 'NamaOutlet', 'Kanal', 'NamaProduk', 'Qty', 'HargaSatuan', 'Kotor', 'Diskon', 'Pajak', 'Total', 'Metode', 'NamaKasir', 'Catatan'])
+                    ->hasAll(['Id', 'UuidPenjualan', 'Nomor', 'Waktu', 'NamaOutlet', 'Kanal', 'NamaProduk', 'Qty', 'HargaSatuan', 'Kotor', 'Diskon', 'Pajak', 'Total', 'Metode', 'NamaKasir', 'Catatan'])
                     ->etc()));
 
         $cari = $this->getJson('/kelola/laporan/penjualan?tab=detail&dari=2026-10-01&sampai=2026-10-07&cari='.rawurlencode($d['Minyak']->Nama))->assertOk();

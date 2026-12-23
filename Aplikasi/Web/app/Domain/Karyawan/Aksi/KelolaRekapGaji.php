@@ -51,6 +51,8 @@ use Illuminate\Support\Facades\DB;
  *   Potongan kasbon awal = min(sisa kasbon aktif, gaji kotor). Audit `rekap-gaji.buat`.
  * - **Ubah baris** (draf): tambahan (lembur/tunjangan), potongan kasbon (≤ sisa kasbon aktif), potongan lain, catatan;
  *   gaji bersih tidak boleh minus. Audit `rekap-gaji.ubah`.
+ * - **Isi dari absensi** (draf, D-448): hitung ulang hari masuk, lembur, terlambat, dan tidak masuk. Audit
+ *   `rekap-gaji.isi-dari-absensi`.
  * - **Hapus** draf. Audit `rekap-gaji.hapus`.
  * - **Bayar**: satu jurnal seimbang per outlet utama karyawan: Dr akun beban (bawaan 6-1000 Beban Gaji & Komisi) Σ
  *   kotor, Cr Piutang Karyawan Σ potongan kasbon, Cr Pendapatan Lain Σ potongan lain, Cr kas/bank Σ bersih. Potongan
@@ -364,6 +366,120 @@ final class KelolaRekapGaji
 
             return count($uuidKaryawan);
         });
+    }
+
+    /**
+     * Hitung ulang bagian yang berasal dari absensi pada draf (D-448): hari masuk, jam lembur, terlambat, dan tidak
+     * masuk beserta uangnya, dengan tarif karyawan sekarang. Dipakai bila absensi, jadwal, atau tarif dikoreksi setelah
+     * draf dibuat, tanpa menghapus draf. Tambahan, potongan lain, komisi, dan catatan tidak disentuh. Uang yang tarifnya
+     * tidak diisi tetap memakai nominal yang diketik. Potongan kasbon hanya dikecilkan bila gaji tidak lagi cukup.
+     *
+     * Karyawan tanpa satu pun absensi atau cuti berbayar di periode dilewati: hari masuknya diisi tangan dan tidak boleh
+     * berubah jadi 0. Semua atau tidak sama sekali.
+     *
+     * @param  list<string>  $uuidKaryawan
+     * @return array{Diubah: int, TanpaAbsensi: list<string>} nama karyawan yang dilewati karena tidak punya absensi
+     */
+    public function IsiDariAbsensi(RekapGaji $rekap, array $uuidKaryawan): array
+    {
+        return DB::transaction(function () use ($rekap, $uuidKaryawan): array {
+            $rekap = $this->KunciDraf($rekap);
+            $karyawan = Karyawan::query()->whereIn('Uuid', $uuidKaryawan)->get()->keyBy('Id');
+            $baris = RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->whereIn('IdKaryawan', $karyawan->keys()->all())->lockForUpdate()->get();
+
+            if ($baris->isEmpty() || $baris->count() !== count(array_unique($uuidKaryawan))) {
+                throw new PelanggaranAturanBisnis('BarisTidakDikenal', 'Sebagian karyawan tidak ada di rekap gaji. Muat ulang halaman.', 'Uuid');
+            }
+
+            $dari = $rekap->TanggalMulai->toDateString();
+            $sampai = $rekap->TanggalSelesai->toDateString();
+            $hadir = $this->kehadiran->Hitung($dari, $sampai, $this->HariIni());
+            $hariMasuk = $this->kehadiran->HitungHariMasuk($dari, $sampai);
+            $jumlahHari = $rekap->HitungJumlahHari();
+            $kolomAudit = ['HariMasuk', 'LemburMenit', 'Lembur', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'Bersih'];
+            $diubah = 0;
+            $tanpaAbsensi = [];
+
+            foreach ($baris as $b) {
+                $k = $karyawan->get($b->IdKaryawan) ?? throw new PelanggaranAturanBisnis('BarisTidakDikenal', 'Karyawan ini tidak ada di rekap gaji.');
+
+                if (! isset($hariMasuk[$k->Id])) {
+                    $tanpaAbsensi[] = $k->Nama;
+
+                    continue;
+                }
+
+                $lama = $b->only($kolomAudit);
+                $h = $hadir[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
+                $b->HariMasuk = min($hariMasuk[$k->Id], $jumlahHari);
+
+                if ($b->UpahHarian !== null) {
+                    $b->GajiPokok = Uang::Dari($b->UpahHarian)->Kali($b->HariMasuk)->KeString();
+                }
+
+                if ($b->RincianTunjangan !== null) {
+                    $tunj = PenghitungGajiProrata::HitungTunjangan($b->RincianTunjangan, $b->HariProrata ?? $jumlahHari, $jumlahHari, $b->HariMasuk);
+                    $b->Tunjangan = $tunj['Total']->KeString();
+                    $b->RincianTunjangan = $tunj['Rincian'];
+                }
+
+                $b->LemburMenit = $h['LemburMenit'];
+                $b->TerlambatMenit = $h['TerlambatMenit'];
+                $b->HariTidakMasuk = $h['HariTidakMasuk'];
+
+                if ($k->TarifLemburPerJam !== null) {
+                    $b->Lembur = PenghitungTarifKehadiran::HitungLembur($k, $h['LemburMenit'])->KeString();
+                }
+
+                if ($k->PotonganTerlambatPerMenit !== null) {
+                    $b->PotonganTerlambat = PenghitungTarifKehadiran::HitungPotonganTerlambat($k, $h['TerlambatMenit'])->KeString();
+                }
+
+                if ($k->PotonganTidakMasukPerHari !== null) {
+                    $b->PotonganTidakMasuk = PenghitungTarifKehadiran::HitungPotonganTidakMasuk($k, $h['HariTidakMasuk'], $h['HariBerjadwal'], Uang::Dari($b->GajiPokok))->KeString();
+                }
+
+                $this->BatasiPotongan($rekap, $b, $k);
+
+                if ($b->isDirty()) {
+                    $b->save();
+                    $diubah++;
+                    $this->audit->Catat('rekap-gaji.isi-dari-absensi', $rekap, nilaiLama: ['Karyawan' => $k->Nama, ...$lama], nilaiBaru: ['Karyawan' => $k->Nama, ...$b->only($kolomAudit)]);
+                }
+            }
+
+            $this->HitungTotal($rekap);
+
+            return ['Diubah' => $diubah, 'TanpaAbsensi' => $tanpaAbsensi];
+        });
+    }
+
+    /**
+     * Potongan tidak boleh membuat gaji minus, urutannya sama dengan saat draf dibuat: potongan lain (diketik, jadi
+     * ditolak bila tidak cukup), terlambat, tidak masuk, iuran BPJS, lalu kasbon.
+     */
+    private function BatasiPotongan(RekapGaji $rekap, RekapGajiBaris $b, Karyawan $k): void
+    {
+        $kasbon = Uang::Dari($b->PotonganKasbon);
+        $sisa = $b->HitungKotor()->Kurangi(Uang::Dari($b->PotonganLain));
+
+        if ($sisa->BernilaiNegatif()) {
+            throw new PelanggaranAturanBisnis('GajiBersihMinus', "Potongan lain {$k->Nama} melebihi gajinya setelah dihitung dari absensi. Kurangi dulu potongan lainnya.", 'Umum');
+        }
+
+        foreach (['PotonganTerlambat', 'PotonganTidakMasuk'] as $kolom) {
+            $potong = Uang::Dari((string) $b->getAttribute($kolom));
+            $potong = $potong->Bandingkan($sisa) > 0 ? $sisa : $potong;
+            $b->setAttribute($kolom, $potong->KeString());
+            $sisa = $sisa->Kurangi($potong);
+        }
+
+        $b->PotonganKasbon = '0.00';
+        $this->HitungUlangBpjs($rekap, $b, true);
+        $sisa = $b->HitungKotor()->Kurangi($b->HitungPotongan());
+        $kasbon = $kasbon->Bandingkan($sisa) > 0 ? $sisa : $kasbon;
+        $b->PotonganKasbon = $kasbon->KeString();
+        $b->Bersih = $sisa->Kurangi($kasbon)->KeString();
     }
 
     public function Hapus(RekapGaji $rekap): void

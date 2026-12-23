@@ -12,16 +12,14 @@ describe('TombolEkspor (D-43)', () => {
 
         expect(AmbilHrefEkspor('xlsx')).toBe('/kelola/laporan/penjualan/ekspor?dari=2026-10-01&tab=produk&format=xlsx');
         expect(AmbilHrefEkspor('csv')).toBe('/kelola/laporan/penjualan/ekspor?dari=2026-10-01&tab=produk&format=csv');
-        expect(AmbilHrefEkspor('cetak')).toBe(
-            '/kelola/laporan/penjualan/ekspor?dari=2026-10-01&tab=produk&format=cetak',
-        );
+        expect(AmbilHrefEkspor('pdf')).toBe('/kelola/laporan/penjualan/ekspor?dari=2026-10-01&tab=produk&format=pdf');
     });
 
-    it('cetak dibuka di tab baru, unduhan Excel dan CSV tidak', () => {
+    it('semua pilihan diunduh langsung di tab yang sama (D-448: PDF bukan lagi halaman cetak)', () => {
         render(<TombolEkspor alamat="/laporan/ekspor" />);
         BukaMenu(screen.getByRole('button', { name: 'Ekspor' }));
 
-        expect(screen.getByRole('menuitem', { name: /PDF/ }).getAttribute('target')).toBe('_blank');
+        expect(screen.getByRole('menuitem', { name: /PDF/ }).getAttribute('target')).toBeNull();
         expect(screen.getByRole('menuitem', { name: /Excel/ }).getAttribute('target')).toBeNull();
         expect(screen.getByRole('menuitem', { name: /CSV/ }).getAttribute('target')).toBeNull();
     });

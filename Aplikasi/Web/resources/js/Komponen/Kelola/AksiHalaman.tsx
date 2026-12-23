@@ -186,7 +186,13 @@ export default function AksiHalaman({
                 className="flex flex-wrap items-center gap-2"
             >
                 {keterangan}
-                <div className="ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 [&>*]:h-11 [&>*:not(:last-child)]:min-w-28 [&>*:not(:last-child)]:flex-1">
+                <div
+                    className={cn(
+                        'ml-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 [&>*]:h-11 [&>*:not(:last-child)]:min-w-28 [&>*:not(:last-child)]:flex-1',
+                        // Tombol di baris sendiri: di samping status & tautan yang panjang ia terjepit dan patah dua baris.
+                        keterangan !== undefined && 'basis-full',
+                    )}
+                >
                     {utama}
                     {children}
                     <MenuLainnya butir={lainnya} />

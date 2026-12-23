@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import HalamanPemasukanPengeluaran from '@/Halaman/Kelola/Laporan/PemasukanPengeluaran';
+import HalamanPemasukanPengeluaran, { KeteranganSelisih } from '@/Halaman/Kelola/Laporan/PemasukanPengeluaran';
 import { AturHalamanUji, RenderUji, tiruanRouter } from '@/Komponen/Katalog/TiruanInertia';
 import { LabelSumbuUang } from '@/Komponen/Laporan/GrafikUangHarian';
 import { CariPeriodeAktif, FrasaPembanding, HitungPeriode } from '@/Pustaka/PeriodeLaporan';
@@ -220,6 +220,17 @@ describe('Halaman Pemasukan & Pengeluaran', () => {
         expect(within(catatan).getByText('Bukan pendapatan atau biaya usaha')).toBeTruthy();
         expect(within(catatan).getByText('Modal Pemilik')).toBeTruthy();
         expect(within(catatan).getByText(/Cocok dengan perubahan saldo kas dan bank/)).toBeTruthy();
+    });
+
+    it('D-448: selisih dijelaskan dengan kalimat dan diurai sampai perubahan saldo kas', () => {
+        Pasang(Props());
+
+        expect(screen.getByText(KeteranganSelisih('31385000.00'))).toBeTruthy();
+        const urai = screen.getByLabelText('Dari selisih ke saldo kas dan bank');
+        expect(within(urai).getByText('Selisih periode ini')).toBeTruthy();
+        expect(within(urai).getByText('Perubahan saldo kas dan bank')).toBeTruthy();
+        expect(KeteranganSelisih('-5000.00')).toContain('berkurang');
+        expect(KeteranganSelisih('0.00')).toContain('sama besar');
     });
 
     it('tidak cocok dengan saldo kas dan bank menampilkan peringatan berselisih, uang belum dikelompokkan juga', () => {

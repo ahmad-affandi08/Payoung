@@ -847,14 +847,14 @@ describe('TataLetakAplikasi: menu berbasis izin & banner langganan (F-00, §19.1
         expect(within(tab).getByRole('link', { name: 'QRIS tanpa penjualan' })).toBeTruthy();
     });
 
-    it('D-407: hutang, retur, dan nota debit jadi tab Tagihan pemasok, Belanja stok tetap entri sendiri', () => {
+    it('D-407: hutang, retur, dan nota debit jadi tab Tagihan pemasok, Catat belanja tetap entri sendiri', () => {
         propsHalaman = BuatProps({}, ['pembelian.kelola']);
         urlHalaman = '/kelola/pembelian/nota-debit';
         render(<TataLetakAplikasi judul="Nota debit">isi</TataLetakAplikasi>);
 
         const sub = screen.getByRole('navigation', { name: 'Menu pembelian' });
         expect(within(sub).getByRole('link', { name: 'Tagihan pemasok' }).getAttribute('aria-current')).toBe('page');
-        expect(within(sub).getByRole('link', { name: 'Belanja stok' })).toBeTruthy();
+        expect(within(sub).getByRole('link', { name: 'Catat belanja' })).toBeTruthy();
         const tab = screen.getByRole('navigation', { name: 'Halaman Tagihan pemasok' });
         expect(within(tab).getByRole('link', { name: 'Nota debit' }).getAttribute('aria-current')).toBe('page');
         expect(within(tab).getByRole('link', { name: 'Hutang pemasok' })).toBeTruthy();

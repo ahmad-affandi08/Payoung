@@ -90,19 +90,13 @@ export default function IsianBarisPembelian({
                 }}
                 kecuali={baris.filter((b) => b.Pelacakan !== 'Batch').map((b) => b.UuidProduk)}
                 disabled={penuh}
-                keterangan={
-                    penuh
-                        ? `Batas ${maksimal.toLocaleString('id-ID')} baris per dokumen tercapai.`
-                        : 'Hanya produk yang punya stok. Ketik jumlah lalu Enter untuk lanjut ke barang berikutnya.'
-                }
+                {...(penuh
+                    ? { keterangan: `Batas ${maksimal.toLocaleString('id-ID')} baris per dokumen tercapai.` }
+                    : {})}
             />
             {galatServer.Baris ? <GalatBidang>{galatServer.Baris}</GalatBidang> : null}
 
-            {baris.length === 0 ? (
-                <p className="rounded-kontrol border border-dashed border-garis-input px-3 py-2 text-isi text-teks-sekunder">
-                    Belum ada barang. Cari produk di atas untuk menambah baris.
-                </p>
-            ) : (
+            {baris.length === 0 ? null : (
                 <TabelForm tumpuk label="Baris dokumen pembelian" lebar="dokumen">
                     <TableCaption className="sr-only">{judul}</TableCaption>
                     <TableHeader>
@@ -117,17 +111,17 @@ export default function IsianBarisPembelian({
                                 Jumlah
                             </TableHead>
                             {!tanpaHarga ? (
-                                <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                                <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
                                     Harga per satuan
                                 </TableHead>
                             ) : null}
                             {!tanpaHarga ? (
-                                <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
+                                <TableHead scope="col" className={`${kelasKepala} w-32 text-right`}>
                                     Diskon
                                 </TableHead>
                             ) : null}
                             {!tanpaHarga ? (
-                                <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                                <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
                                     Total
                                 </TableHead>
                             ) : null}
@@ -305,11 +299,6 @@ export default function IsianBarisPembelian({
                     </TableBody>
                 </TabelForm>
             )}
-            {baris.length > 0 && !tanpaHarga ? (
-                <p className="text-keterangan text-teks-sekunder">
-                    Isi harga per satuan atau total di nota. Yang lain dihitung otomatis.
-                </p>
-            ) : null}
         </div>
     );
 }

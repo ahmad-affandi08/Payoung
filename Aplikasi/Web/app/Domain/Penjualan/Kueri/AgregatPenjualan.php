@@ -380,7 +380,7 @@ final class AgregatPenjualan
     /**
      * Semua baris detail penjualan per item untuk ekspor, dialirkan per potongan (memori tetap kecil).
      *
-     * @return \Generator<int, array{Id: int, Nomor: string, Waktu: string, NamaOutlet: string, Kanal: string, NamaProduk: string, Qty: string, HargaSatuan: string, Kotor: string, Diskon: string, Pajak: string, Total: string, Metode: string, NamaKasir: string, Catatan: string}>
+     * @return \Generator<int, array{Id: int, UuidPenjualan: string, Nomor: string, Waktu: string, NamaOutlet: string, Kanal: string, NamaProduk: string, Qty: string, HargaSatuan: string, Kotor: string, Diskon: string, Pajak: string, Total: string, Metode: string, NamaKasir: string, Catatan: string}>
      */
     public function DetailPerItem(DataSaringLaporanPenjualan $saring, string $cari = ''): \Generator
     {
@@ -421,7 +421,7 @@ final class AgregatPenjualan
         }
 
         return $kueri->selectRaw(
-            '`PenjualanDetail`.`Id` AS `Id`, `Penjualan`.`Nomor` AS `Nomor`, `Penjualan`.`DibuatOfflinePada` AS `Waktu`, `Outlet`.`Nama` AS `NamaOutlet`, '
+            '`PenjualanDetail`.`Id` AS `Id`, `Penjualan`.`Uuid` AS `UuidPenjualan`, `Penjualan`.`Nomor` AS `Nomor`, `Penjualan`.`DibuatOfflinePada` AS `Waktu`, `Outlet`.`Nama` AS `NamaOutlet`, '
             .'`Penjualan`.`Kanal` AS `Kanal`, `PenjualanDetail`.`NamaProduk` AS `NamaProduk`, `PenjualanDetail`.`Jumlah` AS `Qty`, '
             .'`PenjualanDetail`.`HargaSatuan` AS `HargaSatuan`, (`PenjualanDetail`.`Bruto` - `PenjualanDetail`.`JumlahPajak` + `PenjualanDetail`.`PajakEksklusif`) AS `Kotor`, '
             .'(`PenjualanDetail`.`JumlahDiskon` + `PenjualanDetail`.`JumlahDiskonPesanan`) AS `Diskon`, `PenjualanDetail`.`JumlahPajak` AS `Pajak`, '
@@ -432,7 +432,7 @@ final class AgregatPenjualan
     }
 
     /**
-     * @return array{Id: int, Nomor: string, Waktu: string, NamaOutlet: string, Kanal: string, NamaProduk: string, Qty: string, HargaSatuan: string, Kotor: string, Diskon: string, Pajak: string, Total: string, Metode: string, NamaKasir: string, Catatan: string}
+     * @return array{Id: int, UuidPenjualan: string, Nomor: string, Waktu: string, NamaOutlet: string, Kanal: string, NamaProduk: string, Qty: string, HargaSatuan: string, Kotor: string, Diskon: string, Pajak: string, Total: string, Metode: string, NamaKasir: string, Catatan: string}
      */
     private static function PetakanDetailItem(stdClass $b): array
     {
@@ -440,6 +440,7 @@ final class AgregatPenjualan
 
         return [
             'Id' => (int) $b->Id,
+            'UuidPenjualan' => self::Teks($b->UuidPenjualan),
             'Nomor' => self::Teks($b->Nomor),
             // Disimpan UTC; dikirim sebagai ISO 8601 agar tampilan dan ekspor memakai zona yang sama.
             'Waktu' => (new \DateTimeImmutable(self::Teks($b->Waktu), new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),

@@ -600,20 +600,20 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
                 MaksimalBaris={500}
             />,
         );
-        expect(screen.getByRole('combobox', { name: 'Dibayar dari akun' })).toBeTruthy();
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Nanti');
-        expect(screen.queryByRole('combobox', { name: 'Dibayar dari akun' })).toBeNull();
-        expect((screen.getByLabelText(/Tempo \(hari\)/) as HTMLInputElement).value).toBe('30');
+        expect(screen.getByRole('combobox', { name: 'Dibayar dari' })).toBeTruthy();
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), 'Nanti');
+        expect(screen.getByRole('combobox', { name: 'Dibayar dari' }).textContent).toContain('Bayar nanti (hutang)');
+        expect((screen.getByLabelText(/Jatuh tempo \(hari\)/) as HTMLInputElement).value).toBe('30');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja stok' }));
-        expect(screen.getByText('Pilih pemasok untuk belanja yang dibayar nanti.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja' }));
+        expect(screen.getByText('Pilih pemasok.')).toBeTruthy();
         expect(tiruanRouter.post).not.toHaveBeenCalled();
 
         PilihOpsi(screen.getByRole('combobox', { name: /Pemasok/ }), Pemasok.Uuid);
-        expect((screen.getByLabelText(/Tempo \(hari\)/) as HTMLInputElement).value).toBe('14');
+        expect((screen.getByLabelText(/Jatuh tempo \(hari\)/) as HTMLInputElement).value).toBe('14');
     });
 
-    it('belanja stok: pilihan "Pakai uang laci kasir" hanya ada bila kasir mencatat uang laci, akun kas disembunyikan (D-256)', () => {
+    it('belanja stok: pilihan "Uang laci kasir" hanya ada bila kasir mencatat uang laci, akun kas disembunyikan (D-256)', () => {
         const props = {
             Mode: 'BelanjaStok' as const,
             PesananTerbuka: [],
@@ -628,9 +628,9 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         const { unmount: Lepas } = RenderUji(
             <HalamanFormPenerimaan {...props} UangLaci={{ Total: '0.00', PerGudang: {} }} />,
         );
-        const tanpa = screen.getByRole('combobox', { name: 'Pembayaran' });
+        const tanpa = screen.getByRole('combobox', { name: 'Dibayar dari' });
         fireEvent.click(tanpa);
-        expect(screen.queryByText('Pakai uang laci kasir')).toBeNull();
+        expect(screen.queryByText(/^Uang laci kasir/)).toBeNull();
         Lepas();
 
         RenderUji(
@@ -639,13 +639,13 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
                 UangLaci={{ Total: '150000.00', PerGudang: { [GudangUtama.Uuid]: '150000.00' } }}
             />,
         );
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Laci');
-        expect(screen.queryByRole('combobox', { name: 'Dibayar dari akun' })).toBeNull();
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), 'Laci');
+        expect(screen.getByRole('combobox', { name: 'Dibayar dari' }).textContent).toContain('Uang laci kasir');
         // Satu lokasi stok terpilih otomatis (aturan outlet-pertama), jadi saldonya langsung tampil.
-        expect(screen.getByText(/dicatat kasir untuk belanja stok di lokasi ini: Rp 150\.000/)).toBeTruthy();
+        expect(screen.getByRole('combobox', { name: 'Dibayar dari' }).textContent).toContain('Rp 150.000');
 
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Sekarang');
-        expect(screen.getByRole('combobox', { name: 'Dibayar dari akun' })).toBeTruthy();
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), props.OpsiAkun[0]?.Uuid ?? '');
+        expect(screen.getByRole('combobox', { name: 'Dibayar dari' }).textContent).toContain('Kas Toko');
     });
 
     it('belanja dari permintaan: kebutuhan lain tampil di form yang sama dan nominal notanya ikut terkirim (D-437)', () => {
@@ -682,11 +682,11 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
 
         expect(screen.getByText('Sunlight 800 ml')).toBeTruthy();
         fireEvent.change(screen.getByLabelText(/Nominal nota Sunlight 800 ml/), { target: { value: '28000' } });
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Nanti');
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), 'Nanti');
         expect(screen.queryByLabelText(/Nominal nota Sunlight 800 ml/)).toBeNull();
     });
 
-    it('belanja stok: barang bukan stok tampil bagi bayar kas/bank, hilang saat bayar nanti, dan isiannya diperiksa (D-444)', () => {
+    it('belanja stok: barang bukan stok tampil bagi bayar kas/bank, ditolak saat bayar nanti, dan isiannya diperiksa (D-444)', () => {
         RenderUji(
             <HalamanFormPenerimaan
                 Mode="BelanjaStok"
@@ -704,14 +704,59 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'Tambah barang bukan stok' }));
-        expect(screen.getByLabelText(/Nama barang/)).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja stok' }));
+        expect(screen.getByRole('textbox', { name: /^Nama barang bukan stok/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja' }));
         expect(screen.getByText('Isi nama barangnya.')).toBeTruthy();
         expect(screen.getByText('Isi jumlah rupiah sesuai nota.')).toBeTruthy();
         expect(tiruanRouter.post).not.toHaveBeenCalled();
 
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Nanti');
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), 'Nanti');
+        // Yang sudah diketik tidak hilang diam-diam: diberi tahu, dan simpan tertahan sampai dihapus.
+        expect(screen.getByText('Barang bukan stok hanya bisa dibayar dari kas atau bank.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /^Hapus barang/ }));
         expect(screen.queryByRole('button', { name: 'Tambah barang bukan stok' })).toBeNull();
+    });
+
+    it('draf belanja memuat barang bukan stok, dan draf lama tanpa isian itu tidak merusak halaman', () => {
+        const Pasang = () =>
+            RenderUji(
+                <HalamanFormPenerimaan
+                    Mode="BelanjaStok"
+                    PesananTerbuka={[]}
+                    Pesanan={null}
+                    OpsiPemasok={[Pemasok]}
+                    OpsiGudang={[GudangUtama]}
+                    OpsiAkun={[{ Uuid: '01J9AKN0000000000000000001', Kode: '1-1100', Nama: 'Kas Toko' }]}
+                    OpsiKategori={[{ Uuid: '01J9KTG0000000000000000001', Nama: 'Perlengkapan toko' }]}
+                    UangLaci={{ Total: '0.00', PerGudang: {} }}
+                    HariIni="2026-09-30"
+                    Lampiran={{ Ekstensi: ['pdf', 'jpg'], UkuranMaksimalKb: 5120 }}
+                    MaksimalBaris={500}
+                />,
+            );
+        const pertama = Pasang();
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah barang bukan stok' }));
+        fireEvent.change(screen.getByRole('textbox', { name: /^Nama barang bukan stok/ }), {
+            target: { value: 'Tusukan sate' },
+        });
+        pertama.unmount();
+
+        const kedua = Pasang();
+        fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan isian' }));
+        expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Nama barang bukan stok/ }).value).toBe(
+            'Tusukan sate',
+        );
+        kedua.unmount();
+
+        const kunci = Object.keys(window.localStorage).find((k) => k.endsWith('belanja-stok')) ?? '';
+        const lama = JSON.parse(window.localStorage.getItem(kunci) ?? '') as { Data: Record<string, unknown> };
+        delete lama.Data.bukanStok;
+        lama.Data.nomor = 'NOTA-1';
+        window.localStorage.setItem(kunci, JSON.stringify(lama));
+        Pasang();
+        fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan isian' }));
+        expect(screen.getByLabelText<HTMLInputElement>(/^Nomor nota/).value).toBe('NOTA-1');
+        window.localStorage.clear();
     });
 
     it('belanja kas/bank saat uang laci menunggu: wajib dikonfirmasi bukan dari uang laci (D-257)', () => {
@@ -730,17 +775,17 @@ describe('Halaman pembelian (F-04 fase 1)', () => {
             />,
         );
 
-        expect(screen.getByText(/Kasir sudah mencatat Rp 150\.000 dari uang laci/)).toBeTruthy();
+        expect(screen.getByText(/Kasir sudah mengambil Rp 150\.000 dari laci/)).toBeTruthy();
         const kotak = screen.getByRole('checkbox', { name: 'Belanja ini bukan dari uang laci kasir' });
-        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja stok' }));
-        expect(screen.getByText(/Centang bila belanja ini bukan dari uang laci/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Simpan belanja' }));
+        expect(screen.getByText(/Centang bila bukan dari uang laci/)).toBeTruthy();
         expect(tiruanRouter.post).not.toHaveBeenCalled();
 
         fireEvent.click(kotak);
-        expect(screen.queryByText(/Centang bila belanja ini bukan dari uang laci/)).toBeNull();
+        expect(screen.queryByText(/Centang bila bukan dari uang laci/)).toBeNull();
 
         // Memilih uang laci atau bayar nanti menghilangkan kewajiban konfirmasi.
-        PilihOpsi(screen.getByRole('combobox', { name: 'Pembayaran' }), 'Laci');
+        PilihOpsi(screen.getByRole('combobox', { name: 'Dibayar dari' }), 'Laci');
         expect(screen.queryByRole('checkbox', { name: 'Belanja ini bukan dari uang laci kasir' })).toBeNull();
     });
 

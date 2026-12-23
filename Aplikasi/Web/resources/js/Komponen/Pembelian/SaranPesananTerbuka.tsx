@@ -51,9 +51,7 @@ export default function SaranPesananTerbuka({
                     : `Pemasok ini punya ${String(milikPemasok.length)} pesanan yang belum diterima`
             }
         >
-            Kalau barang ini bagian dari pesanan, terima dari pesanannya supaya barisnya terisi sendiri dan statusnya
-            ikut berubah.
-            <span className="mt-1 flex flex-col gap-0.5">
+            <span className="flex flex-col gap-0.5">
                 {milikPemasok.slice(0, BATAS_TAMPIL).map((p) => (
                     <span key={p.Uuid}>
                         <Link href={AlamatTerimaDariPesanan(p.Uuid)}>Terima dari {p.Nomor}</Link> | sisa{' '}
@@ -77,9 +75,8 @@ export function PetunjukPesananDiBelanja({ jumlah }: { jumlah: number }) {
     }
 
     return (
-        <Pemberitahuan jenis="info" judul={`Ada ${String(jumlah)} pesanan pembelian yang belum diterima`}>
-            Belanja stok untuk pembelian langsung tanpa pesanan. Kalau barangnya dari pesanan,{' '}
-            <Link href={`${AlamatPembelian}/penerimaan/buat`}>terima dari pesanan</Link> supaya statusnya ikut berubah.
+        <Pemberitahuan jenis="info" judul={`${String(jumlah)} pesanan belum diterima`}>
+            <Link href={`${AlamatPembelian}/penerimaan/buat`}>Terima barang dari pesanan</Link>
         </Pemberitahuan>
     );
 }

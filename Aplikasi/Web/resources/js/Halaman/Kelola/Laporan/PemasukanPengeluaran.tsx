@@ -47,6 +47,17 @@ function Perubahan(persen: string | null, arah: ArahAngka, frasa: string): { tek
     };
 }
 
+/** Arti selisih dalam satu kalimat: uang masuk dikurangi uang keluar, bukan laba. */
+export function KeteranganSelisih(selisih: string): string {
+    if (selisih.startsWith('-')) {
+        return 'Uang keluar lebih besar daripada uang masuk, jadi kas dan bank berkurang. Ini bukan laba rugi.';
+    }
+
+    return Number(selisih) === 0
+        ? 'Uang masuk dan uang keluar sama besar. Ini bukan laba rugi.'
+        : 'Uang masuk lebih besar daripada uang keluar, jadi kas dan bank bertambah. Ini bukan laba rugi.';
+}
+
 function KartuAngka({
     label,
     nilai,
@@ -54,6 +65,7 @@ function KartuAngka({
     arah,
     frasa,
     utama = false,
+    keterangan,
 }: {
     label: string;
     nilai: string;
@@ -61,6 +73,8 @@ function KartuAngka({
     arah: ArahAngka;
     frasa: string;
     utama?: boolean;
+    /** Kalimat awam di bawah angka, mis. arti selisih (D-448). */
+    keterangan?: string;
 }) {
     const perubahan = Perubahan(persen, arah, frasa);
 
@@ -74,6 +88,11 @@ function KartuAngka({
             <dt className={cn('text-isi', utama ? 'text-brand-teks' : 'text-teks-sekunder')}>{label}</dt>
             <dd className="text-judul font-semibold tabular-nums">{FormatRupiah(nilai)}</dd>
             <dd className={cn('text-keterangan', utama ? 'text-brand-teks' : perubahan.kelas)}>{perubahan.teks}</dd>
+            {keterangan === undefined ? null : (
+                <dd className={cn('text-keterangan', utama ? 'text-brand-teks' : 'text-teks-sekunder')}>
+                    {keterangan}
+                </dd>
+            )}
         </div>
     );
 }
@@ -261,6 +280,7 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                     arah="selisih"
                     frasa={frasa}
                     utama
+                    keterangan={KeteranganSelisih(Ringkasan.Selisih)}
                 />
             </dl>
 
@@ -364,14 +384,34 @@ export default function HalamanPemasukanPengeluaran({ Saring, Laporan, OpsiOutle
                             </li>
                         ) : null}
                     </ul>
+                    <dl
+                        aria-label="Dari selisih ke saldo kas dan bank"
+                        className="flex flex-col gap-1 border-t border-garis pt-2 text-isi"
+                    >
+                        <div className="flex items-baseline justify-between gap-3">
+                            <dt className="text-teks-sekunder">Selisih periode ini</dt>
+                            <dd className="tabular-nums">{FormatRupiah(Ringkasan.Selisih)}</dd>
+                        </div>
+                        {adaDiLuar ? (
+                            <div className="flex items-baseline justify-between gap-3">
+                                <dt className="text-teks-sekunder">Ditambah bukan pendapatan atau biaya</dt>
+                                <dd className="tabular-nums">{FormatRupiah(Ringkasan.DiLuarUsaha)}</dd>
+                            </div>
+                        ) : null}
+                        <div className="flex items-baseline justify-between gap-3 border-t border-garis pt-1 font-semibold">
+                            <dt>Perubahan saldo kas dan bank</dt>
+                            <dd className="tabular-nums">{FormatRupiah(Ringkasan.PerubahanKas)}</dd>
+                        </div>
+                    </dl>
                     {Laporan.Kecocokan.Cocok ? (
                         <p className="text-isi font-semibold text-sukses">
                             Cocok dengan perubahan saldo kas dan bank ({FormatRupiah(Ringkasan.PerubahanKas)})
                         </p>
                     ) : (
                         <Pemberitahuan jenis="peringatan" judul="Belum cocok dengan saldo kas dan bank">
-                            Ada selisih {FormatRupiah(Laporan.Kecocokan.Selisih)} antara hitungan laporan dan perubahan
-                            saldo kas dan bank. Hubungi dukungan bila angka ini tidak hilang.
+                            Ada selisih {FormatRupiah(Laporan.Kecocokan.Selisih)} antara hitungan di atas dan perubahan
+                            saldo kas dan bank. Buka menu Jurnal dan periksa akun kas dan bank pada periode ini. Hubungi
+                            dukungan bila angka ini tidak hilang.
                         </Pemberitahuan>
                     )}
                 </Panel>

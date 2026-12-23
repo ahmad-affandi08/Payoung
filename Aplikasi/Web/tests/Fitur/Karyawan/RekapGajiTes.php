@@ -14,6 +14,7 @@ use App\Domain\Karyawan\Enum\JenisKomisi;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\AturanKomisi;
+use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\Kasbon;
 use App\Domain\Karyawan\Model\Komisi;
@@ -90,6 +91,59 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         $baris = RekapGajiBaris::query()->sole();
         expect([$baris->LemburMenit, $baris->Lembur, $baris->Bersih])->toBe([300, '50000.00', '3050000.00']);
+    });
+
+    it('D-448: isi dari absensi menghitung ulang draf, tambahan tetap, karyawan tanpa absensi dilewati, tenant lain ditolak', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Isi Absensi');
+        $outlet = $k['Outlet']->Id;
+        $maya = Karyawan::query()->create(['Nama' => 'Maya Senior', 'GajiPokok' => '3000000', 'TarifLemburPerJam' => '10000', 'PotonganTidakMasukPerHari' => '100000', 'IkutAbsensi' => true, 'IdOutlet' => $outlet]);
+        $harian = Karyawan::query()->create(['Nama' => 'Hadi Harian', 'GajiPokok' => '80000', 'DasarGaji' => 'PerHariMasuk', 'IdOutlet' => $outlet]);
+        $manual = Karyawan::query()->create(['Nama' => 'Mira Manual', 'GajiPokok' => '90000', 'DasarGaji' => 'PerHariMasuk', 'IdOutlet' => $outlet]);
+        BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-09'])->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $rekap = RekapGaji::query()->sole();
+        $alamat = "/kelola/karyawan/gaji/{$rekap->Uuid}";
+        $isi = ['PotonganKasbon' => '0', 'PotonganLain' => '0'];
+        $this->put("{$alamat}/baris/{$maya->Uuid}", $isi + ['Tambahan' => '200000', 'LemburMenit' => 300])->assertSessionHasNoErrors();
+        $this->put("{$alamat}/baris/{$manual->Uuid}", $isi + ['Tambahan' => '0', 'HariMasuk' => 20])->assertSessionHasNoErrors();
+
+        // Absensi dan jadwal baru dilengkapi setelah draf dibuat: Maya hadir 1 dari 2 hari berjadwal, Hadi hadir 3 hari.
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        foreach (['2026-09-01', '2026-09-02'] as $tanggal) {
+            JadwalKerja::query()->create(['IdKaryawan' => $maya->Id, 'IdOutlet' => $outlet, 'Tanggal' => $tanggal, 'JamMulai' => '08:00', 'JamSelesai' => '16:00']);
+        }
+        Absensi::query()->create(['IdKaryawan' => $maya->Id, 'IdOutlet' => $outlet, 'TanggalBisnis' => '2026-09-01', 'MasukPada' => '2026-09-01 01:00:00', 'KeluarPada' => '2026-09-01 09:00:00']);
+        foreach (['2026-09-01', '2026-09-02', '2026-09-03'] as $tanggal) {
+            Absensi::query()->create(['IdKaryawan' => $harian->Id, 'IdOutlet' => $outlet, 'TanggalBisnis' => $tanggal, 'MasukPada' => "{$tanggal} 01:00:00", 'KeluarPada' => "{$tanggal} 09:00:00"]);
+        }
+
+        $semua = [$maya->Uuid, $harian->Uuid, $manual->Uuid];
+        $kilat = $this->post("{$alamat}/isi-dari-absensi", ['Uuid' => $semua])->assertSessionHasNoErrors()->getSession()->get('Kilat');
+        expect($kilat)->toBe('Gaji 2 karyawan dihitung ulang dari absensi. Tidak diubah karena belum punya absensi di periode ini: Mira Manual.');
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $b = RekapGajiBaris::query()->get()->keyBy('IdKaryawan');
+        // Maya: 3.000.000 + tambahan 200.000 - 1 hari tidak masuk 100.000, lembur ketikan 5 jam diganti 0.
+        expect([$b[$maya->Id]->LemburMenit, $b[$maya->Id]->Lembur, $b[$maya->Id]->Tambahan, $b[$maya->Id]->HariTidakMasuk, $b[$maya->Id]->PotonganTidakMasuk, $b[$maya->Id]->Bersih])
+            ->toBe([0, '0.00', '200000.00', 1, '100000.00', '3100000.00'])
+            ->and([$b[$harian->Id]->HariMasuk, $b[$harian->Id]->GajiPokok, $b[$harian->Id]->Bersih])->toBe([3, '240000.00', '240000.00'])
+            ->and([$b[$manual->Id]->HariMasuk, $b[$manual->Id]->Bersih])->toBe([20, '1800000.00'])
+            ->and($rekap->refresh()->TotalBersih)->toBe('5140000.00')
+            ->and(LogAudit::query()->where('Peristiwa', 'rekap-gaji.isi-dari-absensi')->count())->toBe(2);
+
+        // Diulang: tidak ada yang berubah dan tidak menambah audit.
+        $this->post("{$alamat}/isi-dari-absensi", ['Uuid' => [$maya->Uuid]])->assertSessionHas('Kilat', 'Angka sudah sesuai absensi, tidak ada yang berubah.');
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(LogAudit::query()->where('Peristiwa', 'rekap-gaji.isi-dari-absensi')->count())->toBe(2);
+
+        // Rekap yang sudah disetujui terkunci.
+        $this->post("{$alamat}/setujui")->assertSessionHasNoErrors();
+        $this->post("{$alamat}/isi-dari-absensi", ['Uuid' => $semua])->assertSessionHasErrors();
+
+        $lain = BantuanPenjualan::Siapkan($this, 'Salon Lain Isi Absensi');
+        BantuanPersediaan::MasukSebagai($this, $lain['Tenant']->Id, PeranTenantBawaan::Pemilik);
+        $this->post("{$alamat}/isi-dari-absensi", ['Uuid' => $semua])->assertNotFound();
     });
 
     it('D-327: gaji dan kasbon butuh izin karyawan.gaji.kelola: Manajer Outlet ditolak, Pemilik, Admin, dan Akuntan boleh', function (): void {

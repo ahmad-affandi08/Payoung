@@ -49,13 +49,13 @@ export default function TabelKebutuhanLainBelanja({
                     <TableHead scope="col" className={`${kelasKepala} w-36 text-right`}>
                         Jumlah
                     </TableHead>
-                    <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                    <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
                         Perkiraan harga
                     </TableHead>
-                    <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
+                    <TableHead scope="col" className={`${kelasKepala} w-32 text-right`}>
                         Diskon
                     </TableHead>
-                    <TableHead scope="col" className={`${kelasKepala} w-44 text-right`}>
+                    <TableHead scope="col" className={`${kelasKepala} w-40 text-right`}>
                         Total nota
                     </TableHead>
                     <TableHead scope="col" className="w-10 px-2">

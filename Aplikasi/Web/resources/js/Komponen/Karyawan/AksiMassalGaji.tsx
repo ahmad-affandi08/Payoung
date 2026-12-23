@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangUang from '@/Komponen/Formulir/BidangUang';
+import DialogIsiAbsensi from '@/Komponen/Karyawan/DialogIsiAbsensi';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import type { KonteksAksiMassal } from '@/Komponen/TabelData/TabelData';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
@@ -24,6 +25,7 @@ export default function AksiMassalGaji({
     alamat: string;
 }) {
     const [terbuka, AturTerbuka] = useState(false);
+    const [isiAbsensi, AturIsiAbsensi] = useState(false);
     const [tambahan, AturTambahan] = useState('');
     const [catatan, AturCatatan] = useState('');
     const [galat, AturGalat] = useState<Record<string, string>>({});
@@ -52,6 +54,17 @@ export default function AksiMassalGaji({
             <Tombol varian="sekunder" disabled={terlaluBanyak} onClick={() => AturTerbuka(true)}>
                 Beri tambahan (THR, bonus)
             </Tombol>
+            <Tombol varian="sekunder" disabled={terlaluBanyak} onClick={() => AturIsiAbsensi(true)}>
+                Isi dari absensi
+            </Tombol>
+            {isiAbsensi ? (
+                <DialogIsiAbsensi
+                    alamat={alamat}
+                    uuidKaryawan={uuid}
+                    saatTutup={() => AturIsiAbsensi(false)}
+                    saatBerhasil={konteks.bersihkan}
+                />
+            ) : null}
             {terlaluBanyak ? (
                 <p className="text-keterangan text-bahaya">Maksimal {MaksTambahanMassal} karyawan sekali proses.</p>
             ) : null}
