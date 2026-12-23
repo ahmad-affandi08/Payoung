@@ -24,9 +24,9 @@ enum KanalPenjualan: string
     public function AmbilLabel(): string
     {
         return match ($this) {
-            self::MakanDiTempat => 'Makan di tempat',
-            self::BawaPulang => 'Bawa pulang',
-            self::Antar => 'Antar',
+            self::MakanDiTempat => 'Dine in',
+            self::BawaPulang => 'Take away',
+            self::Antar => 'Delivery',
             self::Online => 'Online',
             self::PesanSendiri => 'Pesan sendiri',
             self::Marketplace => 'Marketplace',

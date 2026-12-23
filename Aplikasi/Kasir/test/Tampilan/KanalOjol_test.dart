@@ -66,7 +66,7 @@ void main() {
         await BukaKeranjangHp(tester, ukuran);
         await BukaOpsiKeranjang(tester);
 
-        expect(find.text('Kanal: Bawa pulang | ketuk untuk mengganti'), findsOneWidget);
+        expect(find.text('Kanal: Take away | ketuk untuk mengganti'), findsOneWidget);
         // Americano 15.000 + PBJT 10% = 16.500.
         expect(find.text('Rp 16.500'), findsWidgets);
 

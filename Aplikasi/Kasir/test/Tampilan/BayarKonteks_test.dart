@@ -102,11 +102,11 @@ void main() {
     );
     await BukaBayar(tester);
 
-    expect(find.text('Makan di tempat'), findsOneWidget);
+    expect(find.text('Dine in'), findsOneWidget);
     await Ketuk(tester, find.byKey(const ValueKey('JenisPesananBayar')));
-    await Ketuk(tester, find.text('Bawa pulang'));
+    await Ketuk(tester, find.text('Take away'));
 
-    expect(find.text('Bawa pulang'), findsOneWidget);
+    expect(find.text('Take away'), findsOneWidget);
     await BayarTunaiPas(tester);
     expect((await AmbilOutboxTerakhir(tester, u))['Kanal'], 'BawaPulang');
     await Lepas(tester, u);

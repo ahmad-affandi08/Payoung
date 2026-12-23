@@ -52,7 +52,7 @@ it('nilai enum kanal, sumber harga, sumber perubahan, dan kategori pajak sesuai 
         ->and(array_column(SumberHarga::cases(), 'value'))->toBe(['DaftarHarga', 'Bertingkat', 'Dasar'])
         ->and(array_column(SumberPerubahanHarga::cases(), 'value'))->toBe(['Manual', 'Impor', 'PanduanAwal', 'Varian', 'Sistem', 'AplikasiOwner', 'Otomatis'])
         ->and(array_column(KategoriPajakProduk::cases(), 'value'))->toBe(['KenaPpn', 'BebasPpn', 'KenaPbjt', 'NonPajak', 'Lainnya'])
-        ->and(KanalPenjualan::MakanDiTempat->AmbilLabel())->toBe('Makan di tempat')
+        ->and(KanalPenjualan::MakanDiTempat->AmbilLabel())->toBe('Dine in')
         ->and(KategoriPajakProduk::NonPajak->CekTanpaPajak())->toBeTrue()
         ->and(KategoriPajakProduk::Lainnya->CekTanpaPajak())->toBeFalse();
 });

@@ -152,6 +152,8 @@ class _EditorProfilPrinterState extends ConsumerState<EditorProfilPrinter> {
       cetakOtomatis: _cetakOtomatis,
       bukaLaciTunai: _bukaLaci && _jenis != JenisTransport.CetakSistem,
       umpanAkhir: _umpanAkhir,
+      // Saklar rekap diatur dari Pengaturan, bukan dari penyunting ini: jangan hilang saat printer diedit.
+      cetakMenuTerjual: widget.profilAwal?.cetakMenuTerjual ?? false,
     );
   }
 

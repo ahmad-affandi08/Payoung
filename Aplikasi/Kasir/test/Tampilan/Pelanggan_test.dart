@@ -105,7 +105,7 @@ void main() {
 
       expect(find.byType(PanelPelanggan), findsNothing);
       await BukaOpsiKeranjang(tester);
-      expect(find.text('Budi Santoso | 0813****2222'), findsOneWidget);
+      expect(find.text('Budi Santoso'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Bayar'));
@@ -122,7 +122,7 @@ void main() {
 
       // Transaksi baru kembali ke pelanggan umum.
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Transaksi baru'));
-      expect(RingkasanOpsiKeranjang(tester), contains('Pelanggan umum'));
+      expect(find.text('+ Pelanggan'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await Lepas(tester, u);
     });
@@ -177,7 +177,7 @@ void main() {
     await Ketuk(tester, find.text('Ani Rahmawati'));
 
     await BukaOpsiKeranjang(tester);
-    expect(find.text('Ani Rahmawati | 0812****7890 | Gold'), findsOneWidget);
+    expect(find.text('Ani Rahmawati | Gold'), findsOneWidget);
     // Harga Gold 22.000 + PBJT 10% = 24.200.
     expect(find.text('Rp 24.200'), findsWidgets);
     expect(find.text('Rp 27.500'), findsNothing);
@@ -207,7 +207,7 @@ void main() {
     await Tunggu(tester, const Duration(milliseconds: 600));
     await Ketuk(tester, find.text('Ani Rahmawati'));
 
-    await KetukOpsiKeranjang(tester, find.textContaining('Ani Rahmawati | 0812****7890'));
+    await KetukOpsiKeranjang(tester, find.byKey(const ValueKey('PilihPelanggan')));
     await Ketuk(tester, find.text('Tukar poin'));
     expect(find.text('Saldo 120 poin | 1 poin = Rp 100 | minimal 10 poin'), findsOneWidget);
     // Sisa belanja 25.000 → maksimal min(120, 250) = 120 poin.
@@ -226,7 +226,7 @@ void main() {
     expect(find.text('Rp 22.000'), findsWidgets);
 
     u.server.penangan = (p) async => throw http.ClientException('offline');
-    await KetukOpsiKeranjang(tester, find.textContaining('Ani Rahmawati | 0812****7890'));
+    await KetukOpsiKeranjang(tester, find.byKey(const ValueKey('PilihPelanggan')));
     await Ketuk(tester, find.text('Tukar poin'));
     expect(find.text('Tukar poin perlu koneksi internet. Coba lagi saat perangkat online.'), findsOneWidget);
     expect(tester.takeException(), isNull);

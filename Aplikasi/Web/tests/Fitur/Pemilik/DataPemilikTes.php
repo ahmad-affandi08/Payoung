@@ -257,7 +257,7 @@ describe('OWN-05 laporan ringkas penjualan & shift', function (): void {
             ]);
 
         $kanal = AmbilPemilikUji($this, $token, $d['Tenant']->Uuid, $url('Kanal'))->assertOk();
-        expect(array_column($kanal->json('Baris'), 'Nama'))->toEqualCanonicalizing(['Bawa pulang', 'Makan di tempat'])
+        expect(array_column($kanal->json('Baris'), 'Nama'))->toEqualCanonicalizing(['Take away', 'Dine in'])
             ->and($kanal->json('Total'))->toBe(['Jumlah' => '2', 'Omzet' => '83150.00']);
 
         $jam = AmbilPemilikUji($this, $token, $d['Tenant']->Uuid, $url('Jam'))->assertOk();

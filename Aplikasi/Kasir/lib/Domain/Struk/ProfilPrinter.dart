@@ -19,6 +19,7 @@ class ProfilPrinter {
     this.cetakOtomatis = true,
     this.bukaLaciTunai = true,
     this.umpanAkhir = PerintahEscPos.umpanAkhirBawaan,
+    this.cetakMenuTerjual = false,
   });
 
   /// Alamat profil printer sistem (v1.97): printer dipilih di dialog cetak sistem.
@@ -49,6 +50,9 @@ class ProfilPrinter {
 
   /// Baris kosong sebelum kertas dipotong/disobek (0–8). Kurangi bila kertas kosong di ujung struk terlalu panjang.
   final int umpanAkhir;
+
+  /// Rekap sementara dan rekap tutup shift memuat daftar menu terjual (jumlah dan pendapatan per menu).
+  final bool cetakMenuTerjual;
 
   String get label => switch (jenis) {
     JenisTransport.Jaringan => 'LAN/Wi-Fi $alamat:$port | ${lebar.label}',
@@ -84,6 +88,7 @@ class ProfilPrinter {
     bool? cetakOtomatis,
     bool? bukaLaciTunai,
     int? umpanAkhir,
+    bool? cetakMenuTerjual,
   }) => ProfilPrinter(
     alamat: alamat ?? this.alamat,
     jenis: jenis,
@@ -93,6 +98,7 @@ class ProfilPrinter {
     cetakOtomatis: cetakOtomatis ?? this.cetakOtomatis,
     bukaLaciTunai: bukaLaciTunai ?? this.bukaLaciTunai,
     umpanAkhir: umpanAkhir ?? this.umpanAkhir,
+    cetakMenuTerjual: cetakMenuTerjual ?? this.cetakMenuTerjual,
   );
 
   Map<String, Object?> KeJson() => {
@@ -104,6 +110,7 @@ class ProfilPrinter {
     'CetakOtomatis': cetakOtomatis,
     'BukaLaciTunai': bukaLaciTunai,
     'UmpanAkhir': umpanAkhir,
+    'CetakMenuTerjual': cetakMenuTerjual,
   };
 
   static ProfilPrinter? DariJson(Object? json) {
@@ -128,6 +135,7 @@ class ProfilPrinter {
       umpanAkhir: json['UmpanAkhir'] is int
           ? (json['UmpanAkhir']! as int).clamp(0, PerintahEscPos.umpanAkhirMaksimal)
           : PerintahEscPos.umpanAkhirBawaan,
+      cetakMenuTerjual: json['CetakMenuTerjual'] == true,
     );
   }
 

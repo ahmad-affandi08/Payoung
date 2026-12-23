@@ -318,6 +318,21 @@ class _BagianPrinterState extends ConsumerState<BagianPrinter> {
                 ),
             ],
           ),
+        if (daftar.where((p) => p.struk).map((p) => p.profil).firstOrNull case final struk?)
+          KelompokPengaturan(
+            judul: 'Rekap tutup shift',
+            anak: [
+              BarisPengaturan(
+                judul: 'Cetak daftar menu terjual',
+                keterangan: 'Rekap memuat tiap menu: terjual berapa dan pendapatannya.',
+                kontrol: Switch(
+                  key: const ValueKey('MenuTerjualRekap'),
+                  value: struk.cetakMenuTerjual,
+                  onChanged: (nilai) => unawaited(_UbahStruk(struk.copyWith(cetakMenuTerjual: nilai))),
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }

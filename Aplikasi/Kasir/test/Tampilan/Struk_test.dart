@@ -350,6 +350,33 @@ void main() {
     });
   }
 
+  for (final ukuran in const [Size(1280, 900), Size(800, 1000), Size(360, 740)]) {
+    testWidgets(
+      'saklar "Cetak daftar menu terjual" di Printer & struk tersimpan dan bertahan saat printer diedit (${ukuran.width.toInt()} dp)',
+      (tester) async {
+        final u = await Masuk(tester, ukuran, printer: const ProfilPrinter(alamat: '192.168.1.50'));
+        await Ketuk(tester, NavPengaturan().last);
+        await BukaKategoriPengaturan(tester, KategoriPengaturan.printer);
+        await GulirKe(tester, find.byKey(const ValueKey('MenuTerjualRekap')));
+        expect(tester.widget<Switch>(find.byKey(const ValueKey('MenuTerjualRekap'))).value, isFalse);
+
+        await Ketuk(tester, find.byKey(const ValueKey('MenuTerjualRekap')));
+        ProfilPrinter? profil = await tester.runAsync<ProfilPrinter?>(() => ProfilPrinter.Muat(u.repositori));
+        expect(profil?.cetakMenuTerjual, isTrue);
+
+        // Mengubah lebar kertas lewat penyunting printer tidak boleh mematikan saklar rekap.
+        await GulirKe(tester, find.widgetWithText(OutlinedButton, 'Ubah'));
+        await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Ubah'));
+        await Ketuk(tester, find.text('80 mm'));
+        await Ketuk(tester, find.widgetWithText(FilledButton, 'Simpan printer'));
+        profil = await tester.runAsync<ProfilPrinter?>(() => ProfilPrinter.Muat(u.repositori));
+        expect(profil?.lebar, LebarKertas.Mm80);
+        expect(profil?.cetakMenuTerjual, isTrue);
+        await Lepas(tester, u);
+      },
+    );
+  }
+
   testWidgets('D-67 satu printer untuk struk, dapur, dan bar sekaligus: kartu tunggal berlencana lengkap', (
     tester,
   ) async {

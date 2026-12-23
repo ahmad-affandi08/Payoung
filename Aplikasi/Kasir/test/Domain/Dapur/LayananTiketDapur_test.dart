@@ -351,7 +351,7 @@ void main() {
         expect((await DataOutboxPenjualan(jual.uuid))['KirimDapur'], isTrue);
         final hasil = await layanan.CetakPenjualan(jual.uuid, katalog: katalog);
         expect(hasil.map((h) => (h.stasiun.nama, h.galat)), [('Bar', null), ('Dapur', null)]);
-        expect(u.printer.AmbilTeks(0), contains('Bawa pulang'));
+        expect(u.printer.AmbilTeks(0), contains('Take away'));
         expect(u.printer.AmbilTeks(0), contains(jual.nomor.substring(0, 10)));
         expect(u.printer.AmbilTeks(1), contains('1 x Croissant'));
 
@@ -372,7 +372,7 @@ void main() {
 
       await layanan.CetakPenjualan(jual.uuid, katalog: katalog);
       expect(u.printer.AmbilTeks(0), contains('#007'));
-      expect(u.printer.AmbilTeks(0), contains('BAWA PULANG'));
+      expect(u.printer.AmbilTeks(0), contains('TAKE AWAY'));
     });
 
     test('D-405 tujuan cetak ulang di Riwayat: dinamis menurut menu transaksi dan printer yang tersimpan', () async {

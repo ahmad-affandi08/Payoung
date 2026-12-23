@@ -252,9 +252,9 @@ class LayananPenjualan {
       : keranjang.kanal ?? KanalPenjualan.BawaPulang;
 
   static String AmbilLabelKanal(KanalPenjualan kanal) => switch (kanal) {
-    KanalPenjualan.MakanDiTempat => 'Makan di tempat',
-    KanalPenjualan.BawaPulang => 'Bawa pulang',
-    KanalPenjualan.Antar => 'Antar',
+    KanalPenjualan.MakanDiTempat => 'Dine in',
+    KanalPenjualan.BawaPulang => 'Take away',
+    KanalPenjualan.Antar => 'Delivery',
     KanalPenjualan.Online => 'Online',
     KanalPenjualan.PesanSendiri => 'Pesan sendiri',
     KanalPenjualan.Marketplace => 'Marketplace',

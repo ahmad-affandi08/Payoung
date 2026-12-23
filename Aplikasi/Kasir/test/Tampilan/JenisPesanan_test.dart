@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:inti/Inti.dart';
 import 'package:kasir/Tampilan/RuangKerja/RuangKerja.dart';
-import 'package:mesin_kasir/MesinKasir.dart' show KanalPenjualan;
 import 'package:sistem_desain/SistemDesain.dart';
 
 import '../Pendukung/KatalogUji.dart';
@@ -78,8 +77,9 @@ void main() {
     expect(find.text('Pembayaran berhasil'), findsOneWidget);
   }
 
-  SegmentedButton<KanalPenjualan> Segmen(WidgetTester tester) =>
-      tester.widget<SegmentedButton<KanalPenjualan>>(find.byKey(const ValueKey('JenisPesanan')));
+  /// Jenis pesanan yang tampil di sel kiri strip (label Dine in / Take away / Delivery).
+  Finder SelJenis(String label) =>
+      find.descendant(of: find.byKey(const ValueKey('JenisPesanan')), matching: find.text(label));
 
   for (final ukuran in const [Size(1280, 900), Size(800, 1280), Size(360, 740)]) {
     testWidgets('FnB: bawaan Makan di tempat, ganti Bawa pulang, outbox membawa kanal (${ukuran.width.toInt()} dp)', (
@@ -91,7 +91,7 @@ void main() {
       await BukaOpsiKeranjang(tester);
 
       expect(find.byKey(const ValueKey('JenisPesanan')), findsOneWidget);
-      expect(Segmen(tester).selected, {KanalPenjualan.MakanDiTempat}, reason: 'Transaksi baru ikut bawaan outlet.');
+      expect(SelJenis('Dine in'), findsOneWidget, reason: 'Transaksi baru ikut bawaan outlet.');
       expect(
         find.byKey(const ValueKey('PilihKanal')),
         findsNothing,
@@ -105,9 +105,10 @@ void main() {
       await Ketuk(tester, Ubin('Americano Panas'));
       await BukaKeranjangHp(tester, ukuran);
       await BukaOpsiKeranjang(tester);
-      expect(Segmen(tester).selected, {KanalPenjualan.MakanDiTempat});
-      await Ketuk(tester, find.text('Bawa pulang'));
-      expect(Segmen(tester).selected, {KanalPenjualan.BawaPulang});
+      expect(SelJenis('Dine in'), findsOneWidget);
+      await Ketuk(tester, find.byKey(const ValueKey('JenisPesanan')));
+      await Ketuk(tester, find.text('Take away'));
+      expect(SelJenis('Take away'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await Bayar(tester);
       expect(await KanalOutbox(tester, u), 'BawaPulang');

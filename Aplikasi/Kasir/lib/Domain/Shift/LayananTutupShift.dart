@@ -62,6 +62,7 @@ class LaporanShift {
     this.jumlahIsiDeposit = 0,
     this.nominalIsiDeposit,
     this.terlaris = const [],
+    this.menuTerjual = const [],
     this.perJam = const {},
   });
 
@@ -70,6 +71,10 @@ class LaporanShift {
 
   /// D-40: produk terlaris shift ini, urut jumlah terjual (maks. [batasTerlaris]).
   final List<ProdukLaporanShift> terlaris;
+
+  /// Semua menu/produk yang terjual di shift ini (jumlah dan pendapatan per menu setelah diskon, sebelum pajak), urut jumlah
+  /// terbanyak. Dicetak di rekap bila saklar "Cetak daftar menu terjual" menyala.
+  final List<ProdukLaporanShift> menuTerjual;
 
   /// D-40: total dibayar pelanggan per jam lokal (0–23) dari penjualan yang dihitung; jam tanpa penjualan tidak ada.
   final Map<int, Uang> perJam;
@@ -284,11 +289,25 @@ class LayananTutupShift {
         total: (lama?.total ?? Uang.Nol()).Tambah(Uang.Dari(d.TotalBaris)),
       );
     }
-    final terlaris = perProduk.values.toList()
-      ..sort((a, b) {
-        final banding = b.jumlah.compareTo(a.jumlah);
-        return banding != 0 ? banding : b.total.Bandingkan(a.total);
-      });
+    int UrutTerbanyak(ProdukLaporanShift a, ProdukLaporanShift b) {
+      final banding = b.jumlah.compareTo(a.jumlah);
+      return banding != 0 ? banding : b.total.Bandingkan(a.total);
+    }
+
+    final terlaris = perProduk.values.toList()..sort(UrutTerbanyak);
+    // Pendapatan per menu di kertas rekap = setelah diskon, sebelum pajak & biaya layanan, sehingga jumlahnya sama
+    // dengan "Penjualan bersih" di rekap yang sama.
+    final perMenu = <String, ProdukLaporanShift>{};
+    for (final d in dokumen.detail.where((d) => uuidDihitung.contains(d.UuidPenjualan))) {
+      final lama = perMenu[d.UuidProduk];
+      final bersih = Uang.Dari(d.Bruto).Kurangi(Uang.Dari(d.Diskon)).Kurangi(Uang.Dari(d.DiskonPesanan));
+      perMenu[d.UuidProduk] = ProdukLaporanShift(
+        nama: lama?.nama ?? d.NamaProduk,
+        jumlah: (lama?.jumlah ?? Kuantitas.Nol()).Tambah(Kuantitas.Dari(d.Jumlah)),
+        total: (lama?.total ?? Uang.Nol()).Tambah(bersih),
+      );
+    }
+    final menuTerjual = perMenu.values.toList()..sort(UrutTerbanyak);
     final perJam = <int, Uang>{};
     for (final p in dihitung) {
       final jam = p.DibuatPada.toLocal().hour;
@@ -298,6 +317,7 @@ class LayananTutupShift {
     return LaporanShift(
       shift: shift,
       terlaris: terlaris.take(LaporanShift.batasTerlaris).toList(),
+      menuTerjual: menuTerjual,
       perJam: perJam,
       jumlahTransaksi: dihitung.length,
       penjualanKotor: Jumlahkan(

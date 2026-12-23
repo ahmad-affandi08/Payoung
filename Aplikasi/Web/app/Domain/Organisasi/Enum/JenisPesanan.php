@@ -17,9 +17,9 @@ enum JenisPesanan: string
     public function AmbilLabel(): string
     {
         return match ($this) {
-            self::MakanDiTempat => 'Makan di tempat',
-            self::BawaPulang => 'Bawa pulang',
-            self::Antar => 'Antar (diantar toko)',
+            self::MakanDiTempat => 'Dine in',
+            self::BawaPulang => 'Take away',
+            self::Antar => 'Delivery (diantar toko)',
         };
     }
 }

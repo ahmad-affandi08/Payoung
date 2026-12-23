@@ -477,6 +477,35 @@ void main() {
     },
   );
 
+  test('rekap tutup shift memuat menu terjual (jumlah & pendapatan) hanya bila saklarnya nyala', () async {
+    await Siapkan();
+    await Jual(JenisMetodeBayar.tunai);
+    await profil.Simpan(u.repositori);
+    final shiftAktif = (await u.repositori.AmbilShiftAktif())!;
+    final laporan = await u.tutupShift.SusunLaporan(shiftAktif.Uuid);
+    expect(laporan.menuTerjual, isNotEmpty);
+
+    await u.struk.CetakLaporanShift(laporan);
+    expect(u.printer.AmbilTeks(), isNot(contains('Menu terjual')), reason: 'Bawaan mati.');
+
+    await profil.copyWith(cetakMenuTerjual: true).Simpan(u.repositori);
+    await u.struk.CetakLaporanShift(laporan);
+    final teks = u.printer.AmbilTeks();
+    expect(teks, contains('Menu terjual'));
+    for (final m in laporan.menuTerjual) {
+      expect(teks, contains(m.nama.split(' ').first), reason: 'Nama menu tercetak (boleh terpotong).');
+      expect(teks, contains(PenyusunStrukPenjualan.Angka(m.total)), reason: 'Pendapatan menu tercetak.');
+    }
+    expect(RegExp(r'2x\s+\d').hasMatch(teks), isTrue, reason: teks);
+  });
+
+  test('profil printer: saklar menu terjual tersimpan di JSON, bawaan mati bagi profil lama', () {
+    final nyala = profil.copyWith(cetakMenuTerjual: true);
+    expect(ProfilPrinter.DariJson(nyala.KeJson())!.cetakMenuTerjual, isTrue);
+    final lama = profil.KeJson()..remove('CetakMenuTerjual');
+    expect(ProfilPrinter.DariJson(lama)!.cetakMenuTerjual, isFalse);
+  });
+
   test('3b nota retur: nomor, asal, baris (rusak ditandai), total refund per metode, alasan. Laci bila diminta', () {
     const identitas = IdentitasStruk(
       pengaturan: StrukPos(namaUsaha: 'Kopi Senja'),

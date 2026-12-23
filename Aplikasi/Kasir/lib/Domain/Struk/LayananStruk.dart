@@ -218,6 +218,7 @@ class LayananStruk {
         await IdentitasStruk.Muat(repositori),
         laporan,
         tampilkanKasSeharusnya: tampilkanKasSeharusnya,
+        tampilkanMenuTerjual: profil.cetakMenuTerjual,
       ),
     );
   }

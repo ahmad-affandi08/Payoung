@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter/material.dart' show Icons;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart' show Scrollable, Text, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -519,10 +520,11 @@ class _LokasiDelegasi implements PenentuLokasi {
 }
 
 /// Ringkasan opsi keranjang (kanal, pelanggan, pemesan, ongkir) tertutup secara bawaan; kontrolnya baru ada setelah
-/// baris "Ubah" diketuk. Tes yang mengetuk kontrol opsi memakai helper ini.
+/// sel pengaturan (ikon penyetel) diketuk. Tes yang mengetuk kontrol opsi memakai helper ini.
 Future<void> BukaOpsiKeranjang(WidgetTester tester) async {
   final ubah = find.byKey(const ValueKey('UbahOpsiKeranjang'));
-  if (ubah.evaluate().isNotEmpty && find.descendant(of: ubah, matching: find.text('Ubah')).evaluate().isNotEmpty) {
+  if (ubah.evaluate().isNotEmpty &&
+      find.descendant(of: ubah, matching: find.byIcon(Icons.tune)).evaluate().isNotEmpty) {
     await tester.tap(ubah);
     await tester.pumpAndSettle();
   }
@@ -534,7 +536,3 @@ Future<void> KetukOpsiKeranjang(WidgetTester tester, Finder sasaran) async {
   await tester.tap(sasaran);
   await tester.pumpAndSettle();
 }
-
-/// Teks ringkasan opsi keranjang (baris "Ubah" yang selalu tampil).
-String RingkasanOpsiKeranjang(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const ValueKey('RingkasanOpsi'))).data ?? '';

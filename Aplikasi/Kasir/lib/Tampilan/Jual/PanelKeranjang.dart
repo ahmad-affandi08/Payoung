@@ -143,12 +143,11 @@ class PanelKeranjang extends StatelessWidget {
     );
     final kanalKeranjang = LayananPenjualan.AmbilKanal(keranjang);
     final adaJenisPesanan = jenisPesanan.length >= 2 && saatJenisPesanan != null;
-    // Ringkasan satu baris supaya lima baris opsi tidak mendorong daftar item keluar layar 800dp (mockup 03).
+    // Jenis pesanan dan pelanggan = dua sel sebaris (strip menyatu); sisanya diringkas satu baris supaya opsi tidak
+    // mendorong daftar item keluar layar 800dp.
     final bagianRingkasan = <String>[
-      if (adaJenisPesanan) LayananPenjualan.AmbilLabelKanal(kanalKeranjang),
       if (saatKanal != null && !(adaJenisPesanan && LayananPenjualan.kanalPlatform.contains(kanalKeranjang)))
         'Kanal: ${LayananPenjualan.AmbilLabelKanal(kanalKeranjang)}',
-      if (saatPelanggan != null) keranjang.pelanggan?.nama ?? 'Pelanggan umum',
       if (saatNamaPemesan != null && keranjang.namaPemesan != null) 'Pemesan: ${keranjang.namaPemesan}',
       if (saatOngkir != null && !keranjang.biayaKirim.BernilaiNol()) 'Ongkir ${keranjang.biayaKirim.FormatRupiah()}',
       if (saatLaundry != null && keranjang.laundry != null) 'Laundry ${keranjang.laundry!.jenisLayanan}',
@@ -156,12 +155,10 @@ class PanelKeranjang extends StatelessWidget {
       if (kursus.isNotEmpty && kursusDipilih != null) 'Kursus: $kursusDipilih',
     ];
     final adaOpsi =
-        adaJenisPesanan ||
         (kursus.isNotEmpty && saatKursus != null) ||
         saatNamaPemesan != null ||
         saatKanal != null ||
         saatOngkir != null ||
-        saatPelanggan != null ||
         saatRacikan != null ||
         saatLaundry != null;
 
@@ -215,54 +212,16 @@ class PanelKeranjang extends StatelessWidget {
                 ],
               ),
             ),
-          if (adaOpsi)
+          if (adaJenisPesanan || saatPelanggan != null || adaOpsi)
             _PanelOpsi(
               ringkasan: bagianRingkasan.isEmpty ? 'Atur pesanan' : bagianRingkasan.join(' | '),
-              ikon: adaJenisPesanan ? Icons.restaurant_outlined : Icons.tune,
+              adaOpsi: adaOpsi,
+              jenisPesanan: adaJenisPesanan ? jenisPesanan : const [],
+              kanalSekarang: kanalKeranjang,
+              saatJenisPesanan: saatJenisPesanan,
+              pelanggan: keranjang.pelanggan,
+              saatPelanggan: saatPelanggan,
               children: [
-                if (jenisPesanan.length >= 2 && saatJenisPesanan != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16, vertical: TokenJarak.jarak8),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
-                      ),
-                    ),
-                    child: Semantics(
-                      label: 'Jenis pesanan',
-                      container: true,
-                      child: SegmentedButton<KanalPenjualan>(
-                        key: const ValueKey('JenisPesanan'),
-                        showSelectedIcon: false,
-                        emptySelectionAllowed: true,
-                        segments: [
-                          for (final j in jenisPesanan)
-                            ButtonSegment(
-                              value: j,
-                              label: Text(
-                                LayananPenjualan.AmbilLabelKanal(j),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              icon: Icon(switch (j) {
-                                KanalPenjualan.MakanDiTempat => Icons.restaurant_outlined,
-                                KanalPenjualan.Antar => Icons.delivery_dining_outlined,
-                                _ => Icons.shopping_bag_outlined,
-                              }),
-                            ),
-                        ],
-                        selected: {
-                          if (jenisPesanan.contains(LayananPenjualan.AmbilKanal(keranjang)))
-                            LayananPenjualan.AmbilKanal(keranjang),
-                        },
-                        onSelectionChanged: (pilih) {
-                          if (pilih.isNotEmpty) {
-                            saatJenisPesanan!(pilih.first);
-                          }
-                        },
-                      ),
-                    ),
-                  ),
                 if (kursus.isNotEmpty && saatKursus != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16, vertical: TokenJarak.jarak8),
@@ -407,51 +366,6 @@ class PanelKeranjang extends StatelessWidget {
                                 keranjang.biayaKirim.BernilaiNol()
                                     ? 'Tanpa ongkir | ketuk untuk mengisi'
                                     : 'Ongkir ${keranjang.biayaKirim.FormatRupiah()} | ketuk untuk mengubah',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: teks.bodyMedium,
-                              ),
-                            ),
-                            Icon(Icons.chevron_right, color: warna.teksSekunder),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                if (saatPelanggan != null)
-                  Material(
-                    color: warna.permukaan,
-                    child: InkWell(
-                      key: const ValueKey('PilihPelanggan'),
-                      onTap: saatPelanggan,
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: TokenJarak.targetSentuh),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: TokenJarak.jarak16,
-                          vertical: TokenJarak.jarak8,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              keranjang.pelanggan == null ? Icons.person_outline : Icons.person,
-                              size: TokenJarak.ikonSedang,
-                              color: keranjang.pelanggan == null ? warna.teksSekunder : warna.brand,
-                            ),
-                            const SizedBox(width: TokenJarak.jarak8),
-                            Expanded(
-                              child: Text(
-                                keranjang.pelanggan == null
-                                    ? 'Pelanggan umum | ketuk untuk memilih (F2)'
-                                    : [
-                                        keranjang.pelanggan!.nama,
-                                        keranjang.pelanggan!.noHpSamar,
-                                        if (keranjang.pelanggan!.namaTier != null) keranjang.pelanggan!.namaTier!,
-                                      ].join(' | '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: teks.bodyMedium,
@@ -828,11 +742,224 @@ abstract final class RingkasanTotal {
 
 /// Opsi pesanan (kanal, pelanggan, pemesan, ongkir, laundry, racikan) diringkas satu baris; rinciannya dibuka lewat
 /// "Ubah". Lima baris opsi 48 dp mendorong item keempat ke luar layar 800 dp (mockup desain 03).
+/// Jenis pesanan dan pelanggan sebagai dua sel persegi sebaris yang menyatu dengan kepala keranjang (satu garis
+/// pemisah, tanpa pil atau kartu). Sel jenis pesanan membuka daftar datar; sel pelanggan membuka panel pelanggan (F2).
+class _StripPesanan extends StatelessWidget {
+  const _StripPesanan({
+    required this.jenisPesanan,
+    required this.kanalSekarang,
+    required this.saatJenisPesanan,
+    required this.pelanggan,
+    required this.saatPelanggan,
+    required this.ringkasan,
+    required this.terbuka,
+    required this.saatUbahOpsi,
+  });
+
+  /// Opsi lain (pemesan, kanal, ongkir, laundry, racikan, kursus) = sel ikon ketiga; null = tidak ada opsi lain.
+  final VoidCallback? saatUbahOpsi;
+  final bool terbuka;
+  final String ringkasan;
+  final List<KanalPenjualan> jenisPesanan;
+  final KanalPenjualan kanalSekarang;
+  final ValueChanged<KanalPenjualan>? saatJenisPesanan;
+  final PelangganTerpilih? pelanggan;
+  final VoidCallback? saatPelanggan;
+
+  static IconData _Ikon(KanalPenjualan k) => switch (k) {
+    KanalPenjualan.MakanDiTempat => Icons.restaurant_outlined,
+    KanalPenjualan.Antar => Icons.delivery_dining_outlined,
+    _ => Icons.shopping_bag_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = TokenWarna.AmbilDari(context);
+    final teks = Theme.of(context).textTheme;
+    final gayaSel = teks.bodyMedium?.copyWith(fontWeight: FontWeight.w700);
+
+    Widget Sel({required IconData ikon, required String label, bool tebal = true, bool panah = true}) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: TokenJarak.targetSentuh),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8 + 2),
+        child: Row(
+          children: [
+            Icon(ikon, size: TokenJarak.ikonSedang, color: warna.brandGelap),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tebal ? gayaSel : teks.bodyMedium?.copyWith(color: warna.teksSekunder),
+              ),
+            ),
+            if (panah) Icon(Icons.keyboard_arrow_down, size: TokenJarak.ikonSedang, color: warna.teksSekunder),
+          ],
+        ),
+      ),
+    );
+
+    final adaSel = (jenisPesanan.isNotEmpty && saatJenisPesanan != null) || saatPelanggan != null;
+    final sel = <Widget>[
+      if (jenisPesanan.isNotEmpty && saatJenisPesanan != null)
+        Expanded(
+          flex: 11,
+          child: Semantics(
+            label: 'Jenis pesanan',
+            container: true,
+            child: PopupMenuButton<KanalPenjualan>(
+              key: const ValueKey('JenisPesanan'),
+              tooltip: 'Jenis pesanan',
+              padding: EdgeInsets.zero,
+              position: PopupMenuPosition.under,
+              shape: RoundedRectangleBorder(side: BorderSide(color: warna.garisInput)),
+              color: warna.permukaan,
+              onSelected: saatJenisPesanan,
+              itemBuilder: (_) => [
+                for (final j in jenisPesanan)
+                  PopupMenuItem(
+                    value: j,
+                    height: TokenJarak.targetSentuh,
+                    child: Row(
+                      children: [
+                        Icon(_Ikon(j), size: TokenJarak.ikonSedang, color: warna.brandGelap),
+                        const SizedBox(width: TokenJarak.jarak12),
+                        Expanded(child: Text(LayananPenjualan.AmbilLabelKanal(j))),
+                        if (j == kanalSekarang) Icon(Icons.check, size: TokenJarak.ikonSedang, color: warna.brand),
+                      ],
+                    ),
+                  ),
+              ],
+              child: Sel(ikon: _Ikon(kanalSekarang), label: LayananPenjualan.AmbilLabelKanal(kanalSekarang)),
+            ),
+          ),
+        ),
+      if (saatPelanggan != null)
+        Expanded(
+          flex: 12,
+          child: Semantics(
+            button: true,
+            label: pelanggan == null ? 'Tambah pelanggan' : 'Pelanggan: ${pelanggan!.nama}',
+            excludeSemantics: true,
+            child: InkWell(
+              key: const ValueKey('PilihPelanggan'),
+              onTap: saatPelanggan,
+              child: Sel(
+                ikon: pelanggan == null ? Icons.person_add_alt_outlined : Icons.person,
+                label: pelanggan == null
+                    ? '+ Pelanggan'
+                    : [pelanggan!.nama, if (pelanggan!.namaTier != null) pelanggan!.namaTier!].join(' | '),
+                tebal: pelanggan != null,
+                panah: false,
+              ),
+            ),
+          ),
+        ),
+      if (saatUbahOpsi != null)
+        // Tanpa dua sel di atas, opsi lain mengisi satu baris penuh dengan ringkasannya; selain itu hanya ikon.
+        if (!adaSel)
+          Expanded(
+            child: Semantics(
+              button: true,
+              expanded: terbuka,
+              label: terbuka ? 'Tutup pengaturan pesanan' : 'Atur pesanan: $ringkasan',
+              excludeSemantics: true,
+              child: InkWell(
+                key: const ValueKey('UbahOpsiKeranjang'),
+                onTap: saatUbahOpsi,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: TokenJarak.targetSentuh),
+                    child: Row(
+                      children: [
+                        Icon(
+                          terbuka ? Icons.expand_less : Icons.tune,
+                          size: TokenJarak.ikonSedang,
+                          color: warna.brandGelap,
+                        ),
+                        const SizedBox(width: TokenJarak.jarak8),
+                        Expanded(
+                          child: Text(ringkasan, maxLines: 1, overflow: TextOverflow.ellipsis, style: gayaSel),
+                        ),
+                        Text(
+                          terbuka ? 'Tutup' : 'Ubah',
+                          style: teks.labelMedium?.copyWith(color: warna.brand, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            width: TokenJarak.targetSentuh,
+            child: Semantics(
+              button: true,
+              expanded: terbuka,
+              label: terbuka ? 'Tutup pengaturan pesanan' : 'Atur pesanan: $ringkasan',
+              excludeSemantics: true,
+              child: Tooltip(
+                message: ringkasan,
+                child: InkWell(
+                  key: const ValueKey('UbahOpsiKeranjang'),
+                  onTap: saatUbahOpsi,
+                  child: Icon(
+                    terbuka ? Icons.expand_less : Icons.tune,
+                    size: TokenJarak.ikonSedang,
+                    color: warna.brandGelap,
+                  ),
+                ),
+              ),
+            ),
+          ),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: warna.latar,
+        border: Border(
+          bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
+        ),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < sel.length; i++) ...[
+              if (i > 0)
+                VerticalDivider(width: TokenJarak.tebalGaris, thickness: TokenJarak.tebalGaris, color: warna.garis),
+              sel[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _PanelOpsi extends StatefulWidget {
-  const _PanelOpsi({required this.ringkasan, required this.ikon, required this.children});
+  const _PanelOpsi({
+    required this.ringkasan,
+    required this.adaOpsi,
+    required this.jenisPesanan,
+    required this.kanalSekarang,
+    required this.saatJenisPesanan,
+    required this.pelanggan,
+    required this.saatPelanggan,
+    required this.children,
+  });
 
   final String ringkasan;
-  final IconData ikon;
+  final bool adaOpsi;
+  final List<KanalPenjualan> jenisPesanan;
+  final KanalPenjualan kanalSekarang;
+  final ValueChanged<KanalPenjualan>? saatJenisPesanan;
+  final PelangganTerpilih? pelanggan;
+  final VoidCallback? saatPelanggan;
   final List<Widget> children;
 
   @override
@@ -844,73 +971,20 @@ class _PanelOpsiState extends State<_PanelOpsi> {
 
   @override
   Widget build(BuildContext context) {
-    final warna = TokenWarna.AmbilDari(context);
-    final teks = Theme.of(context).textTheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          expanded: _terbuka,
-          label: _terbuka ? 'Tutup pengaturan pesanan' : 'Atur pesanan: ${widget.ringkasan}',
-          excludeSemantics: true,
-          child: Material(
-            color: warna.brandTint,
-            child: InkWell(
-              key: const ValueKey('UbahOpsiKeranjang'),
-              onTap: () => setState(() => _terbuka = !_terbuka),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: TokenJarak.targetSentuh),
-                padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak16, vertical: TokenJarak.jarak8),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: warna.garis, width: TokenJarak.tebalGaris),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(widget.ikon, size: TokenJarak.ikonSedang, color: warna.brand),
-                    const SizedBox(width: TokenJarak.jarak8),
-                    Expanded(
-                      child: Text(
-                        widget.ringkasan,
-                        key: const ValueKey('RingkasanOpsi'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    const SizedBox(width: TokenJarak.jarak8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak8, vertical: TokenJarak.jarak4),
-                      decoration: BoxDecoration(
-                        color: warna.permukaan,
-                        border: Border.all(color: warna.garisInput, width: TokenJarak.tebalGaris),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _terbuka ? 'Tutup' : 'Ubah',
-                            style: teks.labelMedium?.copyWith(color: warna.brand, fontWeight: FontWeight.w700),
-                          ),
-                          Icon(
-                            _terbuka ? Icons.expand_less : Icons.chevron_right,
-                            size: TokenJarak.ikonKecil,
-                            color: warna.brand,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        _StripPesanan(
+          jenisPesanan: widget.jenisPesanan,
+          kanalSekarang: widget.kanalSekarang,
+          saatJenisPesanan: widget.saatJenisPesanan,
+          pelanggan: widget.pelanggan,
+          saatPelanggan: widget.saatPelanggan,
+          ringkasan: widget.ringkasan,
+          terbuka: _terbuka,
+          saatUbahOpsi: widget.adaOpsi ? () => setState(() => _terbuka = !_terbuka) : null,
         ),
-        if (_terbuka) ...widget.children,
+        if (_terbuka && widget.adaOpsi) ...widget.children,
       ],
     );
   }

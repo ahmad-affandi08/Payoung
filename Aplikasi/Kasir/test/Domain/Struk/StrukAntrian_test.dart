@@ -76,10 +76,10 @@ void main() {
 
   test('bawa pulang tercetak di struk outlet berjenis pesanan, juga tanpa nomor antrian. Toko tidak', () {
     Iterable<String> Teks(List<BarisCetak> baris) => baris.whereType<BarisCetakTeks>().map((b) => b.teks.trim());
-    expect(Teks(Susun(kanal: 'BawaPulang')), contains('Bawa pulang'));
-    expect(Teks(Susun(kanal: 'BawaPulang', antrian: null)), contains('Bawa pulang'));
-    expect(Teks(Susun(kanal: 'BawaPulang', fnb: false)), isNot(contains('Bawa pulang')));
-    expect(Teks(Susun()), contains('Makan di tempat'));
+    expect(Teks(Susun(kanal: 'BawaPulang')), contains('Take away'));
+    expect(Teks(Susun(kanal: 'BawaPulang', antrian: null)), contains('Take away'));
+    expect(Teks(Susun(kanal: 'BawaPulang', fnb: false)), isNot(contains('Take away')));
+    expect(Teks(Susun()), contains('Dine in'));
   });
 
   test('server lama tanpa TampilkanAntrian: tetap tercetak (kompatibel mundur)', () {

@@ -114,7 +114,7 @@ describe('F-03 daftar harga (E.7)', function (): void {
                 ->where('DaftarHarga.Meta.Total', 2)
                 ->where('DaftarHarga.Data.0.Nama', 'Harga Bandara')
                 ->where('DaftarHarga.Data.0.NamaOutlet', ['Outlet Bandara Soetta'])
-                ->where('DaftarHarga.Data.0.LabelKanal', 'Bawa pulang')
+                ->where('DaftarHarga.Data.0.LabelKanal', 'Take away')
                 ->where('DaftarHarga.Data.0.MulaiPada', '2026-10-01T07:00')
                 ->where('DaftarHarga.Data.0.SelesaiPada', null)
                 ->where('DaftarHarga.Data.0.JumlahProduk', 1)

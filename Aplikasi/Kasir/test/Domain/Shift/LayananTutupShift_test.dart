@@ -170,6 +170,9 @@ void main() {
       ('Croissant Mentega Prancis Isi Cokelat Lumer Ukuran Jumbo', Kuantitas.DariBulat(2)),
     ]);
     expect(laporan.terlaris.first.total.Bandingkan(laporan.terlaris.last.total), 1);
+    // Daftar untuk kertas rekap memuat semua menu, bukan hanya lima teratas, dan jumlah pendapatannya = penjualan bersih.
+    expect(laporan.menuTerjual.map((p) => (p.nama, p.jumlah)), laporan.terlaris.map((p) => (p.nama, p.jumlah)));
+    expect(laporan.menuTerjual.fold(Uang.Nol(), (t, p) => t.Tambah(p.total)), laporan.penjualanBersih);
     expect(laporan.perJam.values.fold(Uang.Nol(), (t, n) => t.Tambah(n)), laporan.totalAkhir);
     expect(laporan.rataRataTransaksi, Uang.DariBulat(67100));
   });

@@ -340,6 +340,7 @@ abstract final class PenyusunDokumenKasir {
     IdentitasStruk identitas,
     LaporanShift laporan, {
     bool tampilkanKasSeharusnya = true,
+    bool tampilkanMenuTerjual = false,
   }) {
     final s = laporan.shift;
     String Nilai(Uang nilai) =>
@@ -377,6 +378,14 @@ abstract final class PenyusunDokumenKasir {
       const BarisGaris(),
       const BarisTeks('Per metode bayar', tebal: true),
       for (final m in laporan.perMetode) BarisDuaKolom(m.nama, Nilai(m.jumlah)),
+      if (tampilkanMenuTerjual && laporan.menuTerjual.isNotEmpty) ...[
+        const BarisGaris(),
+        const BarisTeks('Menu terjual', tebal: true),
+        for (final m in laporan.menuTerjual) ...[
+          BarisTeks(m.nama),
+          BarisDuaKolom('  ${PenyusunStrukPenjualan.Jumlah(m.jumlah.KeString())}x', Nilai(m.total)),
+        ],
+      ],
       const BarisGaris(),
       const BarisTeks('Kas laci', tebal: true),
       BarisDuaKolom('Kas awal', Nilai(laporan.kasAwal)),
