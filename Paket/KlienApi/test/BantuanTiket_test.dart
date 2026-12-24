@@ -69,6 +69,35 @@ void main() {
     );
   });
 
+  test(
+    'tiket dikirim ulang setelah jaringan putus memakai kunci & isi yang sama, isi lain memakai kunci baru',
+    () async {
+      final dikirim = <http.Request>[];
+      final klien = BuatKlien((p) async {
+        dikirim.add(p);
+        if (dikirim.length == 1) {
+          throw http.ClientException('putus');
+        }
+        return Json({'Tiket': TiketUji()}, 200);
+      });
+      Future<void> Kirim(String isi, String log) => klien.BuatTiketBantuan(
+        uuidPengguna: 'U1',
+        kategori: 'Perangkat',
+        judul: 'Printer',
+        isi: isi,
+        logSingkat: [log],
+      );
+
+      await expectLater(Kirim('Printer mati.', 'log 1'), throwsA(isA<GalatJaringan>()));
+      await Kirim('Printer mati.', 'log 2');
+      await Kirim('Printer mati.', 'log 3');
+      final kunci = [for (final p in dikirim) p.headers['Idempotency-Key']];
+      expect(kunci[1], kunci[0]);
+      expect(dikirim[1].body, dikirim[0].body, reason: 'Server menolak kunci yang sama dengan isi berbeda.');
+      expect(kunci[2], isNot(kunci[0]), reason: 'Kiriman yang sudah dijawab tidak diputar ulang.');
+    },
+  );
+
   test('daftar tiket mengirim UuidPengguna dan memetakan baris. Baris rusak dibuang', () async {
     late http.Request dikirim;
     final klien = BuatKlien((p) async {

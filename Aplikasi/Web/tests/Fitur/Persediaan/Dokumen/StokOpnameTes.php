@@ -14,11 +14,14 @@ use App\Domain\Persediaan\Data\DataHitungOpname;
 use App\Domain\Persediaan\Enum\JenisMutasi;
 use App\Domain\Persediaan\Enum\StatusNomorSeri;
 use App\Domain\Persediaan\Enum\StatusStokOpname;
+use App\Domain\Persediaan\Kueri\DetailStokOpname;
+use App\Domain\Persediaan\Model\BatchStok;
 use App\Domain\Persediaan\Model\MutasiStok;
 use App\Domain\Persediaan\Model\NomorSeri;
 use App\Domain\Persediaan\Model\StokOpname;
 use App\Domain\Persediaan\Model\StokOpnameDetail;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Persediaan\BantuanDokumenPersediaan as B;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
@@ -227,5 +230,42 @@ describe('F-05b stok opname: BR-05.3 selisih = fisik − (snapshot + mutasi sela
         expect(B::KodeGalat(fn () => app(SetujuiStokOpname::class)->Jalankan($opname, $t['Pemilik']->Id)))->toBe('PeriodeTerkunci')
             ->and(StokOpname::query()->findOrFail($opname->Id)->Status)->toBe(StatusStokOpname::Ditinjau)
             ->and(MutasiStok::query()->where('JenisReferensi', 'StokOpname')->count())->toBe(0);
+    });
+
+    it('mutasi batch & nomor seri selama opname dihitung per batch/nomor seri dalam satu kueri, di layar tinjau dan saat disetujui', function (): void {
+        $t = SiapkanOpname();
+        BantuanStokAwal::Jual($t['Produk']['Batch'], $t['Gudang'], '1', idBatchStok: BatchStok::query()->where('NomorBatch', 'UHT-2609A')->sole()->Id);
+        $opname = app(MulaiStokOpname::class)->Jalankan($t['Gudang']->Id, null, false, null, $t['Pemilik']->Id);
+        $batch = BatchStok::query()->where('NomorBatch', 'UHT-2609A')->sole();
+        BantuanStokAwal::Jual($t['Produk']['Batch'], $t['Gudang'], '5', idBatchStok: $batch->Id);
+        BantuanStokAwal::Jual($t['Produk']['Seri'], $t['Gudang'], '1', idNomorSeri: NomorSeri::query()->where('Nomor', 'RC-0001')->sole()->Id);
+        BantuanStokAwal::Jual($t['Produk']['Stok'], $t['Gudang'], '3');
+
+        Hitung($opname, [
+            new DataHitungOpname(UrutanBaris($opname, $t['Produk']['Batch']->Id), null, Kuantitas::Dari('33')),
+            new DataHitungOpname(UrutanBaris($opname, $t['Produk']['Seri']->Id, 'RC-0001'), null, Kuantitas::Dari('0')),
+            new DataHitungOpname(UrutanBaris($opname, $t['Produk']['Seri']->Id, 'RC-0002'), null, Kuantitas::Dari('1')),
+            new DataHitungOpname(null, $t['Produk']['Batch']->Id, Kuantitas::Dari('2'), 'UHT-2610B', CarbonImmutable::parse('2027-06-30')),
+            new DataHitungOpname(UrutanBaris($opname, $t['Produk']['Stok']->Id), null, Kuantitas::Dari('97')),
+        ], $t['Pemilik']->Id);
+        app(AjukanTinjauanStokOpname::class)->Jalankan($opname, $t['Pemilik']->Id);
+
+        $harapan = ['UHT-2609A' => ['-5.0000', '-1.0000'], 'RC-0001' => ['-1.0000', '0.0000'], 'RC-0002' => ['0.0000', '0.0000'], 'UHT-2610B' => ['0.0000', '2.0000'], '-' => ['-3.0000', '0.0000']];
+        $tinjau = collect(app(DetailStokOpname::class)->Ambil($opname->refresh())['Baris'])->whereNotNull('JumlahFisik')
+            ->mapWithKeys(fn (array $b): array => [$b['NomorBatch'] ?? $b['NomorSeri'] ?? '-' => [$b['MutasiSelamaOpname'], $b['Selisih']]])->all();
+        expect($tinjau)->toEqualCanonicalizing($harapan)->and($tinjau['UHT-2609A'])->toBe($harapan['UHT-2609A'])->and($tinjau['RC-0001'])->toBe($harapan['RC-0001']);
+
+        DB::enableQueryLog();
+        app(SetujuiStokOpname::class)->Jalankan($opname, $t['Pemilik']->Id);
+        $kueriMutasi = array_filter(DB::getQueryLog(), fn (array $q): bool => str_contains($q['query'], 'as Kunci, SUM(Jumlah) as Total'));
+        DB::disableQueryLog();
+        $disetujui = StokOpnameDetail::query()->where('IdStokOpname', $opname->Id)->whereNotNull('JumlahFisik')->get()
+            ->mapWithKeys(fn (StokOpnameDetail $d): array => [$d->NomorBatch ?? $d->NomorSeri ?? '-' => [$d->MutasiSelamaOpname, $d->Selisih]])->all();
+
+        // Satu kueri per tingkat pelacakan (produk, batch, seri), ditambah satu untuk baris temuan yang penandanya berbeda.
+        expect($disetujui)->toEqualCanonicalizing($tinjau)->and($disetujui['UHT-2609A'])->toBe($harapan['UHT-2609A'])
+            ->and(count($kueriMutasi))->toBeLessThanOrEqual(4)
+            ->and(B::Saldo($t['Produk']['Batch'], $t['Gudang'])[0])->toBe('35.0000')
+            ->and(BantuanStokAwal::PeriksaInvarianTanpaJurnalPenjualan($t['Tenant']->Id))->toBe([]);
     });
 });

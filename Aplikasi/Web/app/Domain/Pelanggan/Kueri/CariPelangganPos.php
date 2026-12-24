@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Pelanggan\Kueri;
 
 use App\Domain\Bersama\Tabel\Layanan\PenerapKueriTabel;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pelanggan\Enum\StatusPelanggan;
 use App\Domain\Pelanggan\Layanan\BukuPoin;
 use App\Domain\Pelanggan\Layanan\NomorHp;
@@ -26,6 +27,7 @@ final class CariPelangganPos
         private readonly KreditPelanggan $kredit,
         private readonly BelanjaPelanggan $belanja,
         private readonly PemakaianPromo $pemakaian,
+        private readonly TanggalBisnisOutlet $tanggal,
     ) {}
 
     public const BATAS = 20;
@@ -97,12 +99,13 @@ final class CariPelangganPos
     private function Susun(Collection $daftar, ?string $tanggalBisnis): array
     {
         $daftar = $daftar->values();
+        $hariIni = $tanggalBisnis === null ? $this->tanggal->Hitung(null) : CarbonImmutable::parse($tanggalBisnis);
         $tier = $this->tier->AmbilPeta(array_values(array_filter($daftar->pluck('IdTier')->all(), 'is_int')));
         $saldo = $this->buku->AmbilSaldoBanyak(array_values($daftar->pluck('Id')->all()));
-        $kredit = $this->kredit->AmbilRingkas(array_values($daftar->pluck('Id')->all()), CarbonImmutable::today());
+        $kredit = $this->kredit->AmbilRingkas(array_values($daftar->pluck('Id')->all()), $hariIni);
         $id = array_values(array_map('intval', $daftar->pluck('Id')->all()));
         $belanja = $this->belanja->AmbilRingkasan($id);
-        $pemakaian = $this->pemakaian->HitungBanyakPelanggan($id, $tanggalBisnis ?? CarbonImmutable::today()->toDateString());
+        $pemakaian = $this->pemakaian->HitungBanyakPelanggan($id, $hariIni->toDateString());
 
         return array_values($daftar->map(fn (Pelanggan $p): array => [
             'Uuid' => $p->Uuid,

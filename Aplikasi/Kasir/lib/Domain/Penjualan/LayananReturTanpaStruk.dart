@@ -7,6 +7,7 @@ import '../../Data/RepositoriPenjualan.dart';
 import '../GalatKasir.dart';
 import '../Katalog/KatalogLokal.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 import 'Keranjang.dart';
 import 'KonteksPenjualan.dart';
 import 'LayananPenjualan.dart';
@@ -193,81 +194,84 @@ class LayananReturTanpaStruk {
     final uuidRefund = _ulid.Buat();
     final metodeRefund = metode.Jenis == JenisMetodeBayar.deposit ? MetodeRefundRetur.deposit : MetodeRefundRetur.tukar;
 
-    final dokumen = await repositoriPenjualan.SimpanRetur(
-      kodePerangkat: kodePerangkat,
-      tanggal: yymmdd,
-      sekarang: sekarang,
-      susun: (urut) {
-        final nomor = 'RJ/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
-        return DokumenRetur(
-          retur: ReturPenjualanCompanion.insert(
-            Uuid: uuid,
-            Nomor: nomor,
-            // Tanpa struk: tidak ada penjualan asal (kosong).
-            UuidPenjualanAsal: '',
-            NomorPenjualanAsal: '',
-            UuidShift: shift.Uuid,
-            UuidPengguna: kasir.uuid,
-            NamaKasir: kasir.nama,
-            UuidPenyetuju: penyetuju.uuid,
-            Alasan: alasanRapi,
-            DibuatPada: sekarang,
-            TanggalBisnis: tanggalBisnis,
-            MetodeRefund: metodeRefund,
-            TotalRefund: total.KeString(),
-            RefundTunai: Uang.Nol().KeString(),
-          ),
-          detail: [
-            for (var i = 0; i < baris.length; i++)
-              ReturPenjualanDetailCompanion.insert(
-                Uuid: uuidBaris[i],
+    final dokumen = await repositori.db.transaction(() async {
+      await LayananShift.PastikanMasihTerbuka(repositori, shift.Uuid);
+      return repositoriPenjualan.SimpanRetur(
+        kodePerangkat: kodePerangkat,
+        tanggal: yymmdd,
+        sekarang: sekarang,
+        susun: (urut) {
+          final nomor = 'RJ/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
+          return DokumenRetur(
+            retur: ReturPenjualanCompanion.insert(
+              Uuid: uuid,
+              Nomor: nomor,
+              // Tanpa struk: tidak ada penjualan asal (kosong).
+              UuidPenjualanAsal: '',
+              NomorPenjualanAsal: '',
+              UuidShift: shift.Uuid,
+              UuidPengguna: kasir.uuid,
+              NamaKasir: kasir.nama,
+              UuidPenyetuju: penyetuju.uuid,
+              Alasan: alasanRapi,
+              DibuatPada: sekarang,
+              TanggalBisnis: tanggalBisnis,
+              MetodeRefund: metodeRefund,
+              TotalRefund: total.KeString(),
+              RefundTunai: Uang.Nol().KeString(),
+            ),
+            detail: [
+              for (var i = 0; i < baris.length; i++)
+                ReturPenjualanDetailCompanion.insert(
+                  Uuid: uuidBaris[i],
+                  UuidReturPenjualan: uuid,
+                  UuidPenjualanDetail: '',
+                  NamaProduk: baris[i].produk.nama,
+                  SimbolSatuan: baris[i].satuan.nama,
+                  Jumlah: baris[i].jumlah.KeString(),
+                  Kondisi: baris[i].kondisi,
+                  NilaiBaris: hitungan.nilaiBaris[i].KeString(),
+                ),
+            ],
+            pembayaran: [
+              ReturPenjualanPembayaranCompanion.insert(
+                Uuid: uuidRefund,
                 UuidReturPenjualan: uuid,
-                UuidPenjualanDetail: '',
-                NamaProduk: baris[i].produk.nama,
-                SimbolSatuan: baris[i].satuan.nama,
-                Jumlah: baris[i].jumlah.KeString(),
-                Kondisi: baris[i].kondisi,
-                NilaiBaris: hitungan.nilaiBaris[i].KeString(),
+                UuidMetodePembayaran: metode.Uuid,
+                Jenis: metode.Jenis,
+                NamaMetode: metode.Nama,
+                Jumlah: total.KeString(),
               ),
-          ],
-          pembayaran: [
-            ReturPenjualanPembayaranCompanion.insert(
-              Uuid: uuidRefund,
-              UuidReturPenjualan: uuid,
-              UuidMetodePembayaran: metode.Uuid,
-              Jenis: metode.Jenis,
-              NamaMetode: metode.Nama,
-              Jumlah: total.KeString(),
+            ],
+            outbox: ItemOutbox(
+              jenis: jenisOutbox,
+              uuid: uuid,
+              data: BuatDataOutbox(
+                uuidShift: shift.Uuid,
+                uuidPengguna: kasir.uuid,
+                uuidPenyetuju: penyetuju.uuid,
+                uuidPelanggan: uuidPelanggan,
+                nomor: nomor,
+                alasan: alasanRapi,
+                dibuatPada: sekarang,
+                baris: [
+                  for (var i = 0; i < baris.length; i++)
+                    (
+                      uuid: uuidBaris[i],
+                      uuidProduk: baris[i].produk.uuid,
+                      uuidProdukSatuan: baris[i].satuan.uuid,
+                      jumlah: baris[i].jumlah,
+                      kondisi: baris[i].kondisi,
+                    ),
+                ],
+                refund: [(uuid: uuidRefund, uuidMetodePembayaran: metode.Uuid, jumlah: total)],
+                totalRefund: total,
+              ),
             ),
-          ],
-          outbox: ItemOutbox(
-            jenis: jenisOutbox,
-            uuid: uuid,
-            data: BuatDataOutbox(
-              uuidShift: shift.Uuid,
-              uuidPengguna: kasir.uuid,
-              uuidPenyetuju: penyetuju.uuid,
-              uuidPelanggan: uuidPelanggan,
-              nomor: nomor,
-              alasan: alasanRapi,
-              dibuatPada: sekarang,
-              baris: [
-                for (var i = 0; i < baris.length; i++)
-                  (
-                    uuid: uuidBaris[i],
-                    uuidProduk: baris[i].produk.uuid,
-                    uuidProdukSatuan: baris[i].satuan.uuid,
-                    jumlah: baris[i].jumlah,
-                    kondisi: baris[i].kondisi,
-                  ),
-              ],
-              refund: [(uuid: uuidRefund, uuidMetodePembayaran: metode.Uuid, jumlah: total)],
-              totalRefund: total,
-            ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
+    });
 
     return ReturTersimpan(
       uuid: uuid,

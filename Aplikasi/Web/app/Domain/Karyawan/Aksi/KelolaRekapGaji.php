@@ -84,6 +84,9 @@ final class KelolaRekapGaji
     /** @var array<string, array{Hadir: array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int}>, HariMasuk: array<int, int>}> */
     private array $kehadiranRentang = [];
 
+    /** @var array<string, array<int, string>> komisi bersih seluruh karyawan per rentang */
+    private array $komisiRentang = [];
+
     public function __construct(
         private readonly KonteksTenant $konteks,
         private readonly ProfilTenant $profil,
@@ -108,6 +111,7 @@ final class KelolaRekapGaji
     {
         $uuidKaryawan = array_values(array_unique($uuidKaryawan));
         $this->kehadiranRentang = [];
+        $this->komisiRentang = [];
 
         if ($dari !== null && $sampai !== null) {
             [$awal, $akhir] = $this->TentukanRentangBebas($dari, $sampai, $siklus);
@@ -261,7 +265,7 @@ final class KelolaRekapGaji
         });
     }
 
-    public function UbahBaris(RekapGaji $rekap, string $uuidKaryawan, Uang $tambahan, Uang $potonganKasbon, Uang $potonganLain, ?string $catatan, ?Uang $lembur = null, ?Uang $potonganTerlambat = null, ?Uang $potonganTidakMasuk = null, ?int $hariMasuk = null, bool $hitungTotal = true, ?int $lemburMenit = null): RekapGajiBaris
+    public function UbahBaris(RekapGaji $rekap, string $uuidKaryawan, Uang $tambahan, Uang $potonganKasbon, Uang $potonganLain, ?string $catatan, ?Uang $lembur = null, ?Uang $potonganTerlambat = null, ?Uang $potonganTidakMasuk = null, ?int $hariMasuk = null, ?int $lemburMenit = null): RekapGajiBaris
     {
         foreach (['Tambahan' => $tambahan, 'PotonganKasbon' => $potonganKasbon, 'PotonganLain' => $potonganLain, 'Lembur' => $lembur, 'PotonganTerlambat' => $potonganTerlambat, 'PotonganTidakMasuk' => $potonganTidakMasuk] as $bidang => $nilai) {
             if ($nilai?->BernilaiNegatif() === true) {
@@ -269,7 +273,7 @@ final class KelolaRekapGaji
             }
         }
 
-        return DB::transaction(function () use ($rekap, $uuidKaryawan, $tambahan, $potonganKasbon, $potonganLain, $catatan, $lembur, $potonganTerlambat, $potonganTidakMasuk, $hariMasuk, $hitungTotal, $lemburMenit): RekapGajiBaris {
+        return DB::transaction(function () use ($rekap, $uuidKaryawan, $tambahan, $potonganKasbon, $potonganLain, $catatan, $lembur, $potonganTerlambat, $potonganTidakMasuk, $hariMasuk, $lemburMenit): RekapGajiBaris {
             $rekap = $this->KunciDraf($rekap);
             $idKaryawan = Karyawan::query()->where('Uuid', $uuidKaryawan)->value('Id');
             $baris = $idKaryawan === null ? null : RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->where('IdKaryawan', $idKaryawan)->first();
@@ -279,72 +283,72 @@ final class KelolaRekapGaji
             }
 
             $sisa = $this->HitungSisaKasbon([$baris->IdKaryawan])[$baris->IdKaryawan] ?? Uang::Nol();
-
-            if ($potonganKasbon->Bandingkan($sisa) > 0) {
-                throw new PelanggaranAturanBisnis('MelebihiSisaKasbon', 'Potongan kasbon melebihi sisa kasbon '.$sisa->FormatRupiah().'.', 'PotonganKasbon');
-            }
-
-            $kolomAudit = ['HariMasuk', 'Tambahan', 'LemburMenit', 'Lembur', 'PotonganKasbon', 'PotonganLain', 'PotonganTerlambat', 'PotonganTidakMasuk', 'Catatan'];
-            $lama = $baris->only($kolomAudit);
-            $baris->fill([
-                'Tambahan' => $tambahan->KeString(),
-                'Lembur' => ($lembur ?? Uang::Dari($baris->Lembur))->KeString(),
-                'PotonganKasbon' => $potonganKasbon->KeString(),
-                'PotonganLain' => $potonganLain->KeString(),
-                'PotonganTerlambat' => ($potonganTerlambat ?? Uang::Dari($baris->PotonganTerlambat))->KeString(),
-                'PotonganTidakMasuk' => ($potonganTidakMasuk ?? Uang::Dari($baris->PotonganTidakMasuk))->KeString(),
-                'Catatan' => $catatan,
-            ]);
-
-            // D-440: jam lembur yang diubah menghitung ulang uang lemburnya dari tarif; tanpa tarif, nominal isian dipakai.
-            if ($lemburMenit !== null && $lemburMenit !== $baris->LemburMenit) {
-                $baris->LemburMenit = $lemburMenit;
-                $karyawan = Karyawan::query()->findOrFail($baris->IdKaryawan);
-
-                if ($karyawan->TarifLemburPerJam !== null) {
-                    $baris->Lembur = PenghitungTarifKehadiran::HitungLembur($karyawan, $lemburMenit)->KeString();
-                }
-            }
-
-            if ($hariMasuk !== null) {
-                if ($baris->UpahHarian === null) {
-                    throw new PelanggaranAturanBisnis('BukanUpahHarian', 'Karyawan ini digaji tetap, jadi tidak punya hari masuk.', 'HariMasuk');
-                }
-
-                if ($hariMasuk < 0 || $hariMasuk > $rekap->HitungJumlahHari()) {
-                    throw new PelanggaranAturanBisnis('HariMasukTidakValid', 'Hari masuk harus antara 0 dan '.$rekap->HitungJumlahHari().'.', 'HariMasuk');
-                }
-
-                $baris->HariMasuk = $hariMasuk;
-                $baris->GajiPokok = Uang::Dari($baris->UpahHarian)->Kali($hariMasuk)->KeString();
-
-                // D-376: tunjangan per hari masuk mengikuti hari masuk yang dikoreksi.
-                if ($baris->RincianTunjangan !== null) {
-                    $tunj = PenghitungGajiProrata::HitungTunjangan($baris->RincianTunjangan, $baris->HariProrata ?? $rekap->HitungPembagiHari(), $rekap->HitungPembagiHari(), $hariMasuk);
-                    $baris->Tunjangan = $tunj['Total']->KeString();
-                    $baris->RincianTunjangan = $tunj['Rincian'];
-                }
-            }
-
-            $this->HitungUlangBpjs($rekap, $baris, $hariMasuk !== null);
-            $bersih = $baris->HitungKotor()->Kurangi($baris->HitungPotongan());
-
-            if ($bersih->BernilaiNegatif()) {
-                throw new PelanggaranAturanBisnis('GajiBersihMinus', 'Potongan melebihi gaji kotor. Kurangi potongan.', 'PotonganLain');
-            }
-
-            $baris->Bersih = $bersih->KeString();
-            $baris->save();
-
-            // Aksi massal menghitung total sekali di akhir; menghitungnya tiap baris memuat ulang seluruh baris rekap (kuadratik).
-            if ($hitungTotal) {
-                $this->HitungTotal($rekap);
-            }
-
-            $this->audit->Catat('rekap-gaji.ubah', $rekap, nilaiLama: $lama, nilaiBaru: $baris->only($kolomAudit));
+            $this->TerapkanBaris($rekap, $baris, $sisa, $tambahan, $potonganKasbon, $potonganLain, $catatan, $lembur, $potonganTerlambat, $potonganTidakMasuk, $hariMasuk, $lemburMenit);
+            $this->HitungTotal($rekap);
 
             return $baris;
         });
+    }
+
+    /** Isi [UbahBaris] untuk satu baris dari rekap yang sudah dikunci. Total rekap dihitung pemanggil setelah semua baris selesai. */
+    private function TerapkanBaris(RekapGaji $rekap, RekapGajiBaris $baris, Uang $sisa, Uang $tambahan, Uang $potonganKasbon, Uang $potonganLain, ?string $catatan, ?Uang $lembur = null, ?Uang $potonganTerlambat = null, ?Uang $potonganTidakMasuk = null, ?int $hariMasuk = null, ?int $lemburMenit = null): void
+    {
+        if ($potonganKasbon->Bandingkan($sisa) > 0) {
+            throw new PelanggaranAturanBisnis('MelebihiSisaKasbon', 'Potongan kasbon melebihi sisa kasbon '.$sisa->FormatRupiah().'.', 'PotonganKasbon');
+        }
+
+        $kolomAudit = ['HariMasuk', 'Tambahan', 'LemburMenit', 'Lembur', 'PotonganKasbon', 'PotonganLain', 'PotonganTerlambat', 'PotonganTidakMasuk', 'Catatan'];
+        $lama = $baris->only($kolomAudit);
+        $baris->fill([
+            'Tambahan' => $tambahan->KeString(),
+            'Lembur' => ($lembur ?? Uang::Dari($baris->Lembur))->KeString(),
+            'PotonganKasbon' => $potonganKasbon->KeString(),
+            'PotonganLain' => $potonganLain->KeString(),
+            'PotonganTerlambat' => ($potonganTerlambat ?? Uang::Dari($baris->PotonganTerlambat))->KeString(),
+            'PotonganTidakMasuk' => ($potonganTidakMasuk ?? Uang::Dari($baris->PotonganTidakMasuk))->KeString(),
+            'Catatan' => $catatan,
+        ]);
+
+        // D-440: jam lembur yang diubah menghitung ulang uang lemburnya dari tarif; tanpa tarif, nominal isian dipakai.
+        if ($lemburMenit !== null && $lemburMenit !== $baris->LemburMenit) {
+            $baris->LemburMenit = $lemburMenit;
+            $karyawan = Karyawan::query()->findOrFail($baris->IdKaryawan);
+
+            if ($karyawan->TarifLemburPerJam !== null) {
+                $baris->Lembur = PenghitungTarifKehadiran::HitungLembur($karyawan, $lemburMenit)->KeString();
+            }
+        }
+
+        if ($hariMasuk !== null) {
+            if ($baris->UpahHarian === null) {
+                throw new PelanggaranAturanBisnis('BukanUpahHarian', 'Karyawan ini digaji tetap, jadi tidak punya hari masuk.', 'HariMasuk');
+            }
+
+            if ($hariMasuk < 0 || $hariMasuk > $rekap->HitungJumlahHari()) {
+                throw new PelanggaranAturanBisnis('HariMasukTidakValid', 'Hari masuk harus antara 0 dan '.$rekap->HitungJumlahHari().'.', 'HariMasuk');
+            }
+
+            $baris->HariMasuk = $hariMasuk;
+            $baris->GajiPokok = Uang::Dari($baris->UpahHarian)->Kali($hariMasuk)->KeString();
+
+            // D-376: tunjangan per hari masuk mengikuti hari masuk yang dikoreksi.
+            if ($baris->RincianTunjangan !== null) {
+                $tunj = PenghitungGajiProrata::HitungTunjangan($baris->RincianTunjangan, $baris->HariProrata ?? $rekap->HitungPembagiHari(), $rekap->HitungPembagiHari(), $hariMasuk);
+                $baris->Tunjangan = $tunj['Total']->KeString();
+                $baris->RincianTunjangan = $tunj['Rincian'];
+            }
+        }
+
+        $this->HitungUlangBpjs($rekap, $baris, $hariMasuk !== null);
+        $bersih = $baris->HitungKotor()->Kurangi($baris->HitungPotongan());
+
+        if ($bersih->BernilaiNegatif()) {
+            throw new PelanggaranAturanBisnis('GajiBersihMinus', 'Potongan melebihi gaji kotor. Kurangi potongan.', 'PotonganLain');
+        }
+
+        $baris->Bersih = $bersih->KeString();
+        $baris->save();
+        $this->audit->Catat('rekap-gaji.ubah', $rekap, nilaiLama: $lama, nilaiBaru: $baris->only($kolomAudit));
     }
 
     public const MAKS_TAMBAHAN_MASSAL = 500;
@@ -353,7 +357,7 @@ final class KelolaRekapGaji
 
     /**
      * Aksi massal draf rekap (audit kemudahan pakai): menambah `Tambahan` (bonus, THR, tunjangan) pada karyawan
-     * terpilih dengan jumlah yang sama. Tiap baris lewat [UbahBaris] sehingga validasi (gaji bersih tidak minus) dan
+     * terpilih dengan jumlah yang sama. Tiap baris lewat [TerapkanBaris] sehingga validasi (gaji bersih tidak minus) dan
      * audit per baris sama. Semua atau tidak sama sekali: satu karyawan gagal membatalkan seluruhnya. Catatan, bila
      * diisi, menggantikan catatan baris.
      *
@@ -382,6 +386,7 @@ final class KelolaRekapGaji
             $rekap = $this->KunciDraf($rekap);
             $idKaryawan = Karyawan::query()->whereIn('Uuid', $uuidKaryawan)->pluck('Id', 'Uuid');
             $baris = RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->whereIn('IdKaryawan', $idKaryawan->values())->get()->keyBy('IdKaryawan');
+            $sisaKasbon = $this->HitungSisaKasbon(array_values(array_map('intval', $idKaryawan->all())));
 
             foreach ($uuidKaryawan as $uuid) {
                 $b = $baris->get($idKaryawan->get($uuid));
@@ -390,14 +395,14 @@ final class KelolaRekapGaji
                     throw new PelanggaranAturanBisnis('BarisTidakDikenal', 'Sebagian karyawan tidak ada di rekap gaji. Muat ulang halaman.', 'Uuid');
                 }
 
-                $this->UbahBaris(
+                $this->TerapkanBaris(
                     $rekap,
-                    $uuid,
+                    $b,
+                    $sisaKasbon[$b->IdKaryawan] ?? Uang::Nol(),
                     Uang::Dari($b->Tambahan)->Tambah($tambahan),
                     Uang::Dari($b->PotonganKasbon),
                     Uang::Dari($b->PotonganLain),
                     $catatan ?? $b->Catatan,
-                    hitungTotal: false,
                 );
             }
 
@@ -758,7 +763,14 @@ final class KelolaRekapGaji
      */
     private function HitungKomisi(int $idKaryawan, array $rentang): Uang
     {
-        return array_reduce($rentang, fn (Uang $t, array $r): Uang => $t->Tambah(Uang::Dari($this->komisi->AmbilBersihPerKaryawan($r['Dari'], $r['Sampai'])[$idKaryawan] ?? '0')), Uang::Nol());
+        $total = Uang::Nol();
+
+        foreach ($rentang as $r) {
+            $perKaryawan = $this->komisiRentang["{$r['Dari']}:{$r['Sampai']}"] ??= $this->komisi->AmbilBersihPerKaryawan($r['Dari'], $r['Sampai']);
+            $total = $total->Tambah(Uang::Dari($perKaryawan[$idKaryawan] ?? '0'));
+        }
+
+        return $total;
     }
 
     /**

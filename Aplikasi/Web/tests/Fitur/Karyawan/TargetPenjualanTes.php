@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Karyawan\Enum\CakupanKomisi;
+use App\Domain\Karyawan\Enum\JenisKomisi;
+use App\Domain\Karyawan\Kueri\LaporanKomisi;
+use App\Domain\Karyawan\Model\AturanKomisi;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\Komisi;
 use App\Domain\Karyawan\Model\TargetPenjualan;
@@ -84,6 +88,22 @@ describe('F-18 bagian 3 target penjualan', function (): void {
             ->where('Izin.Kelola', true));
         // Bulan lalu: tanpa target, tanpa proyeksi.
         $this->get('/kelola/karyawan/target?periode=2026-09')->assertInertia(fn (AssertableInertia $h) => $h->where('Berjalan', false)->count('Target', 0));
+    });
+
+    it('baris yang dilayani tiga staf: realisasi tiap staf sepertiga dasar, bukan 0,3333 kali dasar', function (): void {
+        $k = BantuanPenjualan::Siapkan($this, 'Salon Tiga Staf');
+        $produk = BantuanPenjualan::BuatProdukBerstok($k['Gudang'], $k['Pemilik']->Id);
+        $staf = array_map(fn (string $nama): string => Karyawan::query()->create(['Nama' => $nama])->Uuid, ['Maya', 'Dewi', 'Rina']);
+        AturanKomisi::query()->create(['Nama' => 'Umum 10%', 'Cakupan' => CakupanKomisi::Semua, 'Jenis' => JenisKomisi::Persen, 'Nilai' => '10']);
+        $item = BantuanPenjualan::Item($k, ['Baris' => [['Produk' => $produk, 'Jumlah' => '2', 'Harga' => '38500.00', 'Staf' => $staf]]]);
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$item]))->toBe([['Diterima', null]]);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $dasar = Uang::Dari((string) Komisi::query()->firstOrFail()->Dasar);
+        // Σ komisi ketiga staf tepat sama dengan komisi penuh baris.
+        expect(Uang::Dari((string) Komisi::query()->sum('Jumlah'))->KeString())->toBe($dasar->Kali('0.1')->KeString());
+        $sepertiga = (string) BigDecimal::of($dasar->KeString())->dividedBy(3, 2, RoundingMode::HalfUp);
+
+        expect(array_values(app(LaporanKomisi::class)->AmbilPenjualanPerKaryawan('2026-10-01', '2026-10-31')))->toBe([$sepertiga, $sepertiga, $sepertiga]);
     });
 
     it('lihat butuh karyawan.lihat, ubah butuh karyawan.kelola; hapus; tenant lain tidak bisa mengakses', function (): void {

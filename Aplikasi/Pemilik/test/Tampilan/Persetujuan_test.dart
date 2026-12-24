@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -170,5 +171,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Permintaan ini sudah kedaluwarsa. Kasir perlu meminta lagi.'), findsOneWidget);
     expect(server.permintaan.where((p) => p.url.path.endsWith('/persetujuan')).length, greaterThanOrEqualTo(2));
+  });
+
+  testWidgets('antrean bergeser saat mengirim: status "Mengirim…" tetap di kartunya, bukan pindah ke kartu lain', (
+    tester,
+  ) async {
+    final antrean = [Permintaan('A', 'Kas keluar A'), Permintaan('B', 'Diskon B')];
+    final jawaban = Completer<http.Response>();
+    server.penangan = (p) => p.url.path.endsWith('/setujui') ? jawaban.future : Penangan(p, antrean);
+    await PasangPemilik(tester, server: server, sesi: sesi, ukuran: const Size(800, 1280));
+    await Masuk(tester);
+    await tester.tap(find.text('Persetujuan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Setujui').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Ya, setujui'));
+    await tester.pumpAndSettle();
+
+    Finder Kartu(String uuid) => find.byKey(ValueKey(uuid));
+    antrean.removeAt(0);
+    antrean.add(Permintaan('C', 'Void C'));
+    await tester.tap(find.text('Persetujuan').last);
+    await tester.pumpAndSettle();
+    expect(Kartu('A'), findsNothing);
+    expect(find.descendant(of: Kartu('B'), matching: find.text('Mengirim…')), findsOneWidget);
+    expect(find.descendant(of: Kartu('C'), matching: find.text('Setujui')), findsOneWidget);
+
+    jawaban.complete(JsonUji({'Persetujuan': antrean.first}));
+    await tester.pumpAndSettle();
+    expect(find.text('Mengirim…'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

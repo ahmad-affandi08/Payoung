@@ -7,12 +7,14 @@ use App\Domain\Akuntansi\Data\SaringLaporanKeuangan;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Enum\TipeAkun;
+use App\Domain\Akuntansi\Kueri\BukuBesar;
 use App\Domain\Akuntansi\Kueri\LabaRugi;
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia;
@@ -89,6 +91,21 @@ describe('F-15 tutup tahun (J-15.1)', function (): void {
         // Laba rugi 2025 tidak ikut jurnal penutup.
         $lr = app(LabaRugi::class)->Ambil(new SaringLaporanKeuangan('2025-01-01', '2025-12-31', null, null));
         expect($lr['Ringkasan']['LabaBersih']['Nilai'])->toBe('350000.00');
+
+        // Rincian di balik tiap angka laba rugi sama dengan angkanya: jurnal penutup tidak ikut.
+        $rincian = fn (string $uuidAkun) => $this->getJson("/kelola/akuntansi/laporan/rincian?akun={$uuidAkun}&dari=2025-01-01&sampai=2025-12-31")->assertOk();
+        $barisAkun = array_values(array_filter($lr['Baris'], fn (array $b): bool => str_starts_with((string) $b['Id'], 'Akun|')));
+        expect($barisAkun)->toHaveCount(3);
+        foreach ($barisAkun as $b) {
+            $rincian(substr((string) $b['Id'], 5))->assertJsonPath('Total', $b['Nilai'])->assertJsonPath('Jumlah', 1);
+        }
+
+        // Akun neraca (Laba Ditahan) dan halaman buku besar tetap memuat jurnal penutup.
+        BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
+        $rincian((string) Akun::query()->whereKey($idLabaDitahan)->value('Uuid'))->assertJsonPath('Total', '350000.00')->assertJsonPath('Jumlah', 2);
+        $penjualan = Akun::query()->whereKey(BantuanJurnal::IdAkunPeran(PeranAkun::Penjualan))->sole();
+        $bukuBesar = app(BukuBesar::class)->AmbilTabel($penjualan, new SaringLaporanKeuangan('2025-01-01', '2025-12-31', null, null), DataPermintaanTabel::Dari([], [], ''));
+        expect($bukuBesar['Meta']['Total'])->toBe(2)->and($bukuBesar['Ringkasan']['SaldoAkhir'])->toBe('0.00');
 
         $this->post('/kelola/akuntansi/tutup-buku/tahun/2025/tutup')->assertSessionHasErrors(['Tahun' => 'Tahun buku 2025 sudah ditutup.']);
         $this->post('/kelola/akuntansi/tutup-buku/2025-06/buka-kunci', ['Alasan' => 'Faktur pemasok Juni baru datang'])

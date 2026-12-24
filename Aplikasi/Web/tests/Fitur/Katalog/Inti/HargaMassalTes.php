@@ -3,8 +3,15 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Katalog\Aksi\SimpanVarianMassal;
+use App\Domain\Katalog\Enum\JenisProduk;
+use App\Domain\Katalog\Harga\Aksi\AturHargaKanal;
+use App\Domain\Katalog\Harga\Aksi\TetapkanHargaDasarProduk;
+use App\Domain\Katalog\Harga\Aksi\UbahHargaProdukMassal;
 use App\Domain\Katalog\Harga\Model\RiwayatHarga;
 use App\Domain\Katalog\Model\ProdukHarga;
+use Illuminate\Support\Facades\DB;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
@@ -70,3 +77,26 @@ it('harga massal: nilai tidak valid, Uuid asing, dan tanpa izin ubah harga ditol
     BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
     expect(ProdukHarga::query()->where('IdProduk', $kopi->Id)->sole()->Harga)->toBe('85000.00');
 });
+
+it('harga lama dibaca sesudah kunci tenant: massal, harga dasar, varian, dan harga kanal', function (string $aksi): void {
+    $t = BantuanKatalog::SiapkanTenantProduk();
+    $kopi = BantuanKatalog::BuatProduk(['Nama' => 'Kopi Susu Gula Aren Literan', 'Sku' => 'KSG-1L', 'IdKelompokPajak' => $t['KelompokPajak']->Id], '85000.00', $t['Pcs']);
+    $induk = BantuanKatalog::BuatProduk(['Nama' => 'Kaos Polos', 'Jenis' => JenisProduk::IndukVarian, 'IdKelompokPajak' => $t['KelompokPajak']->Id], null, $t['Pcs']);
+    $varian = BantuanKatalog::BuatProduk(['Nama' => 'Kaos Polos M', 'IdInduk' => $induk->Id, 'IdKelompokPajak' => $t['KelompokPajak']->Id], '75000.00', $t['Pcs']);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    match ($aksi) {
+        'massal' => app(UbahHargaProdukMassal::class)->Jalankan('NaikPersen', '10', 0, [$kopi->Uuid]),
+        'dasar' => app(TetapkanHargaDasarProduk::class)->Jalankan($kopi, Uang::Dari('90000')),
+        'varian' => app(SimpanVarianMassal::class)->Jalankan($induk, [['Uuid' => $varian->Uuid, 'Harga' => Uang::Dari('80000'), 'Barcode' => null]], true),
+        'kanal' => app(AturHargaKanal::class)->Terapkan(['GoFood'], 'NaikPersen', '20', 0, true, null, [], null),
+    };
+
+    $kueri = array_column(DB::getQueryLog(), 'query');
+    DB::disableQueryLog();
+    $cari = fn (Closure $cocok): int => (int) array_key_first(array_filter($kueri, $cocok) ?: [PHP_INT_MAX => '']);
+    $kunci = $cari(fn (string $q): bool => str_contains($q, 'from `Tenant`') && str_contains($q, 'for update'));
+    $baca = $cari(fn (string $q): bool => str_contains($q, 'from `ProdukHarga`'));
+    expect($baca)->toBeLessThan(PHP_INT_MAX)->and($kunci)->toBeLessThan($baca);
+})->with(['massal', 'dasar', 'varian', 'kanal']);

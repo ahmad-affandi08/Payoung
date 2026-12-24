@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Pengelola\Katalog\Aksi\SiapkanKatalogBawaan;
+use App\Domain\Pengelola\Katalog\Aksi\SimpanKupon;
+use App\Domain\Pengelola\Katalog\Data\DataKupon;
 use App\Domain\Pengelola\TimInternal\Enum\PeranPengelolaBawaan;
 use App\Domain\Pengelola\TimInternal\Model\LogAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
@@ -126,5 +128,19 @@ describe('Kupon langganan (P-04)', function (): void {
 
         expect(KuponLangganan::query()->where('Kode', 'AKHIR-TAHUN')->sole()->Aktif)->toBeFalse();
         $this->assertDatabaseHas('LogAuditPengelola', ['Aksi' => 'katalog.kupon.ubah']);
+    });
+
+    it('halaman usang: audit mencatat nilai kupon yang sebenarnya berlaku sebelum diubah', function (): void {
+        $keuangan = BantuanPengelola::BuatAnggota(PeranPengelolaBawaan::Keuangan);
+        $simpan = app(SimpanKupon::class);
+        $data = fn (string $nilai): DataKupon => new DataKupon(kode: 'USANG', jenis: JenisKupon::Persen, nilai: $nilai, durasiBulan: 1, kuota: null, daftarKodePaket: null, berlakuSampai: null, aktif: true);
+        $simpan->Jalankan($keuangan, $data('10'));
+        $usang = KuponLangganan::query()->where('Kode', 'USANG')->sole();
+        $simpan->Jalankan($keuangan, $data('20'), KuponLangganan::query()->where('Kode', 'USANG')->sole());
+
+        $simpan->Jalankan($keuangan, $data('30'), $usang);
+
+        $audit = LogAuditPengelola::query()->where('Aksi', 'katalog.kupon.ubah')->orderByDesc('Id')->firstOrFail();
+        expect($audit->NilaiLama['Nilai'])->toBe('20.00')->and($audit->NilaiBaru['Nilai'])->toBe('30.00');
     });
 });

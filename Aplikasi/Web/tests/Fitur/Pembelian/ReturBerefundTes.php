@@ -148,4 +148,19 @@ describe('E8 retur pembelian dengan pengembalian uang', function (): void {
             ->and($faktur->refresh()->JumlahRetur)->toBe($r->NilaiHutang)
             ->and(BantuanPembelian::PeriksaInvarian($t['Tenant']->Id))->toBe([]);
     });
+
+    it('baris penerimaan yang sama tidak boleh diisi dua kali dalam satu retur (nilainya dihitung dari sisa tersimpan)', function (): void {
+        $t = BantuanPembelian::SiapkanTenant();
+        $id = $t['Pemilik']->Id;
+        $kecap = BantuanKatalog::BuatProduk(['Nama' => 'Kecap Manis Botol Kaca 620 ml']);
+        $grn = BantuanPembelian::TerimaTanpaPo(BantuanPembelian::BuatPemasok(), $t['Gudang'], [[$kecap, '10', '25000']], $id);
+        $detail = $grn->Detail()->firstOrFail();
+        $baris = fn (string $jumlah): DataBarisReturPembelian => new DataBarisReturPembelian($detail->Id, Kuantitas::Dari($jumlah));
+
+        expect(KodeGalatRefund(fn () => app(SimpanReturPembelian::class)->Jalankan(new DataReturPembelian($grn->Uuid, BantuanPembelian::Hari(), 'Botol pecah', [$baris('4'), $baris('6')], $id))))->toBe('BarisGanda')
+            ->and($detail->refresh()->JumlahDiretur)->toBe('0.0000');
+
+        $r = app(SimpanReturPembelian::class)->Jalankan(new DataReturPembelian($grn->Uuid, BantuanPembelian::Hari(), 'Botol pecah', [$baris('10')], $id));
+        expect($r->NilaiBarang)->toBe('250000.00')->and($detail->refresh()->NilaiDiretur)->toBe($detail->Nilai);
+    });
 });

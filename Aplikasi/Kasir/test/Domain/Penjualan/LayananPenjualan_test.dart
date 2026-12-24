@@ -456,6 +456,49 @@ void main() {
       },
     );
 
+    test('Bayar diulang atas keranjang yang sudah tersimpan: hasil yang sama, bukan penjualan kedua', () async {
+      await Siapkan();
+      final keranjang = KeranjangContoh();
+      Future<PenjualanTersimpan> Bayar(Keranjang isi, {int uang = 100000}) => u.penjualan.Bayar(
+        keranjang: isi,
+        pembayaran: [PembayaranMasukan(metode: Metode('Tunai'), jumlah: Uang.DariBulat(uang))],
+        kasir: rina,
+        k: k,
+      );
+      final pertama = await Bayar(keranjang);
+      final kedua = await Bayar(keranjang);
+
+      expect((kedua.uuid, kedua.nomor, kedua.kembalian), (pertama.uuid, pertama.nomor, pertama.kembalian));
+      expect(await u.db.select(u.db.penjualan).get(), hasLength(1));
+      expect((await u.db.select(u.db.outbox).get()).where((o) => o.Jenis == 'Penjualan.Buat'), hasLength(1));
+
+      // Isi atau uang yang berubah tidak boleh dianggap sudah lunas diam-diam.
+      final ditambah = u.penjualan.TambahBaris(
+        keranjang,
+        u.penjualan.BuatBaris(katalog, k, Produk(UuidUji.americano)),
+        katalog,
+        k,
+      );
+      await expectLater(Bayar(ditambah, uang: 200000), GalatDengan('PenjualanSudahTersimpan'));
+      await expectLater(Bayar(keranjang, uang: 70000), GalatDengan('PenjualanSudahTersimpan'));
+      expect(await u.db.select(u.db.penjualan).get(), hasLength(1));
+    });
+
+    test('perubahan beruntun digabung menjadi pemicu pertama dan satu pemicu di akhir jeda', () async {
+      await Siapkan();
+      var pemicu = 0;
+      final langganan = u.repositoriPenjualan.PantauPerubahanPenjualan().listen((_) => pemicu++);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(pemicu, 1);
+      for (var i = 0; i < 10; i++) {
+        await u.db.customUpdate('UPDATE Outbox SET Percobaan = $i', updates: {u.db.outbox});
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(pemicu, 2);
+      await langganan.cancel();
+    });
+
     test('BR-07.4: tanpa shift terbuka tidak bisa menjual', () async {
       await Siapkan(bukaShift: false);
       await expectLater(

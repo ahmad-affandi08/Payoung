@@ -22,18 +22,17 @@ use App\Domain\Persediaan\Enum\JenisMutasi;
 use App\Domain\Persediaan\Enum\JenisReferensiMutasi;
 use App\Domain\Persediaan\Enum\ModeNilaiMutasi;
 use App\Domain\Persediaan\Enum\StatusStokOpname;
+use App\Domain\Persediaan\Kueri\MutasiSejakSnapshot;
 use App\Domain\Persediaan\Layanan\Hpp\AritmetikaHpp;
 use App\Domain\Persediaan\Layanan\PemeriksaLokasiDokumen;
 use App\Domain\Persediaan\Layanan\PencatatJurnalPersediaan;
 use App\Domain\Persediaan\Layanan\PengunciSaldoStok;
 use App\Domain\Persediaan\Layanan\PenyusunJurnalPersediaan;
 use App\Domain\Persediaan\Model\BatchStok;
-use App\Domain\Persediaan\Model\MutasiStok;
 use App\Domain\Persediaan\Model\NomorSeri;
 use App\Domain\Persediaan\Model\StokOpname;
 use App\Domain\Persediaan\Model\StokOpnameDetail;
 use App\Domain\Tenant\Kueri\PengaturanPersediaanTenant;
-use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -55,6 +54,7 @@ final class SetujuiStokOpname
         private readonly InfoProdukStok $infoProduk,
         private readonly InfoGudang $infoGudang,
         private readonly PengunciSaldoStok $pengunciSaldo,
+        private readonly MutasiSejakSnapshot $mutasiSejak,
         private readonly CatatMutasiStok $catatMutasi,
         private readonly PenyusunJurnalPersediaan $penyusunJurnal,
         private readonly PencatatJurnalPersediaan $pencatatJurnal,
@@ -85,12 +85,21 @@ final class SetujuiStokOpname
         $this->pengunciSaldo->Kunci(array_values($dihitung->map(fn (StokOpnameDetail $d): array => [$d->IdProduk, $opname->IdGudang])->all()));
         $produk = $this->infoProduk->AmbilBanyak(array_values(array_unique($dihitung->pluck('IdProduk')->all())), true);
         $barisMutasi = [];
-        $sejakTanpaPelacakan = $this->HitungMutasiTanpaPelacakan(array_values($dihitung->all()), $produk, $opname->IdGudang);
+        $pelacakanProduk = fn (StokOpnameDetail $d): PelacakanProduk => isset($produk[$d->IdProduk]) ? $produk[$d->IdProduk]->pelacakan : PelacakanProduk::Tidak;
 
         foreach ($dihitung as $d) {
-            $pelacakan = isset($produk[$d->IdProduk]) ? $produk[$d->IdProduk]->pelacakan : PelacakanProduk::Tidak;
             $this->LengkapiPelacakan($d, $opname->IdGudang);
-            $sejak = $sejakTanpaPelacakan[$d->Id] ?? $this->HitungMutasiSejakSnapshot($d, $opname->IdGudang, $pelacakan);
+        }
+
+        $mutasiSejak = $this->mutasiSejak->Hitung($dihitung, $opname->IdGudang, fn (StokOpnameDetail $d): string => match ($pelacakanProduk($d)) {
+            PelacakanProduk::Batch => MutasiSejakSnapshot::BATCH,
+            PelacakanProduk::Seri => MutasiSejakSnapshot::SERI,
+            PelacakanProduk::Tidak => MutasiSejakSnapshot::PRODUK,
+        });
+
+        foreach ($dihitung as $d) {
+            $pelacakan = $pelacakanProduk($d);
+            $sejak = $mutasiSejak[$d->Id];
             $selisih = Kuantitas::Dari((string) $d->JumlahFisik)->Kurangi(Kuantitas::Dari($d->JumlahSistem)->Tambah($sejak));
             $d->MutasiSelamaOpname = $sejak->KeString();
             $d->Selisih = $selisih->KeString();
@@ -183,66 +192,6 @@ final class SetujuiStokOpname
         if ($d->NomorSeri !== null && $d->IdNomorSeri === null) {
             $d->IdNomorSeri = NomorSeri::query()->where('IdProduk', $d->IdProduk)->where('Nomor', $d->NomorSeri)->value('Id');
         }
-    }
-
-    /**
-     * Versi massal `HitungMutasiSejakSnapshot` untuk produk tanpa batch/nomor seri: baris yang penanda snapshot-nya sama
-     * (umumnya semua baris satu opname) dihitung dalam satu kueri `GROUP BY`, bukan satu kueri per baris selagi saldo
-     * semua produk terkunci. Baris produk berbatch/berseri tidak ada di hasil dan tetap dihitung per baris.
-     *
-     * @param  list<StokOpnameDetail>  $dihitung
-     * @param  array<int, mixed>  $produk  info produk per Id (`pelacakan`)
-     * @return array<int, Kuantitas> Σ mutasi per Id baris opname
-     */
-    private function HitungMutasiTanpaPelacakan(array $dihitung, array $produk, int $idGudang): array
-    {
-        $perSnapshot = [];
-
-        foreach ($dihitung as $d) {
-            $pelacakan = isset($produk[$d->IdProduk]) ? $produk[$d->IdProduk]->pelacakan : PelacakanProduk::Tidak;
-
-            if ($pelacakan === PelacakanProduk::Tidak) {
-                $perSnapshot[(int) $d->IdMutasiSnapshot][] = $d;
-            }
-        }
-
-        $hasil = [];
-
-        foreach ($perSnapshot as $snapshot => $baris) {
-            $idProduk = array_values(array_unique(array_map(fn (StokOpnameDetail $d): int => $d->IdProduk, $baris)));
-            $jumlah = [];
-
-            foreach (array_chunk($idProduk, 1000) as $potongan) {
-                $jumlah += MutasiStok::query()
-                    ->where('IdGudang', $idGudang)
-                    ->where('Id', '>', $snapshot)
-                    ->whereIn('IdProduk', $potongan)
-                    ->groupBy('IdProduk')
-                    ->selectRaw('IdProduk, SUM(Jumlah) as Total')
-                    ->pluck('Total', 'IdProduk')
-                    ->all();
-            }
-
-            foreach ($baris as $d) {
-                $hasil[$d->Id] = Kuantitas::Dari(BigDecimal::of((string) ($jumlah[$d->IdProduk] ?? '0'))->toScale(4));
-            }
-        }
-
-        return $hasil;
-    }
-
-    /** BR-05.3: Σ mutasi produk (batch/nomor seri) di lokasi ini sesudah penanda snapshot baris. */
-    private function HitungMutasiSejakSnapshot(StokOpnameDetail $d, int $idGudang, PelacakanProduk $pelacakan): Kuantitas
-    {
-        $jumlah = MutasiStok::query()
-            ->where('IdProduk', $d->IdProduk)
-            ->where('IdGudang', $idGudang)
-            ->where('Id', '>', $d->IdMutasiSnapshot)
-            ->when($pelacakan === PelacakanProduk::Batch, fn ($k) => $k->where('IdBatchStok', $d->IdBatchStok ?? 0))
-            ->when($pelacakan === PelacakanProduk::Seri, fn ($k) => $k->where('IdNomorSeri', $d->IdNomorSeri ?? 0))
-            ->sum('Jumlah');
-
-        return Kuantitas::Dari(BigDecimal::of((string) $jumlah)->toScale(4));
     }
 
     /**

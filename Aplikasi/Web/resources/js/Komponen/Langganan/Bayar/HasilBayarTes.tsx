@@ -184,6 +184,18 @@ describe('MemeriksaPembayaran (D-305): kembali dari halaman DOKU', () => {
         expect(tiruanRouter.reload).not.toHaveBeenCalled();
     });
 
+    it('pertanyaan berkala tidak menumpuk selama jawaban sebelumnya belum datang', async () => {
+        const Ambil = vi.fn(() => new Promise<Response>(() => undefined));
+        vi.stubGlobal('fetch', Ambil);
+        render(<MemeriksaPembayaran uuidTagihan="TG-1" jedaPolling={5000} />);
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(20_000);
+        });
+
+        expect(Ambil).toHaveBeenCalledTimes(1);
+    });
+
     it('pembayaran sudah tidak menunggu (mis. ditutup) memuat ulang halaman', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(JawabJson({ Lunas: false, MasihMenunggu: false })));
         render(<MemeriksaPembayaran uuidTagihan="TG-1" jedaPolling={3_600_000} />);

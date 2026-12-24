@@ -10,6 +10,7 @@ use App\Domain\Tenant\Aksi\BersihkanEksporDataKedaluwarsa;
 use App\Domain\Tenant\Enum\StatusEksporDataTenant;
 use App\Domain\Tenant\Model\EksporDataTenant;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Harian menghapus berkas ekspor data usaha yang sudah kedaluwarsa (audit E5). Hanya tenant yang punya ekspor kedaluwarsa
@@ -25,18 +26,25 @@ final class BersihkanEksporDataPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $jumlah = 0;
+        $gagal = 0;
 
         try {
             foreach ($pengelola->IdTenantDenganPekerjaan(EksporDataTenant::class, fn ($q) => $q->where('Status', StatusEksporDataTenant::Siap->value)->where('KedaluwarsaPada', '<=', now())) as $idTenant) {
                 $konteks->Atur($idTenant);
-                $jumlah += $bersihkan->Jalankan();
+
+                try {
+                    $jumlah += $bersihkan->Jalankan();
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$jumlah} berkas ekspor kedaluwarsa dihapus.");
+        $this->line("{$jumlah} berkas ekspor kedaluwarsa dihapus, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Pembelian\Enum\StatusFakturPembelian;
 use App\Domain\Pembelian\Model\FakturPembelian;
 use App\Domain\Pembelian\Model\PenerimaanBarang;
+use Carbon\CarbonImmutable;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Pembelian\BantuanPembelian;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
@@ -51,4 +52,8 @@ it('bayar nanti: GRN + faktur belum dibayar, jatuh tempo dari tempo, hutang & ju
 
     $this->get('/kelola/pembelian/hutang')->assertOk()->assertInertia(fn ($h) => $h
         ->where('Hutang.Ringkasan.Total', '756000.00'));
+
+    // Sehari setelah jatuh tempo menurut WIB sudah terlambat 1 hari, bukan 0.
+    $this->travelTo(CarbonImmutable::parse($tanggal->addDays(15)->format('Y-m-d').' 10:00', 'Asia/Jakarta'));
+    $this->get('/kelola/pembelian/hutang')->assertOk()->assertInertia(fn ($h) => $h->where('Hutang.Data.0.HariLewat', 1));
 });

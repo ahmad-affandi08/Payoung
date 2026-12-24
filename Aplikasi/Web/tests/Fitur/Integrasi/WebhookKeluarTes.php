@@ -628,3 +628,18 @@ it('pembayaran.diterima dikirim saat pelunasan piutang diposting, berisi alokasi
     ]);
     PeriksaDataWebhookSesuaiSpesifikasi('pembayaran.diterima', $data);
 });
+
+it('masalah selain sambungan putus tetap dihitung satu percobaan, tidak diulang tanpa batas', function (): void {
+    Http::fake(['gudang.contoh.co.id/*' => fn () => throw new RuntimeException('Respons cacat')]);
+    $k = BantuanPenjualan::Siapkan($this, 'Toko Bangunan Sumber Rejeki Boyolali');
+    AktifkanFiturWebhook($k['Tenant']);
+    DaftarkanWebhookUji($this, $k, ['penjualan.selesai']);
+    $semen = BantuanPenjualan::BuatProdukBerstok($k['Gudang'], $k['Pemilik']->Id, 'Semen Gresik Portland Komposit 40 kg', '200', '52000', '63500.00');
+    BantuanPenjualan::Jual($this, $k, ['Baris' => [['Produk' => $semen, 'Jumlah' => '5', 'Harga' => '63500.00']]]);
+
+    $kiriman = KirimanWebhook::query()->sole();
+    expect($kiriman->Status)->toBe(StatusKirimanWebhook::Menunggu)
+        ->and($kiriman->Percobaan)->toBe(1)
+        ->and($kiriman->CuplikanRespons)->toBe('Kiriman tidak bisa diproses.')
+        ->and($kiriman->BerikutnyaPada?->equalTo(now()->addMinute()))->toBeTrue();
+});

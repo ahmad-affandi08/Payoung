@@ -13,6 +13,7 @@ use App\Domain\Penjualan\Model\MetodePembayaran;
 use App\Domain\Penjualan\Model\PesananOnline;
 use App\Domain\Penjualan\Model\PesananOnlineDetail;
 use App\Domain\Promo\Layanan\PemakaiVoucher;
+use App\Domain\Promo\Model\Voucher;
 use Carbon\CarbonImmutable;
 
 /**
@@ -81,6 +82,7 @@ final class PesananOnlineOutlet
             ->whereNull('IdPenjualan')->orderBy('DibuatPada')->get();
         $tanggalBisnis = $this->tanggal->Hitung($idOutlet)->toDateString();
         $pelanggan = $this->pelanggan->AmbilPerId(array_values(array_filter($daftar->pluck('IdPelanggan')->all(), 'is_int')), $tanggalBisnis);
+        $voucher = $this->voucher->AmbilUntukPosBanyak(array_values(array_filter($daftar->pluck('KodeVoucher')->all(), 'is_string')));
         $hasil = [];
 
         foreach ($daftar as $p) {
@@ -95,7 +97,7 @@ final class PesananOnlineOutlet
                 'SudahDibayar' => $p->DibayarPada !== null, 'SisaUangMuka' => $p->AmbilSisaUangMuka()->KeString(),
                 'Pelanggan' => $p->IdPelanggan === null ? null : ($pelanggan[$p->IdPelanggan] ?? null),
                 // v3.46 (aditif): voucher checkout yang sudah dipesan untuk pesanan; kasir memuatnya tanpa memesan ulang.
-                'Voucher' => $this->voucher->AmbilUntukPos($p->KodeVoucher),
+                'Voucher' => $p->KodeVoucher === null ? null : ($voucher[Voucher::RapikanKode($p->KodeVoucher)] ?? null),
                 'Baris' => $p->Detail->map(fn (PesananOnlineDetail $d): array => [
                     'UuidProduk' => $d->UuidProduk, 'UuidProdukSatuan' => $d->UuidProdukSatuan,
                     'NamaProduk' => $d->NamaProduk, 'Jumlah' => $d->Jumlah, 'HargaSatuan' => $d->HargaSatuan,

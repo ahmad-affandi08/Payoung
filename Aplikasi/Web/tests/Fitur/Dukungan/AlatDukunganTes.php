@@ -433,6 +433,14 @@ describe('Kirim ulang pesan WhatsApp & email verifikasi', function (): void {
         KonsolPetugas($this, $petugas)->postJson(UrlAlat($tenant['Tenant'], "pesan/{$pesan->Uuid}/kirim-ulang"))
             ->assertUnprocessable()->assertJsonPath('Galat.Kode', 'SudahDikirimUlang');
         expect(PesanKeluar::query()->count())->toBe(2);
+
+        // Pesan gagal lain dengan rujukan sama tetapi nomor berbeda tidak ikut dianggap sudah dikirim ulang.
+        PesanKeluar::query()->create([
+            ...$pesan->only(['IdOutlet', 'Kanal', 'Jenis', 'IdReferensi', 'Status', 'Percobaan']), 'Tujuan' => '6281299990000',
+        ]);
+        PesanKeluar::query()->whereKey($baru->Id)->update(['Id' => $pesan->Id + 1000]);
+        $gagal = collect(KonsolPetugas($this, $petugas)->getJson(UrlAlat($tenant['Tenant'], 'kirim-ulang'))->assertOk()->json('PesanGagal'))->pluck('SudahDikirimUlang', 'TujuanTersamar');
+        expect($gagal->all())->toBe(['••••••000' => false, '••••••890' => true]);
     });
 
     it('WhatsApp tenant belum aktif = KanalTidakAktif. Pesan yang tidak gagal atau milik tenant lain ditolak', function (): void {

@@ -26,6 +26,7 @@ use App\Domain\Katalog\Harga\Penangan\TerapkanHargaOtomatisSetelahPenerimaan;
 use App\Domain\Katalog\Layanan\PemberitahuProdukDiubah;
 use App\Domain\Lisensi\Kontrak\PengaturIntegrasiServer;
 use App\Domain\Lisensi\Kontrak\PenyiapDataBawaan;
+use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Layanan\PenjagaAsalSinkronPerangkat;
 use App\Domain\Organisasi\Model\Perangkat;
 use App\Domain\Organisasi\Model\TokenAksesPengguna;
@@ -116,6 +117,8 @@ final class PenyediaAplikasi extends ServiceProvider
         $this->app->bind(GerbangPengelola::class, GerbangPengelolaDukungan::class);
         // PGL-16: sesi akses dukungan yang sah hanya hidup selama satu permintaan/job.
         $this->app->scoped(KonteksAksesDukungan::class);
+        // Izin pengguna dibaca belasan kali per permintaan (perantara, props Inertia, kontroler): satu instance, satu bacaan.
+        $this->app->scoped(AksesPengguna::class);
         // Fitur & batas paket tenant diingat per permintaan/job (belasan pemeriksaan per halaman); dikosongkan saat datanya berubah.
         $this->app->scoped(SumberFiturTenant::class);
         // D-179: tagihan langganan memakai port penyedia; adaptor dipilih dari `integrasi.PenyediaTagihan`.
@@ -172,28 +175,32 @@ final class PenyediaAplikasi extends ServiceProvider
                 ->firstOrFail();
         });
 
-        // Ingatan fitur per permintaan dikosongkan bila ADA pernyataan tulis ke tabel pembentuknya, apa pun jalurnya (model,
+        // Ingatan fitur (dan izin pengguna) per permintaan dikosongkan bila ADA pernyataan tulis ke tabel pembentuknya, apa pun jalurnya (model,
         // kueri massal, atau SQL mentah), dan bila transaksi dibatalkan (nilai yang diingat bisa berasal dari tulisan yang
         // akhirnya dibatalkan). Pencocokan memakai nama tabel berkutip, jadi `Paket` tidak ikut mengosongkan karena `HargaPaket`.
         DB::listen(function (QueryExecuted $kueri): void {
-            if (! $this->app->resolved(SumberFiturTenant::class)) {
-                return;
-            }
-
             $awal = strtolower(substr(ltrim($kueri->sql), 0, 7));
 
             if (! str_starts_with($awal, 'insert') && ! str_starts_with($awal, 'update') && ! str_starts_with($awal, 'delete') && ! str_starts_with($awal, 'replace')) {
                 return;
             }
 
-            if (preg_match('/`(?:Langganan|LanggananAddon|OverrideTenant|FlagFitur|OutletFitur|Paket|PaketFitur|Fitur|Addon)`/', $kueri->sql) === 1) {
+            if (preg_match('/`(?:Langganan|LanggananAddon|OverrideTenant|FlagFitur|OutletFitur|Paket|PaketFitur|Fitur|Addon)`/', $kueri->sql) === 1 && $this->app->resolved(SumberFiturTenant::class)) {
                 $this->app->make(SumberFiturTenant::class)->Lupakan();
+            }
+
+            if (preg_match('/`(?:TenantPengguna|PeranIzin)`/', $kueri->sql) === 1 && $this->app->resolved(AksesPengguna::class)) {
+                $this->app->make(AksesPengguna::class)->Lupakan();
             }
         });
 
         Event::listen(TransactionRolledBack::class, function (): void {
             if ($this->app->resolved(SumberFiturTenant::class)) {
                 $this->app->make(SumberFiturTenant::class)->Lupakan();
+            }
+
+            if ($this->app->resolved(AksesPengguna::class)) {
+                $this->app->make(AksesPengguna::class)->Lupakan();
             }
         });
 

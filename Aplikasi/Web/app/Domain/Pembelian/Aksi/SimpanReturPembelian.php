@@ -115,7 +115,7 @@ final class SimpanReturPembelian
 
         $produk = $this->infoProduk->AmbilBanyak(array_values(array_unique($detail->pluck('IdProduk')->all())), true);
         $olahan = [];
-        $sudah = [];
+        $idTerpakai = [];
 
         foreach ($data->baris as $i => $b) {
             /** @var PenerimaanBarangDetail|null $d */
@@ -125,6 +125,12 @@ final class SimpanReturPembelian
                 throw self::Galat($i, 'Jumlah', 'PenerimaanTidakValid', 'Baris penerimaan tidak ditemukan.');
             }
 
+            // Sisa jumlah & nilai dihitung dari dokumen tersimpan, jadi satu baris penerimaan hanya boleh muncul sekali.
+            if (isset($idTerpakai[$d->Id])) {
+                throw self::Galat($i, 'Jumlah', 'BarisGanda', "{$d->NamaProduk} dari baris penerimaan yang sama diisi dua kali. Gabungkan jumlahnya di satu baris.");
+            }
+
+            $idTerpakai[$d->Id] = true;
             $info = $produk[$d->IdProduk];
             $jumlah = $b->jumlahDasar;
             $seri = [];
@@ -140,7 +146,7 @@ final class SimpanReturPembelian
                 }
             }
 
-            $sisa = Kuantitas::Dari($d->JumlahDasar)->Kurangi(Kuantitas::Dari($d->JumlahDiretur))->Kurangi($sudah[$d->Id] ?? Kuantitas::Nol());
+            $sisa = Kuantitas::Dari($d->JumlahDasar)->Kurangi(Kuantitas::Dari($d->JumlahDiretur));
 
             if (! $jumlah->KeDesimal()->isPositive() || $jumlah->Bandingkan($sisa) > 0) {
                 throw self::Galat($i, 'Jumlah', 'MelebihiDiterima', "Jumlah retur {$d->NamaProduk} harus lebih dari 0 dan paling banyak ".str_replace('.', ',', (string) $sisa->KeDesimal()->strippedOfTrailingZeros())." {$info->simbolSatuan} (diterima dikurangi yang sudah diretur).");
@@ -150,8 +156,7 @@ final class SimpanReturPembelian
                 throw self::Galat($i, 'Jumlah', 'JumlahTidakValid', "Jumlah retur {$d->NamaProduk} harus bilangan bulat {$info->simbolSatuan}.");
             }
 
-            $sudah[$d->Id] = ($sudah[$d->Id] ?? Kuantitas::Nol())->Tambah($jumlah);
-            $habis = $sudah[$d->Id]->Tambah(Kuantitas::Dari($d->JumlahDiretur))->SamaDengan(Kuantitas::Dari($d->JumlahDasar));
+            $habis = $jumlah->SamaDengan($sisa);
             $nilai = self::Sebanding(Uang::Dari($d->Nilai), Uang::Dari($d->NilaiDiretur), $jumlah, Kuantitas::Dari($d->JumlahDasar), $habis);
             /** @var FakturPembelianDetail|null $f */
             $f = $detailFaktur->get($d->Id);

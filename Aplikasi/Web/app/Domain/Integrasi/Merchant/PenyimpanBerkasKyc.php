@@ -34,10 +34,12 @@ final class PenyimpanBerkasKyc
             throw new PelanggaranAturanBisnis('FotoTerlaluBesar', "{$label} terlalu besar. Maksimal ".((int) config('merchant.UkuranMaksimalFotoKb') / 1024).' MB.', $kolom);
         }
 
-        $isi = app(KompresorGambar::class)->Olah($berkas, 2000, 85)['Isi'];
+        // Foto KTP & swafoto selalu dikodekan ulang supaya metadata aslinya (lokasi GPS) tidak ikut tersimpan.
+        $hasil = app(KompresorGambar::class)->Kompres($isi, 2000, 85, false, wajibKodekanUlang: true)
+            ?? throw new PelanggaranAturanBisnis('FotoTidakValid', "{$label} tidak bisa diolah. Ambil ulang fotonya dengan resolusi lebih kecil, lalu unggah sebagai JPG atau PNG.", $kolom);
         $path = "merchant/kyc/{$idTenant}/".Str::ulid().'.enc';
 
-        if (! $this->AmbilDisk()->put($path, Crypt::encryptString($isi))) {
+        if (! $this->AmbilDisk()->put($path, Crypt::encryptString($hasil['Isi']))) {
             throw new RuntimeException('Foto gagal disimpan sementara.');
         }
 

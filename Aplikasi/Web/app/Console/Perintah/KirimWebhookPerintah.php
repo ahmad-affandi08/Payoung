@@ -10,6 +10,7 @@ use App\Domain\Integrasi\ApiPublik\Enum\StatusKirimanWebhook;
 use App\Domain\Integrasi\ApiPublik\Model\KirimanWebhook;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * X7 bagian 2 (PRD §16.4 "dikirim oleh queue via cron"): tiap menit mengantrekan kiriman webhook yang jatuh tempo coba
@@ -25,6 +26,7 @@ final class KirimWebhookPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $diantrekan = 0;
+        $gagal = 0;
 
         try {
             // Hanya tenant yang punya kiriman jatuh tempo (audit kinerja skala besar: dulu semua tenant dikunjungi tiap menit).
@@ -36,14 +38,20 @@ final class KirimWebhookPerintah extends Command
 
             foreach ($tenant as $idTenant) {
                 $konteks->Atur($idTenant);
-                $diantrekan += $proses->Jalankan($idTenant);
+
+                try {
+                    $diantrekan += $proses->Jalankan($idTenant);
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$diantrekan} kiriman webhook diantrekan.");
+        $this->line("{$diantrekan} kiriman webhook diantrekan, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

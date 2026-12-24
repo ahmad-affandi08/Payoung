@@ -8,6 +8,7 @@ import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import { AmbilJson, GalatPermintaan, KirimJson } from '@/Pustaka/PermintaanJson';
 
 type Tagihan = {
     Jumlah: string;
@@ -69,17 +70,14 @@ export default function StatusPesananOnline({ Ditemukan, Slug, KodeAkses, Toko, 
         AturMemproses(true);
         AturGalat(null);
         try {
-            const respons = await fetch(`/${Slug}/pesanan/${KodeAkses}/bayar`, {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-            });
-            const json = (await respons.json()) as { Galat?: { Pesan?: string } } & Tagihan;
-            if (!respons.ok) throw new Error(json.Galat?.Pesan ?? 'QRIS belum bisa dibuat. Coba lagi.');
+            const json = await KirimJson<Tagihan>(`/${Slug}/pesanan/${KodeAkses}/bayar`);
             // Gerbang yang memakai halaman bayar sendiri mengirim URL, bukan muatan QRIS.
             if (json.UrlBayar) window.location.assign(json.UrlBayar);
             else AturTagihan(json);
         } catch (e) {
-            AturGalat(e instanceof Error ? e.message : 'QRIS belum bisa dibuat. Coba lagi.');
+            AturGalat(
+                e instanceof GalatPermintaan ? e.message : 'QRIS belum bisa dibuat. Periksa koneksi, lalu coba lagi.',
+            );
         } finally {
             AturMemproses(false);
         }
@@ -89,12 +87,15 @@ export default function StatusPesananOnline({ Ditemukan, Slug, KodeAkses, Toko, 
     useEffect(() => {
         if (!perluBayar || tagihan === null) return undefined;
         const jeda = window.setInterval(() => {
-            if (menunggu.current) return;
+            if (menunggu.current || document.hidden) return;
             menunggu.current = true;
-            void fetch(`/${Slug}/pesanan/${KodeAkses}/status-bayar`, { headers: { Accept: 'application/json' } })
-                .then((r) => (r.ok ? (r.json() as Promise<{ SudahDibayar: boolean }>) : null))
+            void AmbilJson<{ SudahDibayar: boolean; StatusTagihan?: string | null }>(
+                `/${Slug}/pesanan/${KodeAkses}/status-bayar`,
+            )
                 .then((j) => {
-                    if (j?.SudahDibayar) router.reload();
+                    if (j.SudahDibayar) router.reload();
+                    // QR yang sudah mati di server dilepas: berhenti bertanya, tombol "Tampilkan QRIS" kembali.
+                    else if (['Kedaluwarsa', 'Gagal', 'Dibatalkan'].includes(j.StatusTagihan ?? '')) AturTagihan(null);
                 })
                 .catch(() => undefined)
                 .finally(() => {

@@ -53,8 +53,11 @@ final class AutentikasiKontroler extends Kontroler
         $kunci = 'pemilik-masuk:'.$email.'|'.$permintaan->ip();
         $kunciIp = 'pemilik-masuk-ip:'.$permintaan->ip();
 
+        // Jatah dipesan sebelum kata sandi diperiksa, sama dengan `SesiKontroler`.
         if (RateLimiter::tooManyAttempts($kunci, SesiKontroler::BATAS_PERCOBAAN_MASUK)
-            || RateLimiter::tooManyAttempts($kunciIp, SesiKontroler::BATAS_PERCOBAAN_MASUK_PER_IP)) {
+            || RateLimiter::tooManyAttempts($kunciIp, SesiKontroler::BATAS_PERCOBAAN_MASUK_PER_IP)
+            || RateLimiter::hit($kunci, 60) > SesiKontroler::BATAS_PERCOBAAN_MASUK
+            || RateLimiter::hit($kunciIp, 60) > SesiKontroler::BATAS_PERCOBAAN_MASUK_PER_IP) {
             $detik = max(RateLimiter::availableIn($kunci), RateLimiter::availableIn($kunciIp));
 
             throw new PelanggaranAturanBisnis('TerlaluBanyakPercobaan', "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.", 'Email', 429, ['Detik' => $detik]);
@@ -67,13 +70,11 @@ final class AutentikasiKontroler extends Kontroler
         $pengguna = $penjaga->getLastAttempted();
 
         if (! $berhasil || ! $pengguna instanceof Pengguna) {
-            RateLimiter::hit($kunci, 60);
-            RateLimiter::hit($kunciIp, 60);
-
             throw new PelanggaranAturanBisnis('KredensialSalah', 'Email atau kata sandi salah.', 'Email');
         }
 
         RateLimiter::clear($kunci);
+        RateLimiter::decrement($kunciIp, 60);
         $this->PastikanBolehMasuk($pengguna);
 
         if ($pengguna->CekDuaFaktorAktif()) {
@@ -98,14 +99,12 @@ final class AutentikasiKontroler extends Kontroler
         // Kunci sama dengan masuk back-office: percobaan kode lewat web dan aplikasi dihitung bersama.
         $kunci = 'masuk-dua-faktor:'.$pengguna->Id;
 
-        if (RateLimiter::tooManyAttempts($kunci, SesiKontroler::BATAS_PERCOBAAN_DUA_FAKTOR)) {
+        if (RateLimiter::tooManyAttempts($kunci, SesiKontroler::BATAS_PERCOBAAN_DUA_FAKTOR) || RateLimiter::hit($kunci, 300) > SesiKontroler::BATAS_PERCOBAAN_DUA_FAKTOR) {
             $tantangan->Hapus($tokenTantangan);
             $detik = RateLimiter::availableIn($kunci);
 
             throw new PelanggaranAturanBisnis('TerlaluBanyakPercobaan', "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.", 'Kode', 429, ['Detik' => $detik]);
         }
-
-        RateLimiter::hit($kunci, 300);
 
         try {
             $verifikasi->Jalankan($pengguna, $permintaan->string('Kode')->toString());

@@ -21,12 +21,14 @@ use App\Domain\Organisasi\Kueri\SektorOutletTenant;
 use App\Domain\Organisasi\Layanan\PenentuWajibDuaFaktor;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Tenant\Enum\PlatformPengumuman;
+use App\Domain\Tenant\Enum\StatusLangganan;
 use App\Domain\Tenant\Kueri\PenawaranFiturTenant;
 use App\Domain\Tenant\Kueri\PengumumanBerlaku;
 use App\Domain\Tenant\Kueri\PersetujuanLegalTertunda;
 use App\Domain\Tenant\Kueri\RingkasanLanggananTenant;
 use App\Domain\Tenant\Kueri\RingkasanTenant;
 use App\Domain\Tenant\Model\DokumenLegal;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -87,7 +89,7 @@ final class BagikanDataInertia extends Middleware
                     return null;
                 }
 
-                $langganan = $this->ringkasanLangganan->Ambil($tenant['Id']);
+                $langganan = $this->AmbilLangganan($tenant['Id']);
                 $pathLogo = $tenant['PathLogo'] ?? null;
                 $tautanLogo = $pathLogo !== null
                     ? route('kelola.pengaturan.profil-usaha.logo', ['v' => substr(hash('sha256', (string) $pathLogo), 0, 12)])
@@ -183,9 +185,9 @@ final class BagikanDataInertia extends Middleware
                     return [];
                 }
 
-                $kodePaket = $this->ringkasanLangganan->Ambil($idTenant)['KodePaket'] ?? null;
+                $kodePaket = $this->AmbilLangganan($idTenant)['KodePaket'] ?? null;
 
-                return app(PengumumanBerlaku::class)->AmbilUntuk(PlatformPengumuman::Web, $kodePaket, app(SektorOutletTenant::class)->AmbilKode(), null);
+                return app(PengumumanBerlaku::class)->AmbilUntuk(PlatformPengumuman::Web, $kodePaket, $this->AmbilSektor(), null);
             },
             // F31 (PLT-08): jumlah notifikasi belum dibaca untuk lencana lonceng di kepala back-office.
             'NotifikasiBelumDibaca' => function () use ($pengguna): int {
@@ -228,9 +230,25 @@ final class BagikanDataInertia extends Middleware
             },
             'SektorOutlet' => function () use ($pengguna): array {
                 return $pengguna instanceof Pengguna && app(KonteksTenant::class)->Ambil() !== null
-                    ? app(SektorOutletTenant::class)->AmbilKode()
+                    ? $this->AmbilSektor()
                     : [];
             },
         ];
+    }
+
+    /**
+     * Dibaca dua props (`TenantAktif` dan `PengumumanPlatform`), jadi diingat selama permintaan ini.
+     *
+     * @return array{Status: StatusLangganan, PeriodeSelesai: CarbonImmutable|null, BatasTenggangPada: CarbonImmutable|null, NamaPaket: string, KodePaket: string, TagihanTertunda: array{Uuid: string, Nomor: string, Total: string, JatuhTempoPada: string}|null}|null
+     */
+    private function AmbilLangganan(int $idTenant): ?array
+    {
+        return once(fn (): ?array => $this->ringkasanLangganan->Ambil($idTenant));
+    }
+
+    /** @return list<string> dibaca dua props (`PengumumanPlatform` dan `SektorOutlet`) */
+    private function AmbilSektor(): array
+    {
+        return once(fn (): array => app(SektorOutletTenant::class)->AmbilKode());
     }
 }

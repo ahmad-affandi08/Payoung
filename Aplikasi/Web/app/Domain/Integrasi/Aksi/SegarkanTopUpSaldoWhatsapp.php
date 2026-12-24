@@ -40,9 +40,9 @@ final class SegarkanTopUpSaldoWhatsapp
             }
 
             if ($topUp->DibuatPada !== null && $topUp->DibuatPada->lt(now()->subHours(TopUpSaldoWhatsapp::JAM_KEDALUWARSA))) {
-                $topUp->update(['Status' => StatusTopUpSaldoWhatsapp::Kedaluwarsa]);
-
-                return true;
+                // Bersyarat: webhook bisa menandainya Lunas sesudah model ini dibaca, dan itu tidak boleh ditimpa.
+                return TopUpSaldoWhatsapp::query()->whereKey($topUp->Id)->where('Status', StatusTopUpSaldoWhatsapp::Menunggu->value)
+                    ->update(['Status' => StatusTopUpSaldoWhatsapp::Kedaluwarsa->value]) > 0;
             }
         } catch (Throwable $galat) {
             report($galat);

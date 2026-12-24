@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Dokumen\Model\RiwayatStatusDokumen;
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Pemenuhan\Aksi\JadwalkanUlangReservasi;
 use App\Domain\Pemenuhan\Enum\StatusReservasi;
 use App\Domain\Pemenuhan\Model\PengaturanReservasi;
 use App\Domain\Pemenuhan\Model\Reservasi;
@@ -264,4 +266,19 @@ it('reservasi online D-240: kepala memakai logo tenant lewat rute publik walau o
         ->where('Toko.UrlLogo', url("/{$slug}/logo").'?outlet='.$k['Outlet']->Uuid));
     $this->get("/{$slug}/logo?outlet=".$k['Outlet']->Uuid)->assertOk();
     $this->get("/{$slug}/logo")->assertOk();
+});
+
+it('pindah jadwal memeriksa ulang status sesudah kunci: reservasi yang dibatalkan saat menunggu tidak bergeser', function (): void {
+    $k = SiapkanSalon($this);
+    $this->post('/kelola/reservasi', IsianReservasi($k))->assertSessionHasNoErrors();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $basi = Reservasi::query()->sole();
+    $mulai = $basi->MulaiPada->toIso8601String();
+    $this->post("/kelola/reservasi/{$basi->Uuid}/status", ['Status' => 'Batal', 'Alasan' => 'Pelanggan sakit'])->assertSessionHasNoErrors();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+    // Objek basi masih berstatus Dikonfirmasi, seperti permintaan yang menunggu kunci staf saat pembatalan masuk.
+    expect(fn () => app(JadwalkanUlangReservasi::class)->Jalankan($k['Tenant']->Id, $basi, '2026-10-13', '11:00', $k['Dewi']->Uuid, $k['Pemilik']->Id))
+        ->toThrow(PelanggaranAturanBisnis::class, 'Hanya reservasi yang belum datang yang bisa dipindah jadwalnya.');
+    expect(Reservasi::query()->sole())->IdKaryawan->toBe($k['Maya']->Id)->MulaiPada->toIso8601String()->toBe($mulai);
 });

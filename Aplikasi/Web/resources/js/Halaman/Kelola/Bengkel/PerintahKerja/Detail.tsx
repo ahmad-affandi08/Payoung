@@ -18,6 +18,7 @@ import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatJumlahStok } from '@/Pustaka/FormatPersediaan';
 import { FormatTanggal, FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import { JudulUnit, KataUnit, RincianUnit } from '@/Pustaka/UnitServis';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
@@ -154,7 +155,7 @@ function PanelPersetujuan({
                         <Tombol
                             varian="sekunder"
                             onClick={() => {
-                                void navigator.clipboard.writeText(p.Tautan ?? '').then(() => AturTersalin(true));
+                                void SalinTeks(p.Tautan ?? '').then(AturTersalin);
                             }}
                         >
                             {tersalin ? 'Tautan tersalin' : 'Salin tautan'}

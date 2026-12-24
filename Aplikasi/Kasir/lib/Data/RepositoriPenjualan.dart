@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:inti/Inti.dart';
 import 'package:klien_api/KlienApi.dart';
@@ -161,8 +163,40 @@ class RepositoriPenjualan {
 
   /// BR-05.2: berubah setiap penjualan/detail/outbox ditulis (simpan, void, kirim, tolak). Dipakai layanan stok
   /// tersedia untuk menghitung ulang penjualan lokal yang belum tercakup salinan stok server.
-  Stream<void> PantauPerubahanPenjualan() =>
-      db.customSelect('SELECT 1', readsFrom: {db.penjualan, db.penjualanDetail, db.outbox}).watch().map((_) {});
+  /// Perubahan pertama langsung diteruskan, perubahan lain dalam [jedaPemicu] digabung menjadi satu di akhir jeda: satu
+  /// putaran sinkron menulis outbox puluhan kali dan tiap pemicu menjalankan kueri besar.
+  Stream<void> PantauPerubahanPenjualan() {
+    final sumber = db.customSelect('SELECT 1', readsFrom: {db.penjualan, db.penjualanDetail, db.outbox}).watch();
+    StreamSubscription<void>? langganan;
+    Timer? jeda;
+    var tertunda = false;
+    late final StreamController<void> keluar;
+    void Teruskan() {
+      tertunda = false;
+      jeda = Timer(jedaPemicu, () {
+        jeda = null;
+        if (tertunda) {
+          Teruskan();
+        }
+      });
+      keluar.add(null);
+    }
+
+    keluar = StreamController<void>(
+      onListen: () => langganan = sumber.listen(
+        (_) => jeda == null ? Teruskan() : tertunda = true,
+        onError: keluar.addError,
+        onDone: keluar.close,
+      ),
+      onCancel: () {
+        jeda?.cancel();
+        return langganan?.cancel();
+      },
+    );
+    return keluar.stream;
+  }
+
+  static const Duration jedaPemicu = Duration(milliseconds: 300);
 
   /// BR-05.2: Uuid penjualan perangkat ini yang masih menunggu di outbox (belum terkirim atau perlu tindakan).
   Future<Set<String>> AmbilUuidPenjualanTertunda() async {
@@ -229,6 +263,22 @@ class RepositoriPenjualan {
 
   Future<BarisPenjualan?> CariPenjualan(String uuid) =>
       (db.select(db.penjualan)..where((p) => p.Uuid.equals(uuid))).getSingleOrNull();
+
+  /// Penjualan yang sudah memuat salah satu baris keranjang [uuidBaris]. Uuid baris keranjang menjadi Uuid
+  /// `PenjualanDetail`, jadi keranjang yang sudah tersimpan selalu dikenali walau aplikasi dibuka ulang.
+  Future<BarisPenjualan?> CariPenjualanDariBaris(List<String> uuidBaris) async {
+    final baris =
+        await (db.select(db.penjualanDetail)
+              ..where((d) => d.Uuid.isIn(uuidBaris))
+              ..limit(1))
+            .getSingleOrNull();
+    return baris == null ? null : CariPenjualan(baris.UuidPenjualan);
+  }
+
+  /// Nomor penjualan [uuid] yang ada di perangkat ini dalam satu kueri (yang tidak ada lokal tidak ikut).
+  Future<Map<String, String>> AmbilNomorPenjualan(List<String> uuid) async => {
+    for (final p in await (db.select(db.penjualan)..where((p) => p.Uuid.isIn(uuid))).get()) p.Uuid: p.Nomor,
+  };
 
   /// Penjualan terakhir yang dibuat perangkat ini (untuk "Cetak ulang struk terakhir" di layar Jual).
   Future<BarisPenjualan?> AmbilPenjualanTerakhir() =>

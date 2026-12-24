@@ -13,6 +13,7 @@ use App\Domain\Integrasi\Model\PendaftaranMerchantPembayaran;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Jalur cadangan webhook KYB: tiap 30 menit membaca status pendaftaran merchant yang masih
@@ -35,6 +36,7 @@ final class SegarkanPendaftaranMerchantPerintah extends Command
 
         $sebelumnya = $konteks->Ambil();
         $diperiksa = 0;
+        $gagal = 0;
 
         try {
             $batasPeriksa = now()->subMinutes(25);
@@ -54,6 +56,9 @@ final class SegarkanPendaftaranMerchantPerintah extends Command
                 } catch (GalatPendaftaranMerchant $galat) {
                     // Pesan sudah tersaring dari rahasia; tenant lain tetap diperiksa.
                     Log::warning('Penyegaran status pendaftaran merchant gagal.', ['IdTenant' => $idTenant, 'Pesan' => $galat->getMessage()]);
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
                 }
             }
         } finally {
@@ -62,6 +67,6 @@ final class SegarkanPendaftaranMerchantPerintah extends Command
 
         $this->line("{$diperiksa} pendaftaran merchant diperiksa.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

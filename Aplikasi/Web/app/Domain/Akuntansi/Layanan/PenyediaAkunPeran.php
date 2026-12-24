@@ -8,6 +8,8 @@ use App\Domain\Akuntansi\Enum\PeranAkun;
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\PemetaanAkun;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Layanan publik Akuntansi: peran akun yang ditambahkan setelah tenant menerapkan template sektor (misal
@@ -15,6 +17,10 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
  * Hanya bila peran belum dipetakan sama sekali: akun dengan kode bawaan dipakai bila ada dan bertipe sesuai, selain itu
  * akun sistem baru dibuat. Pemetaan yang sudah ada (termasuk yang salah tipe) tidak disentuh; `PenentuAkun` tetap
  * menolaknya dengan `PemetaanAkunBelumAda`. Audit `akun.tambah-template`.
+ *
+ * Dua transaksi pertama yang bersamaan dijaga indeks unik (tenant, kode), tanpa kunci Tenant: layanan ini dipanggil di
+ * tengah transaksi penjualan, dan mengunci Tenant di sana melanggar urutan kunci. Yang kalah dilempar sebagai tabrakan
+ * konkurensi, karena akun buatan yang menang belum terlihat di snapshot transaksinya. Sinkron POS mengulang itemnya.
  */
 final class PenyediaAkunPeran
 {
@@ -40,14 +46,19 @@ final class PenyediaAkunPeran
         $kodeBaru = [];
 
         if (! $akun instanceof Akun || $akun->Jenis !== $tipe) {
-            $akun = Akun::query()->create([
-                'Kode' => $akun instanceof Akun ? $this->CariKodeKosong($kode) : $kode,
-                'Nama' => $nama,
-                'Jenis' => $tipe,
-                // Peran kontra (misal akumulasi penyusutan) memakai saldo normal kebalikan tipenya.
-                'SaldoNormal' => $peran->CekWajibKontra() ? $tipe->AmbilSaldoNormal()->AmbilKebalikan() : $tipe->AmbilSaldoNormal(),
-                'Sistem' => true,
-            ]);
+            try {
+                $akun = Akun::query()->create([
+                    'Kode' => $akun instanceof Akun ? $this->CariKodeKosong($kode) : $kode,
+                    'Nama' => $nama,
+                    'Jenis' => $tipe,
+                    // Peran kontra (misal akumulasi penyusutan) memakai saldo normal kebalikan tipenya.
+                    'SaldoNormal' => $peran->CekWajibKontra() ? $tipe->AmbilSaldoNormal()->AmbilKebalikan() : $tipe->AmbilSaldoNormal(),
+                    'Sistem' => true,
+                ]);
+            } catch (UniqueConstraintViolationException $galat) {
+                throw new DeadlockException("Akun {$kode} sedang dibuat transaksi lain.", 40001, $galat);
+            }
+
             $kodeBaru[] = $akun->Kode;
         }
 

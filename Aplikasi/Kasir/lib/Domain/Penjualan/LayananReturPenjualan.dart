@@ -7,6 +7,7 @@ import '../../Data/RepositoriPenjualan.dart';
 import '../GalatKasir.dart';
 import '../Katalog/KatalogLokal.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 import 'KonteksPenjualan.dart';
 import 'PenghitungNilaiRetur.dart';
 
@@ -173,6 +174,13 @@ class LayananReturPenjualan {
       }
       throw GalatKasir(galat.kode, galat.pesan);
     }
+    await _PastikanBolehDiretur(hasil);
+    return hasil;
+  }
+
+  /// Diperiksa saat struk dibuka dan diulang di transaksi simpan, karena void atau retur lain atas struk yang sama bisa
+  /// tercatat di antaranya.
+  Future<void> _PastikanBolehDiretur(HasilCariPenjualan hasil) async {
     // Struk yang sudah di-void di perangkat ini tetapi void-nya belum sampai di server masih "Lunas" menurut server;
     // retur atasnya akan ditolak saat sinkron padahal refund tunainya sudah tercatat di kas shift.
     final lokal = await repositoriPenjualan.CariPenjualan(hasil.penjualan.uuid);
@@ -185,10 +193,10 @@ class LayananReturPenjualan {
     if (await repositoriPenjualan.CekReturBelumTerkirim(hasil.penjualan.uuid)) {
       throw GalatKasir(
         'ReturSebelumnyaBelumTerkirim',
-        'Retur sebelumnya untuk struk $rapi belum terkirim ke server. Tunggu sampai terkirim, lalu cari lagi.',
+        'Retur sebelumnya untuk struk ${hasil.penjualan.nomor} belum terkirim ke server. Tunggu sampai terkirim, lalu '
+            'cari lagi.',
       );
     }
-    return hasil;
   }
 
   /// Pesan untuk penjualan yang tidak bisa diretur (null = bisa).
@@ -469,7 +477,7 @@ class LayananReturPenjualan {
     );
     final asalLokal = await repositoriPenjualan.CariPenjualan(hasil.penjualan.uuid);
 
-    final dokumen = await repositoriPenjualan.SimpanRetur(
+    Future<DokumenRetur> Tulis() => repositoriPenjualan.SimpanRetur(
       kodePerangkat: kodePerangkat,
       tanggal: yymmdd,
       sekarang: sekarang,
@@ -548,6 +556,11 @@ class LayananReturPenjualan {
         );
       },
     );
+    final dokumen = await repositoriPenjualan.db.transaction(() async {
+      await LayananShift.PastikanMasihTerbuka(repositori, shift.Uuid);
+      await _PastikanBolehDiretur(hasil);
+      return Tulis();
+    });
 
     return ReturTersimpan(
       uuid: uuid,

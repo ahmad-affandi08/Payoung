@@ -6,6 +6,7 @@ import type { ProdukToko } from '@/Komponen/TokoOnline/TipeToko';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Komponen/Ui/sheet';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
+import { JumlahkanDesimal } from '@/Pustaka/HitungDesimal';
 
 type PropsLembarOpsiProduk = {
     produk: ProdukToko;
@@ -52,11 +53,12 @@ export default function LembarOpsiProduk({ produk, saatTambah, saatTutup }: Prop
 
     // Harga yang ditampilkan di tombol hanya petunjuk. Server selalu menghitung ulang harga di keranjang.
     const hargaVarian = (produk.Varian ?? []).find((v) => v.Uuid === varian)?.Harga ?? null;
-    const hargaDasar = Number(hargaVarian ?? produk.Harga);
-    const hargaTambahan = produk.KelompokPilihan.flatMap((k) => k.Pilihan)
-        .filter((x) => pilihan.includes(x.Uuid))
-        .reduce((jumlah, x) => jumlah + Number(x.Harga), 0);
-    const perkiraan = String(hargaDasar + hargaTambahan);
+    const perkiraan = JumlahkanDesimal([
+        hargaVarian ?? produk.Harga,
+        ...produk.KelompokPilihan.flatMap((k) => k.Pilihan)
+            .filter((x) => pilihan.includes(x.Uuid))
+            .map((x) => x.Harga),
+    ]);
 
     return (
         <Sheet open onOpenChange={(buka) => (buka ? undefined : saatTutup())}>

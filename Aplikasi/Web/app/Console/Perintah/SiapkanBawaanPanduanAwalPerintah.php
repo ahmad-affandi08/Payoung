@@ -7,6 +7,7 @@ namespace App\Console\Perintah;
 use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use App\Domain\Penjualan\Aksi\SiapkanMetodePembayaranBawaan;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * F-01: data bawaan panduan awal untuk tenant yang terdaftar sebelum F-01, yaitu metode pembayaran Tunai.
@@ -21,13 +22,19 @@ final class SiapkanBawaanPanduanAwalPerintah extends Command
     public function handle(KeanggotaanPengguna $keanggotaan, SiapkanMetodePembayaranBawaan $siapkan): int
     {
         $daftar = $keanggotaan->AmbilSemuaIdTenant();
+        $gagal = 0;
 
         foreach ($daftar as $idTenant) {
-            $siapkan->Jalankan($idTenant);
+            try {
+                $siapkan->Jalankan($idTenant);
+            } catch (Throwable $e) {
+                $gagal++;
+                report($e);
+            }
         }
 
-        $this->info(count($daftar).' tenant disiapkan.');
+        $this->info(count($daftar).' tenant disiapkan, '.$gagal.' tenant gagal.');
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

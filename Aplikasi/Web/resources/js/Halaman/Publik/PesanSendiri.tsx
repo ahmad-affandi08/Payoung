@@ -1309,12 +1309,12 @@ function PanelPesanan({
     const [catatan, AturCatatan] = useState('');
     const [cara, AturCara] = useState<CaraBayar>(qris ? 'Qris' : 'Kasir');
     const [catatanTerbuka, AturCatatanTerbuka] = useState<string[]>([]);
-    // Uuid kiriman tetap sama saat dicoba ulang (idempoten), dan diganti bila isi keranjang berubah.
+    // Uuid kiriman tetap sama saat dicoba ulang (idempoten), dan diganti bila keranjang, nama, atau catatan berubah.
     const kiriman = useRef<{ tanda: string; uuid: string } | null>(null);
     useGulirKeAtas();
 
     const BuatBadan = () => {
-        const tanda = JSON.stringify(keranjang);
+        const tanda = JSON.stringify([keranjang, nama.trim(), catatan.trim()]);
 
         if (kiriman.current?.tanda !== tanda) {
             kiriman.current = { tanda, uuid: BuatUlid() };
@@ -1826,6 +1826,10 @@ function TandaLangkah({ keadaan }: { keadaan: KeadaanLangkah }) {
     );
 }
 
+function CekTidakAda(galat: Error | null): boolean {
+    return galat instanceof GalatPesanSendiri && galat.status === 404;
+}
+
 type PropsPanelBayarQris = { alamat: string; token: string; kodeAkses: string; saatKembali: () => void };
 
 /** SLS-04: layar bayar QRIS dari HP tamu. QR dibuat sekali (idempoten di server), status dipantau tiap 3 detik. */
@@ -1841,8 +1845,10 @@ function PanelBayarQris({ alamat, token, kodeAkses, saatKembali }: PropsPanelBay
         queryKey: KunciKueri.PesanSendiri.StatusQris(token, kodeAkses),
         queryFn: ({ signal }) =>
             KirimJson<PesananQrisMeja>(`${alamat}/pesan-qris/${kodeAkses}/status`, undefined, signal),
-        refetchInterval: (kueri) => (kueri.state.data && !kueri.state.data.PerluBayar ? false : 3000),
-        retry: true,
+        refetchInterval: (kueri) =>
+            CekTidakAda(kueri.state.error) || kueri.state.data?.PerluBayar === false ? false : 3000,
+        // Koneksi putus dicoba terus dengan jeda yang makin panjang. Pesanan yang tidak ada (404) berhenti ditanyakan.
+        retry: (_, galat) => !CekTidakAda(galat),
     });
     const data = status.data;
     const habis = data !== undefined && ['Kedaluwarsa', 'Dibatalkan', 'Ditolak'].includes(data.Status);

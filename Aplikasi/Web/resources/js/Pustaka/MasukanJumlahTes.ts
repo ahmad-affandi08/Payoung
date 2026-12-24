@@ -11,6 +11,7 @@ import {
     HitungJumlahKotor,
     JumlahkanDesimal,
     KalikanDesimal,
+    LepasPemisahTampilan,
     NormalisasiMasukanJumlah,
 } from './MasukanJumlah';
 
@@ -44,6 +45,54 @@ describe('MasukanJumlah: kuantitas sebagai teks, maksimal 4 desimal (F-03, CLAUD
         expect(NormalisasiMasukanJumlah('3,')).toBe('3');
         expect(NormalisasiMasukanJumlah('')).toBe('');
         expect(() => NormalisasiMasukanJumlah('abc')).toThrow();
+    });
+
+    it.each([
+        ['0.5', '0.5'],
+        ['1.5', '1.5'],
+        ['0.25', '0.25'],
+        ['12.75', '12.75'],
+        ['.5', '0.5'],
+        ['3.', '3'],
+        ['0.500', '0.5'],
+        ['1.0000', '1'],
+        ['1.2345', '1.2345'],
+        ['1234.56', '1234.56'],
+        ['1234.567', '1234.567'],
+        ['1.000', '1000'],
+        ['1.500', '1500'],
+        ['12.500', '12500'],
+        ['1.250.000', '1250000'],
+        ['1.250.', '1250'],
+        ['1.250.5', '1250.5'],
+        ['1.234,56', '1234.56'],
+        [' 1.234,56\t', '1234.56'],
+        ['1.000,', '1000'],
+    ])('titik "%s" dibaca %s (ribuan hanya bila kelompoknya sah)', (teks, harapan) => {
+        expect(NormalisasiMasukanJumlah(teks)).toBe(harapan);
+    });
+
+    it.each(['1.5,2', '1,234.56', '1.2.3', '0.500.000', '1..5', '0.12345'])('titik ambigu "%s" ditolak', (teks) => {
+        expect(CekMasukanJumlahValid(teks)).toBe(false);
+    });
+
+    it('mengetik "1.500" per ketukan selalu sah dan berakhir seribu lima ratus', () => {
+        const nilai = ['1', '1.', '1.5', '1.50', '1.500'].map((teks) => NormalisasiMasukanJumlah(teks));
+        expect(nilai).toEqual(['1', '1', '1.5', '1.5', '1500']);
+    });
+
+    it('tanpa desimal titik tetap ribuan; pola ribuan yang melebihi digit bulat (persen) adalah desimal', () => {
+        expect(NormalisasiMasukanJumlah('1.5', { desimal: 0 })).toBe('15');
+        expect(NormalisasiMasukanJumlah('1.000', { desimal: 0 })).toBe('1000');
+        expect(NormalisasiMasukanJumlah('33.333', { desimal: 6, digitBulat: 3 })).toBe('33.333');
+        expect(NormalisasiMasukanJumlah('7.500', { desimal: 6, digitBulat: 3 })).toBe('7.5');
+    });
+
+    it('menyunting angka terformat melepas pemisah ribuan tampilan dan menjaga kursor', () => {
+        expect(LepasPemisahTampilan('1.2500', 6, '0')).toEqual({ teks: '12500', kursor: 5 });
+        expect(LepasPemisahTampilan('1.25', 4, '')).toEqual({ teks: '125', kursor: 3 });
+        expect(LepasPemisahTampilan('1.250.', 6, '.')).toEqual({ teks: '1250.', kursor: 5 });
+        expect(LepasPemisahTampilan('19.250,5', 2, '9')).toEqual({ teks: '19250,5', kursor: 2 });
     });
 
     it('memformat nilai server untuk tampilan', () => {

@@ -55,6 +55,12 @@ final class TerimaPesanMasukDukungan
         $kanal = $pesan->kanal->value;
         $idPesan = mb_substr(trim($pesan->idPesan), 0, 190);
 
+        // Tiket dibuat sebelum catatan ditulis, jadi pengiriman ulang yang berbarengan harus menunggu yang pertama selesai.
+        return Cache::lock("dukungan-pesan-masuk:{$kanal}:".hash('sha256', $idPesan), 60)->block(10, fn (): HasilPesanMasuk => $this->TerimaSekali($pesan, $kanal, $idPesan));
+    }
+
+    private function TerimaSekali(DataPesanMasuk $pesan, string $kanal, string $idPesan): HasilPesanMasuk
+    {
         if (($lama = PesanMasukDukungan::query()->where('Kanal', $kanal)->where('IdPesan', $idPesan)->first()) !== null) {
             return $this->DariCatatan($lama, duplikat: true);
         }
@@ -70,8 +76,8 @@ final class TerimaPesanMasukDukungan
                 'NomorTiket' => $hasil['NomorTiket'],
             ]);
         } catch (UniqueConstraintViolationException) {
-            // Dua pengiriman ulang berbarengan: pemenang sudah menulis; tiket yang baru kita buat tidak dihapus karena
-            // dokumen tidak pernah dihapus, tetapi kejadian ini sangat jarang (penyedia mengirim ulang setelah timeout).
+            // Jaring terakhir bila kunci kedaluwarsa di tengah proses: pemenang sudah menulis, dan tiket yang baru kita buat
+            // tidak dihapus karena dokumen tidak pernah dihapus.
         }
 
         return new HasilPesanMasuk($hasil['Hasil'], $hasil['NomorTiket'], $hasil['Kode']);
@@ -185,10 +191,9 @@ final class TerimaPesanMasukDukungan
     private function MasihDalamBatas(KanalTiketDukungan $kanal, int $idPengguna): bool
     {
         $kunci = "dukungan-masuk:{$kanal->value}:{$idPengguna}:".now()->format('Ymd');
-        $jumlah = (int) Cache::get($kunci, 0) + 1;
-        Cache::put($kunci, $jumlah, now()->addDay());
+        Cache::add($kunci, 0, now()->addDay());
 
-        return $jumlah <= (int) config('dukungan.MasukBatasPerPengirimHarian');
+        return (int) Cache::increment($kunci) <= (int) config('dukungan.MasukBatasPerPengirimHarian');
     }
 
     private function DariCatatan(PesanMasukDukungan $catatan, bool $duplikat): HasilPesanMasuk

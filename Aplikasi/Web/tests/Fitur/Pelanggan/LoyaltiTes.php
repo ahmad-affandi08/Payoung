@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Pelanggan\Enum\JenisMutasiPoin;
 use App\Domain\Pelanggan\Model\MutasiPoin;
@@ -13,6 +14,7 @@ use App\Domain\Penjualan\Model\Penjualan;
 use App\Domain\Penjualan\Model\PenjualanDetail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Katalog\BantuanKatalog;
@@ -139,6 +141,22 @@ describe('F-16b perolehan & pembalikan poin', function (): void {
 });
 
 describe('F-16b proses malam', function (): void {
+    it('masalah di satu tenant tidak menghentikan tenant sesudahnya, dan perintahnya dilaporkan gagal', function (): void {
+        ['Tenant' => $rusak] = BantuanOrganisasi::BuatTenant('Toko Rusak');
+        $k = SiapkanLoyalti($this);
+        $jual = JualKe($this, $k, $k['Ani']);
+        MutasiPoin::query()->where('IdSumber', $jual->Id)->update(['KedaluwarsaPada' => CarbonImmutable::now()->subDays(2)->toDateString()]);
+        DB::connection()->beforeExecuting(function (string $sql) use ($rusak): void {
+            if (app(KonteksTenant::class)->Ambil() === $rusak->Id && str_contains($sql, '`MutasiPoin`')) {
+                throw new RuntimeException('Data tenant ini rusak.');
+            }
+        });
+
+        expect(Artisan::call('pelanggan:proses-loyalti', ['--tenant' => [$rusak->Id, $k['Tenant']->Id]]))->toBe(1);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(SaldoPoin($k['Ani']))->toBe(0);
+    });
+
     it('kedaluwarsa FIFO (idempoten) lalu evaluasi tier dari belanja. Tier dikunci & tier diarsipkan tidak dipakai', function (): void {
         $k = SiapkanLoyalti($this);
         $budi = Pelanggan::query()->create(['Nama' => 'Budi', 'NoHp' => '6281311112222']);

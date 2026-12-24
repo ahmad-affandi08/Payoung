@@ -1,10 +1,11 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId } from 'react';
 
+import { useKetikanJumlah } from '@/Komponen/Formulir/useKetikanJumlah';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/Komponen/Ui/input-group';
 import { Label } from '@/Komponen/Ui/label';
 import { cn } from '@/Komponen/Ui/utils';
 import { SkalaHpp } from '@/Pustaka/HitungDesimal';
-import { CekMasukanJumlahValid, FormatMasukanJumlah, NormalisasiMasukanJumlah } from '@/Pustaka/MasukanJumlah';
+import { FormatMasukanJumlah } from '@/Pustaka/MasukanJumlah';
 
 /** Digit bulat HPP per satuan, sesuai aturan server `^\d{1,13}(\.\d{1,6})?$` (DesainF05a D). */
 export const DigitBulatHpp = 13;
@@ -39,23 +40,15 @@ export default function BidangHpp({
     labelTersembunyi = false,
 }: PropsBidangHpp) {
     const id = useId();
-    const [teksKetik, AturTeksKetik] = useState<string | null>(null);
-    const opsi = { desimal: SkalaHpp, digitBulat: DigitBulatHpp };
-    const tampil = teksKetik ?? FormatMasukanJumlah(nilai);
+    const ketikan = useKetikanJumlah({
+        terformat: FormatMasukanJumlah(nilai),
+        desimal: SkalaHpp,
+        digitBulat: DigitBulatHpp,
+        saatBerubah,
+    });
     const dijelaskanOleh = [keterangan ? `${id}-keterangan` : null, galat ? `${id}-galat` : null]
         .filter(Boolean)
         .join(' ');
-
-    const Ubah = (peristiwa: ChangeEvent<HTMLInputElement>) => {
-        const mentah = peristiwa.target.value;
-
-        if (!CekMasukanJumlahValid(mentah, opsi)) {
-            return;
-        }
-
-        AturTeksKetik(mentah);
-        saatBerubah(NormalisasiMasukanJumlah(mentah, opsi));
-    };
 
     return (
         <div className="flex flex-col gap-1">
@@ -70,13 +63,11 @@ export default function BidangHpp({
                     <InputGroupText className="text-isi font-normal text-teks-sekunder">Rp</InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
+                    {...ketikan}
                     id={id}
                     type="text"
                     inputMode="decimal"
                     autoComplete="off"
-                    value={tampil}
-                    onChange={Ubah}
-                    onBlur={() => AturTeksKetik(null)}
                     disabled={disabled}
                     required={required}
                     aria-invalid={galat ? true : undefined}

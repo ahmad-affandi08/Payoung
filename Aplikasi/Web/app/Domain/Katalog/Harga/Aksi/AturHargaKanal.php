@@ -107,11 +107,12 @@ final class AturHargaKanal
         $daftarKanal = $this->PastikanKanal($kanal);
         $idOutlet = $this->RapikanOutlet($idOutlet);
         SimpanDaftarHarga::PastikanAksesOutlet($idOutlet, $idOutletBoleh);
-        $rencana = $this->SusunRencana($mode, $nilai, $pembulatan);
-        $rencanaPilihan = $idOutlet === null ? $this->SusunRencanaPilihan($mode, $nilai, $pembulatan) : [];
 
-        return DB::transaction(function () use ($daftarKanal, $rencana, $rencanaPilihan, $timpa, $idOutlet, $namaOutlet, $idOutletBoleh): array {
+        return DB::transaction(function () use ($daftarKanal, $mode, $nilai, $pembulatan, $timpa, $idOutlet, $namaOutlet, $idOutletBoleh): array {
+            // Harga dasar dibaca sesudah kunci tenant supaya harga kanal dihitung dari harga terbaru.
             $this->penguncian->Kunci($this->konteks->Wajib());
+            $rencana = $this->SusunRencana($mode, $nilai, $pembulatan);
+            $rencanaPilihan = $idOutlet === null ? $this->SusunRencanaPilihan($mode, $nilai, $pembulatan) : [];
             $hasil = [];
 
             foreach ($daftarKanal as $k) {

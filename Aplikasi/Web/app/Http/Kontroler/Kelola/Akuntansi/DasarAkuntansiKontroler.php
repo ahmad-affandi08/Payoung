@@ -8,6 +8,7 @@ use App\Domain\Akuntansi\Data\SaringLaporanKeuangan;
 use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Organisasi\Kueri\PetaUuidOutlet;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -35,9 +36,15 @@ abstract class DasarAkuntansiKontroler extends DasarKelolaKontroler
         return array_map(fn (array $o): array => ['Uuid' => $o['Uuid'], 'Nama' => $o['Nama']], app(PetaUuidOutlet::class)->AmbilRingkas($this->IdOutletBoleh()));
     }
 
+    /** Hari ini menurut zona waktu usaha. Server berjalan di UTC, jadi `today()` masih kemarin sampai jam 07.00 WIB. */
+    protected function HariIni(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(app(TanggalBisnisOutlet::class)->HitungKalender(null)->toDateString());
+    }
+
     protected function AmbilSaringLaporan(Request $permintaan): SaringLaporanKeuangan
     {
-        $hariIni = CarbonImmutable::today();
+        $hariIni = $this->HariIni();
         $dari = self::BacaTanggal($permintaan->query('dari')) ?? $hariIni->startOfMonth();
         $sampai = self::BacaTanggal($permintaan->query('sampai')) ?? $hariIni;
 

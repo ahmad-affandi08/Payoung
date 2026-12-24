@@ -1,3 +1,5 @@
+import 'package:inti/Inti.dart' show Decimal;
+
 /// Pembaca nilai JSON yang toleran untuk model API POS: kunci absen atau bertipe lain → nilai bawaan, sehingga aplikasi
 /// tetap jalan dengan server versi lebih lama/baru (kompatibel mundur, CLAUDE.md #16).
 abstract final class UraiJson {
@@ -21,7 +23,8 @@ abstract final class UraiJson {
   static String AmbilDesimal(Object? nilai, [String bawaan = '0']) => switch (nilai) {
     final String teks when teks.trim().isNotEmpty => teks.trim(),
     final int bulat => '$bulat',
-    final num angka => angka.toString(),
+    // Lewat Decimal: `toString()` angka sangat besar atau kecil memakai notasi eksponen (`1e-7`).
+    final num angka => Decimal.tryParse('$angka')?.toString() ?? bawaan,
     _ => bawaan,
   };
 

@@ -58,7 +58,7 @@ export function useSimpanOtomatis({ draf, kunciTersimpan, url, aktif, saatTersim
     const [disimpanPada, AturDisimpanPada] = useState<Date | null>(null);
     const drafTerbaru = useRef(draf);
     const kunciTerbaru = useRef(kunciTersimpan);
-    const sibuk = useRef(false);
+    const berjalan = useRef<Promise<void> | null>(null);
     const pengatur = useRef<number | undefined>(undefined);
     useEffect(() => {
         drafTerbaru.current = draf;
@@ -68,8 +68,9 @@ export function useSimpanOtomatis({ draf, kunciTersimpan, url, aktif, saatTersim
     const kotor = kunciKini !== kunciTersimpan;
 
     const Simpan = useCallback(async (): Promise<boolean> => {
-        if (sibuk.current) {
-            return false;
+        // Simpan yang sedang berjalan ditunggu, lalu isi terbaru disimpan: tidak ada perubahan atau klik yang hilang.
+        while (berjalan.current !== null) {
+            await berjalan.current;
         }
 
         window.clearTimeout(pengatur.current);
@@ -80,7 +81,10 @@ export function useSimpanOtomatis({ draf, kunciTersimpan, url, aktif, saatTersim
             return true;
         }
 
-        sibuk.current = true;
+        let Selesai: () => void = () => undefined;
+        berjalan.current = new Promise((lanjut) => {
+            Selesai = lanjut;
+        });
         AturStatus('menyimpan');
 
         try {
@@ -127,7 +131,8 @@ export function useSimpanOtomatis({ draf, kunciTersimpan, url, aktif, saatTersim
 
             return false;
         } finally {
-            sibuk.current = false;
+            berjalan.current = null;
+            Selesai();
         }
     }, [saatTersimpan, url]);
 

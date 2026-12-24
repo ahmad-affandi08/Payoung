@@ -200,4 +200,27 @@ describe('D-299 nomor pengirim WhatsApp per outlet', function (): void {
         expect($putus->refresh()->Status)->toBe(StatusNomorWhatsapp::Terputus)->and($putus->Aktif)->toBeFalse()
             ->and($baik->refresh()->Status)->toBe(StatusNomorWhatsapp::Terhubung)->and($baik->Aktif)->toBeTrue();
     });
+
+    it('nomor yang sama didaftarkan bersamaan: yang kalah mendapat pesan jelas dan sesinya diputus di penyedia', function (): void {
+        SiapkanKonsolWa();
+        $toko = TokoNomorWa();
+        Http::fake([
+            // Permintaan lain menyimpan nomor yang sama tepat saat sesi permintaan ini dibuat.
+            'api.fonnte.com/add-device' => function () use ($toko) {
+                NomorPengirimWhatsapp::query()->create([
+                    'IdTenant' => $toko['Tenant']->Id, 'IdOutlet' => $toko['Outlet']->Id, 'Label' => 'Pemenang', 'NomorTelepon' => '6281234567890',
+                    'Penyedia' => 'Fonnte', 'TokenPerangkat' => 'perangkat-pemenang',
+                ]);
+
+                return Http::response(['status' => true, 'token' => 'perangkat-yatim']);
+            },
+            'api.fonnte.com/disconnect' => Http::response(['status' => true]),
+        ]);
+
+        TambahNomorUji($this, $toko)->assertSessionHasErrors('NomorTelepon');
+
+        BantuanOrganisasi::AturKonteks($toko['Tenant']->Id);
+        expect(NomorPengirimWhatsapp::query()->sole()->Label)->toBe('Pemenang');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/disconnect') && $r->header('Authorization')[0] === 'perangkat-yatim');
+    });
 });

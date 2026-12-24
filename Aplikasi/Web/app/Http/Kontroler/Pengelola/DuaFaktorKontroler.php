@@ -187,12 +187,10 @@ final class DuaFaktorKontroler extends Kontroler
 
     private function BatasiPercobaan(string $kunci): void
     {
-        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN)) {
+        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN) || RateLimiter::hit($kunci, self::DETIK_JENDELA) > self::MAKS_PERCOBAAN) {
             throw ValidationException::withMessages([
                 'Kode' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.',
             ]);
         }
-
-        RateLimiter::hit($kunci, self::DETIK_JENDELA);
     }
 }

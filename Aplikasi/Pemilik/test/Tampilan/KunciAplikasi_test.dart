@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:pemilik/Aplikasi/KunciAplikasi.dart';
 import 'package:pemilik/Data/KunciPerangkat.dart';
 import 'package:pemilik/Data/PenyimpanSesi.dart';
@@ -254,6 +257,70 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(find.text('Aplikasi terkunci'), findsOneWidget);
+  });
+
+  testWidgets(
+    'halaman yang sedang terbuka ikut tertutup layar kunci, tidak bisa dilewati tombol kembali, dan kembali utuh',
+    (tester) async {
+      PasangPinTersimpan('246810');
+      await Pasang(tester);
+      await Ketik(tester, '246810');
+      await tester.tap(find.text('Lainnya'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Kunci aplikasi'), 200);
+      await tester.tap(find.text('Kunci aplikasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('PIN aktif'), findsOneWidget);
+
+      Future<void> KeLatarDuaMenit() async {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        sekarang = sekarang.add(const Duration(minutes: 2));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      await KeLatarDuaMenit();
+      expect(find.text('Aplikasi terkunci'), findsOneWidget);
+      expect(find.text('PIN aktif'), findsNothing, reason: 'Data tidak boleh terlihat saat terkunci.');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Aplikasi terkunci'), findsOneWidget);
+
+      await Ketik(tester, '246810');
+      expect(find.text('Aplikasi terkunci'), findsNothing);
+      expect(find.text('PIN aktif'), findsOneWidget);
+
+      // Lima kali salah dari halaman itu: sesi berakhir dan halamannya ikut ditutup.
+      await KeLatarDuaMenit();
+      for (var i = 0; i < 5; i++) {
+        await Ketik(tester, '000001');
+      }
+      expect(find.text('Aplikasi terkunci'), findsNothing);
+      expect(find.text('PIN aktif'), findsNothing);
+      expect(sesi.isi[PenyimpanSesi.kunciToken], isNull);
+    },
+  );
+
+  testWidgets('salah kelima kali: tetap terkunci selama server belum menjawab pencabutan token', (tester) async {
+    PasangPinTersimpan('246810');
+    sesi.isi[KunciPenyimpan.gagal] = '4';
+    await Pasang(tester);
+    final jawaban = Completer<http.Response>();
+    final biasa = server.penangan;
+    server.penangan = (p) => p.url.path.endsWith('/keluar') ? jawaban.future : biasa(p);
+
+    for (final angka in '000001'.split('')) {
+      await tester.tap(find.descendant(of: find.byType(PapanPin), matching: find.text(angka)));
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Aplikasi terkunci'), findsOneWidget);
+    expect(find.text('Omzet'), findsNothing);
+
+    jawaban.complete(JsonUji({}));
+    await tester.pumpAndSettle();
+    expect(find.text('Aplikasi terkunci'), findsNothing);
+    expect(sesi.isi[PenyimpanSesi.kunciToken], isNull);
   });
 
   testWidgets('menu akun › Kunci aplikasi: matikan PIN wajib PIN saat ini', (tester) async {

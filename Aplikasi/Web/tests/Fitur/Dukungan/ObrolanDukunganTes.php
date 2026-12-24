@@ -7,6 +7,7 @@ use App\Domain\Dukungan\Enum\KanalTiketDukungan;
 use App\Domain\Dukungan\Enum\StatusTiketDukungan;
 use App\Domain\Dukungan\Layanan\KehadiranPetugasObrolan;
 use App\Domain\Dukungan\Model\TiketDukungan;
+use App\Domain\Dukungan\Peristiwa\TiketDukunganDibuat;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Pengelola\Dukungan\Surel\BalasanTiketDukungan;
 use App\Domain\Pengelola\Dukungan\Surel\TiketDukunganBaru;
@@ -15,6 +16,7 @@ use App\Domain\Pengelola\TimInternal\Model\LogAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\Pendukung\Dukungan\BantuanDukungan;
@@ -123,6 +125,16 @@ describe('Mengirim pesan obrolan', function (): void {
             ->and($kedua['Obrolan']['Uuid'])->toBe($tiket->Uuid)
             ->and($kedua['Obrolan']['Pesan'])->toHaveCount(2)
             ->and(TiketDukungan::query()->withoutGlobalScopes()->where('Kanal', 'Obrolan')->count())->toBe(1);
+    });
+
+    it('dua pesan pertama yang berbarengan tidak membuka dua obrolan: kunci per pelapor dipegang selama tiket dibuat', function (): void {
+        $bisaMasuk = null;
+        Event::listen(TiketDukunganDibuat::class, function () use (&$bisaMasuk): void {
+            $bisaMasuk = Cache::lock("obrolan-dukungan:{$this->tenant->Id}:{$this->pemilik->Id}", 1)->get();
+        });
+
+        BantuanDukungan::MasukSebagaiTenant($this, $this->pemilik, $this->tenant)->postJson(UrlObrolanTenant(), ['Isi' => 'Halo, printer mati.'])->assertCreated();
+        expect($bisaMasuk)->toBeFalse();
     });
 
     it('pesan kosong dan terlalu panjang ditolak', function (): void {

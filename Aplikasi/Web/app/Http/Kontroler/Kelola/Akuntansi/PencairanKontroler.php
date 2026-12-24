@@ -99,7 +99,7 @@ final class PencairanKontroler extends DasarAkuntansiKontroler
             'Pembayaran' => is_string($uuidMetode) && $uuidMetode !== '' && $outlet !== null
                 ? $belum->Ambil($uuidMetode, $outlet->Id, self::BacaSampai($sampai))
                 : ['Data' => [], 'Total' => '0.00', 'Terpotong' => false],
-            'HariIni' => CarbonImmutable::today()->toDateString(),
+            'HariIni' => $this->HariIni()->toDateString(),
             'MaksimalBaris' => PembayaranBelumDicairkan::MAKS_BARIS,
         ]);
     }

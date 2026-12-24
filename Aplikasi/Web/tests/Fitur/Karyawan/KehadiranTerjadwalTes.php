@@ -356,6 +356,13 @@ describe('notifikasi kehadiran lewat WhatsApp', function (): void {
         expect(Artisan::output())->toContain('0 tenant diperiksa');
     });
 
+    it('tanpa --tenant, tenant yang mematikan kedua pesan tidak dikunjungi walau punya jadwal', function (): void {
+        SiapkanNotifikasiKehadiran($this, ['PengingatShiftAktif' => false, 'PeringatanPengelolaAktif' => false]);
+
+        expect(Artisan::call('karyawan:kirim-notifikasi-kehadiran'))->toBe(0)
+            ->and(Artisan::output())->toContain('0 tenant diperiksa');
+    });
+
     it('aturan mati (bawaan): tidak ada pesan sama sekali', function () use ($jalankan): void {
         [$k] = SiapkanNotifikasiKehadiran($this, ['PengingatShiftAktif' => false, 'PeringatanPengelolaAktif' => false]);
         $this->travelTo(CarbonImmutable::parse('2026-10-05 08:30:00', 'Asia/Jakarta'));

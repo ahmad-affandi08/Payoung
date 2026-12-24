@@ -19,6 +19,9 @@ use App\Domain\Persediaan\Kueri\StokUntukLaporan;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * D-23 D: barang yang perlu dibeli ulang per (lokasi stok, pemasok). Kritis = saldo ≤ stok minimum. Jumlah dipesan
@@ -264,42 +267,54 @@ final class KebutuhanBeliUlang
      */
     private function AmbilPembelianTerakhir(array $idProduk): array
     {
-        $hasil = [];
-        $terima = PenerimaanBarangDetail::query()
-            ->join('PenerimaanBarang', 'PenerimaanBarang.Id', '=', 'PenerimaanBarangDetail.IdPenerimaanBarang')
-            ->where('PenerimaanBarang.Status', StatusDokumenTerposting::Diposting->value)
-            ->whereNotNull('PenerimaanBarang.IdPemasok')
-            ->whereIn('PenerimaanBarangDetail.IdProduk', $idProduk)
-            ->orderByDesc('PenerimaanBarang.Tanggal')
-            ->orderByDesc('PenerimaanBarangDetail.Id')
-            ->get(['PenerimaanBarangDetail.IdProduk', 'PenerimaanBarang.IdPemasok', 'PenerimaanBarangDetail.IdProdukSatuan', 'PenerimaanBarangDetail.Konversi', 'PenerimaanBarangDetail.Harga']);
+        $hasil = $this->AmbilTeratas(
+            fn (array $potongan): Builder => PenerimaanBarangDetail::query()
+                ->join('PenerimaanBarang', 'PenerimaanBarang.Id', '=', 'PenerimaanBarangDetail.IdPenerimaanBarang')
+                ->where('PenerimaanBarang.Status', StatusDokumenTerposting::Diposting->value)
+                ->whereNotNull('PenerimaanBarang.IdPemasok')
+                ->whereIn('PenerimaanBarangDetail.IdProduk', $potongan),
+            'PenerimaanBarang',
+            $idProduk,
+        );
 
-        foreach ($terima as $t) {
-            $hasil[$t->IdProduk] ??= [
-                'IdPemasok' => (int) $t->getAttribute('IdPemasok'),
-                'IdProdukSatuan' => $t->IdProdukSatuan,
-                'Konversi' => (string) $t->Konversi,
-                'Harga' => (string) $t->Harga,
-            ];
-        }
-
-        $sisa = array_values(array_diff($idProduk, array_keys($hasil)));
-
-        if ($sisa !== []) {
-            $po = PesananPembelianDetail::query()
+        return $hasil + $this->AmbilTeratas(
+            fn (array $potongan): Builder => PesananPembelianDetail::query()
                 ->join('PesananPembelian', 'PesananPembelian.Id', '=', 'PesananPembelianDetail.IdPesananPembelian')
                 ->where('PesananPembelian.Status', '!=', StatusPesananPembelian::Dibatalkan->value)
-                ->whereIn('PesananPembelianDetail.IdProduk', $sisa)
-                ->orderByDesc('PesananPembelian.Tanggal')
-                ->orderByDesc('PesananPembelianDetail.Id')
-                ->get(['PesananPembelianDetail.IdProduk', 'PesananPembelian.IdPemasok', 'PesananPembelianDetail.IdProdukSatuan', 'PesananPembelianDetail.Konversi', 'PesananPembelianDetail.Harga']);
+                ->whereIn('PesananPembelianDetail.IdProduk', $potongan),
+            'PesananPembelian',
+            array_values(array_diff($idProduk, array_keys($hasil))),
+        );
+    }
 
-            foreach ($po as $p) {
-                $hasil[$p->IdProduk] ??= [
-                    'IdPemasok' => (int) $p->getAttribute('IdPemasok'),
-                    'IdProdukSatuan' => $p->IdProdukSatuan,
-                    'Konversi' => (string) $p->Konversi,
-                    'Harga' => (string) $p->Harga,
+    /**
+     * Satu baris terbaru (tanggal dokumen, lalu Id baris) per produk, dipilih di basis data supaya riwayat bertahun-tahun
+     * tidak dimuat ke memori.
+     *
+     * @template TModel of Model
+     *
+     * @param  callable(list<int>): Builder<TModel>  $kueri
+     * @param  literal-string  $induk  nama tabel dokumen induk
+     * @param  list<int>  $idProduk
+     * @return array<int, array{IdPemasok: int, IdProdukSatuan: int|null, Konversi: string, Harga: string}>
+     */
+    private function AmbilTeratas(callable $kueri, string $induk, array $idProduk): array
+    {
+        $hasil = [];
+
+        foreach (array_chunk($idProduk, 500) as $potongan) {
+            $peringkat = $kueri($potongan)->selectRaw(
+                "{$induk}Detail.IdProduk AS IdProduk, {$induk}.IdPemasok AS IdPemasok, {$induk}Detail.IdProdukSatuan AS IdProdukSatuan, "
+                ."{$induk}Detail.Konversi AS Konversi, {$induk}Detail.Harga AS Harga, "
+                ."ROW_NUMBER() OVER (PARTITION BY {$induk}Detail.IdProduk ORDER BY {$induk}.Tanggal DESC, {$induk}Detail.Id DESC) AS Urut"
+            );
+
+            foreach (DB::query()->fromSub($peringkat, 'Peringkat')->where('Urut', 1)->get() as $b) {
+                $hasil[(int) $b->IdProduk] = [
+                    'IdPemasok' => (int) $b->IdPemasok,
+                    'IdProdukSatuan' => $b->IdProdukSatuan === null ? null : (int) $b->IdProdukSatuan,
+                    'Konversi' => (string) $b->Konversi,
+                    'Harga' => (string) $b->Harga,
                 ];
             }
         }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Pelanggan\Kueri;
 
 use App\Domain\Bersama\Tabel\Layanan\PenerapKueriTabel;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pelanggan\Enum\StatusPelanggan;
 use App\Domain\Pelanggan\Layanan\NomorHp;
 use App\Domain\Pelanggan\Model\Pelanggan;
-use Carbon\CarbonImmutable;
 
 /**
  * Pelanggan aktif untuk **dropdown** formulir back-office (PRD v3.14, pesanan grosir F-12): berbeda dengan
@@ -20,7 +20,7 @@ final class DaftarPilihanPelanggan
 {
     public const BATAS = 20;
 
-    public function __construct(private readonly KreditPelanggan $kredit) {}
+    public function __construct(private readonly KreditPelanggan $kredit, private readonly TanggalBisnisOutlet $tanggal) {}
 
     /**
      * Cocok nama, atau nomor HP bila yang diketik berupa angka (sebagian nomor cukup).
@@ -44,7 +44,7 @@ final class DaftarPilihanPelanggan
             ->orderBy('Id')
             ->limit(max(1, min(50, $batas)))
             ->get(['Id', 'Uuid', 'Nama', 'NoHp', 'TerminHari']);
-        $kredit = $this->kredit->AmbilRingkas(array_values(array_map('intval', $daftar->pluck('Id')->all())), CarbonImmutable::today());
+        $kredit = $this->kredit->AmbilRingkas(array_values(array_map('intval', $daftar->pluck('Id')->all())), $this->tanggal->Hitung(null));
 
         return array_values($daftar->map(fn (Pelanggan $p): array => [
             'Uuid' => $p->Uuid,

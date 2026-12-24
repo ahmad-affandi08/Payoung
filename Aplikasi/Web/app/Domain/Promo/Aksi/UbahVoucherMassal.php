@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Domain\Promo\Aksi;
 
+use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Promo\Enum\StatusVoucher;
 use App\Domain\Promo\Model\Promo;
 use App\Domain\Promo\Model\Voucher;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Aksi massal voucher satu promo (F-16c bagian 2, izin `pelanggan.kelola`): nonaktifkan atau aktifkan voucher
  * terpilih, atau nonaktifkan sekaligus semua voucher aktif yang sudah lewat tanggal kedaluwarsanya sendiri. Voucher
- * tidak dihapus: riwayat pemakaian tetap utuh dan kode yang nonaktif tidak bisa dipesan kasir. Lewat `UbahStatusVoucher`
- * (audit per voucher); yang sudah berstatus tujuan dilewati. Voucher harus milik promo yang sedang dibuka.
+ * tidak dihapus: riwayat pemakaian tetap utuh dan kode yang nonaktif tidak bisa dipesan kasir. Yang sudah berstatus
+ * tujuan dilewati. Voucher harus milik promo yang sedang dibuka. Diubah per potongan [POTONGAN] voucher dengan satu audit
+ * `voucher.nonaktifkan|aktifkan` atas promonya per potongan, berisi semua kode yang berubah.
  */
 final class UbahVoucherMassal
 {
@@ -22,7 +25,9 @@ final class UbahVoucherMassal
 
     public const AKSI = ['Nonaktifkan', 'Aktifkan'];
 
-    public function __construct(private readonly UbahStatusVoucher $ubahStatus) {}
+    private const POTONGAN = 500;
+
+    public function __construct(private readonly PencatatAudit $audit) {}
 
     /**
      * @param  list<string>  $uuid
@@ -53,7 +58,7 @@ final class UbahVoucherMassal
                 throw new PelanggaranAturanBisnis('VoucherTidakDikenal', 'Sebagian voucher tidak ditemukan di promo ini. Muat ulang halaman.', 'Uuid');
             }
 
-            return $this->Terapkan($voucher->all(), $aksi === 'Nonaktifkan' ? StatusVoucher::Nonaktif : StatusVoucher::Aktif, $idPengguna);
+            return $this->Terapkan($promo, $voucher, $aksi === 'Nonaktifkan' ? StatusVoucher::Nonaktif : StatusVoucher::Aktif, $idPengguna);
         });
     }
 
@@ -65,35 +70,44 @@ final class UbahVoucherMassal
     public function NonaktifkanKedaluwarsa(Promo $promo, int $idPengguna): array
     {
         return DB::transaction(function () use ($promo, $idPengguna): array {
-            $voucher = Voucher::query()
+            $hasil = ['Diubah' => 0, 'Dilewati' => 0];
+
+            Voucher::query()
+                ->select(['Id', 'Kode', 'Status'])
                 ->where('IdPromo', $promo->Id)
                 ->where('Status', StatusVoucher::Aktif->value)
                 ->whereNotNull('KedaluwarsaPada')
                 ->where('KedaluwarsaPada', '<=', now())
-                ->orderBy('Id')
-                ->get();
+                ->chunkById(self::POTONGAN, function (Collection $voucher) use ($promo, $idPengguna, &$hasil): void {
+                    $satu = $this->Terapkan($promo, $voucher, StatusVoucher::Nonaktif, $idPengguna);
+                    $hasil = ['Diubah' => $hasil['Diubah'] + $satu['Diubah'], 'Dilewati' => $hasil['Dilewati'] + $satu['Dilewati']];
+                });
 
-            return $this->Terapkan($voucher->all(), StatusVoucher::Nonaktif, $idPengguna);
+            return $hasil;
         });
     }
 
     /**
-     * @param  array<int, Voucher>  $voucher
+     * @param  Collection<int, Voucher>  $voucher
      * @return array{Diubah: int, Dilewati: int}
      */
-    private function Terapkan(array $voucher, StatusVoucher $tujuan, int $idPengguna): array
+    private function Terapkan(Promo $promo, Collection $voucher, StatusVoucher $tujuan, int $idPengguna): array
     {
-        $diubah = 0;
+        // Status hanya Aktif dan Nonaktif, jadi yang berubah pasti berasal dari status sebaliknya.
+        $lama = $tujuan === StatusVoucher::Aktif ? StatusVoucher::Nonaktif : StatusVoucher::Aktif;
+        $ubah = $voucher->where('Status', $lama);
 
-        foreach ($voucher as $v) {
-            if ($v->Status === $tujuan) {
-                continue;
-            }
-
-            $this->ubahStatus->Jalankan($v, $tujuan, $idPengguna);
-            $diubah++;
+        foreach ($ubah->chunk(self::POTONGAN) as $potongan) {
+            Voucher::query()->whereKey($potongan->pluck('Id')->all())->update(['Status' => $tujuan->value]);
+            $this->audit->Catat(
+                $tujuan === StatusVoucher::Aktif ? 'voucher.aktifkan' : 'voucher.nonaktifkan',
+                $promo,
+                ['Status' => $lama->value],
+                ['Status' => $tujuan->value, 'Jumlah' => $potongan->count(), 'Kode' => $potongan->pluck('Kode')->values()->all()],
+                idPengguna: $idPengguna,
+            );
         }
 
-        return ['Diubah' => $diubah, 'Dilewati' => count($voucher) - $diubah];
+        return ['Diubah' => $ubah->count(), 'Dilewati' => $voucher->count() - $ubah->count()];
     }
 }

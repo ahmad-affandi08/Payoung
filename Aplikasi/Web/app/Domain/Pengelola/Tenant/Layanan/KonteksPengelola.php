@@ -139,12 +139,12 @@ final class KonteksPengelola
      *
      * @param  class-string<TModel>  $kelasModel
      * @param  Closure(Builder<TModel>): mixed  $saring  menyempitkan kueri ke baris yang butuh dikerjakan
-     * @param  int  $setelahIdTenant  hanya tenant dengan id lebih besar; untuk halaman berikutnya bagi pekerjaan yang tidak
-     *                                "terkuras" (baris tetap ada setelah dikerjakan, mis. pengukuran penyimpanan malam), karena
-     *                                hasil dipotong `$batas` dan tenant di ujung urutan tidak akan pernah terjangkau tanpa ini
+     * @param  int|null  $batas  null = semua tenant. Hasil yang dipotong selalu berisi tenant ber-id kecil yang sama, jadi
+     *                           batas hanya untuk pemanggil yang membaca per halaman atau yang pekerjaannya "terkuras"
+     * @param  int  $setelahIdTenant  hanya tenant dengan id lebih besar; untuk halaman berikutnya bersama `$batas`
      * @return list<int>
      */
-    public function IdTenantDenganPekerjaan(string $kelasModel, Closure $saring, int $batas = 5000, bool $termasukDitutup = false, int $setelahIdTenant = 0): array
+    public function IdTenantDenganPekerjaan(string $kelasModel, Closure $saring, ?int $batas = null, bool $termasukDitutup = false, int $setelahIdTenant = 0): array
     {
         $kueri = $kelasModel::query()->withoutGlobalScope(LingkupTenant::class);
         $saring($kueri);
@@ -161,7 +161,7 @@ final class KonteksPengelola
             $dasar->whereNotIn('IdTenant', DB::table('Tenant')->where('Status', StatusTenant::Ditutup->value)->select('Id'));
         }
 
-        return array_values(array_map('intval', $dasar->distinct()->orderBy('IdTenant')->limit($batas)->pluck('IdTenant')->all()));
+        return array_values(array_map('intval', $dasar->distinct()->orderBy('IdTenant')->when($batas !== null, fn ($q) => $q->limit((int) $batas))->pluck('IdTenant')->all()));
     }
 
     /**

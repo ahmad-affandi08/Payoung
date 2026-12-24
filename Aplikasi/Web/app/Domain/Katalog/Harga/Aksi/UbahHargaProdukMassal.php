@@ -7,11 +7,13 @@ namespace App\Domain\Katalog\Harga\Aksi;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Katalog\Harga\Data\DataBarisHarga;
 use App\Domain\Katalog\Harga\Enum\SumberPerubahanHarga;
 use App\Domain\Katalog\Harga\Layanan\PenghitungPerubahanHarga;
 use App\Domain\Katalog\Model\Produk;
 use App\Domain\Katalog\Model\ProdukHarga;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,7 +31,11 @@ final class UbahHargaProdukMassal
 
     public const PEMBULATAN = PenghitungPerubahanHarga::PEMBULATAN;
 
-    public function __construct(private readonly SimpanHargaProduk $simpan) {}
+    public function __construct(
+        private readonly SimpanHargaProduk $simpan,
+        private readonly KonteksTenant $konteks,
+        private readonly PenguncianTenant $penguncian,
+    ) {}
 
     /**
      * @param  list<string>  $uuid
@@ -54,28 +60,31 @@ final class UbahHargaProdukMassal
         $angka = PenghitungPerubahanHarga::AmbilAngka($nilai, str_ends_with($mode, 'Persen'));
 
         return DB::transaction(function () use ($mode, $angka, $pembulatan, $uuid): array {
+            // Harga lama dibaca sesudah kunci tenant supaya perubahan harga yang baru tersimpan tidak tertimpa.
+            $this->penguncian->Kunci($this->konteks->Wajib());
             $produk = Produk::query()->whereIn('Uuid', $uuid)->orderBy('Id')->get();
 
             if ($produk->count() !== count($uuid)) {
                 throw new PelanggaranAturanBisnis('ProdukTidakDikenal', 'Sebagian produk tidak ditemukan. Muat ulang halaman.', 'Uuid');
             }
 
+            $hargaProduk = ProdukHarga::query()
+                ->whereIn('IdProduk', $produk->pluck('Id')->all())
+                ->whereNull('IdDaftarHarga')
+                ->orderBy('IdProdukSatuan')
+                ->orderBy('JumlahMinimum')
+                ->lockForUpdate()
+                ->get()
+                ->groupBy('IdProduk');
             $produkBerubah = 0;
             $hargaBerubah = 0;
 
             foreach ($produk as $p) {
-                $baris = ProdukHarga::query()
-                    ->where('IdProduk', $p->Id)
-                    ->whereNull('IdDaftarHarga')
-                    ->orderBy('IdProdukSatuan')
-                    ->orderBy('JumlahMinimum')
-                    ->get();
-
                 /** @var array<int, list<DataBarisHarga>> $perSatuan */
                 $perSatuan = [];
                 $berubah = 0;
 
-                foreach ($baris as $harga) {
+                foreach ($hargaProduk->get($p->Id, []) as $harga) {
                     $lama = Uang::Dari($harga->Harga);
                     $baru = PenghitungPerubahanHarga::Hitung($lama, $mode, $angka, $pembulatan);
 

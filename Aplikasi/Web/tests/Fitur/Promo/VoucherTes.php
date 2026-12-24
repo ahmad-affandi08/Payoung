@@ -303,6 +303,14 @@ describe('F-16c aksi massal promo & voucher', function (): void {
         expect($lamaKedaluwarsa->refresh()->Status)->toBe(StatusVoucher::Nonaktif)->and($k['Voucher']->refresh()->Status)->toBe(StatusVoucher::Aktif);
         $this->post("{$alamat}/nonaktifkan-kedaluwarsa")->assertSessionHas('Kilat', 'Tidak ada voucher aktif yang sudah kedaluwarsa.');
 
+        // Satu audit per proses atas promonya, memuat semua kode yang berubah.
+        $audit = LogAudit::query()->where('Peristiwa', 'voucher.nonaktifkan')->orderBy('Id')->get();
+        expect($audit)->toHaveCount(2)
+            ->and($audit[0]->IdObjek)->toBe($k['Promo']->Id)
+            ->and($audit[0]->NilaiBaru['Jumlah'])->toBe(2)
+            ->and($audit[0]->NilaiBaru['Kode'])->toBe([$k['Voucher']->Kode, 'BARU01'])
+            ->and($audit[1]->NilaiBaru['Kode'])->toBe(['LAMA01']);
+
         // Voucher milik promo lain tidak bisa diubah lewat promo ini.
         $this->post("{$alamat}/massal", ['Aksi' => 'Nonaktifkan', 'Uuid' => [$k['Voucher']->Uuid, $asing->Uuid]])->assertSessionHasErrors('Uuid');
         expect($asing->refresh()->Status)->toBe(StatusVoucher::Aktif)->and($k['Voucher']->refresh()->Status)->toBe(StatusVoucher::Aktif);

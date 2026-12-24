@@ -14,6 +14,7 @@ import '../Katalog/KatalogLokal.dart';
 import '../Katalog/LayananStokTersedia.dart';
 import '../Meja/KonteksPesananMeja.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 import 'AturanApotek.dart';
 import 'BagianTagihan.dart';
 import 'Keranjang.dart';
@@ -1444,6 +1445,10 @@ class LayananPenjualan {
     if (latihan) {
       return _SelesaikanLatihan(keranjang, pembayaran, hitungan, dibayar);
     }
+    final sudahTersimpan = await _CariSudahTersimpan(keranjang, pembayaran, hitungan, dibayar, bagianTagihan);
+    if (sudahTersimpan != null) {
+      return sudahTersimpan;
+    }
 
     final sekarang = _jam().toUtc();
     final t = hitungan.tanggalBisnis;
@@ -1478,6 +1483,7 @@ class LayananPenjualan {
     late final DokumenPenjualan dokumen;
     String? nomorReturTukar;
     await repositoriPenjualan.db.transaction(() async {
+      await LayananShift.PastikanMasihTerbuka(repositori, shift.Uuid);
       if (tukar != null) {
         nomorReturTukar = await tukar.simpanRetur(tukar: dipakaiTukar!, tunai: tukar.nilai.Kurangi(dipakaiTukar));
       }
@@ -1540,6 +1546,56 @@ class LayananPenjualan {
       namaPemesan: dokumen.penjualan.NamaPemesan.value,
       nomorReturTukar: nomorReturTukar,
       kembalianTukar: tukar?.nilai.Kurangi(dipakaiTukar!),
+      bagianTagihan: bagianTagihan,
+    );
+  }
+
+  /// Bayar diulang untuk keranjang yang ternyata sudah tersimpan (galat muncul setelah data tertulis, atau aplikasi mati
+  /// sebelum keranjang dikosongkan): isi, total, dan pembayaran yang sama = hasil yang sama, bukan penjualan kedua. Isi atau
+  /// pembayaran yang sudah berubah ditolak dengan nomor penjualannya, karena barang di keranjang itu sudah tercatat terjual.
+  Future<PenjualanTersimpan?> _CariSudahTersimpan(
+    Keranjang keranjang,
+    List<PembayaranMasukan> pembayaran,
+    HitunganKeranjang hitungan,
+    Uang dibayar,
+    BagianTagihan? bagianTagihan,
+  ) async {
+    final lama = await repositoriPenjualan.CariPenjualanDariBaris([for (final b in keranjang.baris) b.uuid]);
+    if (lama == null) {
+      return null;
+    }
+    final baris = {for (final d in await repositoriPenjualan.AmbilDetail(lama.Uuid)) d.Uuid: d.Jumlah};
+    final bayar = {
+      for (final p in await repositoriPenjualan.AmbilPembayaran(lama.Uuid))
+        (p.UuidMetodePembayaran, p.Jumlah, p.Referensi),
+    };
+    final sama =
+        lama.Status == statusLunas &&
+        lama.TotalAkhir == hitungan.hasil.totalAkhir.KeString() &&
+        baris.length == keranjang.baris.length &&
+        keranjang.baris.every((b) => baris[b.uuid] == b.jumlah.KeString()) &&
+        bayar.length == {for (final p in pembayaran) (p.metode.Uuid, p.jumlah.KeString(), p.referensi)}.length &&
+        pembayaran.every((p) => bayar.contains((p.metode.Uuid, p.jumlah.KeString(), p.referensi)));
+    if (!sama) {
+      throw GalatKasir(
+        'PenjualanSudahTersimpan',
+        'Barang di keranjang ini sudah tersimpan sebagai ${lama.Nomor}. Cek di Riwayat, lalu kosongkan keranjang.',
+      );
+    }
+    final tukar = keranjang.tukar;
+    return PenjualanTersimpan(
+      uuid: lama.Uuid,
+      nomor: lama.Nomor,
+      totalAkhir: hitungan.hasil.totalAkhir,
+      totalDibayar: dibayar,
+      kembalian: Uang.Dari(lama.Kembalian),
+      pembayaran: pembayaran,
+      namaPelanggan: keranjang.pelanggan?.nama,
+      labelPoin: hitungan.AmbilLabelPoinBerlipat(),
+      nomorAntrian: lama.NomorAntrian,
+      namaPemesan: lama.NamaPemesan,
+      nomorReturTukar: tukar == null ? null : (await repositoriPenjualan.CariRetur(tukar.uuidRetur))?.Nomor,
+      kembalianTukar: tukar?.nilai.Kurangi(tukar.HitungDipakai(hitungan.hasil.totalAkhir)),
       bagianTagihan: bagianTagihan,
     );
   }

@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Organisasi\Model\Perangkat;
+use App\Domain\Pengelola\Rilis\Aksi\AturVersiMinimum;
+use App\Domain\Pengelola\Rilis\Aksi\UbahStatusRilis;
 use App\Domain\Pengelola\TimInternal\Enum\PeranPengelolaBawaan;
 use App\Domain\Pengelola\TimInternal\Model\LogAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
 use App\Domain\Tenant\Enum\PenandaTenant;
+use App\Domain\Tenant\Enum\StatusRilis;
 use App\Domain\Tenant\Kueri\VersiAplikasiPerangkat;
 use App\Domain\Tenant\Model\RilisAplikasi;
 use App\Domain\Tenant\Model\Tenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
@@ -201,5 +206,23 @@ describe('P-10 rilis aplikasi', function (): void {
         $this->delete(BantuanPengelola::Url("/rilis/{$lain->Uuid}/versi-minimum"))->assertSessionHasNoErrors();
         expect($lain->refresh()->VersiMinimum)->toBeNull()
             ->and(LogAuditPengelola::query()->where('Aksi', 'rilis.versi-minimum.batal')->count())->toBe(1);
+    });
+
+    it('halaman usang: rilis yang sudah dihentikan petugas lain tidak bisa dinaikkan rolloutnya atau dijadikan versi minimum', function (): void {
+        $teknis = MasukSebagaiTeknisRilis($this);
+        $rilis = CatatDrafRilis($this, '1.7.0');
+        $ubah = app(UbahStatusRilis::class);
+        $usang = $ubah->Terbitkan($teknis, $rilis, 10);
+        $ubah->Hentikan($teknis, $rilis, 'Struk tidak tercetak di printer lama');
+
+        expect($usang->Status)->toBe(StatusRilis::Aktif)
+            ->and(fn () => $ubah->UbahRollout($teknis, $usang, 100))->toThrow(PelanggaranAturanBisnis::class)
+            ->and(fn () => $ubah->Terbitkan($teknis, $rilis, 50))->toThrow(PelanggaranAturanBisnis::class)
+            ->and(fn () => app(AturVersiMinimum::class)->Jalankan($teknis, $usang, CarbonImmutable::now()->addDays(10), false, 'Rencana penghapusan API lama'))->toThrow(PelanggaranAturanBisnis::class);
+
+        $rilis->refresh();
+        expect($rilis->Status)->toBe(StatusRilis::Dihentikan)
+            ->and($rilis->PersenRollout)->toBe(10)
+            ->and($rilis->VersiMinimum)->toBeNull();
     });
 });

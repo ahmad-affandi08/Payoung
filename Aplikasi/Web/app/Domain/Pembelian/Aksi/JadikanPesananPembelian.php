@@ -11,6 +11,7 @@ use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Katalog\Kueri\InfoProdukStok;
 use App\Domain\Katalog\Kueri\SatuanProdukPembelian;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pembelian\Data\DataBarisPesananPembelian;
 use App\Domain\Pembelian\Data\DataPesananPembelian;
 use App\Domain\Pembelian\Enum\StatusPermintaanPembelian;
@@ -36,6 +37,7 @@ final class JadikanPesananPembelian
         private readonly SatuanProdukPembelian $satuan,
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly PencatatAudit $audit,
+        private readonly TanggalBisnisOutlet $tanggal,
     ) {}
 
     /**
@@ -78,7 +80,7 @@ final class JadikanPesananPembelian
             $po = $this->simpanPo->Jalankan(new DataPesananPembelian(
                 uuidPemasok: $pemasok->Uuid,
                 idGudang: $terkunci->IdGudang,
-                tanggal: CarbonImmutable::today(),
+                tanggal: $this->tanggal->HitungKalender(null),
                 perkiraanTiba: $terkunci->DibutuhkanPada === null ? null : CarbonImmutable::instance($terkunci->DibutuhkanPada),
                 terminHari: null,
                 ongkir: Uang::Nol(),

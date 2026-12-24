@@ -133,3 +133,21 @@ it('HTTP: Keuangan membuka /laporan-langganan. Peran tanpa izin tagihan ditolak'
     $teknis = BantuanPengelola::BuatAnggota(PeranPengelolaBawaan::Teknis);
     $this->actingAs($teknis, 'pengelola')->withSession($sesi)->get(BantuanPengelola::Url('/laporan-langganan'))->assertForbidden();
 });
+
+it('tagihan lunas dengan potongan penuh (kupon 100%) bukan pelanggan berbayar: MRR, jumlah pelanggan, dan churn tidak menghitungnya', function (): void {
+    ['Tenant' => $a, 'Pengguna' => $pemilikA] = BantuanTagihan::DaftarTenant();
+    ['Tenant' => $b, 'Pengguna' => $pemilikB] = BantuanTagihan::DaftarTenant('bayu@sinarjaya.id', '081298765432', 'Sinar Jaya');
+    $tagihan = LunasiTagihanLaporanUji($this, $pemilikA, $a);
+    $gratis = LunasiTagihanLaporanUji($this, $pemilikB, $b);
+    TagihanLangganan::query()->withoutGlobalScopes()->whereKey($gratis->Id)->update(['Diskon' => $gratis->Subtotal, 'Total' => 0]);
+    $bulanan = Uang::Dari($tagihan->Subtotal)->Kurangi(Uang::Dari($tagihan->Diskon));
+
+    $laporan = LaporanLanggananUji('2026-09-01', '2026-09-30');
+    expect($laporan['Ringkasan']['PelangganBerbayar'])->toBe(1)
+        ->and($laporan['Ringkasan']['Mrr'])->toBe($bulanan->KeString())
+        ->and($laporan['Ringkasan']['RataRataPerPelanggan'])->toBe($bulanan->KeString())
+        ->and($laporan['MrrPerPaket'][0]['Pelanggan'])->toBe(1);
+
+    $this->travelTo(Carbon::parse('2026-11-15 10:00:00', 'Asia/Jakarta'));
+    expect(LaporanLanggananUji('2026-10-01', '2026-11-15')['Churn']['PelangganAwal'])->toBe(1);
+});

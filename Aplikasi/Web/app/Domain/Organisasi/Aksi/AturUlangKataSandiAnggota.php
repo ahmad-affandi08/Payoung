@@ -9,7 +9,7 @@ use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Organisasi\Enum\StatusKeanggotaan;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
-use App\Domain\Organisasi\Model\OutletPengguna;
+use App\Domain\Organisasi\Layanan\PenjagaAnggota;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Organisasi\Model\TenantPengguna;
 use App\Domain\Organisasi\Model\TokenAksesPengguna;
@@ -28,6 +28,7 @@ use Throwable;
  * - Kata sandi sendiri diganti lewat Keamanan akun (bukan di sini).
  * - Hanya Pemilik yang bisa mengatur ulang kata sandi Pemilik lain.
  * - Pelaku yang aksesnya terbatas outlet hanya untuk anggota yang semua outletnya ada di outlet pelaku.
+ * - Anggota yang izinnya melebihi pelaku ditolak: pelaku tidak boleh memperoleh izin orang lain lewat kata sandinya.
  * - Akun tanpa email (kasir yang hanya memakai PIN) tidak punya kata sandi untuk diatur ulang.
  * - Akun yang juga anggota usaha lain ditolak: sandinya hanya bisa diganti pemiliknya (lupa kata sandi lewat email).
  */
@@ -36,6 +37,7 @@ final class AturUlangKataSandiAnggota
     public function __construct(
         private readonly KonteksTenant $konteks,
         private readonly AksesPengguna $akses,
+        private readonly PenjagaAnggota $penjagaAnggota,
         private readonly PencatatAudit $audit,
     ) {}
 
@@ -57,15 +59,9 @@ final class AturUlangKataSandiAnggota
             throw new PelanggaranAturanBisnis('HanyaPemilik', 'Hanya Pemilik yang bisa mengatur ulang kata sandi Pemilik lain.', 'KataSandi');
         }
 
-        $outletPelaku = $this->akses->AmbilIdOutlet($idTenant, $idPelaku);
-
-        if ($outletPelaku !== null) {
-            $outletAnggota = array_map('intval', OutletPengguna::query()->where('IdPengguna', $anggota->IdPengguna)->pluck('IdOutlet')->all());
-
-            if ($anggota->Pemilik || $anggota->SemuaOutlet || $outletAnggota === [] || array_diff($outletAnggota, $outletPelaku) !== []) {
-                throw new PelanggaranAturanBisnis('DiLuarOutletAnda', 'Anda hanya bisa mengatur kata sandi anggota yang bertugas di outlet yang Anda kelola.', 'KataSandi');
-            }
-        }
+        $this->penjagaAnggota->PastikanDalamOutlet($idPelaku, $anggota, 'Anda hanya bisa mengatur kata sandi anggota yang bertugas di outlet yang Anda kelola.', 'KataSandi');
+        // Kata sandi sementara berarti bisa masuk sebagai orang itu, jadi aturannya sama dengan memberi peran.
+        $this->penjagaAnggota->PastikanIzinTidakMelebihi($idPelaku, $anggota, 'Anggota ini punya izin yang tidak Anda miliki. Minta Pemilik mengatur ulang kata sandinya.', 'KataSandi');
 
         $diubah = DB::transaction(function () use ($idTenant, $anggota, $kataSandi): Pengguna {
             $pengguna = Pengguna::query()->lockForUpdate()->findOrFail($anggota->IdPengguna);

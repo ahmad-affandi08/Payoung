@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Organisasi\Aksi\AturPinSendiri;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Layanan\PenguncianPin;
 use App\Domain\Organisasi\Model\Merek;
@@ -205,6 +206,15 @@ describe('POST /api/pos/v1/kasir/masuk-pin (§20.2)', function (): void {
         // Kunci per perangkat: perangkat lain tetap bisa dipakai.
         $kirim($tokenLain, '482915')->assertOk();
         expect(LogAudit::query()->where('IdTenant', $tenant->Id)->where('Peristiwa', 'kasir.pin.terkunci')->count())->toBe(1);
+
+        // PIN diatur ulang membuka kunci: PIN baru langsung bisa dipakai tanpa menunggu 5 menit.
+        BantuanOrganisasi::AturKonteks($tenant->Id);
+        app(AturPinSendiri::class)->Jalankan($tenant->Id, $kasir->Id, '482915');
+        $kirim($token, '482915')->assertOk();
+        foreach (range(1, 5) as $ke) {
+            $kirim($token, '000001');
+        }
+        $kirim($token, '482915')->assertStatus(429);
 
         $this->travel(301)->seconds();
         $kirim($token, '482915')->assertOk();

@@ -53,6 +53,7 @@ final class DetailGrosir
     public function Pesanan(PesananGrosir $pesanan): array
     {
         $baris = PesananGrosirDetail::query()->where('IdPesananGrosir', $pesanan->Id)->orderBy('Urutan')->get();
+        $produk = $this->infoProduk->AmbilBanyak(array_values($baris->pluck('IdProduk')->all()), true);
 
         return [
             'Pesanan' => [
@@ -83,7 +84,7 @@ final class DetailGrosir
                 'Sku' => $d->Sku,
                 'SimbolSatuan' => $d->SimbolSatuan,
                 // Batch dialokasikan FEFO oleh server; nomor seri diisi operator saat surat jalan.
-                'Pelacakan' => $this->infoProduk->AmbilBanyak([$d->IdProduk], true)[$d->IdProduk]->pelacakan->value ?? PelacakanProduk::Tidak->value,
+                'Pelacakan' => $produk[$d->IdProduk]->pelacakan->value ?? PelacakanProduk::Tidak->value,
                 'Konversi' => $d->Konversi,
                 'Jumlah' => $d->Jumlah,
                 'JumlahTerkirim' => $d->JumlahTerkirim,
@@ -184,6 +185,8 @@ final class DetailGrosir
      */
     public function Retur(ReturGrosir $retur): array
     {
+        $baris = ReturGrosirDetail::query()->where('IdReturGrosir', $retur->Id)->orderBy('Urutan')->get();
+        $gudang = $this->infoGudang->AmbilBanyak(array_values($baris->pluck('IdGudang')->all()));
         $suratJalan = SuratJalan::query()->whereKey($retur->IdSuratJalan)->first();
         $faktur = $retur->IdFakturPenjualan === null ? null : FakturPenjualan::query()->whereKey($retur->IdFakturPenjualan)->first();
 
@@ -213,7 +216,7 @@ final class DetailGrosir
                 'NomorFaktur' => $faktur?->Nomor,
                 'UuidFaktur' => $faktur?->Uuid,
             ],
-            'Baris' => array_values(ReturGrosirDetail::query()->where('IdReturGrosir', $retur->Id)->orderBy('Urutan')->get()->map(
+            'Baris' => array_values($baris->map(
                 fn (ReturGrosirDetail $d): array => [
                     'Urutan' => $d->Urutan,
                     'NamaProduk' => $d->NamaProduk,
@@ -222,7 +225,7 @@ final class DetailGrosir
                     'Jumlah' => $d->Jumlah,
                     'Kondisi' => $d->Kondisi->value,
                     'LabelKondisi' => $d->Kondisi->AmbilLabel(),
-                    'NamaGudang' => $this->infoGudang->AmbilBanyak([$d->IdGudang])[$d->IdGudang]->nama ?? '',
+                    'NamaGudang' => $gudang[$d->IdGudang]->nama ?? '',
                     'Harga' => $d->Harga,
                     'Diskon' => $d->Diskon,
                     'Subtotal' => $d->Subtotal,

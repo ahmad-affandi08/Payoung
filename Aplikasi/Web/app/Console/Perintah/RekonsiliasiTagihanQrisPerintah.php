@@ -12,6 +12,7 @@ use App\Domain\Penjualan\Enum\StatusTagihanQris;
 use App\Domain\Penjualan\Enum\SumberTagihanQris;
 use App\Domain\Penjualan\Model\TagihanQris;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Audit P0 F-02: tiap 10 menit menyelesaikan tagihan QRIS dinamis yang hasil pembuatannya di gerbang tidak pasti.
@@ -27,6 +28,7 @@ final class RekonsiliasiTagihanQrisPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $berubah = 0;
+        $gagal = 0;
 
         try {
             // Hanya tenant yang punya tagihan tidak pasti atau menunggu yang sudah lewat batas (audit kinerja skala besar).
@@ -34,14 +36,20 @@ final class RekonsiliasiTagihanQrisPerintah extends Command
 
             foreach ($pengelola->IdTenantDenganPekerjaan(TagihanQris::class, fn ($q) => $q->where(fn ($w) => $w->where('Status', StatusTagihanQris::TidakPasti->value)->orWhere(fn ($m) => $m->where('Status', StatusTagihanQris::Menunggu->value)->where('KedaluwarsaPada', '<', $batas))->orWhere(fn ($l) => $l->where('Status', StatusTagihanQris::Lunas->value)->where('Sumber', SumberTagihanQris::Pos->value)->whereNull('UuidPenjualan')->where('PerluTinjauan', false)->whereNull('DitutupPada')->where('LunasPada', '<=', now()->subMinutes(RekonsiliasiTagihanQris::MENIT_TUNGGU_PENJUALAN))))) as $idTenant) {
                 $konteks->Atur($idTenant);
-                $berubah += $rekonsiliasi->Jalankan();
+
+                try {
+                    $berubah += $rekonsiliasi->Jalankan();
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$berubah} tagihan QRIS tidak pasti diselesaikan.");
+        $this->line("{$berubah} tagihan QRIS tidak pasti diselesaikan, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

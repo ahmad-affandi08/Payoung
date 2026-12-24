@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Komponen/Ui/card';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
 import type { BidangPengaturanGerbang, OpsiPenyediaGerbang, PropsGerbangPembayaran } from '@/Tipe/Pembayaran';
@@ -123,10 +124,7 @@ export default function HalamanGerbangPembayaran({
     };
 
     const Salin = (teks: string) => {
-        void navigator.clipboard
-            ?.writeText(teks)
-            .then(() => AturTersalin(true))
-            .catch(() => AturTersalin(false));
+        void SalinTeks(teks).then(AturTersalin);
     };
 
     return (

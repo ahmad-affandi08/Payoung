@@ -10,6 +10,7 @@ import '../GalatKasir.dart';
 import '../Penjualan/Keranjang.dart';
 import '../Penjualan/KonteksPenjualan.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 
 /// Isi deposit yang tersimpan di perangkat. Data cetak (pelanggan, kasir, metode) untuk bukti isi deposit hanya ada di
 /// memori setelah isi deposit dibuat.
@@ -142,43 +143,46 @@ class LayananDeposit {
     final uuid = _ulid.Buat();
     final ref = rapiReferensi == null || rapiReferensi.isEmpty ? null : rapiReferensi;
     late String nomor;
-    await repositori.Simpan(
-      kodePerangkat: kodePerangkat,
-      tanggal: yymmdd,
-      sekarang: sekarang,
-      susun: (urut) {
-        nomor = 'DEP/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
-        return (
-          isi: IsiDepositLokalCompanion.insert(
-            Uuid: uuid,
-            UuidShift: shift.Uuid,
-            Nomor: nomor,
-            UuidPelanggan: pelanggan.uuid,
-            NamaPelanggan: pelanggan.nama,
-            Jumlah: jumlah.KeString(),
-            UuidMetodePembayaran: metode.Uuid,
-            JenisMetode: metode.Jenis,
-            NamaMetode: metode.Nama,
-            Referensi: Value(ref),
-            DibuatPada: sekarang,
-          ),
-          outbox: ItemOutbox(
-            jenis: jenisOutbox,
-            uuid: uuid,
-            data: {
-              'UuidPelanggan': pelanggan.uuid,
-              'Jumlah': jumlah.KeString(),
-              'UuidMetodePembayaran': metode.Uuid,
-              'Referensi': ref,
-              'UuidShift': shift.Uuid,
-              'UuidPengguna': kasir.uuid,
-              'Nomor': nomor,
-              'DibuatPada': sekarang.toIso8601String(),
-            },
-          ),
-        );
-      },
-    );
+    await repositoriKasir.db.transaction(() async {
+      await LayananShift.PastikanMasihTerbuka(repositoriKasir, shift.Uuid);
+      return repositori.Simpan(
+        kodePerangkat: kodePerangkat,
+        tanggal: yymmdd,
+        sekarang: sekarang,
+        susun: (urut) {
+          nomor = 'DEP/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
+          return (
+            isi: IsiDepositLokalCompanion.insert(
+              Uuid: uuid,
+              UuidShift: shift.Uuid,
+              Nomor: nomor,
+              UuidPelanggan: pelanggan.uuid,
+              NamaPelanggan: pelanggan.nama,
+              Jumlah: jumlah.KeString(),
+              UuidMetodePembayaran: metode.Uuid,
+              JenisMetode: metode.Jenis,
+              NamaMetode: metode.Nama,
+              Referensi: Value(ref),
+              DibuatPada: sekarang,
+            ),
+            outbox: ItemOutbox(
+              jenis: jenisOutbox,
+              uuid: uuid,
+              data: {
+                'UuidPelanggan': pelanggan.uuid,
+                'Jumlah': jumlah.KeString(),
+                'UuidMetodePembayaran': metode.Uuid,
+                'Referensi': ref,
+                'UuidShift': shift.Uuid,
+                'UuidPengguna': kasir.uuid,
+                'Nomor': nomor,
+                'DibuatPada': sekarang.toIso8601String(),
+              },
+            ),
+          );
+        },
+      );
+    });
     return IsiDepositTersimpan(
       uuid: uuid,
       nomor: nomor,

@@ -148,6 +148,7 @@ export default function HalamanDaftarSatuan({ Satuan, Izin }: PropsDaftarSatuan)
     const { props } = usePage<PropsBersamaAplikasi>();
     const [sunting, AturSunting] = useState<Satuan | 'baru' | null>(null);
     const [hapus, AturHapus] = useState<Satuan | null>(null);
+    const [menghapus, AturMenghapus] = useState(false);
 
     return (
         <TataLetakAplikasi judul="Satuan">
@@ -187,11 +188,16 @@ export default function HalamanDaftarSatuan({ Satuan, Izin }: PropsDaftarSatuan)
                 <DialogKonfirmasi
                     judul={`Hapus satuan ${hapus.Nama}?`}
                     labelAksi="Hapus satuan"
+                    memproses={menghapus}
                     saatBatal={() => AturHapus(null)}
                     saatKonfirmasi={() =>
                         router.delete(`/kelola/satuan/${hapus.Uuid}`, {
                             preserveScroll: true,
-                            onFinish: () => AturHapus(null),
+                            onStart: () => AturMenghapus(true),
+                            onFinish: () => {
+                                AturMenghapus(false);
+                                AturHapus(null);
+                            },
                         })
                     }
                 >

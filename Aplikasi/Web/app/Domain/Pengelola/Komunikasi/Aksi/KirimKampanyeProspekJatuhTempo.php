@@ -94,18 +94,22 @@ final class KirimKampanyeProspekJatuhTempo
             ->update(['Status' => StatusPenerimaSiaran::Gagal->value, 'Alasan' => 'Proses pengiriman terputus.']);
 
         $awalHari = Carbon::now('Asia/Jakarta')->startOfDay()->setTimezone((string) config('app.timezone'));
-        $sudahHariIni = PenerimaKampanyeProspek::query()
-            ->where('IdKampanyeProspek', $kampanye->Id)
-            ->where('Status', StatusPenerimaSiaran::Terkirim->value)
-            ->where('DikirimPada', '>=', $awalHari)
-            ->count();
-        $jatah = min($kampanye->BatasPerHari - $sudahHariIni, self::BATCH_PER_PUTARAN);
 
-        if ($jatah <= 0) {
-            return 0;
-        }
+        $ids = DB::transaction(function () use ($kampanye, $awalHari): array {
+            // Dikunci supaya dua putaran bersamaan tidak sama-sama memakai sisa jatah hari ini. Yang sedang diproses ikut dihitung.
+            KampanyeProspek::query()->whereKey($kampanye->Id)->lockForUpdate()->first();
+            $sudahHariIni = PenerimaKampanyeProspek::query()
+                ->where('IdKampanyeProspek', $kampanye->Id)
+                ->where(fn ($k) => $k
+                    ->where(fn ($t) => $t->where('Status', StatusPenerimaSiaran::Terkirim->value)->where('DikirimPada', '>=', $awalHari))
+                    ->orWhere('Status', StatusPenerimaSiaran::Diproses->value))
+                ->count();
+            $jatah = min($kampanye->BatasPerHari - $sudahHariIni, self::BATCH_PER_PUTARAN);
 
-        $ids = DB::transaction(function () use ($kampanye, $jatah): array {
+            if ($jatah <= 0) {
+                return [];
+            }
+
             $ids = array_values(array_map('intval', PenerimaKampanyeProspek::query()
                 ->where('IdKampanyeProspek', $kampanye->Id)
                 ->where('Status', StatusPenerimaSiaran::Menunggu->value)
@@ -121,6 +125,10 @@ final class KirimKampanyeProspekJatuhTempo
 
             return $ids;
         });
+
+        if ($ids === []) {
+            return 0;
+        }
 
         $terkirim = 0;
 

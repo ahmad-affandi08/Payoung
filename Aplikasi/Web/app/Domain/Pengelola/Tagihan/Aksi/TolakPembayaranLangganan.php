@@ -9,6 +9,7 @@ use App\Domain\Pengelola\Tagihan\Kueri\DaftarTagihanPlatform;
 use App\Domain\Pengelola\Tagihan\Surel\PembayaranLanggananDitolak;
 use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
+use App\Domain\Tenant\Enum\MetodePembayaranLangganan;
 use App\Domain\Tenant\Enum\StatusPembayaranLangganan;
 use App\Domain\Tenant\Model\PembayaranLangganan;
 use App\Domain\Tenant\Model\TagihanLangganan;
@@ -40,6 +41,11 @@ final class TolakPembayaranLangganan
 
             if ($pembayaran->Status !== StatusPembayaranLangganan::Menunggu) {
                 throw new PelanggaranAturanBisnis('SudahDiverifikasi', "Pembayaran ini sudah {$pembayaran->Status->AmbilLabel()}.");
+            }
+
+            // Menolak pembayaran gerbang yang masih menunggu membuat uang yang masuk sesudahnya tampak tidak punya tagihan.
+            if ($pembayaran->Metode !== MetodePembayaranLangganan::TransferManual) {
+                throw new PelanggaranAturanBisnis('BukanTransferManual', 'Hanya pembayaran transfer manual yang bisa ditolak petugas. Pembayaran lewat gerbang selesai otomatis dari penyedianya.');
             }
 
             $pembayaran->update([

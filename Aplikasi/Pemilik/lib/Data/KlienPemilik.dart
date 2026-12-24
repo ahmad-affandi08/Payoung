@@ -978,7 +978,8 @@ class DaftarNotifikasiPemilik {
 }
 
 /// Klien `/api/pemilik/v1` (PRD §16, OWN-01..08) dengan user token Sanctum + header `X-Tenant` (tenant aktif).
-/// Galat seragam `GalatApi`/`GalatJaringan` dari `klien_api`. 401 = token kedaluwarsa/dicabut → masuk ulang.
+/// Galat seragam `GalatApi`/`GalatJaringan` dari `klien_api`. 401 berbadan `Galat` = token kedaluwarsa/dicabut → masuk
+/// ulang; 401 tanpa badan itu datang dari perantara (`GalatServer`) dan bukan tanda sesi berakhir.
 class KlienPemilik {
   KlienPemilik({
     required this.alamatDasar,
@@ -988,7 +989,21 @@ class KlienPemilik {
     this.platform,
     http.Client? klien,
     this.batasWaktu = const Duration(seconds: 20),
-  }) : _klien = klien ?? http.Client();
+    DateTime Function()? ambilWaktu,
+  }) : _klien = klien ?? http.Client(),
+       _ambilWaktu = ambilWaktu ?? DateTime.now;
+
+  /// Jeda berturut-turut setelah server menolak dari lapisan jaringan, sama dengan `KlienPos` (D-389, D-415).
+  static const List<Duration> _jedaTahan = [
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+  ];
+  static const Duration _jedaTahanMaksimal = Duration(minutes: 10);
+  final DateTime Function() _ambilWaktu;
+  DateTime? _tahanSampai;
+  int _urutanTahan = 0;
 
   final Uri alamatDasar;
   final String versiAplikasi;
@@ -1046,7 +1061,9 @@ class KlienPemilik {
         await _Kirim('POST', 'masuk/google', {'IdToken': idToken, 'NamaPerangkat': namaPerangkat}, pakaiToken: false),
       );
 
-  Future<void> Keluar() => _Kirim('POST', 'keluar', null);
+  /// Mencabut [token] (token sesi yang baru dihapus dari perangkat) beserta pendaftaran push miliknya di server.
+  Future<void> Keluar(String token) =>
+      _Kirim('POST', 'keluar', null, pakaiToken: false, headerTambahan: {'Authorization': 'Bearer $token'});
 
   Future<HasilMasukPemilik> AmbilProfil() async => HasilMasukPemilik.DariJson(await _Kirim('GET', 'profil', null));
 
@@ -1242,16 +1259,22 @@ class KlienPemilik {
     String? prioritas,
     String? layarAsal,
     List<String> logSingkat = const [],
+    String? kunciIdempotensi,
   }) async => TiketBantuan.DariJson(
     UraiJson.AmbilPeta(
-      (await _Kirim('POST', 'bantuan/tiket', {
-        'Kategori': kategori,
-        'Judul': judul,
-        'Isi': isi,
-        'Prioritas': ?prioritas,
-        'LayarAsal': ?layarAsal,
-        if (logSingkat.isNotEmpty) 'LogSingkat': logSingkat,
-      }))['Tiket'],
+      (await _Kirim(
+        'POST',
+        'bantuan/tiket',
+        {
+          'Kategori': kategori,
+          'Judul': judul,
+          'Isi': isi,
+          'Prioritas': ?prioritas,
+          'LayarAsal': ?layarAsal,
+          if (logSingkat.isNotEmpty) 'LogSingkat': logSingkat,
+        },
+        headerTambahan: {'Idempotency-Key': ?kunciIdempotensi},
+      ))['Tiket'],
     ),
   );
 
@@ -1259,11 +1282,17 @@ class KlienPemilik {
     UraiJson.AmbilPeta((await _Kirim('GET', 'bantuan/tiket/${Uri.encodeComponent(uuidTiket)}', null))['Tiket']),
   );
 
-  Future<TiketBantuan> BalasTiketBantuan(String uuidTiket, String isi) async => TiketBantuan.DariJson(
-    UraiJson.AmbilPeta(
-      (await _Kirim('POST', 'bantuan/tiket/${Uri.encodeComponent(uuidTiket)}/balas', {'Isi': isi}))['Tiket'],
-    ),
-  );
+  Future<TiketBantuan> BalasTiketBantuan(String uuidTiket, String isi, {String? kunciIdempotensi}) async =>
+      TiketBantuan.DariJson(
+        UraiJson.AmbilPeta(
+          (await _Kirim(
+            'POST',
+            'bantuan/tiket/${Uri.encodeComponent(uuidTiket)}/balas',
+            {'Isi': isi},
+            headerTambahan: {'Idempotency-Key': ?kunciIdempotensi},
+          ))['Tiket'],
+        ),
+      );
 
   Future<DaftarNotifikasiPemilik> AmbilNotifikasi() async =>
       DaftarNotifikasiPemilik.DariJson(await _Kirim('GET', 'notifikasi', null));
@@ -1330,6 +1359,25 @@ class KlienPemilik {
   static String _Jalur(String jalur, Map<String, String> kueri) =>
       kueri.isEmpty ? jalur : '$jalur?${Uri(queryParameters: kueri).query}';
 
+  bool _SedangDitahan() => _tahanSampai?.isAfter(_ambilWaktu()) ?? false;
+
+  /// Penolakan dari perantara (firewall, pembatas laju hosting): 403 berbadan bukan JSON, atau 429 tanpa badan `Galat`.
+  static bool _DitolakPerantara(http.Response respons, Map<String, Object?>? json) => switch (respons.statusCode) {
+    403 => (json?.isEmpty ?? true) && !(respons.headers['content-type'] ?? '').contains('json'),
+    429 => json?['Galat'] is! Map<String, Object?>,
+    _ => false,
+  };
+
+  void _MulaiTahan(http.Response respons) {
+    var jeda = _jedaTahan[_urutanTahan.clamp(0, _jedaTahan.length - 1)];
+    final tunggu = Duration(seconds: int.tryParse(respons.headers['retry-after'] ?? '') ?? 0);
+    if (tunggu > jeda) {
+      jeda = tunggu < _jedaTahanMaksimal ? tunggu : _jedaTahanMaksimal;
+    }
+    _urutanTahan++;
+    _tahanSampai = _ambilWaktu().add(jeda);
+  }
+
   Future<Map<String, Object?>> _Kirim(
     String metode,
     String jalur,
@@ -1338,6 +1386,10 @@ class KlienPemilik {
     Map<String, String> headerTambahan = const {},
     List<http.MultipartFile>? berkas,
   }) async {
+    // Hanya pengambilan data (polling, muat ulang) yang ditahan. Aksi yang ditekan pemilik tetap dicoba sekali.
+    if (metode == 'GET' && _SedangDitahan()) {
+      throw const GalatJaringan('Server menolak sementara dari jaringan ini. Coba lagi sebentar lagi.');
+    }
     final alamat = alamatDasar.resolve('api/pemilik/v1/$jalur');
     // Unggah berkas (foto nota) memakai multipart; selainnya JSON.
     final http.BaseRequest permintaan = berkas == null
@@ -1377,46 +1429,61 @@ class KlienPemilik {
       throw const GalatJaringan('Tidak ada koneksi ke server.');
     } on http.ClientException catch (galat) {
       throw GalatJaringan(galat.message);
+    } on IOException {
+      // Jabat tangan TLS gagal (jam perangkat salah, jaringan berhalaman login): sama dengan offline.
+      throw const GalatJaringan('Koneksi ke server gagal. Periksa jaringan dan jam perangkat.');
+    }
+    final terurai = _Urai(respons.body);
+    if (_DitolakPerantara(respons, terurai)) {
+      _MulaiTahan(respons);
+      throw GalatJaringan(
+        'Server menolak sementara dari jaringan ini (${respons.statusCode}). Coba lagi sebentar lagi.',
+      );
     }
     if (respons.statusCode >= 500) {
       throw GalatJaringan('Server sedang bermasalah (${respons.statusCode}). Coba lagi sebentar lagi.');
     }
 
-    final json = _Urai(respons.body);
+    _urutanTahan = 0;
+    _tahanSampai = null;
+
+    final json = terurai ?? const <String, Object?>{};
     if (respons.statusCode >= 400) {
       final galat = UraiJson.AmbilPetaAtauNull(json['Galat']);
-      final kesalahan = UraiJson.AmbilPetaAtauNull(json['errors']);
+      final petaKesalahan = UraiJson.AmbilPetaAtauNull(json['errors']);
+      final kesalahan = petaKesalahan == null || petaKesalahan.isEmpty ? null : petaKesalahan;
       throw GalatApi(
         kode: galat != null
             ? UraiJson.AmbilTeks(galat['Kode'], 'GalatServer')
             : kesalahan != null
             ? 'DataTidakValid'
-            : respons.statusCode == 401
-            ? 'SesiBerakhir'
             : 'GalatServer',
         pesan: galat != null
             ? UraiJson.AmbilTeks(galat['Pesan'], 'Permintaan ditolak server.')
             : kesalahan != null && kesalahan.values.first is List && (kesalahan.values.first! as List).isNotEmpty
             ? '${(kesalahan.values.first! as List).first}'
-            : respons.statusCode == 401
-            ? 'Sesi berakhir. Masuk lagi.'
             : 'Permintaan ditolak server (${respons.statusCode}).',
         statusHttp: respons.statusCode,
         bidang: kesalahan?.keys.first,
       );
     }
+    if (terurai == null || respons.statusCode >= 300) {
+      // Halaman HTML atau pengalihan (login wifi, proksi): permintaan tidak sampai ke Payoung, bukan keberhasilan.
+      throw const GalatJaringan('Jawaban bukan dari server Payoung. Periksa koneksi internet.');
+    }
     return json;
   }
 
-  static Map<String, Object?> _Urai(String isi) {
-    if (isi.isEmpty || !isi.trimLeft().startsWith('{')) {
+  /// Badan kosong = peta kosong (204). Null = badannya bukan JSON, jadi bukan jawaban server Payoung.
+  static Map<String, Object?>? _Urai(String isi) {
+    if (isi.trim().isEmpty) {
       return const {};
     }
     try {
       final hasil = jsonDecode(isi);
       return hasil is Map<String, Object?> ? hasil : const {};
     } on FormatException {
-      return const {};
+      return null;
     }
   }
 }

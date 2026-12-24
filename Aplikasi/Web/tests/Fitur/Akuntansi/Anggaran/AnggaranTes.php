@@ -13,6 +13,7 @@ use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\OutletPengguna;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Akuntansi\BantuanJurnal;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
@@ -209,6 +210,28 @@ describe('F8 anggaran vs realisasi (FIN-11)', function (): void {
             ->where('Laporan.AdaAnggaran', false));
         $akuntanB->put('/kelola/akuntansi/anggaran', ['Tahun' => 2026, 'Baris' => [['UuidAkun' => $uuidAkunA, 'PerBulan' => array_fill(0, 12, '1000')]]])->assertSessionHasErrors('Umum');
         expect(Anggaran::query()->count())->toBe(0);
+    });
+
+    it('simpan dan salin mengunci tenant sebelum membaca anggaran, supaya penyimpanan bersamaan tidak menabrak kunci unik', function (): void {
+        $t = BantuanPersediaan::SiapkanTenant();
+        $akuntan = BantuanPersediaan::MasukSebagai($this, $t['Tenant']->Id, PeranTenantBawaan::Akuntan);
+        $urutan = function (Closure $kirim): array {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $kirim();
+            $sql = array_column(DB::getQueryLog(), 'query');
+            DB::disableQueryLog();
+            $cari = fn (string $tabel): int => (int) array_key_first(array_filter($sql, fn (string $q): bool => str_contains($q, "from `{$tabel}`") && str_ends_with($q, 'for update')));
+
+            return [$cari('Tenant'), $cari('Anggaran')];
+        };
+
+        [$tenant, $anggaran] = $urutan(fn () => $akuntan->put('/kelola/akuntansi/anggaran', ['Tahun' => 2026, 'Baris' => [BarisAnggaran('6-2000', [9 => '1000000'])]])->assertSessionHasNoErrors());
+        expect($tenant)->toBeGreaterThan(0)->toBeLessThan($anggaran);
+
+        // Hanya simpan yang memakai kunci baris Anggaran, salin cukup kunci tenant.
+        [$tenant] = $urutan(fn () => $akuntan->post('/kelola/akuntansi/anggaran/salin?tahun=2027')->assertSessionHasNoErrors());
+        expect($tenant)->toBeGreaterThan(0)->and(Anggaran::query()->where('Tahun', 2027)->count())->toBe(1);
     });
 
     it('ekspor D-43: kop, selisih, capaian, dan status sesuai laporan', function (): void {

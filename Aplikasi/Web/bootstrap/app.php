@@ -7,8 +7,9 @@ use App\Http\Kontroler\Pengelola\GalatKontroler;
 use App\Http\Perantara\ArahkanDomainAplikasi;
 use App\Http\Perantara\AutentikasiPemilik;
 use App\Http\Perantara\AutentikasiPerangkat;
-use App\Http\Perantara\Pengelola\CatatMetrikApi;
+use App\Http\Perantara\BatasPermintaanPerRute;
 use App\Http\Perantara\PasangHeaderKeamanan;
+use App\Http\Perantara\Pengelola\CatatMetrikApi;
 use App\Http\Perantara\Pengelola\SiapkanSesiPengelola;
 use App\Http\Perantara\WajibLisensiSah;
 use App\Http\Respons\GalatApi;
@@ -48,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO,
         );
+
+        // Tiap rute `throttle:N,M` punya penghitung sendiri (bawaan Laravel berbagi satu penghitung untuk semua rute).
+        $middleware->alias(['throttle' => BatasPermintaanPerRute::class]);
 
         // Harus berjalan sebelum StartSession: cookie sesi pengelola terpisah dari tenant (BR-P01.4).
         $middleware->prepend(SiapkanSesiPengelola::class);

@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\JurnalDetail;
+use App\Domain\Karyawan\Enum\CakupanKomisi;
+use App\Domain\Karyawan\Enum\JenisKomisi;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Kueri\DaftarRekapGaji;
 use App\Domain\Karyawan\Layanan\PenghitungGajiProrata;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\AturanGaji;
+use App\Domain\Karyawan\Model\AturanKomisi;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Karyawan\Model\Komisi;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
 use App\Domain\Karyawan\Model\TunjanganKaryawan;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Penjualan\BantuanPenjualan;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
@@ -150,4 +156,34 @@ it('karyawan pilihan milik tenant lain atau siklus lain ditolak', function (): v
     $this->post('/kelola/karyawan/gaji', $isi + ['Karyawan' => [$tanpaGaji->Uuid]])->assertSessionHasErrors(['Karyawan' => 'Tidak ada gaji yang bisa dihitung untuk karyawan dan tanggal ini. Periksa gaji pokok dan tanggal kerjanya.']);
     BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
     expect(RekapGaji::query()->count())->toBe(0);
+});
+
+it('komisi karyawan yang tanggalnya terpotong rekap lain dihitung dari sisa tanggalnya dengan satu kueri per rentang', function (): void {
+    $k = BantuanPenjualan::Siapkan($this, 'Salon Komisi Terpotong');
+    $produk = BantuanPenjualan::BuatProdukBerstok($k['Gudang'], $k['Pemilik']->Id);
+    $staf = array_map(fn (string $nama): Karyawan => Karyawan::query()->create(['Nama' => $nama, 'GajiPokok' => '3100000', 'IdOutlet' => $k['Outlet']->Id]), ['Maya', 'Dewi']);
+    $uuid = array_map(fn (Karyawan $s): string => $s->Uuid, $staf);
+    AturanKomisi::query()->create(['Nama' => 'Umum 10%', 'Cakupan' => CakupanKomisi::Semua, 'Jenis' => JenisKomisi::Persen, 'Nilai' => '10']);
+    $item = BantuanPenjualan::Item($k, ['Baris' => [['Produk' => $produk, 'Jumlah' => '2', 'Harga' => '38500.00', 'Staf' => $uuid]]]);
+    expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$item]))->toBe([['Diterima', null]]);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $komisi = Komisi::query()->pluck('Jumlah', 'IdKaryawan');
+    $tanggal = CarbonImmutable::parse(Komisi::query()->firstOrFail()->TanggalBisnis);
+    $awal = $tanggal->startOfMonth();
+    BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+
+    // Tanggal 1 bulan itu sudah digaji lebih dulu, sisanya masih memuat tanggal penjualannya.
+    expect($tanggal->day)->toBeGreaterThan(1);
+    $this->post('/kelola/karyawan/gaji', ['Dari' => $awal->toDateString(), 'Sampai' => $awal->toDateString(), 'Karyawan' => $uuid])->assertSessionHasNoErrors();
+    $kueriKomisi = 0;
+    DB::listen(function ($kueri) use (&$kueriKomisi): void {
+        $kueriKomisi += (int) str_contains($kueri->sql, 'from `Komisi`');
+    });
+    $this->post('/kelola/karyawan/gaji', ['Periode' => $awal->format('Y-m')])->assertSessionHasNoErrors();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $baris = RekapGajiBaris::query()->where('IdRekapGaji', RekapGaji::query()->max('Id'))->pluck('Komisi', 'IdKaryawan');
+
+    // Satu untuk seluruh periode, satu untuk rentang sisa yang sama milik kedua karyawan.
+    expect($kueriKomisi)->toBe(2)
+        ->and($baris->sortKeys()->all())->toBe($komisi->sortKeys()->all());
 });

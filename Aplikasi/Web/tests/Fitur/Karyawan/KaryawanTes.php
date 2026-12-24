@@ -30,6 +30,8 @@ use Tests\TestCase;
  */
 
 beforeEach(function (): void {
+    // Jam dibekukan ke malam hari: `JamHariIni()` harus sudah lewat, karena absen dari masa depan ditolak.
+    $this->travelTo(CarbonImmutable::now('Asia/Jakarta')->setTime(22, 0));
     BantuanPendaftaran::SiapkanPrasyarat();
     Storage::fake('local');
 });
@@ -216,6 +218,27 @@ describe('F-18 absensi dari POS', function (): void {
             ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [ItemAbsensi('Absensi.Masuk', ['UuidPengguna' => $k['Kasir']->Uuid, 'MasukPada' => JamHariIni(8, 5)])]))->toBe([['Ditolak', 'KasirTidakDitemukan']]);
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(Absensi::query()->count())->toBe(1);
+    });
+
+    it('jam di masa depan ditolak. Masuk lagi sebelum absen lama ditutup dan kiriman yang sangat terlambat ditandai perlu dicek', function (): void {
+        $k = SiapkanKaryawan($this);
+        $iso = fn (CarbonImmutable $waktu): string => $waktu->utc()->toIso8601ZuluString();
+        $masuk = fn (string $waktu, string $uuid): array => ItemAbsensi('Absensi.Masuk', ['UuidPengguna' => $k['Kasir']->Uuid, 'MasukPada' => $waktu], $uuid);
+        [$lama, $pagi, $siang] = [BantuanKasir::Uuid(), BantuanKasir::Uuid(), BantuanKasir::Uuid()];
+        $besok = $iso(CarbonImmutable::now()->addDay());
+
+        expect(BantuanKasir::KirimRingkas($this, $k['Token'], [$masuk($besok, BantuanKasir::Uuid())]))->toBe([['Ditolak', 'WaktuTidakValid']])
+            ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [$masuk($iso(CarbonImmutable::now()->subDays(5)), $lama)]))->toBe([['Diterima', null]])
+            ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [
+                ItemAbsensi('Absensi.Keluar', ['UuidAbsensi' => $lama, 'UuidPengguna' => $k['Kasir']->Uuid, 'KeluarPada' => $besok]),
+                ItemAbsensi('Absensi.Keluar', ['UuidAbsensi' => $lama, 'UuidPengguna' => $k['Kasir']->Uuid, 'KeluarPada' => $iso(CarbonImmutable::now()->subDays(5)->addHour())]),
+            ]))->toBe([['Ditolak', 'WaktuTidakValid'], ['Diterima', null]])
+            ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [$masuk(JamHariIni(8, 0), $pagi), $masuk(JamHariIni(13, 0), $siang)]))->toBe([['Diterima', null], ['Diterima', null]]);
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $tanda = Absensi::query()->pluck('PerluDicek', 'Uuid');
+        expect((bool) $tanda[$lama])->toBeTrue()->and((bool) $tanda[$pagi])->toBeFalse()->and((bool) $tanda[$siang])->toBeTrue()
+            ->and(Absensi::query()->where('Uuid', $siang)->value('CatatanPeriksa'))->toContain('belum ditutup');
     });
 
     it('swafoto bukan JPEG, pengguna di luar outlet, dan karyawan nonaktif ditolak', function (): void {

@@ -12,6 +12,7 @@ import {
 } from '@/Komponen/Ui/alert-dialog';
 import { cn } from '@/Komponen/Ui/utils';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
+import { PESAN_GAGAL_SALIN } from '@/Pustaka/SalinTeks';
 
 /** Satu-satunya label tombol penutup, supaya setiap nilai rahasia berakhir dengan konfirmasi yang sama. */
 export const LABEL_SELESAI_RAHASIA = 'Saya sudah menyimpannya';
@@ -48,15 +49,21 @@ const kelasKotakNilai =
 
 function useSalin(teks: string) {
     const [tersalin, AturTersalin] = useState(false);
+    const [gagal, AturGagal] = useState(false);
 
-    const Salin = () => {
-        void navigator.clipboard
-            ?.writeText(teks)
-            .then(() => AturTersalin(true))
-            .catch(() => AturTersalin(false));
+    // Nilainya hanya tampil sekali, jadi salinan yang ditolak peramban harus terlihat (tanpa mengulang nilainya di toast).
+    const Salin = async () => {
+        try {
+            await navigator.clipboard.writeText(teks);
+            AturTersalin(true);
+            AturGagal(false);
+        } catch {
+            AturTersalin(false);
+            AturGagal(true);
+        }
     };
 
-    return { tersalin, Salin };
+    return { tersalin, gagal, Salin };
 }
 
 function Kapital(teks: string): string {
@@ -64,12 +71,12 @@ function Kapital(teks: string): string {
 }
 
 function TombolSalin({ teks, labelSalin, labelTersalin }: { teks: string; labelSalin: string; labelTersalin: string }) {
-    const { tersalin, Salin } = useSalin(teks);
+    const { tersalin, gagal, Salin } = useSalin(teks);
 
     return (
         <>
             <div>
-                <Tombol varian="sekunder" onClick={Salin}>
+                <Tombol varian="sekunder" onClick={() => void Salin()}>
                     {tersalin ? (
                         <>
                             <Check className="size-4" aria-hidden /> {labelTersalin}
@@ -84,6 +91,11 @@ function TombolSalin({ teks, labelSalin, labelTersalin }: { teks: string; labelS
             <p aria-live="polite" className="sr-only">
                 {tersalin ? `${labelTersalin} ke papan klip.` : ''}
             </p>
+            {gagal ? (
+                <p role="alert" className="text-keterangan font-semibold text-bahaya">
+                    {PESAN_GAGAL_SALIN}
+                </p>
+            ) : null}
         </>
     );
 }

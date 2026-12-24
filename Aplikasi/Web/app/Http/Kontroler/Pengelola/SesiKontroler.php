@@ -53,7 +53,8 @@ final class SesiKontroler extends Kontroler
         $kunciAkun = 'pengelola-masuk-akun:'.hash('sha256', $email);
 
         foreach ([[$kunciBatas, self::MAKS_PERCOBAAN], [$kunciIp, self::MAKS_GAGAL_PER_IP], [$kunciAkun, self::MAKS_GAGAL_PER_AKUN]] as [$kunci, $maks]) {
-            if (RateLimiter::tooManyAttempts($kunci, $maks)) {
+            // Jatah dipesan sebelum kata sandi diperiksa (`hit` atomik), supaya permintaan paralel tidak melewati batas.
+            if (RateLimiter::tooManyAttempts($kunci, $maks) || RateLimiter::hit($kunci, $kunci === $kunciBatas ? 60 : self::DETIK_JENDELA) > $maks) {
                 if ($kunci !== $kunciBatas) {
                     Log::warning('Percobaan masuk konsol pengelola diblokir sementara (dugaan penebakan kata sandi).', [
                         'Batas' => $kunci === $kunciIp ? 'PerIp' : 'PerAkun',
@@ -74,14 +75,12 @@ final class SesiKontroler extends Kontroler
         ]);
 
         if (! $berhasil) {
-            RateLimiter::hit($kunciBatas);
-            RateLimiter::hit($kunciIp, self::DETIK_JENDELA);
-            RateLimiter::hit($kunciAkun, self::DETIK_JENDELA);
-
             throw ValidationException::withMessages(['Email' => 'Email atau kata sandi salah.']);
         }
 
         RateLimiter::clear($kunciBatas);
+        RateLimiter::decrement($kunciIp, self::DETIK_JENDELA);
+        RateLimiter::decrement($kunciAkun, self::DETIK_JENDELA);
 
         $sesi = $permintaan->session();
         $sesi->regenerate();

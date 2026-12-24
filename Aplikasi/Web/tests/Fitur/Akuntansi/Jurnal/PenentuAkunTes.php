@@ -7,9 +7,14 @@ use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Kueri\KesiapanPeranAkun;
 use App\Domain\Akuntansi\Layanan\PenentuAkun;
 use App\Domain\Akuntansi\Layanan\PenjagaKunciPeriode;
+use App\Domain\Akuntansi\Layanan\PenyediaAkunPeran;
+use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\PemetaanAkun;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Event;
 use Tests\Pendukung\Akuntansi\BantuanJurnal;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
@@ -39,6 +44,33 @@ describe('F-05a PenentuAkun, KesiapanPeranAkun, PenjagaKunciPeriode (DesainF05a 
             ['Kunci' => 'SelisihHpp', 'Label' => 'Selisih HPP / penyesuaian persediaan'],
             ['Kunci' => 'EkuitasSaldoAwal', 'Label' => 'Ekuitas saldo awal'],
         ]]);
+    });
+
+    it('akun peran yang keburu dibuat transaksi lain menjadi tabrakan konkurensi yang bisa diulang, bukan galat unik', function (): void {
+        BantuanPersediaan::SiapkanTenant();
+        PemetaanAkun::query()->where('Kunci', PeranAkun::PiutangKlaimPemasok->value)->delete();
+        Akun::query()->where('Kode', '1-1460')->delete();
+        $pastikan = fn (): int => app(PenyediaAkunPeran::class)->Pastikan(PeranAkun::PiutangKlaimPemasok, '1-1460', 'Piutang Klaim Promosi Pemasok');
+        $sudah = false;
+        Event::listen('eloquent.creating: '.Akun::class, function () use (&$sudah): void {
+            if (! $sudah) {
+                $sudah = true;
+                Akun::query()->create(['Kode' => '1-1460', 'Nama' => 'Buatan transaksi lain', 'Jenis' => TipeAkun::Aset, 'SaldoNormal' => TipeAkun::Aset->AmbilSaldoNormal(), 'Sistem' => true]);
+            }
+        });
+
+        $galat = null;
+        try {
+            $pastikan();
+        } catch (Throwable $e) {
+            $galat = $e;
+        }
+
+        // Dikenali `PemrosesSinkron`, jadi item outbox diulang dan bukan ditolak sebagai UuidSudahDipakai.
+        expect($galat)->not->toBeNull()
+            ->and($galat)->not->toBeInstanceOf(UniqueConstraintViolationException::class)
+            ->and((new ConcurrencyErrorDetector)->causedByConcurrencyError($galat))->toBeTrue()
+            ->and($pastikan())->toBe(Akun::query()->where('Kode', '1-1460')->sole()->Id);
     });
 
     it('BR-02.4: pemetaan outlet dipakai untuk outlet itu, tanpa pemetaan tenant, outlet lain belum siap', function (): void {

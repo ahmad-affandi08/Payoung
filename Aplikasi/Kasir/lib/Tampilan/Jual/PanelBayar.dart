@@ -10,6 +10,7 @@ import '../Komponen/FormatAngka.dart';
 import '../Komponen/MasukanUang.dart';
 import '../../Aplikasi/Penyedia.dart';
 import '../../Data/BasisData/BasisDataKasir.dart';
+import '../../Domain/Diagnostik/LogLokal.dart';
 import '../../Domain/GalatKasir.dart';
 import '../../Domain/Pelanggan/LayananGiftCard.dart';
 import '../../Domain/Penjualan/AturanApotek.dart';
@@ -785,6 +786,9 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       _galat = null;
     });
     final syarat = _AmbilSyaratApotek();
+    // Dibaca di awal: setelah tersimpan panel ini bisa sudah dilepas dari pohon widget.
+    final log = ref.read(penyediaLogLokal);
+    var tersimpan = false;
     try {
       if (!await _PastikanPenyetujuTukar(k)) {
         return;
@@ -810,6 +814,7 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
             resep: syarat.CekWajibResep ? _resep : null,
             uuidApoteker: syarat.CekWajibApoteker && !_kasirApoteker ? _apoteker?.uuid : null,
           );
+      tersimpan = true;
       ref.read(penyediaKeranjang.notifier).Kosongkan();
       final sesi = ref.read(penyediaSesi.notifier);
       // Dibaca sebelum [widget.saatSelesai]: panel ini bisa dilepas dari pohon widget sesudahnya.
@@ -824,12 +829,23 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
       if (mounted) {
         setState(() => _galat = galat.pesan);
       }
+    } on Object catch (galat, jejak) {
+      // Basis data gagal menulis (disk penuh, berkas rusak): kasir harus tahu, dan jejaknya dibutuhkan dukungan. Galat
+      // sesudah penjualan tersimpan bukan gagal bayar, cukup dicatat. Mengulang aman: lihat `LayananPenjualan.Bayar`.
+      unawaited(log?.Catat(TingkatLog.galat, 'Bayar', galat, jejak: jejak) ?? Future<void>.value());
+      if (!tersimpan && mounted) {
+        setState(() => _galat = pesanGagalSimpan);
+      }
     } finally {
       if (mounted) {
         setState(() => _sibuk = false);
       }
     }
   }
+
+  static const String pesanGagalSimpan =
+      'Penjualan belum bisa disimpan karena ada masalah di perangkat ini. Coba selesaikan pembayaran lagi, transaksi '
+      'tidak akan tercatat dua kali.';
 
   Widget _BangunTunai(BuildContext context, KonteksPenjualan k) {
     final tagihan = _AmbilTagihanTamu(_HitungSisa(k, _metode));

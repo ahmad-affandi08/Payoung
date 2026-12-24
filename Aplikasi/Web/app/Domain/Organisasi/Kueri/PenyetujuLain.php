@@ -32,16 +32,14 @@ final class PenyetujuLain
 
         $peranBerizin = array_map('intval', PeranIzin::query()->where('KunciIzin', $izin->value)->pluck('IdPeran')->all());
 
-        foreach ($anggota as $a) {
-            if ($a->IdPeran === null || ! in_array($a->IdPeran, $peranBerizin, true)) {
-                continue;
-            }
+        $calon = $anggota->filter(fn (TenantPengguna $a): bool => $a->IdPeran !== null && in_array($a->IdPeran, $peranBerizin, true));
 
-            if ($a->SemuaOutlet || $idOutlet === null || OutletPengguna::query()->where('IdPengguna', $a->IdPengguna)->where('IdOutlet', $idOutlet)->exists()) {
-                return true;
-            }
+        if ($calon->isEmpty()) {
+            return false;
         }
 
-        return false;
+        return $idOutlet === null
+            || $calon->contains(fn (TenantPengguna $a): bool => $a->SemuaOutlet)
+            || OutletPengguna::query()->whereIn('IdPengguna', $calon->pluck('IdPengguna'))->where('IdOutlet', $idOutlet)->exists();
     }
 }

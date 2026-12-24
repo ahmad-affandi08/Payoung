@@ -19,19 +19,34 @@ final class JurnalSumber
      */
     public function Ambil(JenisSumberJurnal $jenis, int $idSumber): array
     {
-        return array_values(Jurnal::query()
-            ->where('JenisSumber', $jenis->value)
-            ->where('IdSumber', $idSumber)
-            ->orderBy('Id')
-            ->get()
-            ->map(fn (Jurnal $j): array => [
+        return $this->AmbilBanyak($jenis, [$idSumber])[$idSumber] ?? [];
+    }
+
+    /**
+     * Sama dengan `Ambil` untuk banyak dokumen sekaligus (daftar), dikunci IdSumber. Dokumen tanpa jurnal tidak ada.
+     *
+     * @param  list<int>  $idSumber
+     * @return array<int, list<array{Uuid: string, Nomor: string, Tanggal: string, Keterangan: string, TotalDebit: string, Pembalik: bool}>>
+     */
+    public function AmbilBanyak(JenisSumberJurnal $jenis, array $idSumber): array
+    {
+        $hasil = [];
+
+        if ($idSumber === []) {
+            return $hasil;
+        }
+
+        foreach (Jurnal::query()->where('JenisSumber', $jenis->value)->whereIn('IdSumber', $idSumber)->orderBy('Id')->get() as $j) {
+            $hasil[(int) $j->IdSumber][] = [
                 'Uuid' => $j->Uuid,
                 'Nomor' => $j->Nomor,
                 'Tanggal' => $j->Tanggal->format('Y-m-d'),
                 'Keterangan' => $j->Keterangan,
                 'TotalDebit' => $j->TotalDebit,
                 'Pembalik' => $j->IdJurnalDibalik !== null,
-            ])
-            ->all());
+            ];
+        }
+
+        return $hasil;
     }
 }

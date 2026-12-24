@@ -7,6 +7,9 @@
 const AwalanKunci = 'payoung:draf:';
 export const MasaBerlakuDrafMs = 7 * 24 * 60 * 60 * 1000;
 
+/** True sejak tombol Keluar ditekan: form yang ditutup sesudahnya tidak boleh menulis drafnya kembali. */
+let dikunci = false;
+
 export type IsiDraf<T> = { Versi: 1; Disimpan: string; Data: T };
 
 export function BuatKunciDraf(uuidTenant: string, uuidPengguna: string, nama: string): string {
@@ -14,6 +17,8 @@ export function BuatKunciDraf(uuidTenant: string, uuidPengguna: string, nama: st
 }
 
 export function BacaDraf<T>(kunci: string, sekarang: Date = new Date()): IsiDraf<T> | null {
+    dikunci = false;
+
     try {
         const mentah = window.localStorage.getItem(kunci);
 
@@ -43,6 +48,10 @@ export function BacaDraf<T>(kunci: string, sekarang: Date = new Date()): IsiDraf
 }
 
 export function TulisDraf<T>(kunci: string, data: T, sekarang: Date = new Date()): void {
+    if (dikunci) {
+        return;
+    }
+
     try {
         const isi: IsiDraf<T> = { Versi: 1, Disimpan: sekarang.toISOString(), Data: data };
 
@@ -58,4 +67,22 @@ export function HapusDraf(kunci: string): void {
     } catch {
         // Tidak ada yang perlu dihapus.
     }
+}
+
+/** Saat keluar: buang semua draf di peramban ini (isian pelanggan dan harga tidak tertinggal di komputer bersama). */
+export function BuangSemuaDraf(): void {
+    dikunci = true;
+
+    try {
+        Object.keys(window.localStorage)
+            .filter((kunci) => kunci.startsWith(AwalanKunci))
+            .forEach((kunci) => window.localStorage.removeItem(kunci));
+    } catch {
+        // Penyimpanan ditolak: tidak ada draf yang tersimpan.
+    }
+}
+
+/** Keluar gagal, pengguna masih di form: draf boleh ditulis lagi. */
+export function IzinkanDraf(): void {
+    dikunci = false;
 }

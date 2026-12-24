@@ -9,6 +9,7 @@ use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use App\Domain\Persediaan\Layanan\PembangunUlangSaldoStok;
 use App\Domain\Persediaan\Layanan\PemeriksaKonsistensiStok;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Membangun ulang / memeriksa saldo stok semua tenant (DesainF05a C.9). `--periksa` keluar dengan kode 1 bila ada
@@ -56,26 +57,32 @@ final class BangunUlangSaldoStokPerintah extends Command
             foreach ($daftar as $idTenant) {
                 $konteks->Atur($idTenant);
 
-                if (! $hanyaPeriksa) {
-                    $diperbaiki = $pembangun->Jalankan();
-                    $totalDiperbaiki += $diperbaiki;
+                try {
+                    if (! $hanyaPeriksa) {
+                        $diperbaiki = $pembangun->Jalankan();
+                        $totalDiperbaiki += $diperbaiki;
 
-                    if ($diperbaiki > 0) {
-                        $this->info("Tenant {$idTenant}: {$diperbaiki} saldo stok diperbaiki.");
+                        if ($diperbaiki > 0) {
+                            $this->info("Tenant {$idTenant}: {$diperbaiki} saldo stok diperbaiki.");
+                        }
                     }
-                }
 
-                $perbedaan = $pemeriksa->Periksa();
+                    $perbedaan = $pemeriksa->Periksa();
 
-                if ($perbedaan === []) {
-                    continue;
-                }
+                    if ($perbedaan === []) {
+                        continue;
+                    }
 
-                $tenantBermasalah++;
-                $this->error("Tenant {$idTenant}: ".count($perbedaan).' perbedaan'.($hanyaPeriksa ? '.' : ' yang tidak bisa diperbaiki otomatis.'));
+                    $tenantBermasalah++;
+                    $this->error("Tenant {$idTenant}: ".count($perbedaan).' perbedaan'.($hanyaPeriksa ? '.' : ' yang tidak bisa diperbaiki otomatis.'));
 
-                foreach ($perbedaan as $uraian) {
-                    $this->line("  - {$uraian}");
+                    foreach ($perbedaan as $uraian) {
+                        $this->line("  - {$uraian}");
+                    }
+                } catch (Throwable $e) {
+                    $tenantBermasalah++;
+                    report($e);
+                    $this->error("Tenant {$idTenant}: gagal diproses, lanjut ke tenant berikutnya.");
                 }
             }
         } finally {

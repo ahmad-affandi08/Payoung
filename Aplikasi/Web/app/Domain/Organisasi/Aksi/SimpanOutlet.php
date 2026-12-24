@@ -16,6 +16,7 @@ use App\Domain\Organisasi\Model\Outlet;
 use App\Domain\Referensi\Enum\ZonaWaktu;
 use App\Domain\Referensi\Kueri\WilayahKota;
 use App\Domain\Tenant\Layanan\PastikanBatasPaket;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,6 +42,16 @@ final class SimpanOutlet
     ) {}
 
     public function Jalankan(?Outlet $outlet, DataOutlet $data): Outlet
+    {
+        try {
+            return $this->SimpanDalamTransaksi($outlet, $data);
+        } catch (UniqueConstraintViolationException $galat) {
+            // Dua permintaan memakai kode yang sama pada saat bersamaan: indeks unik menahan yang kedua.
+            throw new PelanggaranAturanBisnis('BR-02.2', 'Kode '.mb_strtoupper(trim($data->kode)).' baru saja dipakai outlet lain. Pilih kode lain.', 'Kode');
+        }
+    }
+
+    private function SimpanDalamTransaksi(?Outlet $outlet, DataOutlet $data): Outlet
     {
         return DB::transaction(function () use ($outlet, $data): Outlet {
             $kode = mb_strtoupper(trim($data->kode));

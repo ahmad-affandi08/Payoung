@@ -5,6 +5,8 @@ import 'package:adaptor_perangkat/AdaptorPerangkat.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:klien_api/KlienApi.dart';
+import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
+import 'package:kasir/Data/RepositoriKasir.dart';
 import 'package:kasir/Domain/GalatKasir.dart';
 import 'package:kasir/Domain/Pelanggan/LayananDeposit.dart';
 import 'package:kasir/Domain/Penjualan/Keranjang.dart';
@@ -101,6 +103,30 @@ void main() {
     );
     final hasil = await u.deposit.Isi(pelanggan: ani, jumlah: Uang.DariBulat(20000), metode: tunai, kasir: rina, k: k);
     expect(hasil.nomor, endsWith('-0008'));
+  });
+
+  test('shift yang ditutup di tengah penyimpanan: deposit ditolak dan tidak ada yang tersimpan', () async {
+    final k = await u.MuatKonteks();
+    final shift = (await u.repositori.AmbilShiftAktif())!;
+    await u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(500000));
+    final jumlahOutbox = (await u.db.select(u.db.outbox).get()).length;
+    final layanan = LayananDeposit(
+      klien: u.klien,
+      repositori: u.repositoriDeposit,
+      repositoriKasir: _RepositoriShiftBasi(u.db, shift),
+      jam: () => u.jam,
+    );
+    await expectLater(
+      layanan.Isi(
+        pelanggan: ani,
+        jumlah: Uang.DariBulat(20000),
+        metode: k.metodePembayaran.firstWhere((m) => m.Jenis == 'Tunai'),
+        kasir: rina,
+        k: k,
+      ),
+      throwsA(isA<GalatKasir>().having((g) => g.kode, 'kode', 'ShiftSudahDitutup')),
+    );
+    expect(await u.db.select(u.db.outbox).get(), hasLength(jumlahOutbox));
   });
 
   test('paket tanpa deposit: isi ditolak FiturTidakAktif', () async {
@@ -208,4 +234,18 @@ void main() {
       expect(PenyusunDokumenKasir.SusunIsiDeposit(identitas, hasil).bukaLaci, isFalse);
     },
   );
+}
+
+/// Pembacaan pertama masih melihat shift terbuka, seperti kasir yang menekan simpan tepat sebelum shift ditutup.
+class _RepositoriShiftBasi extends RepositoriKasir {
+  _RepositoriShiftBasi(super.db, this._basi);
+
+  BarisShift? _basi;
+
+  @override
+  Future<BarisShift?> AmbilShiftAktif() async {
+    final basi = _basi;
+    _basi = null;
+    return basi ?? await super.AmbilShiftAktif();
+  }
 }

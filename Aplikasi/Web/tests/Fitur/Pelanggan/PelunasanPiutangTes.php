@@ -8,6 +8,7 @@ use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Organisasi\Model\OutletPengguna;
 use App\Domain\Pelanggan\Enum\StatusPembayaranPiutang;
 use App\Domain\Pelanggan\Enum\StatusPiutang;
 use App\Domain\Pelanggan\Model\Pelanggan;
@@ -18,6 +19,7 @@ use App\Domain\Penjualan\Model\MetodePembayaran;
 use App\Domain\Penjualan\Model\Penjualan;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
+use Tests\Pendukung\Akuntansi\BantuanJurnal;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Katalog\BantuanKatalog;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
@@ -237,4 +239,43 @@ describe('F-12 metode Tempo', function (): void {
             ->and(MetodePembayaran::query()->where('Jenis', JenisMetodePembayaran::Tempo->value)->sole()->Aktif)->toBeTrue()
             ->and(LogAudit::query()->where('Peristiwa', 'metode-pembayaran.buat')->count())->toBeGreaterThanOrEqual(1);
     });
+});
+
+/** Akuntan yang hanya berakses ke satu outlet cabang; piutang P2 dipindah ke cabang itu. */
+function MasukAkuntanCabang(TestCase $tes, array $k): void
+{
+    $cabang = BantuanJurnal::BuatOutlet();
+    $k['P2']->forceFill(['IdOutlet' => $cabang->Id])->save();
+    $akuntan = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Akuntan, semuaOutlet: false);
+    OutletPengguna::query()->create(['IdOutlet' => $cabang->Id, 'IdPengguna' => $akuntan->Id, 'IdPeran' => BantuanOrganisasi::Peran($k['Tenant']->Id, PeranTenantBawaan::Akuntan)->Id]);
+    BantuanOrganisasi::Masuk($tes, $akuntan, $k['Tenant']->Id);
+}
+
+it('akuntan terbatas outlet: form, simpan, daftar, detail, dan batal pelunasan hanya untuk piutang outletnya', function (): void {
+    $k = SiapkanPiutangDuaFaktur($this);
+    // Pemilik mencatat pelunasan yang memuat piutang kedua outlet.
+    $this->post('/kelola/piutang/pelunasan', IsianPelunasan($k, [[$k['P1'], '10000'], [$k['P2'], '10000']]))->assertSessionHasNoErrors();
+    $campuran = PembayaranPiutang::query()->sole();
+    MasukAkuntanCabang($this, $k);
+
+    $this->get("/kelola/piutang/pelunasan/buat?pelanggan={$k['Toko']->Uuid}")->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+        ->count('OpsiPelanggan', 1)
+        ->count('Piutang', 1)
+        ->where('Piutang.0.Uuid', $k['P2']->Uuid));
+
+    // Satu piutang di luar cakupan menolak seluruh pelunasan.
+    $this->post('/kelola/piutang/pelunasan', IsianPelunasan($k, [[$k['P1'], '5000'], [$k['P2'], '5000']]))->assertNotFound();
+    $this->get("/kelola/piutang/pelunasan/{$campuran->Uuid}")->assertNotFound();
+    $this->post("/kelola/piutang/pelunasan/{$campuran->Uuid}/batalkan", ['Alasan' => 'Salah pilih pelanggan'])->assertNotFound();
+    expect(PembayaranPiutang::query()->count())->toBe(1)->and($campuran->refresh()->Status)->toBe(StatusPembayaranPiutang::Diposting);
+
+    $this->post('/kelola/piutang/pelunasan', IsianPelunasan($k, [[$k['P2'], '5000']]))->assertSessionHasNoErrors()->assertRedirect();
+    $milikCabang = PembayaranPiutang::query()->orderByDesc('Id')->firstOrFail();
+    $this->getJson('/kelola/piutang/pelunasan')->assertOk()->assertJsonPath('Meta.Total', 1)->assertJsonPath('Data.0.Uuid', $milikCabang->Uuid);
+    $this->get("/kelola/piutang/pelunasan/{$milikCabang->Uuid}")->assertOk();
+    $this->post("/kelola/piutang/pelunasan/{$milikCabang->Uuid}/batalkan", ['Alasan' => 'Salah pilih pelanggan'])->assertSessionHasNoErrors()->assertRedirect();
+
+    // Akses semua outlet tidak berubah.
+    BantuanOrganisasi::Masuk($this, $k['Pemilik'], $k['Tenant']->Id)->getJson('/kelola/piutang/pelunasan')->assertJsonPath('Meta.Total', 2);
+    $this->getJson('/kelola/piutang')->assertJsonPath('Ringkasan.Total', '134000.00');
 });

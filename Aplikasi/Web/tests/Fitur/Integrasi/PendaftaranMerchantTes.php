@@ -494,6 +494,29 @@ describe('validasi isian dan foto', function (): void {
         expect(BerkasTersimpan())->toBe(0);
     });
 
+    it('foto selalu dikodekan ulang tanpa metadata asli, dan gambar yang tidak bisa diolah ditolak', function (): void {
+        $g = imagecreatetruecolor(40, 40);
+        ob_start();
+        imagejpeg($g, null, 5);
+        $polos = (string) ob_get_clean();
+        // Segmen APP1 (tempat EXIF/lokasi GPS) disisipkan sesudah penanda awal JPEG. Fotonya terlalu kecil untuk mengecil lagi.
+        $isi = "Exif\0\0RAHASIA-LOKASI";
+        $berMetadata = substr($polos, 0, 2)."\xFF\xE1".pack('n', strlen($isi) + 2).$isi.substr($polos, 2);
+        $penyimpan = app(PenyimpanBerkasKyc::class);
+
+        $path = $penyimpan->Simpan(1, UploadedFile::fake()->createWithContent('ktp.jpg', $berMetadata), 'Foto KTP');
+        expect($berMetadata)->toContain('RAHASIA-LOKASI')
+            ->and($penyimpan->Baca($path, 'ktp'))->Jenis->toBe('image/jpeg')->Isi->not->toContain('RAHASIA-LOKASI');
+        $penyimpan->Hapus($path);
+
+        // 6000 × 5000 = 30 juta piksel: melewati batas olah, jadi tidak disimpan mentah.
+        $ihdr = 'IHDR'.pack('NNCCCCC', 6000, 5000, 8, 2, 0, 0, 0);
+        $raksasa = "\x89PNG\r\n\x1A\n".pack('N', 13).$ihdr.pack('N', crc32($ihdr));
+        expect(fn () => $penyimpan->Simpan(1, UploadedFile::fake()->createWithContent('ktp.png', $raksasa), 'Foto KTP'))
+            ->toThrow(PelanggaranAturanBisnis::class, 'Foto KTP tidak bisa diolah.');
+        expect(BerkasTersimpan())->toBe(0);
+    });
+
     it('data tidak bisa diubah saat Ditinjau', function (): void {
         FakePartnerSukses();
         $toko = TokoMerchant();

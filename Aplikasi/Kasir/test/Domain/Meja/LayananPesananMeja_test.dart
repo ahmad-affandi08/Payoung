@@ -599,6 +599,23 @@ void main() {
       },
     );
 
+    test('perubahan yang terkirim saat snapshot sedang diminta tidak ditimpa snapshot lama', () async {
+      await Siapkan();
+      final lokal = await u.pesananMeja.Buka(kasir: rina, k: k, meja: await Meja(mejaD01));
+      u.server.penangan = (p) async {
+        // Putaran sinkron mengosongkan outbox selagi permintaan ini berjalan.
+        await u.db.delete(u.db.outbox).go();
+        return http.Response(
+          jsonEncode({'Pesanan': <Object?>[], 'Ditutup': <Object?>[]}),
+          200,
+          headers: {'content-type': 'application/json', 'etag': '"basi"'},
+        );
+      };
+      expect(await u.pesananMeja.Tarik(), isTrue);
+      expect((await u.repositoriMeja.PantauPesananTerbuka().first).map((p) => p.uuid), [lokal.uuid]);
+      expect(await u.repositori.AmbilPengaturan(KunciPengaturan.etagPesananTerbuka), '');
+    });
+
     test('K-12 minta bill & meja kotor: bayar lokal menandai meja, snapshot tidak menghapusnya sebelum penjualan terkirim, '
         'Meja.Bersih tertunda tidak dikembalikan snapshot', () async {
       await Siapkan();

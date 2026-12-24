@@ -11,6 +11,7 @@ use App\Domain\Pengelola\Tagihan\Surel\PembayaranLanggananDiterima;
 use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
 use App\Domain\Tenant\Enum\JenisTagihanLangganan;
+use App\Domain\Tenant\Enum\MetodePembayaranLangganan;
 use App\Domain\Tenant\Enum\StatusPembayaranLangganan;
 use App\Domain\Tenant\Enum\StatusTagihanLangganan;
 use App\Domain\Tenant\Layanan\PelunasTagihanLangganan;
@@ -54,6 +55,11 @@ final class TerimaPembayaranLangganan
                 ?? throw new PelanggaranAturanBisnis('LanggananTidakAda', 'Langganan tenant ini tidak ditemukan.');
             $tagihan = DaftarTagihanPlatform::KueriTagihan()->with('Paket')->whereKey($awal->IdTagihanLangganan)->lockForUpdate()->firstOrFail();
             $pembayaran = DaftarTagihanPlatform::KueriPembayaran()->whereKey($awal->Id)->lockForUpdate()->firstOrFail();
+
+            // Pembayaran gerbang dilunasi dari jawaban penyedianya, bukan dari pengakuan petugas.
+            if ($pembayaran->Metode !== MetodePembayaranLangganan::TransferManual) {
+                throw new PelanggaranAturanBisnis('BukanTransferManual', 'Hanya pembayaran transfer manual yang bisa diterima petugas. Pembayaran lewat gerbang lunas otomatis setelah penyedianya mengonfirmasi.');
+            }
 
             $diterima = Uang::Dari($jumlahDiterima);
             $hasil = $this->pelunas->Lunasi(

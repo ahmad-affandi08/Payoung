@@ -12,6 +12,12 @@ abstract class PenyimpanSesi {
   /// ([HapusSemua]) supaya pemilik tidak perlu mengetiknya lagi.
   static const String kunciAlamatServer = 'AlamatServer';
 
+  /// Token yang belum tercabut di server karena keluar saat offline (`alamat token`, dipisah spasi). Bertahan saat
+  /// keluar, dihapus begitu server mencabutnya.
+  static const String kunciCabutTertunda = 'CabutTertunda';
+
+  static const Set<String> kunciBertahan = {kunciAlamatServer, kunciCabutTertunda};
+
   Future<String?> Baca(String kunci);
 
   Future<void> Tulis(String kunci, String nilai);
@@ -33,7 +39,7 @@ class PenyimpanSesiAman implements PenyimpanSesi {
   @override
   Future<void> HapusSemua() async {
     for (final kunci in (await _penyimpan.readAll()).keys) {
-      if (kunci != PenyimpanSesi.kunciAlamatServer) {
+      if (!PenyimpanSesi.kunciBertahan.contains(kunci)) {
         await _penyimpan.delete(key: kunci);
       }
     }
@@ -51,5 +57,5 @@ class PenyimpanSesiMemori implements PenyimpanSesi {
   Future<void> Tulis(String kunci, String nilai) async => isi[kunci] = nilai;
 
   @override
-  Future<void> HapusSemua() async => isi.removeWhere((kunci, _) => kunci != PenyimpanSesi.kunciAlamatServer);
+  Future<void> HapusSemua() async => isi.removeWhere((kunci, _) => !PenyimpanSesi.kunciBertahan.contains(kunci));
 }

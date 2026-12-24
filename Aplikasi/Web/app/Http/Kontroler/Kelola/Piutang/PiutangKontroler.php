@@ -28,6 +28,7 @@ use App\Domain\Pelanggan\Kueri\DaftarPiutang;
 use App\Domain\Pelanggan\Kueri\DetailPembayaranPiutang;
 use App\Domain\Pelanggan\Kueri\PengaturanPengingatPiutangTenant;
 use App\Domain\Pelanggan\Layanan\NomorHp;
+use App\Domain\Pelanggan\Model\HapusBukuPiutang;
 use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\PembayaranPiutang;
 use App\Domain\Pelanggan\Model\Piutang;
@@ -59,7 +60,7 @@ final class PiutangKontroler extends DasarKelolaKontroler
 
         return ResponsTabel::Kirim($permintaan, 'Kelola/Piutang/Daftar', 'Piutang', fn (): array => $daftar->Terbuka($tabel, $hariIni, $this->IdOutletBoleh()), fn (): array => [
             'OpsiUmur' => array_map(fn (KelompokUmurPiutang $k): array => ['Nilai' => $k->value, 'Label' => $k->AmbilLabel()], KelompokUmurPiutang::cases()),
-            'OpsiPelanggan' => $daftar->AmbilOpsiPelanggan(),
+            'OpsiPelanggan' => $daftar->AmbilOpsiPelanggan($this->IdOutletBoleh()),
             'HariIni' => $hariIni->format('Y-m-d'),
             'Izin' => $this->AmbilIzin(),
             'Pengingat' => app(PengaturanPengingatPiutangTenant::class)->Ambil(),
@@ -168,7 +169,7 @@ final class PiutangKontroler extends DasarKelolaKontroler
     {
         $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_HAPUS_BUKU, DaftarPiutang::KOLOM_SARING);
 
-        return ResponsTabel::Kirim($permintaan, 'Kelola/Piutang/HapusBuku/Daftar', 'HapusBuku', fn (): array => $daftar->HapusBuku($tabel), fn (): array => [
+        return ResponsTabel::Kirim($permintaan, 'Kelola/Piutang/HapusBuku/Daftar', 'HapusBuku', fn (): array => $daftar->HapusBuku($tabel, $this->IdOutletBoleh()), fn (): array => [
             'OpsiStatus' => array_map(fn (StatusDokumenTerposting $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusDokumenTerposting::cases()),
             'Izin' => $this->AmbilIzin(),
         ]);
@@ -176,6 +177,8 @@ final class PiutangKontroler extends DasarKelolaKontroler
 
     public function BatalkanHapusBuku(AlasanPembelianPermintaan $permintaan, string $hapusBuku, BatalkanHapusBukuPiutang $batalkan): RedirectResponse
     {
+        $idOutlet = $this->IdOutletBoleh();
+        abort_if($idOutlet !== null && HapusBukuPiutang::query()->where('Uuid', $hapusBuku)->whereNotIn('IdOutlet', $idOutlet)->exists(), 404);
         $dokumen = $batalkan->Jalankan($hapusBuku, $permintaan->AmbilAlasan(), $this->Pelaku()->Id);
 
         return to_route('kelola.piutang.hapus-buku.daftar', ['cari' => $dokumen->Uuid])->with('Kilat', "{$dokumen->Nomor} dibatalkan. Piutang kembali menjadi tagihan terbuka.");
@@ -185,7 +188,7 @@ final class PiutangKontroler extends DasarKelolaKontroler
     {
         $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_PELUNASAN, DaftarPiutang::KOLOM_SARING);
 
-        return ResponsTabel::Kirim($permintaan, 'Kelola/Piutang/Pelunasan/Daftar', 'Pelunasan', fn (): array => $daftar->Pelunasan($tabel), fn (): array => [
+        return ResponsTabel::Kirim($permintaan, 'Kelola/Piutang/Pelunasan/Daftar', 'Pelunasan', fn (): array => $daftar->Pelunasan($tabel, $this->IdOutletBoleh()), fn (): array => [
             'OpsiStatus' => array_map(fn (StatusPembayaranPiutang $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusPembayaranPiutang::cases()),
             'Izin' => $this->AmbilIzin(),
         ]);
@@ -195,11 +198,12 @@ final class PiutangKontroler extends DasarKelolaKontroler
     public function EksporPelunasan(Request $permintaan, DaftarPiutang $daftar): SymfonyResponse
     {
         $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_PELUNASAN, DaftarPiutang::KOLOM_SARING);
+        $idOutlet = $this->IdOutletBoleh();
 
         return $this->SajikanDaftarTabel(
             $permintaan,
             $tabel,
-            fn (DataPermintaanTabel $t): array => $daftar->Pelunasan($t),
+            fn (DataPermintaanTabel $t): array => $daftar->Pelunasan($t, $idOutlet),
             'Daftar Pelunasan Piutang',
             'pelunasan-piutang',
             [
@@ -215,11 +219,12 @@ final class PiutangKontroler extends DasarKelolaKontroler
     public function EksporHapusBuku(Request $permintaan, DaftarPiutang $daftar): SymfonyResponse
     {
         $tabel = DataPermintaanTabel::Dari($permintaan->query(), DaftarPiutang::KOLOM_URUT, DaftarPiutang::URUT_BAWAAN_HAPUS_BUKU, DaftarPiutang::KOLOM_SARING);
+        $idOutlet = $this->IdOutletBoleh();
 
         return $this->SajikanDaftarTabel(
             $permintaan,
             $tabel,
-            fn (DataPermintaanTabel $t): array => $daftar->HapusBuku($t),
+            fn (DataPermintaanTabel $t): array => $daftar->HapusBuku($t, $idOutlet),
             'Daftar Hapus-Buku Piutang',
             'hapus-buku-piutang',
             [
@@ -241,26 +246,29 @@ final class PiutangKontroler extends DasarKelolaKontroler
         $terpilih = is_string($uuidPelanggan) && $uuidPelanggan !== '' ? Pelanggan::query()->where('Uuid', $uuidPelanggan)->firstOrFail() : null;
 
         return Inertia::render('Kelola/Piutang/Pelunasan/Form', [
-            'OpsiPelanggan' => $daftar->AmbilOpsiPelanggan(),
+            'OpsiPelanggan' => $daftar->AmbilOpsiPelanggan($this->IdOutletBoleh()),
             'OpsiAkun' => array_map(fn (array $a): array => ['Uuid' => $a['Uuid'], 'Kode' => $a['Kode'], 'Nama' => $a['Nama']], $akun->AmbilKasBank()),
             'UuidPelanggan' => $terpilih?->Uuid,
             'NamaPelanggan' => $terpilih?->Nama,
             'UuidPiutangAwal' => is_string($permintaan->query('piutang')) ? $permintaan->query('piutang') : null,
-            'Piutang' => $terpilih === null ? [] : $daftar->AmbilTerbukaPelanggan($terpilih->Id),
+            'Piutang' => $terpilih === null ? [] : $daftar->AmbilTerbukaPelanggan($terpilih->Id, $this->IdOutletBoleh()),
             'HariIni' => app(TanggalBisnisOutlet::class)->Hitung(null)->format('Y-m-d'),
         ]);
     }
 
     public function Simpan(SimpanPembayaranPiutangPermintaan $permintaan, SimpanPembayaranPiutang $simpan): RedirectResponse
     {
-        $p = $simpan->Jalankan($permintaan->AmbilData($this->Pelaku()->Id));
+        $data = $permintaan->AmbilData($this->Pelaku()->Id);
+        $idOutlet = $this->IdOutletBoleh();
+        abort_if($idOutlet !== null && Piutang::query()->whereIn('Uuid', array_keys($data->alokasi))->whereNotIn('IdOutlet', $idOutlet)->exists(), 404);
+        $p = $simpan->Jalankan($data);
 
         return to_route('kelola.piutang.pelunasan.detail', ['pelunasan' => $p->Uuid])->with('Kilat', "{$p->Nomor} dicatat. Sisa piutang sudah berkurang.");
     }
 
     public function Detail(string $pelunasan, DetailPembayaranPiutang $detail): Response
     {
-        $p = PembayaranPiutang::query()->where('Uuid', $pelunasan)->firstOrFail();
+        $p = $this->CariPelunasan($pelunasan);
         $izin = $this->AmbilIzin();
 
         return Inertia::render('Kelola/Piutang/Pelunasan/Detail', [
@@ -275,16 +283,22 @@ final class PiutangKontroler extends DasarKelolaKontroler
 
     public function CatatBuktiPotong(BuktiPotongPelunasanPermintaan $permintaan, string $pelunasan, CatatBuktiPotongPelunasan $catat): RedirectResponse
     {
-        $p = $catat->Jalankan(PembayaranPiutang::query()->where('Uuid', $pelunasan)->firstOrFail(), $permintaan->AmbilNomor(), $this->Pelaku()->Id);
+        $p = $catat->Jalankan($this->CariPelunasan($pelunasan), $permintaan->AmbilNomor(), $this->Pelaku()->Id);
 
         return to_route('kelola.piutang.pelunasan.detail', ['pelunasan' => $p->Uuid])->with('Kilat', "Nomor bukti potong {$p->Nomor} dicatat.");
     }
 
     public function Batalkan(AlasanPembelianPermintaan $permintaan, string $pelunasan, BatalkanPembayaranPiutang $batalkan): RedirectResponse
     {
-        $p = $batalkan->Jalankan(PembayaranPiutang::query()->where('Uuid', $pelunasan)->firstOrFail(), $permintaan->AmbilAlasan(), $this->Pelaku()->Id);
+        $p = $batalkan->Jalankan($this->CariPelunasan($pelunasan), $permintaan->AmbilAlasan(), $this->Pelaku()->Id);
 
         return to_route('kelola.piutang.pelunasan.detail', ['pelunasan' => $p->Uuid])->with('Kilat', "{$p->Nomor} dibatalkan. Sisa piutang dikembalikan.");
+    }
+
+    /** Pelunasan yang memuat piutang outlet di luar akses pelaku = 404. */
+    private function CariPelunasan(string $uuid): PembayaranPiutang
+    {
+        return DaftarPiutang::BatasiOutletPelunasan(PembayaranPiutang::query(), $this->IdOutletBoleh())->where('Uuid', $uuid)->firstOrFail();
     }
 
     /**

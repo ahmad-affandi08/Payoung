@@ -20,6 +20,9 @@ use Illuminate\Support\Collection;
  */
 final class LaporanKomisi
 {
+    /** Jumlah staf pada baris. `Porsi` tersimpan 4 desimal (1/3 = 0,3333), jadi mengalikannya membuat Σ bagian staf kurang dari dasar baris. */
+    private const JUMLAH_STAF = 'ROUND(1 / `Porsi`)';
+
     public const KOLOM_URUT = ['Nama', 'Bersih'];
 
     public const KOLOM_SARING = ['TanggalBisnis', 'Outlet'];
@@ -46,7 +49,7 @@ final class LaporanKomisi
             ->select(['Karyawan.Id', 'Karyawan.Uuid', 'Karyawan.Nama', 'Karyawan.Jabatan'])
             ->whereIn('Karyawan.Id', $saring(Komisi::query()->select('Komisi.IdKaryawan')))
             ->selectSub($saring(Komisi::query()->selectRaw('COUNT(*)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'JumlahBaris')
-            ->selectSub($saring(Komisi::query()->selectRaw('COALESCE(SUM(`Komisi`.`Dasar` * `Komisi`.`Porsi`), 0)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'TotalDasar')
+            ->selectSub($saring(Komisi::query()->selectRaw('COALESCE(SUM(`Komisi`.`Dasar` / '.self::JUMLAH_STAF.'), 0)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'TotalDasar')
             ->selectSub($saring(Komisi::query()->selectRaw('COALESCE(SUM(`Komisi`.`Jumlah`), 0)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'Kotor')
             ->selectSub($saring(Komisi::query()->selectRaw('COALESCE(SUM(`Komisi`.`JumlahDibatalkan`), 0)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'Dibatalkan')
             ->selectSub($saring(Komisi::query()->selectRaw('COALESCE(SUM(`Komisi`.`Jumlah` - `Komisi`.`JumlahDibatalkan`), 0)')->whereColumn('Komisi.IdKaryawan', 'Karyawan.Id')), 'Bersih')
@@ -129,7 +132,7 @@ final class LaporanKomisi
     }
 
     /**
-     * Realisasi penjualan per karyawan (target penjualan, v1.85): Σ (dasar baris − dasar dibatalkan) × porsi staf untuk
+     * Realisasi penjualan per karyawan (target penjualan, v1.85): Σ (dasar baris − dasar dibatalkan) ÷ jumlah staf untuk
      * tanggal bisnis dalam rentang. Hanya baris yang mencatat staf (`Baris.*.Staf`) yang terhitung.
      *
      * @return array<int, string> IdKaryawan → nilai
@@ -141,7 +144,7 @@ final class LaporanKomisi
         foreach (Komisi::query()
             ->whereBetween('TanggalBisnis', [$dari, $sampai])
             ->groupBy('IdKaryawan')
-            ->selectRaw('`IdKaryawan`, CAST(COALESCE(SUM(ROUND((`Dasar` - `DasarDibatalkan`) * `Porsi`, 2)), 0) AS DECIMAL(18,2)) AS `Nilai`')
+            ->selectRaw('`IdKaryawan`, CAST(COALESCE(SUM(ROUND((`Dasar` - `DasarDibatalkan`) / '.self::JUMLAH_STAF.', 2)), 0) AS DECIMAL(18,2)) AS `Nilai`')
             ->toBase()
             ->get() as $b) {
             $hasil[(int) $b->IdKaryawan] = self::Uang($b->Nilai);

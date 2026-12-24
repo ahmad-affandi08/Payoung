@@ -10,6 +10,7 @@ use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Akuntansi\Model\MutasiBank;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,7 +66,13 @@ final class PutuskanMutasiBank
                 throw new PelanggaranAturanBisnis('KandidatTidakValid', 'Jurnal itu tidak cocok dengan mutasi ini (akun, nominal, atau tanggal berbeda, atau sudah dicocokkan).', 'Jurnal');
             }
 
-            $mutasi->fill(['Status' => StatusMutasiBank::Cocok, 'IdJurnalDetail' => $baris->Id, 'DiputuskanOleh' => $idPengguna, 'DiputuskanPada' => now()])->save();
+            try {
+                $mutasi->fill(['Status' => StatusMutasiBank::Cocok, 'IdJurnalDetail' => $baris->Id, 'DiputuskanOleh' => $idPengguna, 'DiputuskanPada' => now()])->save();
+            } catch (UniqueConstraintViolationException) {
+                // Pengguna lain mencocokkan jurnal yang sama ke mutasi lain di antara pencarian kandidat dan penyimpanan.
+                throw new PelanggaranAturanBisnis('KandidatTidakValid', 'Jurnal ini baru saja dicocokkan ke mutasi lain. Muat ulang lalu pilih jurnal lain.', 'Jurnal');
+            }
+
             $this->audit->Catat('mutasi-bank.cocok', $mutasi, nilaiBaru: ['Jurnal' => $jurnal?->Nomor], idPengguna: $idPengguna);
 
             return $mutasi;

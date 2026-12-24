@@ -30,6 +30,8 @@ final class SimpanKupon
     {
         try {
             return DB::transaction(function () use ($pelaku, $data, $kupon): KuponLangganan {
+                $kupon = $kupon === null ? null : KuponLangganan::query()->lockForUpdate()->findOrFail($kupon->Id);
+
                 if ($kupon !== null && $kupon->Kode !== $data->kode) {
                     throw new PelanggaranAturanBisnis('KodeTidakBisaDiubah', 'Kode kupon tidak bisa diubah.', 'Kode');
                 }

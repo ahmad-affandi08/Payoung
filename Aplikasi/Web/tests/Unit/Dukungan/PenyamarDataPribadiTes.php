@@ -78,3 +78,17 @@ it('alamat email di dalam teks bebas (catatan, pesan) ikut disamarkan', function
 
     expect($hasil['Catatan'])->toBe('Hubungi b•••@contoh.id sebelum jam 5.');
 });
+
+it('daftar nilai di bawah kunci peka disamarkan satu per satu, objek di dalamnya tetap berbentuk objek', function (): void {
+    $hasil = $this->penyamar->Samarkan([
+        'NoHp' => ['6281234567890', '6281355550001', ''],
+        'Kontak' => ['Budi 0812', null],
+        'Pelanggan' => [['Nama' => 'Budi Santoso', 'JumlahTransaksi' => 3], 'Citra Dewi'],
+    ]);
+
+    expect($hasil)->toBe([
+        'NoHp' => ['••••••890', '••••••001', ''],
+        'Kontak' => ['•••••', null],
+        'Pelanggan' => [['Nama' => 'B•••', 'JumlahTransaksi' => 3], 'C•••'],
+    ]);
+});

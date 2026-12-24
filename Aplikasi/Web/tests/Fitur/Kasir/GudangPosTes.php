@@ -10,10 +10,12 @@ use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Domain\Persediaan\Aksi\KirimTransferStok;
 use App\Domain\Persediaan\Aksi\MulaiStokOpname;
 use App\Domain\Persediaan\Enum\StatusTransferStok;
+use App\Domain\Persediaan\Kueri\DokumenGudangPos;
 use App\Domain\Persediaan\Model\StokOpnameDetail;
 use App\Domain\Persediaan\Model\TransferStok;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
@@ -276,5 +278,47 @@ describe('stok opname', function (): void {
         $lain = SiapkanGudangPos($this);
         expect(KirimGudang($this, $lain['Token'], 'GET', 'gudang/opname')->json('Opname'))->toBe([]);
         $hitung($lain['Token'], $lain['StafGudang']->Uuid, [['UuidProduk' => $lain['Produk']['Stok']->Uuid, 'JumlahFisik' => '1']])->assertNotFound();
+    });
+});
+
+describe('daftar dokumen tanpa kueri per dokumen', function (): void {
+    it('jumlah kueri daftar transfer dan opname tetap walau dokumennya bertambah, barisnya tidak tertukar', function (): void {
+        $k = SiapkanGudangPos($this);
+        $idPemilik = $k['Pemilik']->Id;
+        $lusa = CarbonImmutable::now('Asia/Jakarta')->subDays(3)->format('Y-m-d');
+        $gudangCabang = BantuanPersediaan::BuatGudang(BantuanDokumenPersediaan::BuatOutlet(), 'Toko Cabang Solo Baru', JenisGudang::Toko);
+        $gudangDua = BantuanPersediaan::BuatGudang($k['Outlet'], 'Gudang Belakang', JenisGudang::Gudang);
+        BantuanStokAwal::BuatDanPosting($gudangCabang, [BantuanStokAwal::Baris($k['Produk']['Stok'], '100', '38500'), BantuanStokAwal::Baris($k['Produk']['BahanBaku'], '20', '14750')], $idPemilik, $lusa);
+        BantuanStokAwal::BuatDanPosting($k['Gudang'], [BantuanStokAwal::Baris($k['Produk']['Stok'], '10', '38500')], $idPemilik, $lusa);
+        BantuanStokAwal::BuatDanPosting($gudangDua, [BantuanStokAwal::Baris($k['Produk']['BahanBaku'], '7', '14750')], $idPemilik, $lusa);
+        $kirim = fn (string $produk, string $jumlah): TransferStok => app(KirimTransferStok::class)->Jalankan(
+            BantuanDokumenPersediaan::DrafTransfer($gudangCabang, $k['Gudang'], [BantuanDokumenPersediaan::Baris($k['Produk'][$produk], $jumlah)]),
+            $idPemilik,
+        );
+        $hitung = function (Closure $kerja): array {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $hasil = $kerja();
+            DB::disableQueryLog();
+
+            return [count(DB::getQueryLog()), $hasil];
+        };
+        $daftar = app(DokumenGudangPos::class);
+        $idGudang = [$k['Gudang']->Id, $gudangDua->Id];
+
+        $kirim('Stok', '3');
+        app(MulaiStokOpname::class)->Jalankan($k['Gudang']->Id, null, false, null, $idPemilik);
+        [$transferSatu] = $hitung(fn () => $daftar->TransferMasuk($idGudang));
+        [$opnameSatu] = $hitung(fn () => $daftar->OpnameBerlangsung($idGudang));
+
+        $kirim('BahanBaku', '2.5');
+        app(MulaiStokOpname::class)->Jalankan($gudangDua->Id, null, false, null, $idPemilik);
+        [$transferDua, $transfer] = $hitung(fn () => $daftar->TransferMasuk($idGudang));
+        [$opnameDua, $opname] = $hitung(fn () => $daftar->OpnameBerlangsung($idGudang));
+
+        expect($transferDua)->toBe($transferSatu)->and($opnameDua)->toBe($opnameSatu)
+            ->and(array_map(fn (array $d): array => array_column($d['Baris'], 'Sisa', 'UuidProduk'), $transfer))->toBe([[$k['Produk']['Stok']->Uuid => '3.0000'], [$k['Produk']['BahanBaku']->Uuid => '2.5000']])
+            ->and(array_map(fn (array $d): array => array_column($d['Baris'], 'JumlahSistem', 'UuidProduk'), $opname))->toBe([[$k['Produk']['Stok']->Uuid => '10.0000'], [$k['Produk']['BahanBaku']->Uuid => '7.0000']])
+            ->and($opname[1]['NamaLokasi'])->toContain('Gudang Belakang');
     });
 });

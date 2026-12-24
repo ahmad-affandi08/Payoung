@@ -14,6 +14,7 @@ use App\Domain\Persediaan\Model\StokOpname;
 use App\Domain\Persediaan\Model\StokOpnameDetail;
 use App\Domain\Persediaan\Model\TransferStok;
 use App\Domain\Persediaan\Model\TransferStokDetail;
+use Illuminate\Support\Collection;
 
 /**
  * Modul Gudang aplikasi (POS-25, F-05b): dokumen persediaan yang dikerjakan staf gudang dari perangkat di lokasi stok
@@ -48,7 +49,7 @@ final class DokumenGudangPos
             ->with('Detail')
             ->get();
 
-        return array_values($transfer->map(fn (TransferStok $t): array => $this->PetakanTransfer($t))->all());
+        return $this->PetakanTransfer($transfer);
     }
 
     /**
@@ -57,9 +58,7 @@ final class DokumenGudangPos
      */
     public function AmbilTransfer(string $uuid, array $idGudang): ?array
     {
-        $t = TransferStok::query()->where('Uuid', strtoupper($uuid))->whereIn('IdGudangTujuan', $idGudang)->with('Detail')->first();
-
-        return $t === null ? null : $this->PetakanTransfer($t);
+        return $this->PetakanTransfer(TransferStok::query()->where('Uuid', strtoupper($uuid))->whereIn('IdGudangTujuan', $idGudang)->with('Detail')->limit(1)->get())[0] ?? null;
     }
 
     /**
@@ -79,7 +78,7 @@ final class DokumenGudangPos
             ->orderBy('Id')
             ->get();
 
-        return array_values($opname->map(fn (StokOpname $o): array => $this->PetakanOpname($o))->all());
+        return $this->PetakanOpname($opname);
     }
 
     /**
@@ -88,20 +87,23 @@ final class DokumenGudangPos
      */
     public function AmbilOpname(string $uuid, array $idGudang): ?array
     {
-        $o = StokOpname::query()->where('Uuid', strtoupper($uuid))->whereIn('IdGudang', $idGudang)->first();
-
-        return $o === null ? null : $this->PetakanOpname($o);
+        return $this->PetakanOpname(StokOpname::query()->where('Uuid', strtoupper($uuid))->whereIn('IdGudang', $idGudang)->limit(1)->get())[0] ?? null;
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  Collection<int, TransferStok>  $transfer
+     * @return list<array<string, mixed>>
      */
-    private function PetakanTransfer(TransferStok $t): array
+    private function PetakanTransfer(Collection $transfer): array
     {
-        $gudang = $this->infoGudang->AmbilBanyak([$t->IdGudangAsal, $t->IdGudangTujuan]);
-        $produk = $this->infoProduk->AmbilBanyak(array_values(array_unique($t->Detail->pluck('IdProduk')->all())), true);
+        if ($transfer->isEmpty()) {
+            return [];
+        }
 
-        return [
+        $gudang = $this->infoGudang->AmbilBanyak(array_values($transfer->pluck('IdGudangAsal')->merge($transfer->pluck('IdGudangTujuan'))->unique()->all()));
+        $produk = $this->infoProduk->AmbilBanyak(array_values($transfer->flatMap(fn (TransferStok $t) => $t->Detail->pluck('IdProduk'))->unique()->all()), true);
+
+        return array_values($transfer->map(fn (TransferStok $t): array => [
             'Uuid' => $t->Uuid,
             'Nomor' => $t->Nomor,
             'Tanggal' => $t->Tanggal->format('Y-m-d'),
@@ -130,19 +132,25 @@ final class DokumenGudangPos
                     'Sisa' => ($sisa->BernilaiNegatif() ? Kuantitas::Nol() : $sisa)->KeString(),
                 ];
             })->all()),
-        ];
+        ])->all());
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  Collection<int, StokOpname>  $opname
+     * @return list<array<string, mixed>>
      */
-    private function PetakanOpname(StokOpname $o): array
+    private function PetakanOpname(Collection $opname): array
     {
-        $gudang = $this->infoGudang->AmbilBanyak([$o->IdGudang]);
-        $detail = StokOpnameDetail::query()->where('IdStokOpname', $o->Id)->orderBy('Urutan')->get();
-        $produk = $this->infoProduk->AmbilBanyak(array_values(array_unique($detail->pluck('IdProduk')->all())), true);
+        if ($opname->isEmpty()) {
+            return [];
+        }
 
-        return [
+        $gudang = $this->infoGudang->AmbilBanyak(array_values($opname->pluck('IdGudang')->unique()->all()));
+        $semuaDetail = StokOpnameDetail::query()->whereIn('IdStokOpname', $opname->pluck('Id')->all())->orderBy('Urutan')->get();
+        $produk = $this->infoProduk->AmbilBanyak(array_values($semuaDetail->pluck('IdProduk')->unique()->all()), true);
+        $detail = $semuaDetail->groupBy('IdStokOpname');
+
+        return array_values($opname->map(fn (StokOpname $o): array => [
             'Uuid' => $o->Uuid,
             'Nomor' => $o->Nomor,
             'NamaLokasi' => self::NamaLokasi($gudang[$o->IdGudang] ?? null),
@@ -152,7 +160,7 @@ final class DokumenGudangPos
             'SnapshotPada' => $o->SnapshotPada->toIso8601ZuluString(),
             'JumlahBaris' => $o->JumlahBaris,
             'JumlahDihitung' => $o->JumlahDihitung,
-            'Baris' => array_values($detail->map(function (StokOpnameDetail $d) use ($o, $produk): array {
+            'Baris' => array_values($detail->get($o->Id, collect())->map(function (StokOpnameDetail $d) use ($o, $produk): array {
                 $info = $produk[$d->IdProduk] ?? null;
 
                 return [
@@ -170,7 +178,7 @@ final class DokumenGudangPos
                     'JumlahFisik' => $d->JumlahFisik,
                 ];
             })->all()),
-        ];
+        ])->all());
     }
 
     private static function NamaLokasi(?DataInfoGudang $gudang): string

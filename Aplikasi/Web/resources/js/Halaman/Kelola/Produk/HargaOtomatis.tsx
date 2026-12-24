@@ -379,12 +379,18 @@ export default function HalamanHargaOtomatis(props: PropsHargaOtomatis) {
                 <DialogKonfirmasi
                     judul="Hitung ulang semua harga?"
                     labelAksi="Hitung ulang"
+                    memproses={memproses}
                     saatBatal={() => AturKonfirmasiHitung(false)}
                     saatKonfirmasi={() =>
                         router.post(
                             `${Alamat}/jalankan`,
                             {},
-                            { preserveScroll: true, onSuccess: () => AturKonfirmasiHitung(false) },
+                            {
+                                preserveScroll: true,
+                                onStart: () => AturMemproses(true),
+                                onSuccess: () => AturKonfirmasiHitung(false),
+                                onFinish: () => AturMemproses(false),
+                            },
                         )
                     }
                 >

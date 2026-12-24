@@ -32,9 +32,7 @@ final class JadwalkanUlangReservasi
 
     public function Jalankan(int $idTenant, Reservasi $reservasi, string $tanggal, string $jam, ?string $uuidStaf, int $idPengguna): Reservasi
     {
-        if (! in_array($reservasi->Status->value, ['Menunggu', 'Dikonfirmasi'], true)) {
-            throw new PelanggaranAturanBisnis('TidakBisaDijadwalkanUlang', 'Hanya reservasi yang belum datang yang bisa dipindah jadwalnya.', 'Status', 409);
-        }
+        $this->PastikanBisaDipindah($reservasi);
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) !== 1 || preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $jam) !== 1) {
             throw new PelanggaranAturanBisnis('WaktuTidakValid', 'Tanggal atau jam tidak valid.', 'Jam');
@@ -64,6 +62,8 @@ final class JadwalkanUlangReservasi
 
                     return DB::transaction(function () use ($idKaryawan, $reservasi, $mulai, $durasi, $idPengguna): Reservasi {
                         $r = Reservasi::query()->whereKey($reservasi->Id)->lockForUpdate()->firstOrFail();
+                        // Statusnya bisa berubah (check-in, selesai, batal) selama menunggu kunci staf.
+                        $this->PastikanBisaDipindah($r);
                         $lama = ['MulaiPada' => $r->MulaiPada->toIso8601String(), 'IdKaryawan' => $r->IdKaryawan];
                         $r->setAttribute('MulaiPada', $mulai->utc());
                         $r->setAttribute('SelesaiPada', $mulai->addMinutes($durasi)->utc());
@@ -85,5 +85,12 @@ final class JadwalkanUlangReservasi
         }
 
         throw new PelanggaranAturanBisnis('SlotTidakTersedia', 'Jam ini sudah tidak tersedia. Pilih jam lain.', 'Jam', 409);
+    }
+
+    private function PastikanBisaDipindah(Reservasi $reservasi): void
+    {
+        if (! in_array($reservasi->Status->value, ['Menunggu', 'Dikonfirmasi'], true)) {
+            throw new PelanggaranAturanBisnis('TidakBisaDijadwalkanUlang', 'Hanya reservasi yang belum datang yang bisa dipindah jadwalnya.', 'Status', 409);
+        }
     }
 }

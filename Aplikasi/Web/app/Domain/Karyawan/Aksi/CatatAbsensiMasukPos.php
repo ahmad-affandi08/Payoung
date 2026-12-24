@@ -14,6 +14,7 @@ use App\Domain\Karyawan\Layanan\PenyimpanSwafoto;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Organisasi\Kueri\AnggotaOutlet;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -24,9 +25,16 @@ use Throwable;
  * bila belum ada; karyawan nonaktif ditolak. Tanggal bisnis dari waktu masuk menurut jam tutup buku outlet. Swafoto
  * disimpan di disk privat (dibersihkan bila gagal/duplikat). Dengan aturan `WajibJadwal` (D-44) absen yang tidak sesuai
  * jadwal tetap diterima tetapi ditandai `DiluarJadwal` (bukti kehadiran fisik; perangkat bisa offline).
+ * Jam di masa depan ditolak. Kiriman yang sangat terlambat atau absen yang masih terbuka ditandai `PerluDicek`, karena jam
+ * dari perangkat ikut menentukan upah per hari masuk.
  */
 final class CatatAbsensiMasukPos
 {
+    /** Toleransi jam perangkat yang lebih cepat dari server, sama dengan `BukaShift`. */
+    public const TOLERANSI_JAM_DETIK = 600;
+
+    private const HARI_KIRIMAN_WAJAR = 3;
+
     public function __construct(
         private readonly AnggotaOutlet $anggota,
         private readonly PenentuKaryawanPengguna $penentu,
@@ -36,7 +44,7 @@ final class CatatAbsensiMasukPos
     ) {}
 
     /**
-     * @throws PelanggaranAturanBisnis KasirTidakDitemukan, KaryawanNonaktif, SwafotoTidakValid, UuidSudahDipakai
+     * @throws PelanggaranAturanBisnis KasirTidakDitemukan, KaryawanNonaktif, WaktuTidakValid, SwafotoTidakValid, UuidSudahDipakai
      */
     public function Jalankan(DataAbsensiPos $data): StatusItemSinkron
     {
@@ -57,6 +65,10 @@ final class CatatAbsensiMasukPos
             throw new PelanggaranAturanBisnis('KasirTidakDitemukan', 'Pengguna ini tidak terdaftar di outlet perangkat.', 'UuidPengguna');
         }
 
+        if ($data->waktu->greaterThan(CarbonImmutable::now()->addSeconds(self::TOLERANSI_JAM_DETIK))) {
+            throw new PelanggaranAturanBisnis('WaktuTidakValid', 'Waktu absen masuk ada di masa depan. Periksa jam perangkat.', 'MasukPada');
+        }
+
         $path = $data->swafoto === null ? null : $this->swafoto->Simpan($data->idTenant, $data->swafoto);
 
         try {
@@ -71,6 +83,11 @@ final class CatatAbsensiMasukPos
                 // untuk ditinjau pengelola (rekap absensi + Kotak Tindakan).
                 $diluar = $this->jadwal->Periksa($karyawan->Id, $data->idOutlet, $data->waktu) !== null;
 
+                $catatan = array_values(array_filter([
+                    Absensi::query()->where('IdKaryawan', $karyawan->Id)->whereNull('KeluarPada')->exists() ? 'Masuk lagi saat absen sebelumnya belum ditutup' : null,
+                    $data->waktu->lessThan(CarbonImmutable::now()->subDays(self::HARI_KIRIMAN_WAJAR)) ? 'Baru terkirim lebih dari '.self::HARI_KIRIMAN_WAJAR.' hari setelah jam absen' : null,
+                ]));
+
                 Absensi::query()->create([
                     'Uuid' => $data->uuid,
                     'IdKaryawan' => $karyawan->Id,
@@ -80,6 +97,8 @@ final class CatatAbsensiMasukPos
                     'MasukPada' => $data->waktu->utc(),
                     'PathSwafotoMasuk' => $path,
                     'DiluarJadwal' => $diluar,
+                    'PerluDicek' => $catatan !== [],
+                    'CatatanPeriksa' => $catatan === [] ? null : implode('. ', $catatan),
                 ]);
 
                 return StatusItemSinkron::Diterima;

@@ -158,4 +158,43 @@ void main() {
 
     expect(find.text('Tanggal 23 Sep, outlet Solo Baru.'), findsOneWidget);
   });
+
+  testWidgets('kirim ulang setelah sinyal putus memakai kunci yang sama. Isi yang diubah mendapat kunci baru', (
+    tester,
+  ) async {
+    var gagal = true;
+    server.penangan = (p) async =>
+        gagal && p.method == 'POST' ? throw http.ClientException('sinyal putus') : Penangan(p);
+    await PasangPemilik(tester, server: server, sesi: sesi);
+    await tester.tap(find.text('Lainnya'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Bantuan'), 200);
+    await tester.tap(find.text('Bantuan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buat tiket'));
+    await tester.pumpAndSettle();
+
+    Future<void> Kirim() async {
+      await tester.ensureVisible(find.text('Kirim tiket'));
+      await tester.tap(find.text('Kirim tiket'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.widgetWithText(TextField, 'Judul'), 'Laporan omzet tidak sesuai');
+    await tester.enterText(find.widgetWithText(TextField, 'Apa yang terjadi?'), 'Omzet kemarin beda dengan kasir.');
+    await Kirim();
+    await Kirim();
+    await tester.enterText(find.widgetWithText(TextField, 'Apa yang terjadi?'), 'Omzet dua hari beda dengan kasir.');
+    gagal = false;
+    await Kirim();
+
+    final kunci = [
+      for (final p in server.permintaan)
+        if (p.method == 'POST' && p.url.path.endsWith('/bantuan/tiket')) p.headers['Idempotency-Key'],
+    ];
+    expect(kunci, hasLength(3));
+    expect(kunci[0], isNotNull);
+    expect(kunci[1], kunci[0]);
+    expect(kunci[2], isNot(kunci[0]));
+  });
 }

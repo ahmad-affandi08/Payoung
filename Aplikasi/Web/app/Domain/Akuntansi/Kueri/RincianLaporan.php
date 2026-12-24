@@ -7,6 +7,7 @@ namespace App\Domain\Akuntansi\Kueri;
 use App\Domain\Akuntansi\Data\SaringLaporanKeuangan;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\SaldoNormal;
+use App\Domain\Akuntansi\Enum\TipeAkun;
 use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Bersama\Nilai\Uang;
@@ -29,14 +30,16 @@ final class RincianLaporan
     public function __construct(private readonly BukuBesar $bukuBesar) {}
 
     /**
-     * Mutasi satu akun dalam rentang laporan, urut tanggal naik.
+     * Mutasi satu akun dalam rentang laporan, urut tanggal naik. Akun laba rugi tanpa jurnal penutup tahun, supaya totalnya
+     * sama dengan angka di laporan laba rugi (jurnal penutup menolkan akun itu). Akun neraca tetap memuatnya.
      *
      * @return HasilRincian
      */
     public function Akun(Akun $akun, SaringLaporanKeuangan $saring): array
     {
         $tabel = DataPermintaanTabel::Dari(['perHalaman' => self::BATAS], [], '');
-        $hasil = $this->bukuBesar->AmbilTabel($akun, $saring, $tabel);
+        $labaRugi = in_array($akun->Jenis, [TipeAkun::Pendapatan, TipeAkun::Hpp, TipeAkun::Beban], true);
+        $hasil = $this->bukuBesar->AmbilTabel($akun, $saring, $tabel, tanpaTutupTahun: $labaRugi);
         $searah = $akun->SaldoNormal === SaldoNormal::Debit;
         $baris = [];
 

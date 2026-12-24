@@ -80,7 +80,8 @@ final class PencatatKomisiPenjualan
             foreach ($staf as $i => $k) {
                 $penuh = $pilih[$i] === null ? Uang::Nol() : self::Hitung($pilih[$i], $b);
                 // Aturan sama untuk semua staf: staf terakhir menerima sisa agar Σ bagian = komisi penuh baris.
-                $jumlah = $samaSemua && $i === count($staf) - 1 ? $penuh->Kurangi($terbagi) : $penuh->Kali($porsi);
+                // Pecahan dikalikan sebelum dibulatkan: 1/3 tidak punya bentuk desimal pasti, jadi `Uang::Kali` menolaknya.
+                $jumlah = $samaSemua && $i === count($staf) - 1 ? $penuh->Kurangi($terbagi) : Uang::Dari($porsi->multipliedBy($penuh->KeString())->toScale(Uang::SKALA, RoundingMode::HalfUp));
                 $terbagi = $terbagi->Tambah($jumlah);
 
                 if (isset($sudahAda[$b->idPenjualanDetail.':'.$k->Id])) {

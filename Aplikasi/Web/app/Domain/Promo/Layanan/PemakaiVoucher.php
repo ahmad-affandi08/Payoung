@@ -97,19 +97,41 @@ final class PemakaiVoucher
      */
     public function AmbilUntukPos(?string $kode): ?array
     {
-        if ($kode === null || trim($kode) === '') {
-            return null;
+        return $kode === null ? null : ($this->AmbilUntukPosBanyak([$kode])[Voucher::RapikanKode($kode)] ?? null);
+    }
+
+    /**
+     * Sama dengan `AmbilUntukPos` untuk banyak pesanan sekaligus. Kode kosong atau tidak dikenal tidak ada di hasil.
+     *
+     * @param  list<string>  $kode
+     * @return array<string, array{Kode: string, UuidPromo: string, NamaPromo: string, Promo: array<string, mixed>}> kunci = `Voucher::RapikanKode`
+     */
+    public function AmbilUntukPosBanyak(array $kode): array
+    {
+        $kode = array_values(array_unique(array_filter(array_map(Voucher::RapikanKode(...), $kode), fn (string $k): bool => $k !== '')));
+
+        if ($kode === []) {
+            return [];
         }
 
-        $voucher = Voucher::query()->where('Kode', Voucher::RapikanKode($kode))->first();
-        $promo = $voucher === null ? null : Promo::query()->find($voucher->IdPromo);
+        $voucher = Voucher::query()->whereIn('Kode', $kode)->get();
+        $promo = Promo::query()->whereKey($voucher->pluck('IdPromo')->unique()->all())->get()->keyBy('Id');
+        $hasil = [];
 
-        return $voucher === null || $promo === null ? null : [
-            'Kode' => $voucher->Kode,
-            'UuidPromo' => $promo->Uuid,
-            'NamaPromo' => $promo->Nama,
-            'Promo' => PromoBerlaku::PetakanUntukPos($promo),
-        ];
+        foreach ($voucher as $v) {
+            $p = $promo->get($v->IdPromo);
+
+            if ($p !== null) {
+                $hasil[Voucher::RapikanKode($v->Kode)] = [
+                    'Kode' => $v->Kode,
+                    'UuidPromo' => $p->Uuid,
+                    'NamaPromo' => $p->Nama,
+                    'Promo' => PromoBerlaku::PetakanUntukPos($p),
+                ];
+            }
+        }
+
+        return $hasil;
     }
 
     /**

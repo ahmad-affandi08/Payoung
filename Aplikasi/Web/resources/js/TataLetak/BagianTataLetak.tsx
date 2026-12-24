@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback } from '@/Komponen/Ui/avatar';
 import { Badge } from '@/Komponen/Ui/badge';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import type { StatusLanggananTenant, TenantAktif } from '@/Tipe/Aplikasi';
 import {
     Breadcrumb,
@@ -304,10 +305,15 @@ export function MenuAkun({
     const SalinId = (teks: string, e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
-        void navigator.clipboard.writeText(teks);
-        AturSudahSalin(true);
-        toast.success('ID Pelanggan berhasil disalin');
-        setTimeout(() => AturSudahSalin(false), 2000);
+        void SalinTeks(teks).then((berhasil) => {
+            if (!berhasil) {
+                return;
+            }
+
+            AturSudahSalin(true);
+            toast.success('ID Pelanggan berhasil disalin');
+            setTimeout(() => AturSudahSalin(false), 2000);
+        });
     };
 
     const adaTagihan = tenant?.TagihanTertunda !== null && tenant?.TagihanTertunda !== undefined;

@@ -10,6 +10,7 @@ use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * F-14a: membangun ulang `RingkasanPenjualanHarian` dari dokumen sumber untuk semua tenant (atau `--tenant`).
@@ -60,23 +61,30 @@ final class BangunUlangRingkasanPenjualanPerintah extends Command
         $daftar = $diminta === [] ? $semua : array_values(array_intersect(array_unique($diminta), $semua));
         $sebelumnya = $konteks->Ambil();
         $jumlahBaris = 0;
+        $gagal = 0;
 
         try {
             foreach ($daftar as $idTenant) {
                 $konteks->Atur($idTenant);
-                $hariIni = $tanggalBisnis->Hitung(null);
-                $daftarTanggal = $tanggalDiminta !== null ? [$tanggalDiminta] : [$hariIni->subDay(), $hariIni->subDays(2)];
 
-                foreach ($daftarTanggal as $t) {
-                    $jumlahBaris += $bangunUlang->Jalankan(CarbonImmutable::parse($t->toDateString()));
+                try {
+                    $hariIni = $tanggalBisnis->Hitung(null);
+                    $daftarTanggal = $tanggalDiminta !== null ? [$tanggalDiminta] : [$hariIni->subDay(), $hariIni->subDays(2)];
+
+                    foreach ($daftarTanggal as $t) {
+                        $jumlahBaris += $bangunUlang->Jalankan(CarbonImmutable::parse($t->toDateString()));
+                    }
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
                 }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line(count($daftar)." tenant diproses, {$jumlahBaris} baris ringkasan ditulis.");
+        $this->line(count($daftar)." tenant diproses, {$jumlahBaris} baris ringkasan ditulis, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

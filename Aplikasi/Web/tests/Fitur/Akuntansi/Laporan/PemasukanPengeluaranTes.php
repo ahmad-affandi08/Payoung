@@ -8,6 +8,7 @@ use App\Domain\Akuntansi\Aksi\SimpanTransaksiKasBank;
 use App\Domain\Akuntansi\Data\DataBarisJurnal;
 use App\Domain\Akuntansi\Data\DataJurnal;
 use App\Domain\Akuntansi\Data\DataTransaksiKasBank;
+use App\Domain\Akuntansi\Data\SaringLaporanKeuangan;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\JenisTransaksiKasBank;
 use App\Domain\Akuntansi\Enum\PeranAkun;
@@ -203,6 +204,20 @@ describe('D-255 pemasukan & pengeluaran', function (): void {
             ->and($keduanya['Ringkasan']['Keluar'])->toBe('1000000.00')
             ->and($keduanya['Masuk'])->toBe([])
             ->and($keduanya['Kecocokan']['Cocok'])->toBeTrue();
+    });
+
+    it('transaksi dini hari waktu usaha ikut dihitung walau tanggal server (UTC) masih kemarin', function (): void {
+        $uji = BantuanPersediaan::SiapkanTenant('Kedai Kopi Dini Hari');
+        // 18.30 UTC = 01.30 WIB keesokan harinya. Rentang sampai akhir bulan dipotong ke hari ini menurut zona usaha.
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 18:30:00', 'UTC'));
+        PostingJurnalUang(JenisSumberJurnal::Penjualan, 9101, '2026-10-21', [
+            DataBarisJurnal::Debit(PeranAkun::KasOutlet, Uang::Dari('75000.00')),
+            DataBarisJurnal::Kredit(PeranAkun::Penjualan, Uang::Dari('75000.00')),
+        ]);
+
+        $laporan = app(PemasukanPengeluaran::class)->Ambil(new SaringLaporanKeuangan('2026-10-01', '2026-10-31', null, null));
+
+        expect($laporan['Ringkasan']['Masuk'])->toBe('75000.00');
     });
 
     it('biaya layanan dipisah dari penjualan dan dibatasi kas yang benar-benar diterima', function (): void {

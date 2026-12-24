@@ -222,7 +222,9 @@ void main() {
         ? JsonUji({
             'Galat': {'Kode': 'KredensialSalah', 'Pesan': 'Email atau kata sandi salah.'},
           }, 422)
-        : JsonUji({'message': 'Unauthenticated.'}, 401);
+        : JsonUji({
+            'Galat': {'Kode': 'TokenTidakValid', 'Pesan': 'Sesi berakhir. Masuk lagi dengan email dan kata sandi.'},
+          }, 401);
     await PasangPemilik(tester, server: server, sesi: sesi);
     await Masuk(tester);
     expect(find.text('Email atau kata sandi salah.'), findsOneWidget);

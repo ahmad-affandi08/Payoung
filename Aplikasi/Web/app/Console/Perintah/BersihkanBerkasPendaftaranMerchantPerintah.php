@@ -9,6 +9,7 @@ use App\Domain\Integrasi\Aksi\BersihkanBerkasPendaftaranMerchant;
 use App\Domain\Integrasi\Model\PendaftaranMerchantPembayaran;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Tiap jam menghapus foto KYC sementara (KTP, selfie, foto tempat usaha) yang tersimpan lebih dari 24 jam. Foto
@@ -24,20 +25,27 @@ final class BersihkanBerkasPendaftaranMerchantPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $dibersihkan = 0;
+        $gagal = 0;
 
         try {
             $batas = now()->subHours((int) config('merchant.JamBerkasKedaluwarsa'));
 
             foreach ($pengelola->IdTenantDenganPekerjaan(PendaftaranMerchantPembayaran::class, fn ($q) => $q->where('BerkasDiunggahPada', '<', $batas)) as $idTenant) {
                 $konteks->Atur($idTenant);
-                $dibersihkan += $bersihkan->Jalankan();
+
+                try {
+                    $dibersihkan += $bersihkan->Jalankan();
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$dibersihkan} pendaftaran merchant dibersihkan berkasnya.");
+        $this->line("{$dibersihkan} pendaftaran merchant dibersihkan berkasnya, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

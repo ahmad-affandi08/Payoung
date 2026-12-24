@@ -105,35 +105,41 @@ final class AksiCepatKontroler extends DasarPemilikKontroler
         $kunci = $permintaan->header('Idempotency-Key');
         $kunciCache = is_string($kunci) && $kunci !== '' ? 'pemilik.pengeluaran:'.$this->IdTenant().':'.$this->Pengguna($permintaan)->Id.':'.hash('sha256', $kunci) : null;
 
-        if ($kunciCache !== null) {
-            $tersimpan = Cache::get($kunciCache);
+        if ($kunciCache !== null && ! Cache::add($kunciCache.':proses', true, 60)) {
+            throw new PelanggaranAturanBisnis('SedangDiproses', 'Pengeluaran ini sedang diproses. Tunggu sebentar lalu cek riwayat.', 'Umum', 409);
+        }
+
+        try {
+            // Dibaca setelah gembok didapat: kiriman pertama menyimpan hasil sebelum melepas gemboknya.
+            $tersimpan = $kunciCache === null ? null : Cache::get($kunciCache);
 
             if (is_array($tersimpan)) {
                 return response()->json($tersimpan);
             }
 
-            if (! Cache::add($kunciCache.':proses', true, 60)) {
-                throw new PelanggaranAturanBisnis('SedangDiproses', 'Pengeluaran ini sedang diproses. Tunggu sebentar lalu cek riwayat.', 'Umum', 409);
+            $transaksi = $catat->Jalankan(
+                $data['UuidKategori'],
+                $data['UuidAkunSumber'],
+                Uang::Dari($data['Jumlah']),
+                (string) ($data['Keterangan'] ?? ''),
+                $this->TanggalHariIni($idOutlet === null ? null : [$idOutlet]),
+                $idOutlet,
+                $permintaan->file('Foto'),
+                $this->Pengguna($permintaan)->Id,
+            );
+            $hasil = ['Pengeluaran' => ['Uuid' => $transaksi->Uuid, 'Nomor' => $transaksi->Nomor, 'Jumlah' => Uang::Dari($data['Jumlah'])->KeString(), 'BerLampiran' => $transaksi->PathLampiran !== null]];
+
+            if ($kunciCache !== null) {
+                Cache::put($kunciCache, $hasil, now()->addMinutes(self::MENIT_KUNCI_IDEMPOTEN));
+            }
+
+            return response()->json($hasil, 201);
+        } finally {
+            // Ditolak aturan bisnis: isian yang diperbaiki boleh langsung dikirim ulang dengan kunci yang sama.
+            if ($kunciCache !== null) {
+                Cache::forget($kunciCache.':proses');
             }
         }
-
-        $transaksi = $catat->Jalankan(
-            $data['UuidKategori'],
-            $data['UuidAkunSumber'],
-            Uang::Dari($data['Jumlah']),
-            (string) ($data['Keterangan'] ?? ''),
-            $this->TanggalHariIni($idOutlet === null ? null : [$idOutlet]),
-            $idOutlet,
-            $permintaan->file('Foto'),
-            $this->Pengguna($permintaan)->Id,
-        );
-        $hasil = ['Pengeluaran' => ['Uuid' => $transaksi->Uuid, 'Nomor' => $transaksi->Nomor, 'Jumlah' => Uang::Dari($data['Jumlah'])->KeString(), 'BerLampiran' => $transaksi->PathLampiran !== null]];
-
-        if ($kunciCache !== null) {
-            Cache::put($kunciCache, $hasil, now()->addMinutes(self::MENIT_KUNCI_IDEMPOTEN));
-        }
-
-        return response()->json($hasil, 201);
     }
 
     /** Pengguna dibatasi ke dua outlet atau lebih: pengeluaran tanpa outlet tidak bisa dipastikan milik outlet mana. */

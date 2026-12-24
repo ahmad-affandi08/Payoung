@@ -71,6 +71,28 @@ void main() {
           .map((o) => jsonDecode(o.Data) as Map<String, Object?>)
           .last;
 
+  testWidgets('penjualan gagal ditulis: pesan tampil, keranjang utuh, dan Bayar diulang mencatat satu penjualan', (
+    tester,
+  ) async {
+    final u = await MasukJual(tester, const Size(1280, 900));
+    await BukaBayar(tester);
+    await tester.runAsync(
+      () => u.db.customStatement(
+        "CREATE TRIGGER GagalSimpan BEFORE INSERT ON PenjualanDetail BEGIN SELECT RAISE(ABORT, 'disk penuh'); END",
+      ),
+    );
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Tunai'));
+    await Ketuk(tester, find.widgetWithText(FilledButton, 'Uang pas'));
+    expect(find.text('Pembayaran berhasil'), findsNothing);
+    expect(find.textContaining('Penjualan belum bisa disimpan'), findsOneWidget);
+    expect(await tester.runAsync(() => u.db.select(u.db.penjualan).get()), isEmpty);
+
+    await tester.runAsync(() => u.db.customStatement('DROP TRIGGER GagalSimpan'));
+    await BayarTunaiPas(tester);
+    expect(await tester.runAsync(() => u.db.select(u.db.penjualan).get()), hasLength(1));
+    await Lepas(tester, u);
+  });
+
   testWidgets('F-16a: pelanggan baru dipilih dari layar Bayar dan ikut ke penjualan (1280dp)', (tester) async {
     final u = await MasukJual(tester, const Size(1280, 900));
     await BukaBayar(tester);

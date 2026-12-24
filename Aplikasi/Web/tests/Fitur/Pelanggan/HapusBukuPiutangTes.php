@@ -8,6 +8,7 @@ use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Organisasi\Model\OutletPengguna;
 use App\Domain\Pelanggan\Enum\StatusPembayaranPiutang;
 use App\Domain\Pelanggan\Enum\StatusPiutang;
 use App\Domain\Pelanggan\Layanan\PencatatPiutangPenjualan;
@@ -16,6 +17,7 @@ use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\PembayaranPiutang;
 use App\Domain\Pelanggan\Model\Piutang;
 use Inertia\Testing\AssertableInertia;
+use Tests\Pendukung\Akuntansi\BantuanJurnal;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Pembelian\BantuanPembelian;
@@ -212,4 +214,18 @@ describe('E8 hapus-buku piutang', function (): void {
         $this->get('/kelola/piutang/hapus-buku')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h->has('HapusBuku.Data', 0));
         $this->post("/kelola/piutang/hapus-buku/{$dokumen->Uuid}/batalkan", ['Alasan' => 'Bukan milik tenant ini'])->assertSessionHasErrors('Umum');
     });
+});
+
+it('akuntan terbatas outlet tidak melihat dan tidak bisa membatalkan hapus-buku outlet lain', function (): void {
+    $k = SiapkanPiutangHapusBuku($this);
+    $this->post("/kelola/piutang/{$k['P1']->Uuid}/hapus-buku", IsianHapusBuku())->assertSessionHasNoErrors();
+    $dokumen = HapusBukuPiutang::query()->sole();
+    $cabang = BantuanJurnal::BuatOutlet();
+    $akuntan = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Akuntan, semuaOutlet: false);
+    OutletPengguna::query()->create(['IdOutlet' => $cabang->Id, 'IdPengguna' => $akuntan->Id, 'IdPeran' => BantuanOrganisasi::Peran($k['Tenant']->Id, PeranTenantBawaan::Akuntan)->Id]);
+    BantuanOrganisasi::Masuk($this, $akuntan, $k['Tenant']->Id);
+
+    $this->getJson('/kelola/piutang/hapus-buku')->assertOk()->assertJsonPath('Meta.Total', 0);
+    $this->post("/kelola/piutang/hapus-buku/{$dokumen->Uuid}/batalkan", ['Alasan' => 'Pelanggan ternyata sanggup membayar'])->assertNotFound();
+    expect($dokumen->refresh()->Status)->toBe(StatusDokumenTerposting::Diposting);
 });

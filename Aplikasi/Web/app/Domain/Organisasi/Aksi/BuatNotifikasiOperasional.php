@@ -34,10 +34,17 @@ final class BuatNotifikasiOperasional
             ->where('Status', StatusKeanggotaan::Aktif->value)
             ->pluck('IdPengguna');
         $dibuat = 0;
+        // Butir yang dikabarkan hanya bergantung pada izin dan cakupan outlet, bukan orangnya: anggota yang aksesnya sama
+        // memakai satu hasil, karena Kotak Tindakan menjalankan puluhan kueri.
+        $butirPerAkses = [];
+        $perangkatPerAkses = [];
 
         foreach ($anggota as $id) {
             $konteks = $this->konteks->Buat($idTenant, (int) $id, $hariIni);
-            foreach ($this->kotak->Ambil($konteks) as $butir) {
+            $kunciAkses = (string) json_encode([$konteks->pemilik, $konteks->izin, $konteks->idOutletBoleh]);
+            $butirPerAkses[$kunciAkses] ??= $this->kotak->Ambil($konteks);
+
+            foreach ($butirPerAkses[$kunciAkses] as $butir) {
                 $jenis = match ($butir->kunci) {
                     'shift.tinjauan' => JenisNotifikasiPengguna::SelisihKas,
                     'stok.kritis' => JenisNotifikasiPengguna::StokKritis,
@@ -61,7 +68,11 @@ final class BuatNotifikasiOperasional
 
             if ($konteks->CekIzin(IzinTenant::PerangkatLihat->value)) {
                 // Hanya perangkat di outlet yang sedang buka (D-269), jadi perangkat yang dimatikan saat toko tutup tidak dikabarkan.
-                $jumlah = count($this->perangkat->AmbilTidakTerhubung($konteks->idOutletBoleh));
+                [$jumlah, $macet] = $perangkatPerAkses[$kunciAkses] ??= [
+                    count($this->perangkat->AmbilTidakTerhubung($konteks->idOutletBoleh)),
+                    count($this->perangkat->AmbilAntreanMacet($konteks->idOutletBoleh)),
+                ];
+
                 if ($jumlah > 0) {
                     $dibuat += (int) ($this->buat->Jalankan(
                         (int) $id,
@@ -74,7 +85,6 @@ final class BuatNotifikasiOperasional
                 }
 
                 // Antrean kirim yang macet: transaksi sudah ada di kasir tetapi belum sampai ke server. Berlaku walau outlet tutup.
-                $macet = count($this->perangkat->AmbilAntreanMacet($konteks->idOutletBoleh));
                 if ($macet > 0) {
                     $dibuat += (int) ($this->buat->Jalankan(
                         (int) $id,

@@ -9,6 +9,7 @@ import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import DialogFormulir from '@/Komponen/Tindakan/DialogFormulir';
 import Tombol from '@/Komponen/Formulir/Tombol';
+import { TulisTanggal } from '@/Pustaka/Tanggal';
 import type { PropsBersamaAplikasi } from '@/Tipe/Aplikasi';
 import type { BarisPelanggan } from '@/Tipe/Pelanggan';
 
@@ -73,7 +74,7 @@ export function IsiFormulirPelanggan({
     const [memproses, AturMemproses] = useState(false);
     // "Simpan & tambah lagi": server membuka formulir kosong lagi, supaya banyak pelanggan bisa dimasukkan beruntun.
     const tambahLagi = useRef(false);
-    const hariIni = new Date().toISOString().slice(0, 10);
+    const hariIni = TulisTanggal(new Date());
 
     const Ubah = (ubah: Partial<IsianPelanggan>) => AturIsian({ ...isian, ...ubah });
 

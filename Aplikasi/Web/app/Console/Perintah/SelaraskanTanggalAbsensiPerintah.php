@@ -7,6 +7,7 @@ namespace App\Console\Perintah;
 use App\Domain\Karyawan\Aksi\SelaraskanTanggalAbsensi;
 use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use Illuminate\Console\Command;
+use Throwable;
 
 /** Menyesuaikan tanggal absensi lama ke tanggal kalender waktu outlet di semua tenant (D-230, idempoten). */
 final class SelaraskanTanggalAbsensiPerintah extends Command
@@ -19,13 +20,19 @@ final class SelaraskanTanggalAbsensiPerintah extends Command
     {
         $daftar = $keanggotaan->AmbilSemuaIdTenant();
         $diperbaiki = 0;
+        $gagal = 0;
 
         foreach ($daftar as $idTenant) {
-            $diperbaiki += $selaraskan->Jalankan($idTenant);
+            try {
+                $diperbaiki += $selaraskan->Jalankan($idTenant);
+            } catch (Throwable $e) {
+                $gagal++;
+                report($e);
+            }
         }
 
-        $this->info(count($daftar)." tenant diperiksa, {$diperbaiki} absensi disesuaikan tanggalnya.");
+        $this->info(count($daftar)." tenant diperiksa, {$diperbaiki} absensi disesuaikan tanggalnya, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

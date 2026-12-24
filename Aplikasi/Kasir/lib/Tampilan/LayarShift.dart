@@ -5,6 +5,7 @@ import 'package:sistem_desain/SistemDesain.dart';
 
 import '../Aplikasi/Penyedia.dart';
 import '../Data/BasisData/BasisDataKasir.dart';
+import '../Domain/Penjualan/KonteksPenjualan.dart';
 import '../Domain/Sesi/StafLokal.dart';
 import '../Domain/Shift/LayananTutupShift.dart';
 import 'Komponen/FormatAngka.dart';
@@ -42,11 +43,12 @@ class LayarShift extends ConsumerWidget {
   /// Jam (0–23) yang digambar di grafik per jam: dari jam shift dibuka sampai jam [sekarang] (min. [jamGrafikMinimum],
   /// maks. 24 batang),
   /// diperluas ke jam penjualan terakhir bila jam perangkat mundur.
-  static List<int> SusunJamGrafik(DateTime dibuka, DateTime sekarang, Iterable<int> jamPenjualan) {
-    final awal = DateTime(dibuka.toLocal().year, dibuka.toLocal().month, dibuka.toLocal().day, dibuka.toLocal().hour);
+  static List<int> SusunJamGrafik(DateTime dibuka, DateTime sekarang, Iterable<int> jamPenjualan, String? zona) {
+    final buka = ZonaWaktuOutlet.KeWaktuOutlet(dibuka, zona);
+    final awal = DateTime.utc(buka.year, buka.month, buka.day, buka.hour);
     // Minimal [jamGrafikMinimum] batang supaya shift yang baru berjalan tidak tergambar sebagai satu blok selebar
     // layar; jam yang belum lewat tetap tergambar tipis (nol).
-    var jumlah = sekarang.toLocal().difference(awal).inHours + 1;
+    var jumlah = ZonaWaktuOutlet.KeWaktuOutlet(sekarang, zona).difference(awal).inHours + 1;
     jumlah = jumlah.clamp(jamGrafikMinimum, 24);
     final jam = [for (var i = 0; i < jumlah; i++) (awal.hour + i) % 24];
     for (final j in jamPenjualan) {
@@ -83,7 +85,7 @@ class LayarShift extends ConsumerWidget {
       anak: laporan.when(
         loading: () => const [LinearProgressIndicator()],
         error: (galat, _) => [Text('Ringkasan shift tidak bisa dibaca: $galat', style: TextStyle(color: warna.bahaya))],
-        data: (l) => _SusunIsi(context, l, sekarang),
+        data: (l) => _SusunIsi(context, l, sekarang, ref.watch(penyediaKonteksPenjualan).value?.zonaWaktu),
       ),
       panelSamping: [
         const JudulPanelSamping('Data shift'),
@@ -120,7 +122,7 @@ class LayarShift extends ConsumerWidget {
     );
   }
 
-  List<Widget> _SusunIsi(BuildContext context, LaporanShift l, DateTime sekarang) {
+  List<Widget> _SusunIsi(BuildContext context, LaporanShift l, DateTime sekarang, String? zona) {
     final rataRata = l.jumlahTransaksi == 0 ? '' : ' | rata-rata ${l.rataRataTransaksi.FormatRupiah()}';
     final metode = BagianKerja(
       judul: 'Per metode bayar',
@@ -167,7 +169,7 @@ class LayarShift extends ConsumerWidget {
               ],
             ),
     );
-    final jamGrafik = SusunJamGrafik(shift.DibukaPada, sekarang, l.perJam.keys);
+    final jamGrafik = SusunJamGrafik(shift.DibukaPada, sekarang, l.perJam.keys, zona);
     final tertinggi = l.perJam.values.fold(Uang.Nol(), (t, n) => n.Bandingkan(t) > 0 ? n : t);
 
     return [

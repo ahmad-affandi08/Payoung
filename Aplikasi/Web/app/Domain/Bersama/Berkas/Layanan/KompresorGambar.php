@@ -53,9 +53,12 @@ final class KompresorGambar
     }
 
     /**
+     * `$wajibKodekanUlang` = metadata berkas asli (lokasi GPS) tidak boleh tersimpan: hasil dipakai walau tidak lebih kecil,
+     * dan null berarti gambar tidak bisa diolah.
+     *
      * @return array{Isi: string, Ekstensi: string, Mime: string}|null null = simpan berkas asli
      */
-    public function Kompres(string $asli, int $sisiMaksimal, int $kualitas, bool $pertahankanAlpha): ?array
+    public function Kompres(string $asli, int $sisiMaksimal, int $kualitas, bool $pertahankanAlpha, bool $wajibKodekanUlang = false): ?array
     {
         $info = $asli === '' ? false : @getimagesizefromstring($asli);
 
@@ -67,11 +70,11 @@ final class KompresorGambar
 
         if ($info[2] === IMAGETYPE_JPEG) {
             // Tanpa pembaca EXIF orientasinya tidak diketahui; lebih aman menyimpan aslinya daripada foto berputar.
-            if (! function_exists('exif_read_data')) {
+            if (! function_exists('exif_read_data') && ! $wajibKodekanUlang) {
                 return null;
             }
 
-            $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($asli));
+            $exif = function_exists('exif_read_data') ? @exif_read_data('data://image/jpeg;base64,'.base64_encode($asli)) : false;
             $orientasi = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
         }
 
@@ -95,7 +98,7 @@ final class KompresorGambar
         $alpha = $pertahankanAlpha && $info[2] !== IMAGETYPE_JPEG;
         $isi = $alpha ? $this->KodekanPng($gambar) : $this->KodekanJpeg($gambar, $kualitas);
 
-        if ($isi === '' || (strlen($isi) >= strlen($asli) && ! $diperkecil && $orientasi === 1)) {
+        if ($isi === '' || (! $wajibKodekanUlang && strlen($isi) >= strlen($asli) && ! $diperkecil && $orientasi === 1)) {
             return null;
         }
 

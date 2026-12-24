@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Organisasi\Layanan;
 
+use App\Domain\Organisasi\Model\Perangkat;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -77,6 +78,14 @@ final class PenguncianPin
     {
         Cache::forget(self::KunciGagal($idPerangkat, $idPengguna));
         Cache::forget(self::KunciTerkunci($idPerangkat, $idPengguna));
+    }
+
+    /** PIN baru diatur: kunci lama di semua perangkat usaha dibuka, supaya PIN baru langsung bisa dipakai. */
+    public function BersihkanSemuaPerangkat(int $idTenant, int $idPengguna): void
+    {
+        foreach (Perangkat::query()->where('IdTenant', $idTenant)->pluck('Id') as $idPerangkat) {
+            $this->Bersihkan((int) $idPerangkat, $idPengguna);
+        }
     }
 
     private static function KunciGagal(int $idPerangkat, int $idPengguna): string

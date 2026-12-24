@@ -26,19 +26,8 @@ final class CocokkanMutasiBankOtomatis
     {
         return DB::transaction(function () use ($idAkun, $idPengguna): int {
             $daftar = MutasiBank::query()->where('IdAkun', $idAkun)->where('Status', StatusMutasiBank::BelumCocok->value)->orderBy('Tanggal')->orderBy('Id')->lockForUpdate()->get();
-            $usulan = [];
-            $pemakai = [];
-
-            foreach ($daftar as $mutasi) {
-                $calon = $this->kandidat->Cari($mutasi, 2);
-
-                if ($calon->count() === 1) {
-                    $idBaris = (int) $calon->first()?->Id;
-                    $usulan[$mutasi->Id] = $idBaris;
-                    $pemakai[$idBaris] = ($pemakai[$idBaris] ?? 0) + 1;
-                }
-            }
-
+            $usulan = $this->kandidat->CariTunggal($idAkun, $daftar);
+            $pemakai = array_count_values($usulan);
             $dicocokkan = 0;
 
             foreach ($daftar as $mutasi) {

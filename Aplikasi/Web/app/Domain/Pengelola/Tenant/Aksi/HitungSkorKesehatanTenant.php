@@ -144,6 +144,7 @@ final class HitungSkorKesehatanTenant
             ->all();
 
         $hasil = ['Dinilai' => 0, 'TugasDibuka' => 0, 'TugasDitutup' => 0];
+        $skor = [];
 
         foreach ($tenant as $t) {
             $zona = CarbonImmutable::now($t->ZonaWaktu);
@@ -184,10 +185,13 @@ final class HitungSkorKesehatanTenant
                 'UmurHari' => max(0, $umurHari),
             ]);
 
-            SkorKesehatanTenant::query()->updateOrCreate(
-                ['IdTenant' => $t->Id, 'Tanggal' => $hariIni->toDateString()],
-                ['Skor' => $nilai['Skor'], 'Kategori' => $nilai['Kategori'], 'Faktor' => $nilai['Faktor']],
-            );
+            $skor[] = (new SkorKesehatanTenant)->fill([
+                'IdTenant' => $t->Id,
+                'Tanggal' => $hariIni->toDateString(),
+                'Skor' => $nilai['Skor'],
+                'Kategori' => $nilai['Kategori'],
+                'Faktor' => $nilai['Faktor'],
+            ])->getAttributes();
             $hasil['Dinilai']++;
 
             $perlu = [];
@@ -218,6 +222,8 @@ final class HitungSkorKesehatanTenant
                 $hasil['TugasDibuka']++;
             }
         }
+
+        SkorKesehatanTenant::query()->upsert($skor, ['IdTenant', 'Tanggal'], ['Skor', 'Kategori', 'Faktor']);
 
         return $hasil;
     }

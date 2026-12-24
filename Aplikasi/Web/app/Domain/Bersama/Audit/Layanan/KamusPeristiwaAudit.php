@@ -759,6 +759,8 @@ final class KamusPeristiwaAudit
         'unduhan.minta' => 'Ekspor besar diminta',
         'unduhan.unduh' => 'Berkas unduhan diunduh',
 
+        'voucher.aktifkan' => 'Voucher diaktifkan',
+        'voucher.nonaktifkan' => 'Voucher dinonaktifkan',
         'voucher.tambah' => 'Voucher ditambahkan',
 
         'whatsapp-tenant.uji' => 'WhatsApp tenant diuji',

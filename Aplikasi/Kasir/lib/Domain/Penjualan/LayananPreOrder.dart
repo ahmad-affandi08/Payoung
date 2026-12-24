@@ -8,6 +8,7 @@ import '../../Data/RepositoriPreOrder.dart';
 import '../GalatKasir.dart';
 import '../Katalog/KatalogLokal.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 import 'Keranjang.dart';
 import 'KonteksPenjualan.dart';
 import 'LayananPenjualan.dart';
@@ -167,64 +168,67 @@ class LayananPreOrder {
     final uuidBayar = _ulid.Buat();
     final rapiReferensi = referensi?.trim();
     late String nomor;
-    await repositoriPreOrder.Simpan(
-      kodePerangkat: kodePerangkat,
-      tanggal: yymmdd,
-      sekarang: sekarang,
-      susun: (urut) {
-        nomor = 'SO/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
-        return (
-          pesanan: PesananPenjualanLokalCompanion.insert(
-            Uuid: uuid,
-            UuidShift: shift.Uuid,
-            Nomor: nomor,
-            NamaPelanggan: pelanggan.nama,
-            TanggalAmbil: tanggalAmbil,
-            TotalPesanan: total.KeString(),
-            UangMuka: uangMuka.KeString(),
-            UuidMetodePembayaran: metode.Uuid,
-            JenisMetode: metode.Jenis,
-            NamaMetode: metode.Nama,
-            DibuatPada: sekarang,
-          ),
-          outbox: ItemOutbox(
-            jenis: jenisOutbox,
-            uuid: uuid,
-            data: {
-              'UuidShift': shift.Uuid,
-              'UuidPengguna': kasir.uuid,
-              'UuidPelanggan': pelanggan.uuid,
-              'Nomor': nomor,
-              'DipesanPada': sekarang.toIso8601String(),
-              'TanggalAmbil': tanggalAmbil,
-              'Catatan': rapiCatatan == null || rapiCatatan.isEmpty ? null : rapiCatatan,
-              'TotalPesanan': total.KeString(),
-              'Baris': [
-                for (final b in keranjang.baris)
+    await repositori.db.transaction(() async {
+      await LayananShift.PastikanMasihTerbuka(repositori, shift.Uuid);
+      return repositoriPreOrder.Simpan(
+        kodePerangkat: kodePerangkat,
+        tanggal: yymmdd,
+        sekarang: sekarang,
+        susun: (urut) {
+          nomor = 'SO/$kodeOutlet/$yymmdd/$kodePerangkat-${urut.toString().padLeft(4, '0')}';
+          return (
+            pesanan: PesananPenjualanLokalCompanion.insert(
+              Uuid: uuid,
+              UuidShift: shift.Uuid,
+              Nomor: nomor,
+              NamaPelanggan: pelanggan.nama,
+              TanggalAmbil: tanggalAmbil,
+              TotalPesanan: total.KeString(),
+              UangMuka: uangMuka.KeString(),
+              UuidMetodePembayaran: metode.Uuid,
+              JenisMetode: metode.Jenis,
+              NamaMetode: metode.Nama,
+              DibuatPada: sekarang,
+            ),
+            outbox: ItemOutbox(
+              jenis: jenisOutbox,
+              uuid: uuid,
+              data: {
+                'UuidShift': shift.Uuid,
+                'UuidPengguna': kasir.uuid,
+                'UuidPelanggan': pelanggan.uuid,
+                'Nomor': nomor,
+                'DipesanPada': sekarang.toIso8601String(),
+                'TanggalAmbil': tanggalAmbil,
+                'Catatan': rapiCatatan == null || rapiCatatan.isEmpty ? null : rapiCatatan,
+                'TotalPesanan': total.KeString(),
+                'Baris': [
+                  for (final b in keranjang.baris)
+                    {
+                      'Uuid': b.uuid,
+                      'UuidProduk': b.uuidProduk,
+                      'UuidProdukSatuan': b.uuidProdukSatuan,
+                      'Jumlah': b.jumlah.KeString(),
+                      'HargaSatuan': b.hargaSatuan.KeString(),
+                      'HargaPilihan': b.AmbilHargaPilihan().KeString(),
+                      'Pilihan': [for (final p in b.pilihan) p.KeJson()],
+                      'Catatan': b.catatan,
+                    },
+                ],
+                'Pembayaran': [
                   {
-                    'Uuid': b.uuid,
-                    'UuidProduk': b.uuidProduk,
-                    'UuidProdukSatuan': b.uuidProdukSatuan,
-                    'Jumlah': b.jumlah.KeString(),
-                    'HargaSatuan': b.hargaSatuan.KeString(),
-                    'HargaPilihan': b.AmbilHargaPilihan().KeString(),
-                    'Pilihan': [for (final p in b.pilihan) p.KeJson()],
-                    'Catatan': b.catatan,
+                    'Uuid': uuidBayar,
+                    'UuidMetodePembayaran': metode.Uuid,
+                    'Jumlah': uangMuka.KeString(),
+                    'Referensi': rapiReferensi == null || rapiReferensi.isEmpty ? null : rapiReferensi,
                   },
-              ],
-              'Pembayaran': [
-                {
-                  'Uuid': uuidBayar,
-                  'UuidMetodePembayaran': metode.Uuid,
-                  'Jumlah': uangMuka.KeString(),
-                  'Referensi': rapiReferensi == null || rapiReferensi.isEmpty ? null : rapiReferensi,
-                },
-              ],
-            },
-          ),
-        );
-      },
-    );
+                ],
+              },
+            ),
+          );
+        },
+      );
+    });
     return PreOrderTersimpan(
       uuid: uuid,
       nomor: nomor,

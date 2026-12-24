@@ -8,12 +8,14 @@ use App\Domain\Dukungan\Enum\StatusTiketDukungan;
 use App\Domain\Dukungan\Layanan\PembersihPesanMasuk;
 use App\Domain\Dukungan\Model\PesanMasukDukungan;
 use App\Domain\Dukungan\Model\TiketDukungan;
+use App\Domain\Dukungan\Peristiwa\TiketDukunganDibuat;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\TenantPengguna;
 use App\Domain\Pengelola\Dukungan\Surel\TiketDukunganBaru;
 use App\Domain\Pengelola\TimInternal\Enum\PeranPengelolaBawaan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\Pendukung\Dukungan\BantuanDukungan;
@@ -231,6 +233,17 @@ describe('WhatsApp dan usaha ganda', function (): void {
         KirimPesanMasuk($this, ['Kanal' => 'WhatsApp', 'Dari' => $nomor, 'IdPesan' => 'wamid.kembar', 'Isi' => 'Tolong cek tagihan saya'])
             ->assertOk()->assertJsonPath('Hasil', 'Ditolak')->assertJsonPath('Kode', 'PengirimTidakDikenal');
     });
+});
+
+it('pengiriman ulang yang berbarengan menunggu: kunci per id pesan dipegang selama tiketnya dibuat', function (): void {
+    BantuanDukungan::BuatTenant('Kopi Serentak', 'rina@kopiserentak.id');
+    $bisaMasuk = null;
+    Event::listen(TiketDukunganDibuat::class, function () use (&$bisaMasuk): void {
+        $bisaMasuk = Cache::lock('dukungan-pesan-masuk:Email:'.hash('sha256', '<serentak@mail.contoh.id>'), 1)->get();
+    });
+
+    KirimPesanMasuk($this, PesanEmail('rina@kopiserentak.id', ['IdPesan' => '<serentak@mail.contoh.id>']))->assertJsonPath('Hasil', 'TiketBaru');
+    expect($bisaMasuk)->toBeFalse();
 });
 
 describe('Pembatasan', function (): void {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kasir/Data/BasisData/BasisDataKasir.dart';
 import 'package:kasir/Data/RepositoriKasir.dart';
@@ -11,6 +12,8 @@ import 'package:kasir/Domain/Penjualan/LayananPenjualan.dart';
 import 'package:kasir/Domain/Sesi/StafLokal.dart';
 import 'package:kasir/Domain/Shift/LayananShift.dart';
 import 'package:kasir/Domain/Shift/LayananTutupShift.dart';
+import 'package:kasir/Tampilan/LayarShift.dart';
+import 'package:klien_api/KlienApi.dart' show ItemOutbox;
 import 'package:mesin_kasir/MesinKasir.dart';
 
 import '../../Pendukung/KatalogUji.dart';
@@ -292,6 +295,32 @@ void main() {
       expect((await DataOutboxTutup())['Ringkasan'], {'KasSeharusnya': '442100.00', 'Selisih': '-22000.00'});
     },
   );
+
+  test('kas tidak bisa dicatat dan shift kedua tidak bisa dibuka lewat data shift yang sudah basi', () async {
+    await Siapkan();
+    await expectLater(
+      u.repositori.SimpanShiftBaru(
+        shift.toCompanion(false).copyWith(Uuid: const Value('01K5SHIFT0000000000000KEDUA')),
+        const ItemOutbox(jenis: 'Shift.Buka', uuid: '01K5SHIFT0000000000000KEDUA', data: <String, Object?>{}),
+        u.jam,
+      ),
+      throwsStateError,
+    );
+
+    await u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(442100));
+    await expectLater(
+      u.shift.CatatMutasi(shift: shift, jenis: JenisMutasi.setoran, jumlah: Uang.DariBulat(1000), pencatat: rina),
+      GalatDengan('ShiftSudahDitutup'),
+    );
+    expect(await u.repositori.AmbilMutasi(shift.Uuid), hasLength(3));
+  });
+
+  test('penjualan per jam memakai zona outlet, bukan zona perangkat', () async {
+    await Siapkan(dataAwal: DataAwalUji(zonaWaktu: 'Asia/Jayapura'));
+    // 08.00 WIB = 10.00 WIT.
+    expect((await u.tutupShift.SusunLaporan(shift.Uuid)).perJam.keys, [10]);
+    expect(LayarShift.SusunJamGrafik(u.jam, u.jam, const [], 'Asia/Jayapura'), contains(10));
+  });
 
   test('ditolak: pesanan tertahan, pecahan ≠ kas aktual. Kasir lain boleh menutup shift yang bukan miliknya (serah terima, D-452)', () async {
     await Siapkan();

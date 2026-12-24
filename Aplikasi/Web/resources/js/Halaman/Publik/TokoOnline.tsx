@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { SearchIcon, StoreIcon, TruckIcon } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import { useLebarLayar } from '@/Komponen/TabelData/useLebarLayar';
@@ -18,6 +18,7 @@ import type { BarisKeranjang, CaraBayar, CaraMenerima, HasilHitung, ProdukToko }
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Komponen/Ui/sheet';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
+import { GalatPermintaan, KirimJson } from '@/Pustaka/PermintaanJson';
 import { BuatUlid } from '@/Pustaka/Ulid';
 
 type Props = {
@@ -36,17 +37,6 @@ type Props = {
     /** F-17 bagian 3: akun pembeli opsional (masuk dengan kode WhatsApp). */
     Akun: { Aktif: boolean; Pelanggan: ProfilPembeli | null; AlamatTerakhir: AlamatPembeli | null };
 };
-
-async function Kirim<T>(url: string, badan: unknown): Promise<T> {
-    const respons = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(badan),
-    });
-    const json = (await respons.json()) as { Galat?: { Pesan?: string } } & T;
-    if (!respons.ok) throw new Error(json.Galat?.Pesan ?? 'Permintaan belum berhasil. Coba lagi.');
-    return json;
-}
 
 /** Baris tanpa varian dan tanpa pilihan: satu produk polos selalu digabung ke satu baris. */
 function CekBarisPolos(b: BarisKeranjang, uuidProduk: string): boolean {
@@ -89,6 +79,8 @@ export default function TokoOnline({
     const [galatVoucher, AturGalatVoucher] = useState<string | null>(null);
     const [memproses, AturMemproses] = useState(false);
     const [setuju, AturSetuju] = useState(false);
+    // Uuid tetap sama saat pesanan yang sama dicoba ulang (idempoten di server), baru bila isi atau penerima berubah.
+    const kiriman = useRef<{ tanda: string; uuid: string } | null>(null);
     const [penerima, AturPenerima] = useState(() => ({
         NamaPelanggan: Akun.Pelanggan?.Nama ?? '',
         NoHp: Akun.Pelanggan?.NoHp ?? '',
@@ -118,8 +110,10 @@ export default function TokoOnline({
         if (baris.length === 0 || (jenis === 'Kirim' && kodePos.length !== 5)) {
             return;
         }
+        // Jawaban untuk isi keranjang yang sudah berubah diabaikan, supaya total lama tidak menimpa yang baru.
+        let berlaku = true;
         const tunda = window.setTimeout(() => {
-            void Kirim<HasilHitung>(`/${Slug}/keranjang/hitung`, {
+            void KirimJson<HasilHitung>(`/${Slug}/keranjang/hitung`, {
                 Outlet: OutletDipilih,
                 JenisPemenuhan: jenis,
                 KodePos: kodePos || null,
@@ -127,11 +121,16 @@ export default function TokoOnline({
                 Baris: baris,
             })
                 .then((h) => {
+                    if (!berlaku) return;
                     AturHasil(h);
                     AturGalat(null);
                 })
                 .catch((e: unknown) => {
-                    const pesan = e instanceof Error ? e.message : 'Gagal menghitung keranjang.';
+                    if (!berlaku) return;
+                    const pesan =
+                        e instanceof GalatPermintaan
+                            ? e.message
+                            : 'Total belum bisa dihitung. Periksa koneksi, lalu coba lagi.';
                     // Voucher yang ditolak dilepas lalu keranjang dihitung ulang tanpa voucher.
                     if (voucher !== '') {
                         AturGalatVoucher(pesan);
@@ -142,7 +141,10 @@ export default function TokoOnline({
                     AturGalat(pesan);
                 });
         }, 250);
-        return () => window.clearTimeout(tunda);
+        return () => {
+            berlaku = false;
+            window.clearTimeout(tunda);
+        };
         // Masuk/keluar mengubah harga (harga tier & promo pelanggan dihitung server), jadi keranjang dihitung ulang.
     }, [Slug, OutletDipilih, baris, jenis, kodePos, pembeli?.Uuid, voucher]);
 
@@ -215,23 +217,34 @@ export default function TokoOnline({
 
     async function Pesan(e: FormEvent) {
         e.preventDefault();
+        if (memproses) return;
+        const isi = {
+            ...penerima,
+            Outlet: OutletDipilih,
+            JenisPemenuhan: jenis,
+            MetodePembayaran: bayarBerlaku,
+            KodePos: kodePos || null,
+            KodeVoucher: hasilBerlaku?.Voucher?.Kode ?? null,
+            SetujuDataPribadi: setuju,
+            Baris: baris,
+        };
+        const tanda = JSON.stringify(isi);
+        if (kiriman.current?.tanda !== tanda) kiriman.current = { tanda, uuid: BuatUlid() };
         AturMemproses(true);
         AturGalat(null);
         try {
-            const respons = await Kirim<{ UrlStatus: string }>(`/${Slug}/pesan`, {
-                Uuid: BuatUlid(),
-                ...penerima,
-                Outlet: OutletDipilih,
-                JenisPemenuhan: jenis,
-                MetodePembayaran: bayarBerlaku,
-                KodePos: kodePos || null,
-                KodeVoucher: hasilBerlaku?.Voucher?.Kode ?? null,
-                SetujuDataPribadi: setuju,
-                Baris: baris,
+            const respons = await KirimJson<{ UrlStatus: string }>(`/${Slug}/pesan`, {
+                Uuid: kiriman.current.uuid,
+                ...isi,
             });
             window.location.assign(respons.UrlStatus);
+            kiriman.current = null;
         } catch (e2: unknown) {
-            AturGalat(e2 instanceof Error ? e2.message : 'Pesanan belum berhasil dikirim.');
+            AturGalat(
+                e2 instanceof GalatPermintaan
+                    ? e2.message
+                    : 'Pesanan belum terkirim. Periksa koneksi, lalu tekan pesan sekali lagi.',
+            );
             AturMemproses(false);
         }
     }

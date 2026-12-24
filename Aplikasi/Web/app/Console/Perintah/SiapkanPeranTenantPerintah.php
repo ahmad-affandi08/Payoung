@@ -7,6 +7,7 @@ namespace App\Console\Perintah;
 use App\Domain\Organisasi\Aksi\SiapkanPeranBawaanTenant;
 use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * F-02: membuat/menyelaraskan peran bawaan (§19.1) di semua tenant dan memberi peran Pemilik kepada Owner yang
@@ -22,13 +23,19 @@ final class SiapkanPeranTenantPerintah extends Command
     public function handle(KeanggotaanPengguna $keanggotaan, SiapkanPeranBawaanTenant $siapkan): int
     {
         $daftar = $keanggotaan->AmbilSemuaIdTenant();
+        $gagal = 0;
 
         foreach ($daftar as $idTenant) {
-            $siapkan->Jalankan($idTenant);
+            try {
+                $siapkan->Jalankan($idTenant);
+            } catch (Throwable $e) {
+                $gagal++;
+                report($e);
+            }
         }
 
-        $this->info(count($daftar).' tenant diselaraskan.');
+        $this->info(count($daftar).' tenant diselaraskan, '.$gagal.' tenant gagal.');
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

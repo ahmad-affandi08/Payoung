@@ -57,7 +57,7 @@ final class RilisAplikasiKontroler extends Kontroler
     public function Terbitkan(RilisAplikasi $rilis, Request $permintaan, UbahStatusRilis $ubah): RedirectResponse
     {
         $permintaan->validate(['PersenRollout' => ['required', 'integer', 'min:1', 'max:100']], ['PersenRollout.*' => 'Persen rollout 1 sampai 100.']);
-        $ubah->Terbitkan($this->AmbilPelaku(), $rilis, $permintaan->integer('PersenRollout'));
+        $rilis = $ubah->Terbitkan($this->AmbilPelaku(), $rilis, $permintaan->integer('PersenRollout'));
 
         return back()->with('Kilat', "Rilis {$rilis->Versi} diterbitkan ({$rilis->PersenRollout}%).");
     }
@@ -65,7 +65,7 @@ final class RilisAplikasiKontroler extends Kontroler
     public function UbahRollout(RilisAplikasi $rilis, Request $permintaan, UbahStatusRilis $ubah): RedirectResponse
     {
         $permintaan->validate(['PersenRollout' => ['required', 'integer', 'min:1', 'max:100']], ['PersenRollout.*' => 'Persen rollout 1 sampai 100.']);
-        $ubah->UbahRollout($this->AmbilPelaku(), $rilis, $permintaan->integer('PersenRollout'));
+        $rilis = $ubah->UbahRollout($this->AmbilPelaku(), $rilis, $permintaan->integer('PersenRollout'));
 
         return back()->with('Kilat', "Rollout {$rilis->Versi} menjadi {$rilis->PersenRollout}%.");
     }

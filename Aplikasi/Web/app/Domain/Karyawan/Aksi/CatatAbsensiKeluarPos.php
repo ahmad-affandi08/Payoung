@@ -11,6 +11,7 @@ use App\Domain\Karyawan\Layanan\PenyimpanSwafoto;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Organisasi\Kueri\AnggotaOutlet;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -58,6 +59,10 @@ final class CatatAbsensiKeluarPos
 
         if ($data->waktu->lessThan($absensi->MasukPada)) {
             throw new PelanggaranAturanBisnis('WaktuTidakValid', 'Waktu keluar tidak boleh sebelum waktu masuk.', 'KeluarPada');
+        }
+
+        if ($data->waktu->greaterThan(CarbonImmutable::now()->addSeconds(CatatAbsensiMasukPos::TOLERANSI_JAM_DETIK))) {
+            throw new PelanggaranAturanBisnis('WaktuTidakValid', 'Waktu absen keluar ada di masa depan. Periksa jam perangkat.', 'KeluarPada');
         }
 
         $path = $data->swafoto === null ? null : $this->swafoto->Simpan($data->idTenant, $data->swafoto);

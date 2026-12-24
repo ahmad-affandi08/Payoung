@@ -126,7 +126,7 @@ final class AnggaranKontroler extends DasarAkuntansiKontroler
      */
     private function BacaSaring(Request $permintaan): array
     {
-        $hariIni = CarbonImmutable::today();
+        $hariIni = $this->HariIni();
         $tahun = $this->BacaTahun($permintaan);
         $bawaanSampai = $tahun === $hariIni->year ? $hariIni->month : 12;
         $dari = $this->BacaBulan($permintaan->query('bulanDari'), 1);
@@ -145,7 +145,7 @@ final class AnggaranKontroler extends DasarAkuntansiKontroler
 
         return is_string($tahun) && preg_match('/^\d{4}$/', $tahun) === 1 && (int) $tahun >= SimpanAnggaran::TAHUN_MINIMAL && (int) $tahun <= SimpanAnggaran::TAHUN_MAKSIMAL
             ? (int) $tahun
-            : CarbonImmutable::today()->year;
+            : $this->HariIni()->year;
     }
 
     private function BacaBulan(mixed $nilai, int $bawaan): int

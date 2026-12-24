@@ -54,8 +54,11 @@ final class SesiKontroler extends Kontroler
         $kunci = 'masuk:'.$email.'|'.$permintaan->ip();
         $kunciIp = 'masuk-ip:'.$permintaan->ip();
 
+        // Jatah dipesan SEBELUM kata sandi diperiksa (`hit` atomik), supaya permintaan paralel tidak bisa melewati batas.
         if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PERCOBAAN_MASUK)
-            || RateLimiter::tooManyAttempts($kunciIp, self::BATAS_PERCOBAAN_MASUK_PER_IP)) {
+            || RateLimiter::tooManyAttempts($kunciIp, self::BATAS_PERCOBAAN_MASUK_PER_IP)
+            || RateLimiter::hit($kunci, 60) > self::BATAS_PERCOBAAN_MASUK
+            || RateLimiter::hit($kunciIp, 60) > self::BATAS_PERCOBAAN_MASUK_PER_IP) {
             $detik = max(RateLimiter::availableIn($kunci), RateLimiter::availableIn($kunciIp));
 
             throw new PelanggaranAturanBisnis('TerlaluBanyakPercobaan', "Terlalu banyak percobaan. Coba lagi dalam {$detik} detik.", 'Email');
@@ -68,13 +71,11 @@ final class SesiKontroler extends Kontroler
         $pengguna = $penjaga->getLastAttempted();
 
         if (! $berhasil || ! $pengguna instanceof Pengguna) {
-            RateLimiter::hit($kunci, 60);
-            RateLimiter::hit($kunciIp, 60);
-
             throw new PelanggaranAturanBisnis('KredensialSalah', 'Email atau kata sandi salah.', 'Email');
         }
 
         RateLimiter::clear($kunci);
+        RateLimiter::decrement($kunciIp, 60);
 
         if ($pengguna->CekDuaFaktorAktif()) {
             // BR-00.8: belum masuk; sesi hanya mengingat siapa yang sedang menyelesaikan langkah kedua.
@@ -114,11 +115,10 @@ final class SesiKontroler extends Kontroler
 
         $kunci = 'masuk-dua-faktor:'.$pengguna->Id;
 
-        if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PERCOBAAN_DUA_FAKTOR)) {
+        if (RateLimiter::tooManyAttempts($kunci, self::BATAS_PERCOBAAN_DUA_FAKTOR) || RateLimiter::hit($kunci, 300) > self::BATAS_PERCOBAAN_DUA_FAKTOR) {
             throw new PelanggaranAturanBisnis('TerlaluBanyakPercobaan', 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.', 'Kode');
         }
 
-        RateLimiter::hit($kunci, 300);
         $verifikasi->Jalankan($pengguna, $permintaan->string('Kode')->toString());
         RateLimiter::clear($kunci);
 

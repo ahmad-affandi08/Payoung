@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -49,6 +50,9 @@ class KlienPos {
   /// D-389: jeda berturut-turut saat server menolak dari lapisan jaringan (lihat [SisaTahan]). Penolakan ke-n memakai
   /// jeda ke-n, penolakan berikutnya setelah daftar habis memakai jeda terakhir.
   final List<Duration> jedaTahan;
+
+  /// Penahanan paling lama yang diikuti dari header `Retry-After`.
+  static const Duration batasRetryAfter = Duration(minutes: 10);
   final DateTime Function() _ambilWaktu;
   DateTime? _tahanSampai;
   int _urutanTahan = 0;
@@ -137,7 +141,8 @@ class KlienPos {
     var jeda = jedaTahan[indeks];
     final tunggu = int.tryParse(respons.headers['retry-after'] ?? '');
     if (tunggu != null && Duration(seconds: tunggu) > jeda) {
-      jeda = Duration(seconds: tunggu);
+      // Perantara yang mengirim angka sangat besar tidak boleh membuat kasir berhenti mengirim berjam-jam.
+      jeda = Duration(seconds: min(tunggu, batasRetryAfter.inSeconds));
     }
     _urutanTahan++;
     _tahanSampai = _ambilWaktu().add(jeda);
@@ -449,7 +454,7 @@ class KlienPos {
     String? catatan,
   }) async => ReservasiPos.DariJson(
     UraiJson.AmbilPeta(
-      (await _Kirim('POST', 'reservasi', {
+      (await _KirimSekali('reservasi', {
         'UuidPengguna': uuidPengguna,
         'UuidLayanan': uuidLayanan,
         'Tanggal': tanggal,
@@ -825,7 +830,7 @@ class KlienPos {
     List<String> logSingkat = const [],
   }) async => TiketBantuan.DariJson(
     UraiJson.AmbilPeta(
-      (await _Kirim('POST', 'bantuan/tiket', {
+      (await _KirimSekali('bantuan/tiket', {
         'UuidPengguna': uuidPengguna,
         'Kategori': kategori,
         'Judul': judul,
@@ -833,7 +838,7 @@ class KlienPos {
         'Prioritas': ?prioritas,
         'LayarAsal': ?layarAsal,
         if (logSingkat.isNotEmpty) 'LogSingkat': logSingkat,
-      }))['Tiket'],
+      }, abaikan: 'LogSingkat'))['Tiket'],
     ),
   );
 
@@ -852,7 +857,7 @@ class KlienPos {
   Future<TiketBantuan> BalasTiketBantuan(String uuidTiket, String uuidPengguna, String isi) async =>
       TiketBantuan.DariJson(
         UraiJson.AmbilPeta(
-          (await _Kirim('POST', 'bantuan/tiket/${Uri.encodeComponent(uuidTiket)}/balas', {
+          (await _KirimSekali('bantuan/tiket/${Uri.encodeComponent(uuidTiket)}/balas', {
             'UuidPengguna': uuidPengguna,
             'Isi': isi,
           }))['Tiket'],
@@ -876,6 +881,27 @@ class KlienPos {
       waktuServer: DateTime.tryParse(UraiJson.AmbilTeks(json['WaktuServer'])),
       perluTinjauan: UraiJson.AmbilDaftarTeks(json['PerluTinjauan']),
     );
+  }
+
+  /// Permintaan [_KirimSekali] yang jawabannya belum pasti, per jalur & isi.
+  final Map<String, ({String kunci, Map<String, Object?> isi})> _belumPasti = {};
+
+  /// `POST` yang membuat dokumen tanpa Uuid klien (di luar outbox). Bila jaringan putus sebelum ada jawaban, kiriman ulang
+  /// dengan isi yang sama memakai `Idempotency-Key` dan isi percobaan pertama, sehingga server memutar ulang jawabannya
+  /// alih-alih membuat dokumen kedua. [abaikan] = kunci isi yang boleh berbeda antar percobaan (log perangkat).
+  Future<Map<String, Object?>> _KirimSekali(String jalur, Map<String, Object?> isi, {String? abaikan}) async {
+    final tanda = '$jalur|${jsonEncode({...isi}..remove(abaikan))}';
+    final kiriman = _belumPasti[tanda] ??= (kunci: 'pos-${_ulid.Buat()}', isi: isi);
+    try {
+      final hasil = await _Kirim('POST', jalur, kiriman.isi, kunciIdempotensi: kiriman.kunci);
+      _belumPasti.remove(tanda);
+      return hasil;
+    } on GalatApi catch (galat) {
+      if (galat.kode != 'PermintaanSedangDiproses') {
+        _belumPasti.remove(tanda);
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, Object?>> _Kirim(

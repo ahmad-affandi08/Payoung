@@ -18,9 +18,33 @@ type OpsiMasukanJumlah = {
     digitBulat?: number;
 };
 
-function BersihkanMasukanJumlah(teks: string): string {
-    // Titik = pemisah ribuan (format Indonesia), spasi & "%" diabaikan. Koma = pemisah desimal.
-    return teks.replace(/[\s.%]/g, '');
+const polaRibuan = /^[1-9]\d{0,2}(?:\.\d{3})+$/;
+
+/**
+ * Teks ketikan → digit dengan koma sebagai satu-satunya pemisah desimal. Koma selalu desimal. Titik adalah pemisah
+ * ribuan bila kelompoknya sah ("1.000", "1.250.000"), selain itu titik terakhir adalah desimal dari numpad atau papan
+ * ketik HP ("0.5", "12.75", "0.500"). Pola ribuan yang melebihi `digitBulat` juga desimal ("33.333" pada persen).
+ * Titik yang tidak bisa dibaca dibiarkan, sehingga teksnya ditolak, bukan ditebak.
+ */
+function BersihkanMasukanJumlah(
+    teks: string,
+    { desimal = SkalaKuantitas, digitBulat = 14 }: OpsiMasukanJumlah,
+): string {
+    const rapat = teks.replace(/[\s%]/g, '');
+
+    if (desimal === 0) {
+        return rapat.replaceAll('.', '');
+    }
+
+    const ribuan = polaRibuan.test(rapat) && rapat.replaceAll('.', '').length <= digitBulat;
+    const pemisah = rapat.includes(',') ? rapat.indexOf(',') : ribuan ? -1 : rapat.lastIndexOf('.');
+    const bulat = pemisah === -1 ? rapat : rapat.slice(0, pemisah);
+
+    if (bulat.includes('.') && !polaRibuan.test(bulat)) {
+        return rapat;
+    }
+
+    return `${bulat.replaceAll('.', '')}${pemisah === -1 ? '' : `,${rapat.slice(pemisah + 1)}`}`;
 }
 
 function BuatPolaMasukan({ desimal = SkalaKuantitas, digitBulat = 14 }: OpsiMasukanJumlah): RegExp {
@@ -29,14 +53,14 @@ function BuatPolaMasukan({ desimal = SkalaKuantitas, digitBulat = 14 }: OpsiMasu
         : new RegExp(`^(\\d{0,${String(digitBulat)}})$`);
 }
 
-/** True bila teks bisa dibaca sebagai kuantitas: "1.250,5", "12", "0,25", "" (kosong) atau ketikan setengah jadi "3,". */
+/** True bila teks bisa dibaca sebagai kuantitas: "1.250,5", "12", "0,25", "0.25", "" (kosong) atau ketikan setengah jadi "3,". */
 export function CekMasukanJumlahValid(teks: string, opsi: OpsiMasukanJumlah = {}): boolean {
-    return BuatPolaMasukan(opsi).test(BersihkanMasukanJumlah(teks));
+    return BuatPolaMasukan(opsi).test(BersihkanMasukanJumlah(teks, opsi));
 }
 
-/** "1.250,50" → "1250.5"; "0,0000" → "0"; "3," → "3"; "" → "". Lempar Error bila tidak valid. */
+/** "1.250,50" → "1250.5"; "1.000" → "1000"; "1.5" → "1.5"; "0,0000" → "0"; "3," → "3"; "" → "". Lempar Error bila tidak valid. */
 export function NormalisasiMasukanJumlah(teks: string, opsi: OpsiMasukanJumlah = {}): string {
-    const cocok = BuatPolaMasukan(opsi).exec(BersihkanMasukanJumlah(teks));
+    const cocok = BuatPolaMasukan(opsi).exec(BersihkanMasukanJumlah(teks, opsi));
 
     if (!cocok) {
         throw new Error(`Masukan jumlah tidak valid: "${teks}"`);
@@ -52,6 +76,17 @@ export function NormalisasiMasukanJumlah(teks: string, opsi: OpsiMasukanJumlah =
     const pecahanBersih = pecahan.replace(/0+$/, '');
 
     return pecahanBersih === '' ? bulatBersih : `${bulatBersih}.${pecahanBersih}`;
+}
+
+/**
+ * Suntingan pertama pada angka terformat ("1.250" + "0" = "1.2500"): titik di teks itu pemisah ribuan buatan tampilan,
+ * bukan ketikan pengguna, jadi dilepas supaya tidak terbaca desimal. `sisipan` = karakter yang baru diketik ('' bila
+ * menghapus), berada tepat sebelum `kursor`.
+ */
+export function LepasPemisahTampilan(teks: string, kursor: number, sisipan: string): { teks: string; kursor: number } {
+    const depan = teks.slice(0, kursor - sisipan.length).replaceAll('.', '') + sisipan;
+
+    return { teks: depan + teks.slice(kursor).replaceAll('.', ''), kursor: depan.length };
 }
 
 /** String desimal server → teks tampilan: "1250.5000" → "1.250,5"; "18.0000" → "18"; "" → "". */

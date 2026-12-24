@@ -10,6 +10,7 @@ import '../../Data/RepositoriKasir.dart';
 import '../../Data/RepositoriPenjualan.dart';
 import '../../Data/RepositoriPreOrder.dart';
 import '../GalatKasir.dart';
+import '../Penjualan/KonteksPenjualan.dart';
 import '../Sesi/StafLokal.dart';
 import 'LayananShift.dart';
 
@@ -76,7 +77,7 @@ class LaporanShift {
   /// terbanyak. Dicetak di rekap bila saklar "Cetak daftar menu terjual" menyala.
   final List<ProdukLaporanShift> menuTerjual;
 
-  /// D-40: total dibayar pelanggan per jam lokal (0–23) dari penjualan yang dihitung; jam tanpa penjualan tidak ada.
+  /// D-40: total dibayar pelanggan per jam outlet (0–23) dari penjualan yang dihitung; jam tanpa penjualan tidak ada.
   final Map<int, Uang> perJam;
 
   final BarisShift shift;
@@ -297,9 +298,10 @@ class LayananTutupShift {
       );
     }
     final menuTerjual = perMenu.values.toList()..sort(UrutTerbanyak);
+    final zona = await repositori.AmbilPengaturan(KunciPengaturan.zonaWaktu);
     final perJam = <int, Uang>{};
     for (final p in dihitung) {
-      final jam = p.DibuatPada.toLocal().hour;
+      final jam = ZonaWaktuOutlet.KeWaktuOutlet(p.DibuatPada, zona).hour;
       perJam[jam] = (perJam[jam] ?? Uang.Nol()).Tambah(Uang.Dari(p.TotalAkhir));
     }
 
@@ -368,7 +370,9 @@ class LayananTutupShift {
     Map<String, Uang> nonTunai = const {},
     String? alasan,
     StafLokal? penyetuju,
-  }) async {
+    // Satu transaksi dari hitung sampai simpan: penjualan atau kas yang tertulis di antaranya tidak boleh lolos dari kas
+    // seharusnya yang dikirim.
+  }) => repositori.db.transaction(() async {
     if ((await repositori.CariShift(shift.Uuid))?.Status != StatusShiftLokal.terbuka) {
       throw const GalatKasir('ShiftSudahDitutup', 'Shift ini sudah ditutup.');
     }
@@ -465,7 +469,7 @@ class LayananTutupShift {
     );
 
     return SusunLaporan(shift.Uuid);
-  }
+  });
 
   /// Data item outbox `Shift.Tutup` sesuai kontrak PRD "Rincian F-11".
   static Map<String, Object?> BuatDataOutbox({

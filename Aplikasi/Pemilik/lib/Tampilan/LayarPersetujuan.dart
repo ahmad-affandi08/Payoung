@@ -57,8 +57,9 @@ class LayarPersetujuan extends ConsumerWidget {
                 ),
                 const SizedBox(height: TokenJarak.jarak12),
               ],
-              for (final p in daftar) _KartuPersetujuan(permintaan: p),
-              for (final d in dokumen) _KartuDokumen(dokumen: d),
+              // Kunci per permintaan: penyegaran berkala tidak memindahkan status "Mengirim…" ke kartu lain.
+              for (final p in daftar) _KartuPersetujuan(key: ValueKey(p.uuid), permintaan: p),
+              for (final d in dokumen) _KartuDokumen(key: ValueKey('${d.jenis}-${d.uuid}'), dokumen: d),
             ],
           );
         },
@@ -70,7 +71,7 @@ class LayarPersetujuan extends ConsumerWidget {
 /// OWN-04: PO atau penyesuaian stok yang menunggu persetujuan. Setujui dengan konfirmasi, tolak wajib alasan; aturan
 /// pemisahan tugas dijaga server (pembuat/pengaju tidak bisa menyetujui, tombol dimatikan dengan penjelasan).
 class _KartuDokumen extends ConsumerStatefulWidget {
-  const _KartuDokumen({required this.dokumen});
+  const _KartuDokumen({required this.dokumen, super.key});
 
   final DokumenMenunggu dokumen;
 
@@ -134,8 +135,8 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
     } finally {
       if (mounted) {
         setState(() => _sibuk = false);
+        ref.invalidate(penyediaDokumenPersetujuan);
       }
-      ref.invalidate(penyediaDokumenPersetujuan);
     }
   }
 
@@ -230,7 +231,7 @@ class _KartuDokumenState extends ConsumerState<_KartuDokumen> {
 }
 
 class _KartuPersetujuan extends ConsumerStatefulWidget {
-  const _KartuPersetujuan({required this.permintaan});
+  const _KartuPersetujuan({required this.permintaan, super.key});
 
   final PermintaanPersetujuanPos permintaan;
 
@@ -292,8 +293,8 @@ class _KartuPersetujuanState extends ConsumerState<_KartuPersetujuan> {
     } finally {
       if (mounted) {
         setState(() => _sibuk = false);
+        ref.invalidate(penyediaPersetujuan);
       }
-      ref.invalidate(penyediaPersetujuan);
     }
   }
 

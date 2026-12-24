@@ -83,6 +83,7 @@ export default function HalamanDaftarKelompokPilihan({ KelompokPilihan, Izin }: 
     const { props } = usePage<PropsBersamaAplikasi>();
     const [sunting, AturSunting] = useState<Kelompok | null>(null);
     const [hapus, AturHapus] = useState<Kelompok | null>(null);
+    const [menghapus, AturMenghapus] = useState(false);
 
     return (
         <TataLetakAplikasi judul="Pilihan (modifier)">
@@ -124,11 +125,16 @@ export default function HalamanDaftarKelompokPilihan({ KelompokPilihan, Izin }: 
                 <DialogKonfirmasi
                     judul={`Hapus kelompok ${hapus.Nama}?`}
                     labelAksi="Ya, hapus kelompok"
+                    memproses={menghapus}
                     saatBatal={() => AturHapus(null)}
                     saatKonfirmasi={() =>
                         router.delete(`/kelola/kelompok-pilihan/${hapus.Uuid}`, {
                             preserveScroll: true,
-                            onFinish: () => AturHapus(null),
+                            onStart: () => AturMenghapus(true),
+                            onFinish: () => {
+                                AturMenghapus(false);
+                                AturHapus(null);
+                            },
                         })
                     }
                 >

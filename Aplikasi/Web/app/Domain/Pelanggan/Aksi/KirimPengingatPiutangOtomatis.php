@@ -8,6 +8,7 @@ use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Pelanggan\Enum\JenisPengingatPiutang;
 use App\Domain\Pelanggan\Enum\StatusPiutang;
 use App\Domain\Pelanggan\Kueri\PengaturanPengingatPiutangTenant;
+use App\Domain\Pelanggan\Model\PengingatPiutang;
 use App\Domain\Pelanggan\Model\Piutang;
 use Carbon\CarbonImmutable;
 
@@ -32,7 +33,7 @@ final class KirimPengingatPiutangOtomatis
     {
         $atur = $this->pengaturan->Ambil();
 
-        if (! $atur['Aktif']) {
+        if (! $atur['Aktif'] || ! $this->antrekan->CekWhatsappSiap($idTenant)) {
             return 0;
         }
 
@@ -51,13 +52,16 @@ final class KirimPengingatPiutangOtomatis
         }
 
         foreach ($kelompok as [$jenis, $kueri]) {
-            foreach ($kueri->get() as $piutang) {
+            // Yang sudah diingatkan disaring di sini supaya putaran harian tidak memeriksanya satu per satu lagi.
+            $belumDiingatkan = $kueri->whereNotIn('Id', PengingatPiutang::query()->where('Jenis', $jenis->value)->whereNotNull('KunciOtomatis')->select('IdPiutang'));
+
+            foreach ($belumDiingatkan->get() as $piutang) {
                 try {
                     if ($this->antrekan->Jalankan($idTenant, $piutang, $jenis) !== null) {
                         $antre++;
                     }
                 } catch (PelanggaranAturanBisnis) {
-                    // Tanpa kontak / kanal mati: dilewati, tetap bisa ditagih manual.
+                    // Tanpa kontak: dilewati, tetap bisa ditagih manual.
                 }
             }
         }

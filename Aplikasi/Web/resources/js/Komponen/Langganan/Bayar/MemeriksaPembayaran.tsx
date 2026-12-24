@@ -56,7 +56,17 @@ export default function MemeriksaPembayaran({
 
     useEffect(() => {
         jalan.current = true;
-        const putaran = window.setInterval(() => void Cek(true), jedaPolling);
+        let sibuk = false;
+        const putaran = window.setInterval(() => {
+            if (sibuk || document.hidden) {
+                return;
+            }
+
+            sibuk = true;
+            void Cek(true).finally(() => {
+                sibuk = false;
+            });
+        }, jedaPolling);
 
         return () => {
             jalan.current = false;

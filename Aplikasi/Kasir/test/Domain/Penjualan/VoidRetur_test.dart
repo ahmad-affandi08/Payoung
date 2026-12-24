@@ -80,6 +80,9 @@ void main() {
 
   Future<List<BarisOutbox>> Outbox() => (u.db.select(u.db.outbox)..orderBy([(o) => OrderingTerm.asc(o.Id)])).get();
 
+  /// Retur berikutnya atas struk yang sama hanya boleh setelah yang sebelumnya diterima server.
+  Future<void> TandaiTerkirim() => u.db.delete(u.db.outbox).go();
+
   Future<Map<String, Object?>> DataOutbox(String jenis) async =>
       jsonDecode((await Outbox()).lastWhere((o) => o.Jenis == jenis).Data) as Map<String, Object?>;
 
@@ -313,6 +316,7 @@ void main() {
       expect(detail.map((d) => d.NilaiBaris), containsAll(['33333.33', '56250.00']));
 
       // Retur kedua di hari yang sama → -0002; hari bisnis berikutnya → mulai 0001 lagi.
+      await TandaiTerkirim();
       final kedua = await layananRetur.Simpan(
         hasil: hasil,
         pilihan: Pilih(hasil, {UuidStruk.airMineral: ('1', KondisiRetur.layakJual)}),
@@ -327,6 +331,7 @@ void main() {
       expect(dataKedua['Ringkasan'], {'TotalRefund': '0.00'});
 
       u.jam = DateTime.utc(2026, 9, 25, 2);
+      await TandaiTerkirim();
       final besok = await layananRetur.Simpan(
         hasil: hasil,
         pilihan: Pilih(hasil, {UuidStruk.kopiLiter: ('1', KondisiRetur.layakJual)}),
@@ -398,6 +403,23 @@ void main() {
         expect((await u.db.select(u.db.returPenjualan).get()).single.MetodeRefund, 'Campuran');
       },
     );
+
+    test('retur kedua dari hasil cari yang sama ditolak saat simpan, bukan hanya saat struk dicari', () async {
+      ServerStruk(StrukUji());
+      final hasil = await layananRetur.Cari(UuidStruk.nomor);
+      Future<ReturTersimpan> Simpan() => layananRetur.Simpan(
+        hasil: hasil,
+        pilihan: Pilih(hasil, {UuidStruk.kopiLiter: ('1', KondisiRetur.layakJual)}),
+        alasan: 'Kemasan bocor saat dibawa pulang',
+        refundTunai: Uang.Dari('33333.33'),
+        kasir: rina,
+        penyetuju: budi,
+        k: k,
+      );
+      await Simpan();
+      await expectLater(Simpan(), GalatDengan('ReturSebelumnyaBelumTerkirim'));
+      expect(await u.db.select(u.db.returPenjualan).get(), hasLength(1));
+    });
 
     test('jumlah melebihi sisa, desimal untuk satuan bulat, alasan pendek, refund tidak sesuai, tanpa penyetuju → '
         'ditolak dan nomor tidak terpakai', () async {
@@ -484,6 +506,7 @@ void main() {
       );
       expect((await Simpan()).nomor, 'RJ/SLB/260924/POS-001-0006', reason: 'Pasang ulang tidak memakai RJ 0001–0005.');
 
+      await TandaiTerkirim();
       // Nilai server lebih kecil tidak menurunkan sekuens lokal.
       await u.repositori.SimpanDataAwal(DataAwal.DariJson(DataAwalUji(nomorUrutRetur: {'260924': 2})), u.jam);
       expect((await Simpan()).nomor, 'RJ/SLB/260924/POS-001-0007');

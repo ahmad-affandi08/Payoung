@@ -34,6 +34,7 @@ Future<void> PasangPemilik(
   Lingkungan lingkungan = Lingkungan.Produksi,
   List<Override> tambahan = const [],
   DateTime Function()? jam,
+  Duration? selangPantau,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = ukuran;
@@ -46,8 +47,8 @@ Future<void> PasangPemilik(
         penyediaKlienHttp.overrideWithValue(server.BuatKlien()),
         penyediaPenyimpanSesi.overrideWithValue(sesi),
         penyediaJam.overrideWithValue(jam ?? () => DateTime(2026, 9, 26, 15)),
-        // Tanpa pemantau berkala di test (timer tidak boleh tertinggal); muat ulang lewat tab/tarik.
-        penyediaSelangPantauPersetujuan.overrideWithValue(null),
+        // Bawaan tanpa pemantau berkala di test (timer tidak boleh tertinggal); muat ulang lewat tab/tarik.
+        penyediaSelangPantauPersetujuan.overrideWithValue(selangPantau),
         penyediaSelangKonfigurasi.overrideWithValue(null),
         ...tambahan,
       ],

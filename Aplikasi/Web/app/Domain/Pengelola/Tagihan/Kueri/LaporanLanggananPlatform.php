@@ -20,8 +20,9 @@ use Carbon\CarbonImmutable;
  * katalog, supaya kupon, harga negosiasi, dan grandfathering ikut tercermin.
  *
  * Definisi (tertulis juga di halaman):
- * - **Pelanggan berbayar pada waktu T** = tenant yang punya tagihan `Lunas` dengan `PeriodeMulai ≤ T` dan
- *   `PeriodeSelesai + masa tenggang > T` (tenant tertunggak dalam masa tenggang masih dihitung, sama dengan aksesnya).
+ * - **Pelanggan berbayar pada waktu T** = tenant yang tagihan berjalannya `Lunas` dengan `PeriodeMulai ≤ T`,
+ *   `PeriodeSelesai + masa tenggang > T`, dan Subtotal − Diskon di atas nol (kupon 100% bukan pelanggan berbayar;
+ *   tenant tertunggak dalam masa tenggang masih dihitung, sama dengan aksesnya).
  * - **MRR** = Σ (Subtotal − Diskon) ÷ JumlahBulan tagihan yang sedang menutup T (tanpa PPN). **ARR** = MRR × 12.
  * - **Churn periode** = pelanggan berbayar di awal periode yang tidak lagi berbayar di akhir periode, dibagi pelanggan
  *   berbayar di awal periode; **churn MRR** memakai MRR awal mereka.
@@ -177,7 +178,9 @@ final class LaporanLanggananPlatform
             }
         }
 
-        return array_map(fn (TagihanLangganan $t): array => ['Mrr' => self::Bulanan($t), 'IdPaket' => $t->IdPaket], $terpilih);
+        $berbayar = array_filter($terpilih, fn (TagihanLangganan $t): bool => ! self::Bersih($t)->BernilaiNol());
+
+        return array_map(fn (TagihanLangganan $t): array => ['Mrr' => self::Bulanan($t), 'IdPaket' => $t->IdPaket], $berbayar);
     }
 
     /** (Subtotal − Diskon) ÷ JumlahBulan, dibulatkan ke sen. */

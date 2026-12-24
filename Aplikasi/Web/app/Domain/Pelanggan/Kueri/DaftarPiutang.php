@@ -14,11 +14,13 @@ use App\Domain\Pelanggan\Enum\StatusPiutang;
 use App\Domain\Pelanggan\Model\HapusBukuPiutang;
 use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\PembayaranPiutang;
+use App\Domain\Pelanggan\Model\PembayaranPiutangAlokasi;
 use App\Domain\Pelanggan\Model\PengingatPiutang;
 use App\Domain\Pelanggan\Model\Piutang;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Piutang back-office (F-12, `TabelData` mode server): piutang terbuka dengan umur per tanggal laporan dan ringkasan
@@ -82,11 +84,16 @@ final class DaftarPiutang
             $kelompok[$k->value] = ['Kunci' => $k->value, 'Label' => $k->AmbilLabel(), 'Sisa' => Uang::Nol(), 'Jumlah' => 0];
         }
 
-        foreach ($dasar()->get() as $piutang) {
+        // Dijumlahkan database per tanggal jatuh tempo, supaya ringkasan tidak memuat seluruh piutang terbuka.
+        $perJatuhTempo = $dasar()->groupBy('JatuhTempo')
+            ->get(['JatuhTempo', DB::raw('COUNT(*) AS `JumlahPiutang`'), DB::raw('SUM(`Jumlah` - `JumlahDibayar` - `JumlahDikurangi`) AS `TotalSisa`')]);
+
+        foreach ($perJatuhTempo as $piutang) {
             $k = KelompokUmurPiutang::DariHariLewat(self::HitungHariLewat($piutang, $hariIni))->value;
-            $kelompok[$k]['Sisa'] = $kelompok[$k]['Sisa']->Tambah($piutang->AmbilSisa());
-            $kelompok[$k]['Jumlah']++;
-            $total = $total->Tambah($piutang->AmbilSisa());
+            $sisa = Uang::Dari((string) $piutang->getAttribute('TotalSisa'));
+            $kelompok[$k]['Sisa'] = $kelompok[$k]['Sisa']->Tambah($sisa);
+            $kelompok[$k]['Jumlah'] += (int) $piutang->getAttribute('JumlahPiutang');
+            $total = $total->Tambah($sisa);
         }
 
         return [...$tabel, 'Ringkasan' => [
@@ -96,11 +103,27 @@ final class DaftarPiutang
     }
 
     /**
+     * Pelunasan yang seluruh piutangnya di outlet yang boleh diakses (null = semua). Pelunasan yang memuat piutang
+     * outlet lain disembunyikan utuh karena jumlah dan jurnalnya mencakup outlet itu.
+     *
+     * @param  Builder<PembayaranPiutang>  $kueri
+     * @param  list<int>|null  $idOutlet
+     * @return Builder<PembayaranPiutang>
+     */
+    public static function BatasiOutletPelunasan(Builder $kueri, ?array $idOutlet): Builder
+    {
+        return $idOutlet === null ? $kueri : $kueri->whereNotIn('Id', PembayaranPiutangAlokasi::query()
+            ->whereIn('IdPiutang', Piutang::query()->whereNotIn('IdOutlet', $idOutlet)->select('Id'))
+            ->select('IdPembayaranPiutang'));
+    }
+
+    /**
+     * @param  list<int>|null  $idOutlet  outlet yang boleh diakses (null = semua)
      * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}}
      */
-    public function Pelunasan(DataPermintaanTabel $p): array
+    public function Pelunasan(DataPermintaanTabel $p, ?array $idOutlet = null): array
     {
-        $kueri = PembayaranPiutang::query();
+        $kueri = self::BatasiOutletPelunasan(PembayaranPiutang::query(), $idOutlet);
         $status = $p->AmbilDaftar('Status', array_map(fn (StatusPembayaranPiutang $s): string => $s->value, StatusPembayaranPiutang::cases()));
 
         if ($status !== []) {
@@ -133,11 +156,12 @@ final class DaftarPiutang
     /**
      * Daftar hapus-buku piutang (E8). `cari` mencocokkan nomor dokumen, nomor piutang, atau Uuid dokumen (tautan jurnal).
      *
+     * @param  list<int>|null  $idOutlet  outlet yang boleh diakses (null = semua)
      * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}}
      */
-    public function HapusBuku(DataPermintaanTabel $p): array
+    public function HapusBuku(DataPermintaanTabel $p, ?array $idOutlet = null): array
     {
-        $kueri = HapusBukuPiutang::query();
+        $kueri = HapusBukuPiutang::query()->when($idOutlet !== null, fn (Builder $q) => $q->whereIn('IdOutlet', $idOutlet ?? []));
         $status = $p->AmbilDaftar('Status', array_map(fn (StatusDokumenTerposting $s): string => $s->value, StatusDokumenTerposting::cases()));
 
         if ($status !== []) {
@@ -170,12 +194,14 @@ final class DaftarPiutang
     /**
      * Piutang terbuka satu pelanggan, urut jatuh tempo (formulir pelunasan).
      *
+     * @param  list<int>|null  $idOutlet  outlet yang boleh diakses (null = semua)
      * @return list<array{Uuid: string, Nomor: string, TanggalBisnis: string, JatuhTempo: string, Jumlah: string, Sisa: string}>
      */
-    public function AmbilTerbukaPelanggan(int $idPelanggan): array
+    public function AmbilTerbukaPelanggan(int $idPelanggan, ?array $idOutlet = null): array
     {
         return array_values(Piutang::query()
             ->where('IdPelanggan', $idPelanggan)
+            ->when($idOutlet !== null, fn (Builder $q) => $q->whereIn('IdOutlet', $idOutlet ?? []))
             ->whereIn('Status', [StatusPiutang::BelumLunas->value, StatusPiutang::DibayarSebagian->value])
             ->orderBy('JatuhTempo')
             ->orderBy('Id')
@@ -233,11 +259,14 @@ final class DaftarPiutang
     /**
      * Pelanggan yang punya piutang terbuka (pilihan formulir & saring).
      *
+     * @param  list<int>|null  $idOutlet  outlet yang boleh diakses (null = semua)
      * @return list<array{Uuid: string, Nama: string}>
      */
-    public function AmbilOpsiPelanggan(): array
+    public function AmbilOpsiPelanggan(?array $idOutlet = null): array
     {
-        $id = Piutang::query()->whereIn('Status', [StatusPiutang::BelumLunas->value, StatusPiutang::DibayarSebagian->value])->distinct()->pluck('IdPelanggan')->filter()->all();
+        $id = Piutang::query()->whereIn('Status', [StatusPiutang::BelumLunas->value, StatusPiutang::DibayarSebagian->value])
+            ->when($idOutlet !== null, fn (Builder $q) => $q->whereIn('IdOutlet', $idOutlet ?? []))
+            ->distinct()->pluck('IdPelanggan')->filter()->all();
 
         return array_values(Pelanggan::query()->whereKey($id)->orderBy('Nama')->get(['Uuid', 'Nama'])
             ->map(fn (Pelanggan $p): array => ['Uuid' => $p->Uuid, 'Nama' => $p->Nama])->all());

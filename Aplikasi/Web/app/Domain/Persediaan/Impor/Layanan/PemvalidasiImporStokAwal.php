@@ -238,7 +238,7 @@ final class PemvalidasiImporStokAwal
                 $kunciOutlet = $infoGudang->idOutlet ?? 0;
                 $hariIni[$kunciOutlet] ??= $this->tanggalBisnis->Hitung($infoGudang->idOutlet);
 
-                if ($tanggal->gt($hariIni[$kunciOutlet])) {
+                if ($tanggal->toDateString() > $hariIni[$kunciOutlet]->toDateString()) {
                     $galat[] = self::Galat('Tanggal', "Tanggal stok awal {$tanggal->format('d/m/Y')} melewati hari ini di lokasi {$infoGudang->nama}.");
                 }
             }

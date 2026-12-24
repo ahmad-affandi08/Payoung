@@ -120,12 +120,12 @@ class KunciAplikasi extends Notifier<KeadaanKunci> {
       return true;
     }
     final gagal = (int.tryParse(await _penyimpan.Baca(KunciPenyimpan.gagal) ?? '0') ?? 0) + 1;
+    await _penyimpan.Tulis(KunciPenyimpan.gagal, '$gagal');
     if (gagal >= batasPercobaanPin) {
-      state = const KeadaanKunci(tahap: TahapKunci.TidakAktif);
+      // Tetap terkunci selama menunggu server mencabut token; `build` membersihkan keadaan setelah sesi berakhir.
       await ref.read(penyediaSesi.notifier).Keluar();
       return false;
     }
-    await _penyimpan.Tulis(KunciPenyimpan.gagal, '$gagal');
     state = state.Salin(
       sibuk: false,
       pesan: 'PIN salah. Sisa ${batasPercobaanPin - gagal} percobaan sebelum Anda harus masuk ulang.',
@@ -174,8 +174,9 @@ class KunciAplikasi extends Notifier<KeadaanKunci> {
     state = state.Salin(tawaranDitolak: true);
   }
 
-  /// Dipanggil saat aplikasi masuk latar.
-  void CatatLatar() => _masukLatar = ref.read(penyediaJam)();
+  /// Dipanggil saat aplikasi masuk latar. Waktu pertama dipertahankan: keadaan `hidden` juga dilewati saat kembali ke
+  /// depan, dan menimpanya membuat kunci otomatis tidak pernah menyala.
+  void CatatLatar() => _masukLatar ??= ref.read(penyediaJam)();
 
   /// Dipanggil saat aplikasi kembali ke depan: terkunci bila di latar lebih lama dari [jedaKunciOtomatis].
   void CatatDepan() {

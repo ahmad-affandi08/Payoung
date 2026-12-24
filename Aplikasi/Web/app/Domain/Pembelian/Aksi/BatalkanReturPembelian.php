@@ -151,6 +151,8 @@ final class BatalkanReturPembelian
             idJurnalDibalik: $retur->IdJurnal,
         ));
 
+        $detailFaktur = FakturPembelianDetail::query()->whereIn('Id', $detail->pluck('IdFakturPembelianDetail')->filter()->all())->get()->keyBy('Id');
+
         foreach ($detail as $r) {
             /** @var PenerimaanBarangDetail $g */
             $g = $detailGrn->get($r->IdPenerimaanBarangDetail);
@@ -160,7 +162,8 @@ final class BatalkanReturPembelian
             ])->save();
 
             if ($r->IdFakturPembelianDetail !== null) {
-                $f = FakturPembelianDetail::query()->whereKey($r->IdFakturPembelianDetail)->firstOrFail();
+                /** @var FakturPembelianDetail $f */
+                $f = $detailFaktur->get($r->IdFakturPembelianDetail);
                 $f->fill([
                     'JumlahDiretur' => Kuantitas::Dari($f->JumlahDiretur)->Kurangi(Kuantitas::Dari($r->JumlahDasar))->KeString(),
                     'NilaiDiretur' => Uang::Dari($f->NilaiDiretur)->Kurangi(Uang::Dari($r->NilaiHutang))->KeString(),

@@ -522,6 +522,39 @@ describe('Halaman publik pesan sendiri QR meja (F-17)', () => {
         expect(screen.getByRole('button', { name: 'Kembali ke menu' })).toBeTruthy();
     });
 
+    it('kirim ulang isi yang sama memakai Uuid yang sama, Uuid baru setelah catatan berubah', async () => {
+        const uuid: unknown[] = [];
+        PasangFetch();
+        const Asli = fetch;
+        vi.stubGlobal('fetch', (url: string, opsi: RequestInit) => {
+            if (!url.endsWith('/pesan')) {
+                return Asli(url, opsi);
+            }
+
+            uuid.push((JSON.parse(opsi.body as string) as { Uuid: string }).Uuid);
+
+            return Promise.reject(new TypeError('Failed to fetch'));
+        });
+        RenderUji(<HalamanPesanSendiri {...props} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Tambah Nasi Goreng Kampung Spesial Telur Mata Sapi' }));
+        fireEvent.click(screen.getByRole('button', { name: /Lihat pesanan \| 1 item/ }));
+        const Kirim = async (jumlah: number) => {
+            await waitFor(() =>
+                expect(screen.getByRole('button', { name: /^Kirim pesanan/ }).hasAttribute('disabled')).toBe(false),
+            );
+            fireEvent.click(screen.getByRole('button', { name: /^Kirim pesanan/ }));
+            await waitFor(() => expect(uuid).toHaveLength(jumlah));
+        };
+
+        await Kirim(1);
+        await Kirim(2);
+        fireEvent.change(screen.getByLabelText('Nama pemesan (opsional)'), { target: { value: 'Bu Ratna' } });
+        await Kirim(3);
+
+        expect(uuid[1]).toBe(uuid[0]);
+        expect(uuid[2]).not.toBe(uuid[0]);
+    });
+
     it('tanpa QRIS: pilihan cara bayar tidak tampil dan tombol tetap "Kirim pesanan"', () => {
         PasangFetch();
         RenderUji(<HalamanPesanSendiri {...props} />);

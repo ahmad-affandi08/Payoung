@@ -87,6 +87,15 @@ describe('NilaiRahasia & DaftarNilaiRahasia', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: /Kode tersalin/ })).toBeTruthy());
     });
 
+    it('papan klip ditolak peramban: petunjuk salin manual tampil, bukan diam', async () => {
+        Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('ditolak')) } });
+        render(<NilaiRahasia nilai="A7K9M2QT" jenis="kode" />);
+
+        fireEvent.click(screen.getByRole('button', { name: /Salin kode/ }));
+        expect((await screen.findByRole('alert')).textContent).toContain('salin manual');
+        expect(screen.queryByRole('button', { name: /Kode tersalin/ })).toBeNull();
+    });
+
     it('salin semua kode pemulihan: satu kode per baris', async () => {
         const TulisTeks = vi.fn().mockResolvedValue(undefined);
         Object.assign(navigator, { clipboard: { writeText: TulisTeks } });

@@ -17,6 +17,7 @@ use App\Domain\Penjualan\Aksi\BuatPencairan;
 use App\Domain\Penjualan\Aksi\UbahBatasHariMenungguMetode;
 use App\Domain\Penjualan\Data\DataPencairan;
 use App\Domain\Penjualan\Enum\JenisMetodePembayaran;
+use App\Domain\Penjualan\Kueri\PembayaranBelumDicairkan;
 use App\Domain\Penjualan\Model\MetodePembayaran;
 use App\Domain\Penjualan\Model\Pencairan;
 use App\Domain\Penjualan\Model\PencairanDetail;
@@ -343,6 +344,12 @@ describe('BR-08.4 pengingat & rekap potongan', function (): void {
             ->and($butir['Rincian'][0]['Keterangan'])->toContain('wajar sampai 3 hari');
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $menunggu = app(PembayaranBelumDicairkan::class)->MenungguTerlaluLama(null, CarbonImmutable::parse('2026-10-01'));
+        expect($menunggu)->toHaveCount(1)
+            ->and($menunggu[0])->toMatchArray(['Uuid' => $qris->Uuid, 'Jumlah' => 2, 'Total' => '150000.00', 'TanggalTerlama' => '2026-09-28', 'UmurHari' => 3])
+            // Tanggal bisnis asli bertengah malam WIB: umurnya tidak boleh kurang sehari.
+            ->and(app(PembayaranBelumDicairkan::class)->MenungguTerlaluLama(null, CarbonImmutable::parse('2026-10-01', 'Asia/Jakarta'))[0]['UmurHari'])->toBe(3);
+
         app(BuatPencairan::class)->Jalankan(
             DataPencairanUji($k, $qris, $bank, UuidPembayaranUji($qris), '148950.00', '2026-10-01'),
             $k['Pemilik']->Id,

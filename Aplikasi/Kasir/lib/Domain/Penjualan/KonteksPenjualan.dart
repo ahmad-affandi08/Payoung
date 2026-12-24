@@ -265,12 +265,34 @@ class KonteksPenjualan {
   }
 
   static Future<KonteksPenjualan> Muat(RepositoriKasir repositori, RepositoriKatalog katalog) async {
-    final profil = await repositori.AmbilPengaturan(KunciPengaturan.profilPajak);
-    final pembulatan = await repositori.AmbilPengaturan(KunciPengaturan.pembulatanTunai);
+    final atur = await repositori.AmbilBanyakPengaturan(const [
+      KunciPengaturan.profilPajak,
+      KunciPengaturan.pembulatanTunai,
+      KunciPengaturan.zonaWaktu,
+      KunciPengaturan.promo,
+      KunciPengaturan.awalanAntrian,
+      KunciPengaturan.uuidOutlet,
+      KunciPengaturan.kodeOutlet,
+      KunciPengaturan.kodePerangkat,
+      KunciPengaturan.jamTutupBuku,
+      KunciPengaturan.batasDiskonManual,
+      KunciPengaturan.batasDiskonPenyetuju,
+      KunciPengaturan.batasHariLewatJatuhTempo,
+      KunciPengaturan.tokoOnlineAktif,
+      KunciPengaturan.terimaPesananOnline,
+      KunciPengaturan.whatsappTersedia,
+      KunciPengaturan.minimumChargeMeja,
+      KunciPengaturan.jenisPesanan,
+      KunciPengaturan.jenisPesananBawaan,
+      KunciPengaturan.barcodeTimbangan,
+    ]);
+    final metode = await katalog.AmbilMetodePembayaran();
+    final profil = atur[KunciPengaturan.profilPajak];
+    final pembulatan = atur[KunciPengaturan.pembulatanTunai];
     final petaPembulatan = pembulatan == null || pembulatan.isEmpty ? null : jsonDecode(pembulatan);
     final dataPembulatan = PembulatanTunaiPos.DariJson(petaPembulatan);
-    final zona = await repositori.AmbilPengaturan(KunciPengaturan.zonaWaktu);
-    final teksPromo = await repositori.AmbilPengaturan(KunciPengaturan.promo);
+    final zona = atur[KunciPengaturan.zonaWaktu];
+    final teksPromo = atur[KunciPengaturan.promo];
     final dataPromo = teksPromo == null || teksPromo.isEmpty
         ? DataPromoPos.kosong
         : DataPromoPos.DariJson(jsonDecode(teksPromo) as Map<String, Object?>);
@@ -280,13 +302,13 @@ class KonteksPenjualan {
         name: 'KonteksPenjualan',
       );
     }
-    final awalanAntrian = await repositori.AmbilPengaturan(KunciPengaturan.awalanAntrian);
+    final awalanAntrian = atur[KunciPengaturan.awalanAntrian];
     return KonteksPenjualan(
-      uuidOutlet: await repositori.AmbilPengaturan(KunciPengaturan.uuidOutlet),
-      kodeOutlet: await repositori.AmbilPengaturan(KunciPengaturan.kodeOutlet),
-      kodePerangkat: await repositori.AmbilPengaturan(KunciPengaturan.kodePerangkat),
+      uuidOutlet: atur[KunciPengaturan.uuidOutlet],
+      kodeOutlet: atur[KunciPengaturan.kodeOutlet],
+      kodePerangkat: atur[KunciPengaturan.kodePerangkat],
       awalanAntrian: awalanAntrian == null || awalanAntrian.trim().isEmpty ? null : awalanAntrian.trim(),
-      jamTutupBuku: await repositori.AmbilPengaturan(KunciPengaturan.jamTutupBuku) ?? '00:00',
+      jamTutupBuku: atur[KunciPengaturan.jamTutupBuku] ?? '00:00',
       profilPajak: ProfilPajakPos.DariJson(profil == null ? null : jsonDecode(profil)),
       tarif: (await katalog.AmbilTarifPajak()).map(TarifPajakLokal.DariBaris).toList(),
       pembulatanTunai: dataPembulatan == null
@@ -298,14 +320,12 @@ class KonteksPenjualan {
                   ArahPembulatan.Terdekat,
             ),
       batasDiskonManual:
-          Decimal.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.batasDiskonManual) ?? '') ??
+          Decimal.tryParse(atur[KunciPengaturan.batasDiskonManual] ?? '') ??
           Decimal.parse(DataAwal.batasDiskonManualBawaan),
       batasDiskonPenyetuju:
-          Decimal.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.batasDiskonPenyetuju) ?? '') ??
+          Decimal.tryParse(atur[KunciPengaturan.batasDiskonPenyetuju] ?? '') ??
           Decimal.parse(DataAwal.batasDiskonPenyetujuBawaan),
-      metodePembayaran: (await katalog.AmbilMetodePembayaran())
-          .where((m) => JenisMetodeBayar.fase1.contains(m.Jenis))
-          .toList(),
+      metodePembayaran: metode.where((m) => JenisMetodeBayar.fase1.contains(m.Jenis)).toList(),
       zonaWaktu: ZonaWaktuOutlet.CekDikenal(zona) ? zona! : ZonaWaktuOutlet.bawaan,
       promo: [for (final p in dataPromo.promo) ?UraiPromo(p)],
       namaPromo: {for (final p in dataPromo.promo) p.uuid: p.nama},
@@ -313,33 +333,26 @@ class KonteksPenjualan {
           ModeResolusiPromo.values.where((m) => m.name == dataPromo.modeResolusi).firstOrNull ??
           ModeResolusiPromo.Terbaik,
       kategoriProduk: await katalog.AmbilKategoriProduk(),
-      batasHariLewatJatuhTempo:
-          int.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.batasHariLewatJatuhTempo) ?? '') ?? 0,
+      batasHariLewatJatuhTempo: int.tryParse(atur[KunciPengaturan.batasHariLewatJatuhTempo] ?? '') ?? 0,
       kirimDapurLangsung: (await RuteDapur.Muat(repositori)).stasiun.isNotEmpty,
       deposit: await MuatDeposit(repositori),
       laundry: await MuatLaundry(repositori),
-      tokoOnlineAktif: await repositori.AmbilPengaturan(KunciPengaturan.tokoOnlineAktif) == '1',
+      tokoOnlineAktif: atur[KunciPengaturan.tokoOnlineAktif] == '1',
       // Data awal lama (sebelum D-374) belum menyimpan kunci ini: ikut status toko online.
-      terimaPesananOnline: switch (await repositori.AmbilPengaturan(KunciPengaturan.terimaPesananOnline)) {
-        null => await repositori.AmbilPengaturan(KunciPengaturan.tokoOnlineAktif) == '1',
+      terimaPesananOnline: switch (atur[KunciPengaturan.terimaPesananOnline]) {
+        null => atur[KunciPengaturan.tokoOnlineAktif] == '1',
         final nilai => nilai == '1',
       },
-      whatsappTersedia: await repositori.AmbilPengaturan(KunciPengaturan.whatsappTersedia) == '1',
+      whatsappTersedia: atur[KunciPengaturan.whatsappTersedia] == '1',
       kodeSektor: await MuatKodeSektor(repositori),
-      minimumCharge: MinimumChargePos.DariJson(
-        jsonDecode(await repositori.AmbilPengaturan(KunciPengaturan.minimumChargeMeja) ?? 'null'),
-      ),
+      minimumCharge: MinimumChargePos.DariJson(jsonDecode(atur[KunciPengaturan.minimumChargeMeja] ?? 'null')),
       jenisPesanan: [
-        for (final nama in (jsonDecode(
-          await repositori.AmbilPengaturan(KunciPengaturan.jenisPesanan) ?? '[]',
-        ) as List).whereType<String>())
+        for (final nama in (jsonDecode(atur[KunciPengaturan.jenisPesanan] ?? '[]') as List).whereType<String>())
           ?AmbilKanal(nama),
       ],
-      jenisPesananBawaan: AmbilKanal(await repositori.AmbilPengaturan(KunciPengaturan.jenisPesananBawaan)),
-      metodeTukar: (await katalog.AmbilMetodePembayaran()).where((m) => m.Jenis == JenisMetodeBayar.tukar).firstOrNull,
-      barcodeTimbangan: BarcodeTimbanganPos.DariJson(
-        jsonDecode(await repositori.AmbilPengaturan(KunciPengaturan.barcodeTimbangan) ?? 'null'),
-      ),
+      jenisPesananBawaan: AmbilKanal(atur[KunciPengaturan.jenisPesananBawaan]),
+      metodeTukar: metode.where((m) => m.Jenis == JenisMetodeBayar.tukar).firstOrNull,
+      barcodeTimbangan: BarcodeTimbanganPos.DariJson(jsonDecode(atur[KunciPengaturan.barcodeTimbangan] ?? 'null')),
     );
   }
 

@@ -155,10 +155,8 @@ final class KeamananAkunKontroler extends Kontroler
 
     private function BatasiPercobaan(string $kunci, string $bidang = 'Kode'): void
     {
-        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN)) {
+        if (RateLimiter::tooManyAttempts($kunci, self::MAKS_PERCOBAAN) || RateLimiter::hit($kunci) > self::MAKS_PERCOBAAN) {
             throw new PelanggaranAturanBisnis('TerlaluBanyakPercobaan', 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.', $bidang);
         }
-
-        RateLimiter::hit($kunci);
     }
 }

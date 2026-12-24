@@ -415,7 +415,17 @@ it('pesanan berbayar yang ditolak muncul di Kotak Tindakan dan pengembaliannya d
             $refund = $b;
         }
     }
-    expect($refund)->not->toBeNull()->and($refund->jumlah)->toBe(1);
+    expect($refund)->not->toBeNull()->and($refund->jumlah)->toBe(1)
+        ->and($refund->keterangan)->toStartWith('Nilai Rp 60.000 ')
+        ->and($refund->rincian[0]->judul)->toBe($pesanan->Nomor);
+
+    // Pesanan batal yang uang mukanya sudah habis terpakai tidak ikut, yang terpakai sebagian dihitung sisanya.
+    $cariRefund = fn () => collect(app(PenyediaTindakanPenjualan::class)->Kumpulkan($konteksTindakan))->firstWhere('kunci', 'pesanan-online.uang-muka-belum-kembali');
+    $pesanan->refresh()->forceFill(['UangMukaTerpakai' => '60000.00'])->save();
+    expect($cariRefund())->toBeNull();
+    $pesanan->forceFill(['UangMukaTerpakai' => '45000.00'])->save();
+    expect($cariRefund()->keterangan)->toStartWith('Nilai Rp 15.000 ');
+    $pesanan->forceFill(['UangMukaTerpakai' => '0.00'])->save();
 
     $akun = Akun::query()->where('KasBank', true)->orderBy('Kode')->firstOrFail();
     $this->post("/kelola/toko-online/pesanan/{$pesanan->Uuid}/kembalikan-uang", ['UuidAkun' => $akun->Uuid, 'Alasan' => 'Ditransfer ulang ke pelanggan'])

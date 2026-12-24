@@ -1383,6 +1383,17 @@ void main() {
       expect(dikirim, 2);
     });
 
+    test('Retry-After yang sangat besar dibatasi 10 menit', () async {
+      final sekarang = DateTime(2026, 12, 10, 9);
+      final klien = BuatKlienTahan(
+        (_) async =>
+            http.Response('<html></html>', 403, headers: {'content-type': 'text/html', 'retry-after': '86400'}),
+        () => sekarang,
+      );
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      expect(klien.SisaTahan(), const Duration(minutes: 10));
+    });
+
     test('penolakan berturut-turut memperpanjang jeda, jawaban normal mengembalikannya ke awal', () async {
       var sekarang = DateTime(2026, 12, 10, 9);
       var tolak = true;

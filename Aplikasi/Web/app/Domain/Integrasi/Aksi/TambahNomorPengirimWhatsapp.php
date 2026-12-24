@@ -12,7 +12,9 @@ use App\Domain\Integrasi\Model\NomorPengirimWhatsapp;
 use App\Domain\Integrasi\Whatsapp\KetersediaanWhatsapp;
 use App\Domain\Integrasi\Whatsapp\PesanWhatsapp;
 use App\Domain\Integrasi\Whatsapp\Sesi\PembuatGerbangSesiWhatsapp;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * D-299: mendaftarkan nomor pengirim WhatsApp (per outlet atau tingkat usaha). Sesi perangkat dibuat di penyedia
@@ -26,6 +28,7 @@ final class TambahNomorPengirimWhatsapp
         private readonly KetersediaanWhatsapp $ketersediaan,
         private readonly PembuatGerbangSesiWhatsapp $pembuatGerbang,
         private readonly PencatatAudit $audit,
+        private readonly PenguncianTenant $penguncian,
     ) {}
 
     public function Jalankan(?int $idOutlet, string $label, FungsiNomorWhatsapp $fungsi, string $nomor): NomorPengirimWhatsapp
@@ -51,17 +54,26 @@ final class TambahNomorPengirimWhatsapp
             throw new PelanggaranAturanBisnis('SesiWhatsappGagal', $hasil->pesan, 'NomorTelepon', 409);
         }
 
-        return DB::transaction(function () use ($idTenant, $idOutlet, $label, $fungsi, $nomorSah, $gerbang, $hasil): NomorPengirimWhatsapp {
-            $this->PeriksaBatas($idOutlet, $nomorSah);
+        try {
+            return DB::transaction(function () use ($idTenant, $idOutlet, $label, $fungsi, $nomorSah, $gerbang, $hasil): NomorPengirimWhatsapp {
+                // Dua penambahan bersamaan diproses berurutan, supaya batas dan nomor ganda diperiksa dari data terbaru.
+                $this->penguncian->Kunci($idTenant);
+                $this->PeriksaBatas($idOutlet, $nomorSah);
 
-            $baris = NomorPengirimWhatsapp::query()->create([
-                'IdTenant' => $idTenant, 'IdOutlet' => $idOutlet, 'Label' => $label, 'Fungsi' => $fungsi, 'NomorTelepon' => $nomorSah,
-                'Penyedia' => $gerbang->AmbilKode(), 'TokenPerangkat' => $hasil->tokenPerangkat,
-            ]);
-            $this->audit->Catat('nomor-whatsapp.tambah', $baris, nilaiBaru: ['Label' => $label, 'Fungsi' => $fungsi->value, 'IdOutlet' => $idOutlet]);
+                $baris = NomorPengirimWhatsapp::query()->create([
+                    'IdTenant' => $idTenant, 'IdOutlet' => $idOutlet, 'Label' => $label, 'Fungsi' => $fungsi, 'NomorTelepon' => $nomorSah,
+                    'Penyedia' => $gerbang->AmbilKode(), 'TokenPerangkat' => $hasil->tokenPerangkat,
+                ]);
+                $this->audit->Catat('nomor-whatsapp.tambah', $baris, nilaiBaru: ['Label' => $label, 'Fungsi' => $fungsi->value, 'IdOutlet' => $idOutlet]);
 
-            return $baris;
-        });
+                return $baris;
+            });
+        } catch (Throwable $galat) {
+            // Sesi yang barisnya batal disimpan tidak boleh tertinggal di penyedia.
+            $gerbang->Putuskan($hasil->tokenPerangkat);
+
+            throw $galat;
+        }
     }
 
     private function PeriksaBatas(?int $idOutlet, string $nomor): void

@@ -8,6 +8,8 @@ use App\Domain\Akuntansi\Model\Akun;
 use App\Domain\Akuntansi\Model\Anggaran;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class SalinAnggaranTahunLalu
 {
-    public function __construct(private readonly PencatatAudit $audit) {}
+    public function __construct(
+        private readonly KonteksTenant $konteks,
+        private readonly PenguncianTenant $penguncian,
+        private readonly PencatatAudit $audit,
+    ) {}
 
     /**
      * @param  list<int>|null  $idOutletBoleh
@@ -30,9 +36,10 @@ final class SalinAnggaranTahunLalu
         SimpanAnggaran::PeriksaCakupan($tahun, $idOutlet, $idOutletBoleh);
 
         return DB::transaction(function () use ($tahun, $idOutlet): int {
+            // Dua salinan bersamaan tidak boleh sama-sama lolos pemeriksaan kosong. Tahun tujuan belum punya baris untuk dikunci.
+            $this->penguncian->Kunci($this->konteks->Wajib());
             $akunAktif = Akun::query()->where('Aktif', true)->pluck('Id')->all();
 
-            // Kunci baris tahun tujuan lebih dulu supaya dua salinan bersamaan tidak sama-sama lolos pemeriksaan kosong.
             if (SimpanAnggaran::Cakupan(Anggaran::query()->where('Tahun', $tahun), $idOutlet)->lockForUpdate()->exists()) {
                 throw new PelanggaranAturanBisnis('AnggaranSudahAda', "Anggaran {$tahun} sudah ada. Ubah langsung di halaman susun.");
             }

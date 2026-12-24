@@ -174,6 +174,14 @@ it('otomatis: H-3 sekali "akan jatuh tempo", H+1 sekali "sudah lewat", tidak dob
     expect(PesanPengingatTerkirim())->toHaveCount(2)
         ->and(PesanPengingatTerkirim()->every(fn (PermintaanHttp $r): bool => str_contains((string) $r['message'], 'jatuh tempo pada')))->toBeTrue();
 
+    // Yang sudah diingatkan tidak diperiksa lagi satu per satu (data pelanggannya tidak dibaca).
+    $bacaPelanggan = 0;
+    DB::listen(function ($kueri) use (&$bacaPelanggan): void {
+        $bacaPelanggan += (int) str_contains($kueri->sql, 'from `Pelanggan`');
+    });
+    $jalankan();
+    expect($bacaPelanggan)->toBe(0);
+
     // H+1: "sudah lewat" sekali lagi per nota.
     $this->travelTo($jatuhTempo->addDay()->setTime(9, 0));
     $jalankan();

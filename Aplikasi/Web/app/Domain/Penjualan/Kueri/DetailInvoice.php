@@ -57,6 +57,9 @@ final class DetailInvoice
         $pelunasan = $infoPiutang === null ? [] : $this->piutang->AmbilPelunasan($this->IdPiutang($invoice->Id));
         $pelanggan = $this->identitas->AmbilNamaBanyak([$invoice->IdPelanggan])[$invoice->IdPelanggan] ?? null;
 
+        $baris = InvoiceDetail::query()->where('IdInvoice', $invoice->Id)->orderBy('Urutan')->get();
+        $uuidProduk = Produk::query()->whereIn('Id', $baris->pluck('IdProduk')->filter()->unique()->all())->pluck('Uuid', 'Id');
+
         return [
             'Invoice' => [
                 'Uuid' => $invoice->Uuid,
@@ -106,9 +109,9 @@ final class DetailInvoice
                 'Dibayar' => $infoPiutang['Dibayar'] ?? null,
                 'TautanPublik' => $invoice->Status === StatusInvoice::Terbit ? url('/i/'.KodeInvoicePublik::Buat($invoice->IdTenant, $invoice->KodePublik)) : null,
             ],
-            'Baris' => array_values(InvoiceDetail::query()->where('IdInvoice', $invoice->Id)->orderBy('Urutan')->get()->map(fn (InvoiceDetail $d): array => [
+            'Baris' => array_values($baris->map(fn (InvoiceDetail $d): array => [
                 'Kunci' => (string) $d->Id,
-                'UuidProduk' => $d->IdProduk === null ? null : $this->UuidProduk($d->IdProduk),
+                'UuidProduk' => $d->IdProduk === null ? null : ($uuidProduk[$d->IdProduk] ?? null),
                 'Nama' => $d->Nama,
                 'Keterangan' => $d->Keterangan,
                 'JenisBaris' => $d->JenisBaris->value,
@@ -198,13 +201,6 @@ final class DetailInvoice
     private function IdPiutang(int $idInvoice): int
     {
         return (int) Piutang::query()->where('IdInvoice', $idInvoice)->value('Id');
-    }
-
-    private function UuidProduk(int $idProduk): ?string
-    {
-        $uuid = Produk::query()->whereKey($idProduk)->value('Uuid');
-
-        return is_string($uuid) ? $uuid : null;
     }
 
     /**

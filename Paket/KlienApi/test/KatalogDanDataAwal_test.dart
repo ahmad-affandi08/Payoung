@@ -24,6 +24,12 @@ Map<String, Object?> DataAwalF06() => {
 };
 
 void main() {
+  test('angka desimal JSON tidak pernah menjadi notasi eksponen', () {
+    expect(UraiJson.AmbilDesimal(10.5), '10.5');
+    expect(UraiJson.AmbilDesimal(1e21), '1000000000000000000000');
+    expect(UraiJson.AmbilDesimal(1e-7), '0.0000001');
+  });
+
   group('AmbilKatalog (F-03 D.3)', () {
     test('tanpa kursor meminta katalog lengkap. Bagian & tipe dipetakan, uang tetap string', () async {
       late http.Request dikirim;

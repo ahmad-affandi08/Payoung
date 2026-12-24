@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Katalog\Aksi;
 
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Katalog\Model\Produk;
 use App\Domain\Katalog\Model\ProdukBarcode;
 use App\Domain\Katalog\Model\ProdukSatuan;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,7 +21,11 @@ final class BuatBarcodeInternalBanyak
 {
     public const MAKS = 200;
 
-    public function __construct(private readonly BuatBarcodeInternal $buat) {}
+    public function __construct(
+        private readonly BuatBarcodeInternal $buat,
+        private readonly KonteksTenant $konteks,
+        private readonly PenguncianTenant $penguncian,
+    ) {}
 
     /**
      * @param  list<string>  $uuidProdukSatuan
@@ -34,6 +40,8 @@ final class BuatBarcodeInternalBanyak
         }
 
         return DB::transaction(function () use ($uuid): array {
+            // Dikunci sebelum barcode yang ada dibaca, supaya klik kedua yang bersamaan melihat barcode dari klik pertama.
+            $this->penguncian->Kunci($this->konteks->Wajib());
             $satuan = ProdukSatuan::query()->whereIn('Uuid', $uuid)->orderBy('Id')->get();
 
             if ($satuan->count() !== count($uuid)) {
@@ -46,10 +54,12 @@ final class BuatBarcodeInternalBanyak
                 throw new PelanggaranAturanBisnis('ProdukDiarsipkan', 'Produk yang sudah diarsipkan tidak bisa diberi barcode.', 'Satuan');
             }
 
+            $barcodeAda = ProdukBarcode::query()->whereIn('IdProdukSatuan', $satuan->pluck('Id')->all())->orderBy('Id')
+                ->get(['IdProdukSatuan', 'Barcode'])->unique('IdProdukSatuan')->pluck('Barcode', 'IdProdukSatuan');
             $hasil = [];
 
             foreach ($satuan as $s) {
-                $ada = ProdukBarcode::query()->where('IdProdukSatuan', $s->Id)->orderBy('Id')->value('Barcode');
+                $ada = $barcodeAda->get($s->Id);
                 $barcode = is_string($ada) ? $ada : $this->buat->Jalankan($s)->Barcode;
                 $hasil[$s->Uuid] = ['Uuid' => $s->Uuid, 'Barcode' => $barcode, 'Baru' => ! is_string($ada)];
             }

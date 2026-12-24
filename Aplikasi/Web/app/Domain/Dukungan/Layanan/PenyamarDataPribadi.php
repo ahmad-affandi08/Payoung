@@ -56,6 +56,15 @@ final class PenyamarDataPribadi
                     continue;
                 }
 
+                // Daftar nilai di bawah kunci peka (mis. `Kontak` berisi beberapa nomor): tiap isinya disamarkan seperti nilai tunggal.
+                if ($jenis !== null && is_array($nilai) && array_is_list($nilai)) {
+                    $hasil[$kunci] = array_map(fn (mixed $isi): mixed => is_array($isi)
+                        ? $this->Samarkan($isi, $dalamPelanggan || str_starts_with($kunci, 'Pelanggan'))
+                        : ((is_string($isi) && $isi !== '') || is_int($isi) ? $this->SamarkanNilai((string) $isi, $jenis) : $isi), $nilai);
+
+                    continue;
+                }
+
                 $hasil[$kunci] = $this->Samarkan($nilai, $dalamPelanggan || str_starts_with($kunci, 'Pelanggan'));
 
                 continue;

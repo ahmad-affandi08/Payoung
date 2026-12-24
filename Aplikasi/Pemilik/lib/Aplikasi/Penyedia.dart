@@ -12,7 +12,7 @@ import '../Data/PenyediaMasukGoogle.dart';
 import '../Data/PenyimpanSesi.dart';
 import 'Lingkungan.dart';
 
-const String versiAplikasi = '1.0.6';
+const String versiAplikasi = '1.0.7';
 
 final penyediaLingkungan = Provider<Lingkungan>((ref) => Lingkungan.Dev);
 final penyediaKlienHttp = Provider<http.Client>((ref) => http.Client());
@@ -48,6 +48,7 @@ final penyediaKlien = Provider<KlienPemilik>((ref) {
     ambilToken: () => sesi.Baca(PenyimpanSesi.kunciToken),
     ambilTenant: () => sesi.Baca(PenyimpanSesi.kunciTenant),
     klien: ref.watch(penyediaKlienHttp),
+    ambilWaktu: ref.watch(penyediaJam),
   );
 });
 
@@ -106,7 +107,7 @@ class KeadaanSesi {
 }
 
 /// Sesi OWN-01: masuk email + kata sandi (+ kode 2FA bila aktif), pilih tenant, keluar. Token di secure storage;
-/// 401 dari server mana pun → kembali ke layar masuk.
+/// 401 dari server Payoung → kembali ke layar masuk.
 class PengaturSesi extends Notifier<KeadaanSesi> {
   static const String namaPerangkat = 'Aplikasi Owner';
 
@@ -119,6 +120,7 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
   PenyimpanSesi get _sesi => ref.read(penyediaPenyimpanSesi);
 
   Future<void> _Muat() async {
+    unawaited(CabutTertunda());
     final token = await _sesi.Baca(PenyimpanSesi.kunciToken);
     if (token == null || token.isEmpty) {
       state = const KeadaanSesi(tahap: TahapSesi.Keluar);
@@ -135,9 +137,12 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
     // Segarkan daftar tenant; offline tetap memakai sesi tersimpan.
     try {
       final profil = await ref.read(penyediaKlien).AmbilProfil();
+      if (await _sesi.Baca(PenyimpanSesi.kunciToken) != token) {
+        return; // Sudah keluar atau masuk dengan akun lain selagi menunggu.
+      }
       state = state.Salin(tenant: profil.tenant, namaPengguna: profil.namaPengguna);
     } on GalatApi catch (galat) {
-      if (galat.statusHttp == 401) {
+      if (_CekSesiBerakhir(galat) && await _sesi.Baca(PenyimpanSesi.kunciToken) == token) {
         await Keluar(pesan: 'Sesi berakhir. Masuk lagi.');
       }
     } on GalatJaringan {
@@ -147,15 +152,18 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
 
   /// [alamatServer] (D-35): server toko sendiri; disimpan sebelum masuk agar klien API memakainya.
   Future<void> Masuk(String email, String kataSandi, {Uri? alamatServer}) async {
+    if (state.sibuk) {
+      return;
+    }
     if (email.trim().isEmpty || kataSandi.isEmpty) {
       state = state.Salin(pesan: () => 'Isi email dan kata sandi.');
       return;
     }
-    if (alamatServer != null) {
-      await ref.read(penyediaAlamatServer.notifier).Atur(alamatServer);
-    }
     state = state.Salin(sibuk: true, pesan: () => null);
     try {
+      if (alamatServer != null) {
+        await ref.read(penyediaAlamatServer.notifier).Atur(alamatServer);
+      }
       final hasil = await ref
           .read(penyediaKlien)
           .Masuk(email: email, kataSandi: kataSandi, namaPerangkat: namaPerangkat);
@@ -164,11 +172,17 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
       state = state.Salin(sibuk: false, pesan: () => galat.pesan);
     } on GalatJaringan catch (galat) {
       state = state.Salin(sibuk: false, pesan: () => galat.pesan);
+    } on Object {
+      state = state.Salin(sibuk: false);
+      rethrow;
     }
   }
 
   /// D-57: masuk dengan akun Google (menggantikan 2FA). Dialog dibatalkan = diam saja.
   Future<void> MasukGoogle(String clientId) async {
+    if (state.sibuk) {
+      return;
+    }
     state = state.Salin(sibuk: true, pesan: () => null);
     try {
       final idToken = await ref.read(penyediaMasukGoogle).AmbilTokenId(clientIdServer: clientId);
@@ -192,7 +206,7 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
 
   Future<void> KonfirmasiDuaFaktor(String kode) async {
     final tantangan = state.tokenTantangan;
-    if (tantangan == null) {
+    if (tantangan == null || state.sibuk) {
       return;
     }
     state = state.Salin(sibuk: true, pesan: () => null);
@@ -215,6 +229,7 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
     }
     await _sesi.Tulis(PenyimpanSesi.kunciToken, hasil.token ?? '');
     await _sesi.Tulis(PenyimpanSesi.kunciNamaPengguna, hasil.namaPengguna);
+    unawaited(CabutTertunda());
     state = KeadaanSesi(tahap: TahapSesi.PilihTenant, namaPengguna: hasil.namaPengguna, tenant: hasil.tenant);
     if (hasil.tenant.isEmpty) {
       state = state.Salin(pesan: () => 'Akun ini belum terdaftar di usaha mana pun.');
@@ -232,15 +247,41 @@ class PengaturSesi extends Notifier<KeadaanSesi> {
   void GantiTenant() => state = state.Salin(tahap: TahapSesi.PilihTenant);
 
   Future<void> Keluar({String? pesan}) async {
+    // Token tetap dihapus dari perangkat walau server tidak bisa dihubungi; pencabutannya diulang (OWN-10).
+    String? tertunda;
     if (pesan == null) {
-      try {
-        await ref.read(penyediaKlien).Keluar();
-      } on Object {
-        // Token tetap dihapus dari perangkat walau server tidak bisa dihubungi.
+      final token = await _sesi.Baca(PenyimpanSesi.kunciToken) ?? '';
+      if (token.isNotEmpty && !await _CabutToken(token)) {
+        tertunda = '${ref.read(penyediaKlien).alamatDasar} $token';
       }
     }
     await _sesi.HapusSemua();
+    if (tertunda != null) {
+      await _sesi.Tulis(PenyimpanSesi.kunciCabutTertunda, tertunda);
+    }
     state = KeadaanSesi(tahap: TahapSesi.Keluar, pesan: pesan);
+  }
+
+  /// Benar bila token sudah tidak berlaku di server (tercabut, atau server memang tidak mengenalnya lagi).
+  Future<bool> _CabutToken(String token) async {
+    try {
+      await ref.read(penyediaKlien).Keluar(token);
+      return true;
+    } on GalatApi catch (galat) {
+      return !galat.CekGalatPerantara();
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Mengulang pencabutan token dari keluar saat offline: tanpa ini ponsel tetap menerima push toko. Dipanggil saat
+  /// aplikasi dibuka, kembali ke depan, dan setelah masuk. Token hanya dikirim ke server yang menerbitkannya.
+  Future<void> CabutTertunda() async {
+    final isi = await _sesi.Baca(PenyimpanSesi.kunciCabutTertunda) ?? '';
+    final awalan = '${ref.read(penyediaKlien).alamatDasar} ';
+    if (isi.startsWith(awalan) && await _CabutToken(isi.substring(awalan.length))) {
+      await _sesi.Tulis(PenyimpanSesi.kunciCabutTertunda, '');
+    }
   }
 }
 
@@ -307,12 +348,16 @@ class PengaturRentangLaporan extends Notifier<RentangLaporan> {
 
 final penyediaRentangLaporan = NotifierProvider<PengaturRentangLaporan, RentangLaporan>(PengaturRentangLaporan.new);
 
+/// Server Payoung selalu menjawab token tidak berlaku dengan badan `Galat` berkode. 401 tanpa badan itu datang dari
+/// perantara (proksi, WAF, halaman login wifi) dan tidak boleh mengeluarkan pemilik.
+bool _CekSesiBerakhir(GalatApi galat) => galat.statusHttp == 401 && !galat.CekGalatPerantara();
+
 /// Galat 401 dari layar data → sesi berakhir.
 Future<T> _Jaga<T>(Ref ref, Future<T> Function() ambil) async {
   try {
     return await ambil();
   } on GalatApi catch (galat) {
-    if (galat.statusHttp == 401) {
+    if (_CekSesiBerakhir(galat)) {
       unawaited(ref.read(penyediaSesi.notifier).Keluar(pesan: 'Sesi berakhir. Masuk lagi.'));
     }
     rethrow;
@@ -342,14 +387,14 @@ class PengaturKelompokLaporan extends Notifier<String> {
 }
 
 final penyediaLaporan = FutureProvider.autoDispose<LaporanPenjualanPemilik>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final r = ref.watch(penyediaRentangLaporan);
   final kelompok = ref.watch(penyediaKelompokLaporan);
   return _Jaga(
     ref,
     () => ref
         .read(penyediaKlien)
-        .AmbilLaporanPenjualan(dari: r.dariIso, sampai: r.sampaiIso, kelompok: kelompok, outlet: s.outlet),
+        .AmbilLaporanPenjualan(dari: r.dariIso, sampai: r.sampaiIso, kelompok: kelompok, outlet: outlet),
   );
 });
 
@@ -373,25 +418,22 @@ final penyediaCekStokTampil = Provider<bool>((ref) => false);
 
 /// Laba rugi untuk rentang tanggal terpilih (pembanding: periode sebelumnya yang sama panjang, dari server).
 final penyediaLabaRugi = FutureProvider.autoDispose<LabaRugiPemilik>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final r = ref.watch(penyediaRentangLaporan);
-  return _Jaga(
-    ref,
-    () => ref.read(penyediaKlien).AmbilLabaRugi(dari: r.dariIso, sampai: r.sampaiIso, outlet: s.outlet),
-  );
+  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilLabaRugi(dari: r.dariIso, sampai: r.sampaiIso, outlet: outlet));
 });
 
 /// D-255: uang masuk dan keluar untuk rentang tanggal laporan terpilih (pembanding yang adil dihitung server).
 final penyediaUangKas = FutureProvider.autoDispose<UangKasPemilik>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final r = ref.watch(penyediaRentangLaporan);
-  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilUangKas(dari: r.dariIso, sampai: r.sampaiIso, outlet: s.outlet));
+  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilUangKas(dari: r.dariIso, sampai: r.sampaiIso, outlet: outlet));
 });
 
 /// D-255: kartu Beranda, selalu bulan berjalan sampai hari ini (tidak ikut rentang yang dipilih di Laporan), mengikuti
 /// outlet terpilih. Kartu hanya tambahan, jadi galatnya (tanpa izin, di luar paket, offline) tidak ditampilkan.
 final penyediaUangKasBulanIni = FutureProvider.autoDispose<UangKasPemilik>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final sekarang = ref.read(penyediaJam)();
   final awal = RentangLaporan(
     dari: DateTime(sekarang.year, sekarang.month),
@@ -399,29 +441,41 @@ final penyediaUangKasBulanIni = FutureProvider.autoDispose<UangKasPemilik>((ref)
   );
   return _Jaga(
     ref,
-    () => ref.read(penyediaKlien).AmbilUangKas(dari: awal.dariIso, sampai: awal.sampaiIso, outlet: s.outlet),
+    () => ref.read(penyediaKlien).AmbilUangKas(dari: awal.dariIso, sampai: awal.sampaiIso, outlet: outlet),
   );
 });
 
-/// D-255: permintaan pindah tab dari dalam layar (kartu Beranda membuka Laporan). Bingkai membacanya lalu mengosongkan.
-class PengaturPermintaanTab extends Notifier<int?> {
+/// Tab Bingkai yang sedang tampil, juga dipindah dari dalam layar (D-255, kartu Beranda membuka Laporan). Di luar widget
+/// supaya tidak kembali ke Beranda setelah layar kunci menggantikan Bingkai. Masuk atau ganti usaha mulai dari Beranda.
+class PengaturTab extends Notifier<int> {
   @override
-  int? build() => null;
+  int build() {
+    ref.watch(penyediaSesi.select((s) => s.tahap));
+    return 0;
+  }
 
-  void Minta(int tab) => state = tab;
-
-  void Selesai() => state = null;
+  void Pilih(int tab) => state = tab;
 }
 
-final penyediaPermintaanTab = NotifierProvider<PengaturPermintaanTab, int?>(PengaturPermintaanTab.new);
+final penyediaTab = NotifierProvider<PengaturTab, int>(PengaturTab.new);
+
+/// Token push yang sudah diterima server pada sesi & usaha ini (null = belum), supaya membuka kunci tidak mendaftar ulang.
+class PengaturTokenPush extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(penyediaSesi.select((s) => s.tahap));
+    return null;
+  }
+
+  void Catat(String token) => state = token;
+}
+
+final penyediaTokenPushTerdaftar = NotifierProvider<PengaturTokenPush, String?>(PengaturTokenPush.new);
 
 final penyediaAntiFraud = FutureProvider.autoDispose<List<RisikoKasirPemilik>>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final r = ref.watch(penyediaRentangLaporan);
-  return _Jaga(
-    ref,
-    () => ref.read(penyediaKlien).AmbilAntiFraud(dari: r.dariIso, sampai: r.sampaiIso, outlet: s.outlet),
-  );
+  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilAntiFraud(dari: r.dariIso, sampai: r.sampaiIso, outlet: outlet));
 });
 
 class PengaturCariStok extends Notifier<String> {
@@ -435,9 +489,9 @@ final penyediaCariStok = NotifierProvider<PengaturCariStok, String>(PengaturCari
 
 /// OWN-06: cek stok mengikuti outlet terpilih di bilah saringan dan kata cari.
 final penyediaStok = FutureProvider.autoDispose<StokPemilik>((ref) {
-  final s = ref.watch(penyediaSaringan);
+  final outlet = ref.watch(penyediaSaringan.select((s) => s.outlet));
   final cari = ref.watch(penyediaCariStok);
-  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilStok(outlet: s.outlet, cari: cari));
+  return _Jaga(ref, () => ref.read(penyediaKlien).AmbilStok(outlet: outlet, cari: cari));
 });
 
 final penyediaShift = FutureProvider.autoDispose<List<ShiftPemilik>>((ref) {
@@ -468,7 +522,7 @@ final penyediaKaryawan = FutureProvider.autoDispose<PantauKaryawanPemilik>(
 /// sesi masuk (kill switch sampai tanpa menunggu aplikasi dibuka ulang). Gagal/offline/server lama = null: aplikasi
 /// tetap jalan penuh (fail-open), karena kunci tanpa kabar dianggap hidup.
 final penyediaKonfigurasiAplikasi = FutureProvider<KonfigurasiAplikasi?>((ref) async {
-  if (ref.watch(penyediaSesi).tahap != TahapSesi.Masuk) {
+  if (ref.watch(penyediaSesi.select((s) => s.tahap)) != TahapSesi.Masuk) {
     return null;
   }
   final selang = ref.watch(penyediaSelangKonfigurasi);

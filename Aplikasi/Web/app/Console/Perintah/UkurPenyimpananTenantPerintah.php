@@ -11,6 +11,7 @@ use App\Domain\Tenant\Layanan\PengukurPenyimpanan;
 use App\Domain\Tenant\Model\PemakaianPenyimpanan;
 use App\Domain\Tenant\Model\Tenant;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Mengukur ulang pemakaian penyimpanan berkas tenant (audit E2). Malam hari hanya tenant yang sudah punya baris
@@ -27,11 +28,13 @@ final class UkurPenyimpananTenantPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $diukur = 0;
+        $dikunjungi = 0;
         $ukuranHalaman = max(1, (int) $this->option('halaman'));
 
         try {
             if ($this->option('semua')) {
                 $daftar = array_values(array_map('intval', Tenant::query()->where('Status', '<>', StatusTenant::Ditutup->value)->orderBy('Id')->pluck('Id')->all()));
+                $dikunjungi = count($daftar);
                 $diukur = $this->UkurSemua($daftar, $konteks, $pengukur);
             } else {
                 // Baris `PemakaianPenyimpanan` tidak pernah hilang setelah diukur, jadi hasil yang dipotong batas halaman
@@ -41,6 +44,7 @@ final class UkurPenyimpananTenantPerintah extends Command
 
                 do {
                     $halaman = $pengelola->IdTenantDenganPekerjaan(PemakaianPenyimpanan::class, fn ($q) => $q, $ukuranHalaman, setelahIdTenant: $terakhir);
+                    $dikunjungi += count($halaman);
                     $diukur += $this->UkurSemua($halaman, $konteks, $pengukur);
                     $terakhir = $halaman === [] ? $terakhir : max($halaman);
                 } while (count($halaman) >= $ukuranHalaman);
@@ -49,21 +53,37 @@ final class UkurPenyimpananTenantPerintah extends Command
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
+        $gagal = $dikunjungi - $diukur;
         $this->line("{$diukur} tenant diukur penyimpanannya.");
+
+        if ($gagal > 0) {
+            $this->error("{$gagal} tenant gagal diukur.");
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }
 
     /**
      * @param  list<int>  $daftar
+     * @return int jumlah tenant yang berhasil diukur
      */
     private function UkurSemua(array $daftar, KonteksTenant $konteks, PengukurPenyimpanan $pengukur): int
     {
+        $diukur = 0;
+
         foreach ($daftar as $idTenant) {
             $konteks->Atur($idTenant);
-            $pengukur->Segarkan($idTenant);
+
+            try {
+                $pengukur->Segarkan($idTenant);
+                $diukur++;
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
-        return count($daftar);
+        return $diukur;
     }
 }

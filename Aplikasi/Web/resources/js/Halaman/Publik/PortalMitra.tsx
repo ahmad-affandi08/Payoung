@@ -227,8 +227,13 @@ function FormMasuk({ emailKode }: { emailKode: string | null }) {
 
 function Isi({ portal }: { portal: DataPortalMitra }) {
     const [tersalin, AturTersalin] = useState<string | null>(null);
-    const Salin = (kunci: string, teks: string) => {
-        void navigator.clipboard.writeText(teks).then(() => AturTersalin(kunci));
+    const Salin = async (kunci: string, teks: string) => {
+        try {
+            await navigator.clipboard.writeText(teks);
+            AturTersalin(kunci);
+        } catch {
+            AturTersalin(`gagal:${kunci}`);
+        }
     };
 
     return (
@@ -261,8 +266,12 @@ function Isi({ portal }: { portal: DataPortalMitra }) {
                     <p className="text-keterangan text-teks-sekunder">Tautan pendaftaran Anda</p>
                     <code className="break-all font-mono text-keterangan">{portal.TautanPendaftaran}</code>
                     <div>
-                        <Tombol varian="sekunder" onClick={() => Salin('tautan', portal.TautanPendaftaran)}>
-                            {tersalin === 'tautan' ? 'Tautan tersalin' : 'Salin tautan'}
+                        <Tombol varian="sekunder" onClick={() => void Salin('tautan', portal.TautanPendaftaran)}>
+                            {tersalin === 'tautan'
+                                ? 'Tautan tersalin'
+                                : tersalin === 'gagal:tautan'
+                                  ? 'Gagal, salin manual'
+                                  : 'Salin tautan'}
                         </Tombol>
                     </div>
                 </div>
@@ -274,8 +283,12 @@ function Isi({ portal }: { portal: DataPortalMitra }) {
                         <p className="font-semibold text-teks-utama">{m.Judul}</p>
                         <p className="whitespace-pre-line text-teks-sekunder">{m.Teks}</p>
                         <div>
-                            <Tombol varian="sekunder" onClick={() => Salin(m.Judul, m.Teks)}>
-                                {tersalin === m.Judul ? 'Teks tersalin' : 'Salin teks'}
+                            <Tombol varian="sekunder" onClick={() => void Salin(m.Judul, m.Teks)}>
+                                {tersalin === m.Judul
+                                    ? 'Teks tersalin'
+                                    : tersalin === `gagal:${m.Judul}`
+                                      ? 'Gagal, salin manual'
+                                      : 'Salin teks'}
                             </Tombol>
                         </div>
                     </div>

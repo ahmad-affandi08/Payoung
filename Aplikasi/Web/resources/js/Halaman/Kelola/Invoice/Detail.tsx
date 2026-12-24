@@ -25,6 +25,7 @@ import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal, FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
 import { JumlahkanDesimal, KurangiDesimal, AmbilTandaDesimal } from '@/Pustaka/HitungDesimal';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { KonfirmasiInvoice, PropsDetailInvoice } from '@/Tipe/Invoice';
@@ -90,8 +91,8 @@ export default function HalamanDetailInvoice({
             return;
         }
 
-        void navigator.clipboard.writeText(invoice.TautanPublik).then(() => {
-            AturTersalin(true);
+        void SalinTeks(invoice.TautanPublik).then((berhasil) => {
+            AturTersalin(berhasil);
             window.setTimeout(() => AturTersalin(false), 3000);
         });
     };

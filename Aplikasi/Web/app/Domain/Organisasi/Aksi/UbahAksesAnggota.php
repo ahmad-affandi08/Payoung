@@ -34,6 +34,7 @@ final class UbahAksesAnggota
         DB::transaction(function () use ($idPelaku, $anggota, $data): void {
             $anggota = TenantPengguna::query()->lockForUpdate()->findOrFail($anggota->Id);
             $this->penjaga->PastikanBolehMengubah($idPelaku, $anggota);
+            $this->penjaga->PastikanIzinTidakMelebihi($idPelaku, $anggota, 'Anggota ini punya izin yang tidak Anda miliki. Minta Pemilik mengubah aksesnya.');
 
             // Anggota nonaktif boleh diganti perannya: akses masuknya tetap terblokir oleh status keanggotaan, dan tanpa ini
             // peran yang dipakai anggota nonaktif tidak bisa dihapus sementara reaktivasi butuh kursi pengguna yang mungkin penuh.

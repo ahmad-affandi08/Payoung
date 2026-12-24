@@ -18,6 +18,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Kompon
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal, FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 import type { KeputusanPenawaran, PropsDetailPenawaran } from '@/Tipe/Penawaran';
@@ -59,8 +60,8 @@ export default function HalamanDetailPenawaran({
             return;
         }
 
-        void navigator.clipboard.writeText(p.TautanPublik).then(() => {
-            AturTersalin(true);
+        void SalinTeks(p.TautanPublik).then((berhasil) => {
+            AturTersalin(berhasil);
             window.setTimeout(() => AturTersalin(false), 3000);
         });
     };

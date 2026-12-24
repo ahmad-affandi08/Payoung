@@ -19,6 +19,7 @@ use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Promo\Enum\StatusPromo;
 use App\Domain\Promo\Model\Promo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Pendukung\Akuntansi\BantuanJurnal;
@@ -254,6 +255,28 @@ describe('OWN-07 pengeluaran dengan foto nota', function (): void {
         $kasir = TokenAksiCepatUji($this, $k['Kasir'], 'kata-sandi-uji');
         PanggilAksiCepatUji($this, $kasir, $tenant, 'POST', '/pengeluaran', $badan)->assertForbidden();
         PanggilAksiCepatUji($this, $kasir, $tenant, 'GET', '/pengeluaran/opsi')->assertForbidden();
+
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        expect(TransaksiKasBank::query()->count())->toBe(1);
+    });
+
+    it('kiriman yang ditolak melepas kuncinya: isian yang diperbaiki langsung diterima. Kiriman serentak tetap 409', function (): void {
+        $k = BantuanPenjualan::Siapkan($this);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        app(SiapkanKategoriBiayaBawaan::class)->Jalankan();
+        $listrik = KategoriKas::query()->where('Nama', 'Listrik')->sole();
+        $kas = Akun::query()->where('KasBank', true)->where('Aktif', true)->orderBy('Kode')->firstOrFail();
+        $token = TokenAksiCepatUji($this, $k['Pemilik']);
+        $tenant = $k['Tenant']->Uuid;
+        $badan = ['UuidKategori' => $listrik->Uuid, 'UuidAkunSumber' => $kas->Uuid, 'Jumlah' => '50000'];
+        $kunci = ['Idempotency-Key' => 'kunci-uji-gagal'];
+
+        PanggilAksiCepatUji($this, $token, $tenant, 'POST', '/pengeluaran', [...$badan, 'UuidKategori' => '01J00000000000000000000000'], $kunci)->assertStatus(422);
+        $berhasil = PanggilAksiCepatUji($this, $token, $tenant, 'POST', '/pengeluaran', $badan, $kunci)->assertCreated();
+        PanggilAksiCepatUji($this, $token, $tenant, 'POST', '/pengeluaran', $badan, $kunci)->assertOk()->assertJsonPath('Pengeluaran.Uuid', $berhasil->json('Pengeluaran.Uuid'));
+
+        Cache::put('pemilik.pengeluaran:'.$k['Tenant']->Id.':'.$k['Pemilik']->Id.':'.hash('sha256', 'kunci-serentak').':proses', true, 60);
+        PanggilAksiCepatUji($this, $token, $tenant, 'POST', '/pengeluaran', $badan, ['Idempotency-Key' => 'kunci-serentak'])->assertStatus(409)->assertJsonPath('Galat.Kode', 'SedangDiproses');
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(TransaksiKasBank::query()->count())->toBe(1);

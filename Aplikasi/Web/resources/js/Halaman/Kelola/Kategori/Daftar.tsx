@@ -199,6 +199,7 @@ export default function HalamanDaftarKategori({ Kategori, OpsiStasiunDapur, Izin
     const { props } = usePage<PropsBersamaAplikasi>();
     const [sunting, AturSunting] = useState<Kategori | 'baru' | null>(null);
     const [hapus, AturHapus] = useState<Kategori | null>(null);
+    const [menghapus, AturMenghapus] = useState(false);
     const CekPunyaAnak = (uuid: string) => Kategori.some((item) => item.UuidInduk === uuid);
 
     return (
@@ -243,11 +244,16 @@ export default function HalamanDaftarKategori({ Kategori, OpsiStasiunDapur, Izin
                 <DialogKonfirmasi
                     judul={`Hapus kategori ${hapus.Nama}?`}
                     labelAksi="Hapus kategori"
+                    memproses={menghapus}
                     saatBatal={() => AturHapus(null)}
                     saatKonfirmasi={() =>
                         router.delete(`/kelola/kategori/${hapus.Uuid}`, {
                             preserveScroll: true,
-                            onFinish: () => AturHapus(null),
+                            onStart: () => AturMenghapus(true),
+                            onFinish: () => {
+                                AturMenghapus(false);
+                                AturHapus(null);
+                            },
                         })
                     }
                 >

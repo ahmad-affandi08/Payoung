@@ -32,11 +32,11 @@ final class PemakaianProdukDiKomposisi implements PemeriksaPemakaianProduk
         }
 
         $kandidat = Resep::query()->whereKey($idResep)->whereIn('IdProduk', Produk::query()->select('Id'))->orderBy('Id')->get(['Id', 'IdProduk', 'Versi']);
+        $versiTerbaru = Resep::query()->whereIn('IdProduk', $kandidat->pluck('IdProduk')->unique()->all())
+            ->groupBy('IdProduk')->selectRaw('IdProduk, MAX(Versi) as Terbaru')->toBase()->pluck('Terbaru', 'IdProduk');
 
         foreach ($kandidat as $resep) {
-            $versiTerbaru = Resep::query()->where('IdProduk', $resep->IdProduk)->max('Versi');
-
-            if ((int) $versiTerbaru === $resep->Versi) {
+            if ((int) $versiTerbaru->get($resep->IdProduk) === $resep->Versi) {
                 $nama = Produk::query()->whereKey($resep->IdProduk)->value('Nama');
 
                 return "dipakai sebagai bahan di resep {$nama} versi {$resep->Versi}";

@@ -92,17 +92,25 @@ final class ImporMutasiBank
                 }
             }
 
-            $baru = 0;
+            $sekarang = now();
 
-            foreach ($baris as $sidik => $isian) {
-                if (isset($sudah[$sidik])) {
-                    continue;
-                }
-
-                MutasiBank::query()->create([...$isian, 'IdAkun' => $idAkun, 'IdImporMutasiBank' => $impor->Id, 'SidikBaris' => $sidik, 'Status' => StatusMutasiBank::BelumCocok]);
-                $baru++;
+            // Upsert yang tidak mengubah apa pun: impor berkas sama yang berjalan bersamaan dihitung duplikat, bukan galat unik.
+            // Bukan `insertOrIgnore`, karena INSERT IGNORE juga menelan angka yang melebihi kolom.
+            foreach (array_chunk(array_diff_key($baris, $sudah), 500, true) as $potongan) {
+                MutasiBank::query()->toBase()->upsert(array_map(fn (string $sidik, array $isian): array => [
+                    ...$isian,
+                    'Uuid' => (string) Str::ulid(),
+                    'IdTenant' => $impor->IdTenant,
+                    'IdAkun' => $idAkun,
+                    'IdImporMutasiBank' => $impor->Id,
+                    'SidikBaris' => $sidik,
+                    'Status' => StatusMutasiBank::BelumCocok->value,
+                    'DibuatPada' => $sekarang,
+                    'DiubahPada' => $sekarang,
+                ], array_keys($potongan), $potongan), ['IdAkun', 'SidikBaris'], ['SidikBaris']);
             }
 
+            $baru = MutasiBank::query()->where('IdImporMutasiBank', $impor->Id)->count();
             $impor->fill(['Baru' => $baru, 'Duplikat' => count($baris) - $baru])->save();
             $this->audit->Catat('mutasi-bank.impor', $impor, nilaiBaru: ['JumlahBaris' => $jumlah, 'Baru' => $baru, 'Duplikat' => count($baris) - $baru, 'Bermasalah' => count($bermasalah)], idPengguna: $idPengguna);
 

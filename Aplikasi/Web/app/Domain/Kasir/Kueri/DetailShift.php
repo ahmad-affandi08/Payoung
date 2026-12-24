@@ -65,6 +65,7 @@ final class DetailShift
             ...$bukaUlang->map(fn (BukaUlangShift $b): ?int => $b->SnapshotTutup['DitutupOleh'] ?? null)->filter()->all(),
         ])));
         $total = DaftarShift::AmbilTotalMutasi([$shift->Id])[$shift->Id] ?? [];
+        $jurnalMutasi = $this->jurnal->AmbilBanyak(JenisSumberJurnal::MutasiKas, array_values($mutasi->pluck('Id')->all()));
 
         return [
             'Shift' => [
@@ -83,8 +84,8 @@ final class DetailShift
                 'KasAwal' => $shift->KasAwal,
                 'PecahanKasAwal' => $shift->PecahanKasAwal ?? [],
             ] + DaftarShift::HitungRingkasan($shift->KasAwal, $total),
-            'MutasiKas' => array_values($mutasi->map(function (MutasiKas $m) use ($kategori, $nama): array {
-                $jurnal = $this->jurnal->Ambil(JenisSumberJurnal::MutasiKas, $m->Id)[0] ?? null;
+            'MutasiKas' => array_values($mutasi->map(function (MutasiKas $m) use ($kategori, $nama, $jurnalMutasi): array {
+                $jurnal = $jurnalMutasi[$m->Id][0] ?? null;
 
                 return [
                     'Uuid' => $m->Uuid,

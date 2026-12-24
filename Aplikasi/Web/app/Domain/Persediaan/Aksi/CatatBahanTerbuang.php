@@ -154,15 +154,15 @@ final class CatatBahanTerbuang
             abaikanBatasMinus: $data->abaikanBatasMinus,
         ));
 
+        $idProdukMutasi = array_values(array_unique(array_map(fn ($b): int => $b->idProduk, $hasil->baris)));
+        $infoMutasi = $this->infoProduk->AmbilBanyak($idProdukMutasi, denganTerhapus: true);
         $tinjauan = $data->tinjauan;
-        $kurang = array_map(fn ($b): string => $this->infoProduk->AmbilBanyak([$b->idProduk], denganTerhapus: true)[$b->idProduk]->nama ?? 'Produk', $hasil->AmbilBarisStokTidakCukup());
+        $kurang = array_map(fn ($b): string => $infoMutasi[$b->idProduk]->nama ?? 'Produk', $hasil->AmbilBarisStokTidakCukup());
 
         if ($kurang !== []) {
             $tinjauan[] = 'StokTidakCukup: '.implode(', ', $kurang);
         }
 
-        $idProdukMutasi = array_values(array_unique(array_map(fn ($b): int => $b->idProduk, $hasil->baris)));
-        $infoMutasi = $this->infoProduk->AmbilBanyak($idProdukMutasi, denganTerhapus: true);
         $nilai = Uang::Nol();
 
         foreach ($hasil->baris as $b) {

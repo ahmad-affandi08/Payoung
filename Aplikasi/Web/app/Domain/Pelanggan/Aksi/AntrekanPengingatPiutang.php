@@ -90,12 +90,18 @@ final class AntrekanPengingatPiutang
         }
     }
 
+    /** WhatsApp usaha ini aktif dan ada di paketnya. */
+    public function CekWhatsappSiap(int $idTenant): bool
+    {
+        return $this->whatsapp->AmbilAktif() !== null && $this->fitur->CekAktif($idTenant, PemeriksaFiturTenant::KUNCI_WHATSAPP);
+    }
+
     /** @return array{0: KanalPengingatPiutang, 1: string}|null */
     private function PilihKanal(int $idTenant, Pelanggan $pelanggan): ?array
     {
         $nomor = PesanWhatsapp::RapikanNomor($pelanggan->NoHp);
 
-        if (preg_match(self::POLA_NOMOR, $nomor) === 1 && $this->whatsapp->AmbilAktif() !== null && $this->fitur->CekAktif($idTenant, PemeriksaFiturTenant::KUNCI_WHATSAPP)) {
+        if (preg_match(self::POLA_NOMOR, $nomor) === 1 && $this->CekWhatsappSiap($idTenant)) {
             return [KanalPengingatPiutang::Whatsapp, $nomor];
         }
 

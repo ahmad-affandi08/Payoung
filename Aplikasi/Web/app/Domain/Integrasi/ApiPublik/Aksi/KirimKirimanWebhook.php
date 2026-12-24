@@ -10,6 +10,7 @@ use App\Domain\Integrasi\ApiPublik\Model\KirimanWebhook;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * X7 bagian 2 (PRD §16.4): satu percobaan kirim satu `KirimanWebhook`. Badan JSON ditandatangani HMAC-SHA256 atas
@@ -59,10 +60,10 @@ final class KirimKirimanWebhook
             return true;
         }
 
-        $badan = (string) json_encode($kiriman->Muatan, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $waktu = (string) $sekarang->getTimestamp();
 
         try {
+            $badan = (string) json_encode($kiriman->Muatan, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $respons = Http::withHeaders([
                 'Content-Type' => 'application/json',
                 'User-Agent' => 'PAYOUNG-Webhook/1',
@@ -76,6 +77,13 @@ final class KirimKirimanWebhook
             ])->timeout(10)->connectTimeout(5)->withBody($badan, 'application/json')->post($webhook->Url);
         } catch (ConnectionException $e) {
             $this->CatatGagal($kiriman, null, 'Tidak bisa terhubung: '.Str::limit($e->getMessage(), 300));
+
+            return true;
+        } catch (Throwable $e) {
+            // Masalah lain (badan tidak bisa disusun, rahasia rusak, respons cacat) tetap dihitung satu percobaan supaya
+            // tidak diulang tanpa batas.
+            report($e);
+            $this->CatatGagal($kiriman, null, 'Kiriman tidak bisa diproses.');
 
             return true;
         }

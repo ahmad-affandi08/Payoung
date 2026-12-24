@@ -204,7 +204,7 @@ class KartuUangBulanIni extends ConsumerWidget {
       child: KartuModern(
         saatTekan: () {
           ref.read(penyediaModeLaporan.notifier).Atur(ModeLaporan.UangKas);
-          ref.read(penyediaPermintaanTab.notifier).Minta(indeksTabLaporan);
+          ref.read(penyediaTab.notifier).Pilih(indeksTabLaporan);
         },
         anak: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

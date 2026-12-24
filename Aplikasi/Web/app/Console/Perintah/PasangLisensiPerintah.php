@@ -65,6 +65,8 @@ final class PasangLisensiPerintah extends Command
             return self::FAILURE;
         }
 
+        // Pekerja antrean yang sudah berjalan mengingat lisensi lama per proses (`LisensiBerlaku`).
+        $this->callSilently('queue:restart');
         $this->info("Lisensi {$data->nomor} untuk {$data->namaPemegang} terpasang di domain {$data->domain}.");
         $this->line(sprintf(
             'Batas: outlet %s, perangkat per outlet %s, pengguna %s. Semua fitur aktif, berlaku selamanya.',

@@ -276,6 +276,15 @@ it('alur penuh: kendaraan → perintah kerja berharga server → persetujuan seb
     $this->withToken($k['Token'])->getJson('/api/pos/v1/perintah-kerja')->assertOk()->assertJsonCount(1, 'PerintahKerja');
 });
 
+it('nomor perintah kerja memakai bulan tanggal bisnis outlet, bukan bulan UTC', function (): void {
+    $k = SiapkanBengkel($this);
+    $kendaraan = BuatKendaraanUji($this, $k);
+    // 1 November 06.30 WIB masih 31 Oktober di UTC.
+    $this->travelTo(CarbonImmutable::parse('2026-11-01 06:30', 'Asia/Jakarta'));
+
+    expect(BuatPerintahKerjaUji($this, $k, $kendaraan)->Nomor)->toContain('/2611/');
+});
+
 it('perintah kerja yang belum disetujui atau tidak dikenal tidak tertagih: penjualan tetap diterima + tinjauan PerintahKerja', function (): void {
     $k = SiapkanBengkel($this, 'Bengkel Sumber Rejeki Klaten');
     $pk = BuatPerintahKerjaUji($this, $k, BuatKendaraanUji($this, $k));

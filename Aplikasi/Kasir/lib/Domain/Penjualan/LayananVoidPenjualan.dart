@@ -6,6 +6,7 @@ import '../../Data/RepositoriKasir.dart';
 import '../../Data/RepositoriPenjualan.dart';
 import '../GalatKasir.dart';
 import '../Sesi/StafLokal.dart';
+import '../Shift/LayananShift.dart';
 import 'KonteksPenjualan.dart';
 
 /// Pengembalian uang saat void: mengikuti pembayaran asal (PRD "Rincian F-09 fase 1").
@@ -137,34 +138,37 @@ class LayananVoidPenjualan {
     final p = periksa.penjualan;
     final refund = periksa.refund;
     try {
-      await repositoriPenjualan.SimpanVoid(
-        VoidPenjualanCompanion.insert(
-          Uuid: uuid,
-          UuidPenjualan: p.Uuid,
-          UuidShift: p.UuidShift,
-          UuidPengguna: kasir.uuid,
-          NamaPengguna: kasir.nama,
-          UuidPenyetuju: efektif.uuid,
-          NamaPenyetuju: efektif.nama,
-          Alasan: alasanRapi,
-          DivoidPada: sekarang,
-          Nominal: p.TotalAkhir,
-          RefundTunai: refund.tunai.KeString(),
-          RefundNonTunai: refund.nonTunai.KeString(),
-        ),
-        ItemOutbox(
-          jenis: jenisOutbox,
-          uuid: uuid,
-          data: BuatDataOutbox(
-            uuidPenjualan: p.Uuid,
-            uuidPengguna: kasir.uuid,
-            uuidPenyetuju: efektif.uuid,
-            alasan: alasanRapi,
-            divoidPada: sekarang,
+      await repositori.db.transaction(() async {
+        await LayananShift.PastikanMasihTerbuka(repositori, p.UuidShift);
+        return repositoriPenjualan.SimpanVoid(
+          VoidPenjualanCompanion.insert(
+            Uuid: uuid,
+            UuidPenjualan: p.Uuid,
+            UuidShift: p.UuidShift,
+            UuidPengguna: kasir.uuid,
+            NamaPengguna: kasir.nama,
+            UuidPenyetuju: efektif.uuid,
+            NamaPenyetuju: efektif.nama,
+            Alasan: alasanRapi,
+            DivoidPada: sekarang,
+            Nominal: p.TotalAkhir,
+            RefundTunai: refund.tunai.KeString(),
+            RefundNonTunai: refund.nonTunai.KeString(),
           ),
-        ),
-        sekarang,
-      );
+          ItemOutbox(
+            jenis: jenisOutbox,
+            uuid: uuid,
+            data: BuatDataOutbox(
+              uuidPenjualan: p.Uuid,
+              uuidPengguna: kasir.uuid,
+              uuidPenyetuju: efektif.uuid,
+              alasan: alasanRapi,
+              divoidPada: sekarang,
+            ),
+          ),
+          sekarang,
+        );
+      });
     } on StateError {
       throw GalatKasir('VoidTidakDiizinkan', 'Transaksi ${p.Nomor} sudah berubah status. Muat ulang riwayat.');
     }

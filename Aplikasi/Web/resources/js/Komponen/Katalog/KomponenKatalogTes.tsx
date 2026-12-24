@@ -66,6 +66,42 @@ describe('BidangJumlah (kuantitas string, maks 4 desimal)', () => {
         expect(input.value).toBe('0,25');
     });
 
+    it('titik dari numpad adalah desimal dan tampilan tidak berubah selama fokus', () => {
+        const SaatBerubah = vi.fn();
+        render(<JumlahUji saatBerubah={SaatBerubah} />);
+        const input = screen.getByLabelText<HTMLInputElement>('Jumlah');
+
+        for (const teks of ['0', '0.', '0.5']) {
+            fireEvent.change(input, { target: { value: teks } });
+            expect(input.value).toBe(teks);
+        }
+
+        expect(SaatBerubah).toHaveBeenLastCalledWith('0.5');
+        fireEvent.blur(input);
+        expect(input.value).toBe('0,5');
+    });
+
+    it('menambah atau menghapus digit pada angka terformat tidak terbaca desimal, tempelan dibaca apa adanya', () => {
+        const SaatBerubah = vi.fn();
+        render(<JumlahUji awal="1250" saatBerubah={SaatBerubah} />);
+        const input = screen.getByLabelText<HTMLInputElement>('Jumlah');
+
+        input.focus();
+        fireEvent.input(input, { target: { value: '1.2500' }, inputType: 'insertText', data: '0' });
+        expect(SaatBerubah).toHaveBeenLastCalledWith('12500');
+        expect(input.value).toBe('12500');
+        expect(input.selectionStart).toBe(5);
+
+        fireEvent.blur(input);
+        expect(input.value).toBe('12.500');
+        fireEvent.input(input, { target: { value: '12.50' }, inputType: 'deleteContentBackward' });
+        expect(SaatBerubah).toHaveBeenLastCalledWith('1250');
+
+        fireEvent.blur(input);
+        fireEvent.input(input, { target: { value: '1.5' }, inputType: 'insertFromPaste' });
+        expect(SaatBerubah).toHaveBeenLastCalledWith('1.5');
+    });
+
     it('angka bukan jumlah (tahun) tampil polos tanpa titik ribuan', () => {
         const SaatBerubah = vi.fn();
         render(

@@ -11,6 +11,7 @@ use App\Domain\Persediaan\Enum\StatusImporStokAwal;
 use App\Domain\Persediaan\Impor\Layanan\PemvalidasiImporStokAwal;
 use App\Domain\Persediaan\Impor\Tugas\ValidasiImporStokAwalTugas;
 use App\Domain\Persediaan\Model\ImporStokAwalBaris;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Facades\Queue;
@@ -132,6 +133,21 @@ describe('F-05a impor stok awal: validasi baris (produk, lokasi, jumlah, harga m
 
         $masuk->post("/kelola/persediaan/stok-awal/impor/{$impor->Uuid}/terapkan")
             ->assertSessionHasErrors(['Impor' => 'Tidak ada baris valid untuk dijadikan draf. Perbaiki berkas lalu unggah ulang.']);
+    });
+
+    it('tanggal hari ini menurut WIB diterima, besok ditolak', function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-10-05 09:00', 'Asia/Jakarta'));
+        $t = BantuanPersediaan::SiapkanTenant();
+        $produk = BantuanKatalog::BuatProduk(['Nama' => 'Beras Pandan Wangi Cianjur Karung 5 Kilogram']);
+        $masuk = BantuanPersediaan::MasukSebagai($this, $t['Tenant']->Id);
+        $impor = BantuanImporStokAwal::Unggah($masuk, BantuanImporStokAwal::BuatCsv([BantuanImporStokAwal::JUDUL, [$produk->Sku, '', '', '', '24', '68500']]));
+
+        BantuanImporStokAwal::Petakan($masuk, $impor, $t['Gudang']->Uuid, '2026-10-06')->assertSessionHasErrors('Tanggal');
+        BantuanImporStokAwal::Petakan($masuk, $impor, $t['Gudang']->Uuid, '2026-10-05')->assertSessionHasNoErrors();
+
+        BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
+        expect($impor->refresh()->Status)->toBe(StatusImporStokAwal::Pratinjau)
+            ->and($impor->JumlahGalat)->toBe(0);
     });
 
     it('ubah pemetaan dari Pratinjau menghapus hasil validasi lama lalu memeriksa ulang. Audit stok-awal.impor.pemetaan', function (): void {

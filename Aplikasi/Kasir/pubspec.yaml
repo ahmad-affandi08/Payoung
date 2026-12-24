@@ -1,7 +1,7 @@
 name: kasir
 description: "Aplikasi POS: kasir, KDS, dan gudang (Android, iOS/iPadOS, Windows)."
 publish_to: none
-version: 1.0.52+66
+version: 1.0.53+67
 resolution: workspace
 
 environment:

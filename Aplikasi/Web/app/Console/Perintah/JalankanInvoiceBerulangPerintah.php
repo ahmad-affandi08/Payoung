@@ -7,6 +7,7 @@ namespace App\Console\Perintah;
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
+use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use App\Domain\Penjualan\Aksi\JalankanInvoiceBerulang;
 use App\Domain\Penjualan\Enum\StatusInvoiceBerulang;
 use App\Domain\Penjualan\Model\InvoiceBerulang;
@@ -23,14 +24,18 @@ final class JalankanInvoiceBerulangPerintah extends Command
 
     protected $description = 'Menerbitkan invoice dari templat invoice berulang yang jatuh tempo (F-21).';
 
-    public function handle(KeanggotaanPengguna $keanggotaan, KonteksTenant $konteks, TanggalBisnisOutlet $tanggalBisnis, JalankanInvoiceBerulang $jalankan): int
+    public function handle(KeanggotaanPengguna $keanggotaan, KonteksPengelola $pengelola, KonteksTenant $konteks, TanggalBisnisOutlet $tanggalBisnis, JalankanInvoiceBerulang $jalankan): int
     {
         $diminta = array_values(array_filter(array_map(
             fn (mixed $nilai): int => is_scalar($nilai) ? (int) $nilai : 0,
             (array) $this->option('tenant'),
         ), fn (int $id): bool => $id > 0));
-        $semua = $keanggotaan->AmbilSemuaIdTenant();
-        $daftar = $diminta === [] ? $semua : array_values(array_intersect(array_unique($diminta), $semua));
+        // Lebih satu hari karena tanggal di outlet bisa mendahului tanggal server. Tanggal pastinya diperiksa per tenant.
+        $daftar = $diminta === []
+            ? $pengelola->IdTenantDenganPekerjaan(InvoiceBerulang::class, fn ($kueri) => $kueri
+                ->where('Status', StatusInvoiceBerulang::Aktif->value)
+                ->whereDate('BerikutnyaPada', '<=', now()->addDay()->toDateString()))
+            : array_values(array_intersect(array_unique($diminta), $keanggotaan->AmbilSemuaIdTenant()));
         $sebelumnya = $konteks->Ambil();
         $dibuat = 0;
         $galat = 0;

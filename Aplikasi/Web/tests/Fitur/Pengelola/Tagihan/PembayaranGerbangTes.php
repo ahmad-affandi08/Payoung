@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Integrasi\Billing\NomorPesananBilling;
 use App\Domain\Integrasi\GerbangPembayaran\ProtokolDoku;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Pengelola\Tagihan\Aksi\TerimaPembayaranLangganan;
+use App\Domain\Pengelola\Tagihan\Aksi\TolakPembayaranLangganan;
 use App\Domain\Pengelola\TimInternal\Enum\PeranPengelolaBawaan;
 use App\Domain\Tenant\Enum\MetodePembayaranLangganan;
 use App\Domain\Tenant\Enum\StatusLangganan;
@@ -545,5 +547,22 @@ describe('BR-P08.11 jalur gerbang = jalur manual', function (): void {
             ->and($langganan->PeriodeSelesai?->toDateTimeString())->toBe('2026-11-27 03:00:00')
             // Jangkar grandfathering harga (BR-P04.1) diteruskan dari tagihan lunas sebelumnya, paket sama.
             ->and($perpanjangan->MulaiLanggananPaket?->toDateString())->toBe($aktivasi->MulaiLanggananPaket?->toDateString());
+    });
+
+    it('petugas tidak bisa menerima atau menolak pembayaran gerbang seperti transfer manual: tetap Menunggu dan tagihan tidak lunas', function (): void {
+        AturGerbangBilling();
+        ['Tenant' => $tenant, 'Pengguna' => $pemilik] = BantuanTagihan::DaftarTenant();
+        $tagihan = BuatTagihanGerbangUji($this, $pemilik, $tenant);
+        MulaiBayarOnlineUji($this, $pemilik, $tenant, $tagihan)->assertOk();
+        $pembayaran = PembayaranLangganan::query()->withoutGlobalScopes()->where('IdTagihanLangganan', $tagihan->Id)->sole();
+        $keuangan = BantuanPengelola::BuatAnggota(PeranPengelolaBawaan::Keuangan);
+
+        expect(fn () => app(TerimaPembayaranLangganan::class)->Jalankan($keuangan, $pembayaran->Uuid, $tagihan->Total))
+            ->toThrow(PelanggaranAturanBisnis::class)
+            ->and(fn () => app(TolakPembayaranLangganan::class)->Jalankan($keuangan, $pembayaran->Uuid, 'Dana belum masuk'))
+            ->toThrow(PelanggaranAturanBisnis::class)
+            ->and($pembayaran->refresh()->Metode)->toBe(MetodePembayaranLangganan::Gateway)
+            ->and($pembayaran->Status)->toBe(StatusPembayaranLangganan::Menunggu)
+            ->and($tagihan->refresh()->Status)->not->toBe(StatusTagihanLangganan::Lunas);
     });
 });

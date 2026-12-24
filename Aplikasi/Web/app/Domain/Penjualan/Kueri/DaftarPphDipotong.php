@@ -9,6 +9,7 @@ use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
 use App\Domain\Bersama\Tabel\Layanan\PenerapKueriTabel;
 use App\Domain\Pelanggan\Enum\StatusPembayaranPiutang;
 use App\Domain\Pelanggan\Kueri\IdentitasPelanggan;
+use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\PembayaranPiutang;
 use App\Domain\Pelanggan\Model\PembayaranPiutangAlokasi;
 use App\Domain\Pelanggan\Model\Piutang;
@@ -120,9 +121,9 @@ final class DaftarPphDipotong
         $alokasi = PembayaranPiutangAlokasi::query()->whereIn('IdPembayaranPiutang', $baris->pluck('Id')->all())->where('PotonganPph', '>', 0)->get();
         $piutang = Piutang::query()->whereIn('Id', $alokasi->pluck('IdPiutang')->all())->get()->keyBy('Id');
         $invoice = Invoice::query()->whereIn('Id', $piutang->pluck('IdInvoice')->filter()->all())->get()->keyBy('Id');
-        $npwp = [];
+        $pelanggan = Pelanggan::query()->whereKey($baris->pluck('IdPelanggan')->unique()->all())->get(['Id', 'Npwp'])->keyBy('Id');
 
-        return array_values($baris->map(function (PembayaranPiutang $p) use ($nama, $alokasi, $piutang, $invoice, &$npwp): array {
+        return array_values($baris->map(function (PembayaranPiutang $p) use ($nama, $alokasi, $piutang, $invoice, $pelanggan): array {
             $dokumen = [];
 
             foreach ($alokasi->where('IdPembayaranPiutang', $p->Id) as $a) {
@@ -138,7 +139,6 @@ final class DaftarPphDipotong
                 ];
             }
 
-            $npwp[$p->IdPelanggan] ??= $this->identitas->AmbilUntukInvoice($p->IdPelanggan)['Npwp'] ?? null;
             $ada = $p->NomorBuktiPotong !== null && trim($p->NomorBuktiPotong) !== '';
 
             return [
@@ -147,7 +147,7 @@ final class DaftarPphDipotong
                 'Tanggal' => $p->Tanggal->toDateString(),
                 'UuidPelanggan' => $nama[$p->IdPelanggan]['Uuid'] ?? null,
                 'NamaPelanggan' => $nama[$p->IdPelanggan]['Nama'] ?? '',
-                'Npwp' => $npwp[$p->IdPelanggan],
+                'Npwp' => $pelanggan->get($p->IdPelanggan)?->Npwp,
                 'Dokumen' => $dokumen,
                 'JenisPph' => implode(', ', array_values(array_unique(array_column($dokumen, 'JenisPph')))),
                 'PotonganPph' => $p->PotonganPph,

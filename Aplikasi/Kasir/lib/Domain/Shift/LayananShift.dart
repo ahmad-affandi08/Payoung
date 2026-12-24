@@ -94,6 +94,19 @@ class LayananShift {
 
   Future<bool> CekShiftBersama() async => await repositori.AmbilPengaturan(KunciPengaturan.shiftBersama) == '1';
 
+  static const GalatKasir shiftMasihTerbuka = GalatKasir(
+    'ShiftSudahTerbuka',
+    'Perangkat ini masih punya shift terbuka. Tutup shift itu dulu.',
+  );
+
+  /// Dipanggil di dalam transaksi simpan setiap dokumen shift: shift bisa ditutup sejak diperiksa di awal, dan dokumen
+  /// sesudahnya tidak ikut kas seharusnya yang sudah dikirim.
+  static Future<void> PastikanMasihTerbuka(RepositoriKasir repositori, String uuidShift) async {
+    if ((await repositori.AmbilShiftAktif())?.Uuid != uuidShift) {
+      throw const GalatKasir('ShiftSudahDitutup', 'Shift ini baru saja ditutup. Buka shift dulu, lalu ulangi.');
+    }
+  }
+
   Future<BarisShift> BukaShift({required StafLokal kasir, required Uang kasAwal, List<BarisPecahan>? pecahan}) async {
     if (!kasir.PunyaIzin(IzinKasir.penjualanBuat)) {
       throw GalatKasir('TanpaIzin', '${kasir.nama} tidak punya izin berjualan dan membuka shift.');
@@ -115,7 +128,7 @@ class LayananShift {
     }
 
     if (await repositori.AmbilShiftAktif() != null) {
-      throw const GalatKasir('ShiftSudahTerbuka', 'Perangkat ini masih punya shift terbuka. Tutup shift itu dulu.');
+      throw shiftMasihTerbuka;
     }
 
     // Jam HP yang mundur dari sinkron terakhir membuat shift bertanggal salah (server hanya menolak masa depan).
@@ -154,30 +167,34 @@ class LayananShift {
             for (final p in pecahanTerisi) {'Nominal': '${p.nominal}', 'Jumlah': p.jumlah},
           ];
 
-    await repositori.SimpanShiftBaru(
-      ShiftCompanion.insert(
-        Uuid: uuid,
-        DibukaOleh: kasir.uuid,
-        NamaKasir: kasir.nama,
-        DibukaPada: sekarang,
-        KasAwal: kasAwal.KeString(),
-        PecahanKasAwal: Value(dataPecahan == null ? null : jsonEncode(dataPecahan)),
-        Bersama: bersama,
-        Status: StatusShiftLokal.terbuka,
-      ),
-      ItemOutbox(
-        jenis: 'Shift.Buka',
-        uuid: uuid,
-        data: {
-          'UuidPengguna': kasir.uuid,
-          'DibukaPada': sekarang.toIso8601String(),
-          'KasAwal': kasAwal.KeString(),
-          'Pecahan': ?dataPecahan,
-          'Bersama': bersama,
-        },
-      ),
-      sekarang,
-    );
+    try {
+      await repositori.SimpanShiftBaru(
+        ShiftCompanion.insert(
+          Uuid: uuid,
+          DibukaOleh: kasir.uuid,
+          NamaKasir: kasir.nama,
+          DibukaPada: sekarang,
+          KasAwal: kasAwal.KeString(),
+          PecahanKasAwal: Value(dataPecahan == null ? null : jsonEncode(dataPecahan)),
+          Bersama: bersama,
+          Status: StatusShiftLokal.terbuka,
+        ),
+        ItemOutbox(
+          jenis: 'Shift.Buka',
+          uuid: uuid,
+          data: {
+            'UuidPengguna': kasir.uuid,
+            'DibukaPada': sekarang.toIso8601String(),
+            'KasAwal': kasAwal.KeString(),
+            'Pecahan': ?dataPecahan,
+            'Bersama': bersama,
+          },
+        ),
+        sekarang,
+      );
+    } on StateError {
+      throw shiftMasihTerbuka;
+    }
 
     return (await repositori.AmbilShiftAktif())!;
   }
@@ -426,7 +443,11 @@ class LayananShift {
       for (final (i, b) in biaya.indexed)
         _BagianBiaya(shift, kategoriBiaya[i], b.jumlah, pencatat, penyetuju, teksCatatan, sekarang),
     ];
-    await repositori.SimpanMutasiBaru(bagian, sekarang);
+    try {
+      await repositori.SimpanMutasiBaru(bagian, sekarang);
+    } on StateError {
+      throw const GalatKasir('ShiftSudahDitutup', 'Shift ini sudah ditutup. Kas tidak dicatat.');
+    }
 
     return (await repositori.AmbilMutasi(shift.Uuid)).firstWhere((m) => m.Uuid == uuid);
   }

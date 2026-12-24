@@ -54,7 +54,7 @@ final class SimpanPemetaanImporStokAwal
 
         $hariIni = $this->tanggalBisnis->Hitung($idOutletBawaan);
 
-        if ($tanggal->startOfDay()->gt($hariIni)) {
+        if ($tanggal->toDateString() > $hariIni->toDateString()) {
             throw new PelanggaranAturanBisnis('TanggalDiMasaDepan', 'Tanggal stok awal tidak boleh melewati hari ini ('.$hariIni->format('d/m/Y').').', 'Tanggal');
         }
 

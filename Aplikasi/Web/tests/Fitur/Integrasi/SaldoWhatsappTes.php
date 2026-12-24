@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Integrasi\Aksi\SegarkanTopUpSaldoWhatsapp;
 use App\Domain\Integrasi\Enum\JenisMutasiSaldoWhatsapp;
 use App\Domain\Integrasi\Enum\StatusNomorWhatsapp;
 use App\Domain\Integrasi\Enum\StatusTopUpSaldoWhatsapp;
@@ -30,6 +31,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as PermintaanHttp;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
@@ -206,6 +208,20 @@ describe('D-300 isi saldo lewat gerbang billing', function (): void {
         Artisan::call('whatsapp:rekonsiliasi-topup');
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect($kedua->refresh()->Status)->toBe(StatusTopUpSaldoWhatsapp::Kedaluwarsa);
+    });
+
+    it('top-up yang sudah dilunasi webhook tidak ditimpa Kedaluwarsa oleh pembaca yang memegang data lama', function (): void {
+        $k = TokoSaldoWa($this);
+        $this->post('/kelola/pelanggan/whatsapp/saldo/top-up', ['Jumlah' => '50000']);
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $basi = TopUpSaldoWhatsapp::query()->sole();
+        TopUpSaldoWhatsapp::query()->whereKey($basi->Id)->update(['Status' => StatusTopUpSaldoWhatsapp::Lunas->value]);
+        BantuanTagihan::AturJawabanStatusDoku(BantuanTagihan::JawabanStatusDoku((string) $basi->RefGateway, 'PENDING', '50000'));
+        $this->travelTo(now()->addHours(25));
+        Cache::flush();
+
+        expect(app(SegarkanTopUpSaldoWhatsapp::class)->Jalankan($basi))->toBeFalse()
+            ->and($basi->refresh()->Status)->toBe(StatusTopUpSaldoWhatsapp::Lunas);
     });
 });
 
@@ -470,5 +486,24 @@ describe('D-300 pengaturan harga dari konsol', function (): void {
             ->assertInertia(fn ($h) => $h
                 ->where('PengaturanPenagihan.SaldoWhatsapp.HargaPerPesan', '0.00')
                 ->where('PengaturanPenagihan.SaldoWhatsapp.TopUpMinimal', '10000.00'));
+    });
+
+    it('pemakaian mengunci kolam kredit outlet sebelum memilihnya; outlet tanpa kolam memakai saldo utama', function (): void {
+        $k = TokoSaldoWa($this);
+        $buku = app(BukuSaldoWhatsapp::class);
+        $buku->TopUp(Uang::Dari('1000'), 'TU-KOLAM');
+        $idOutlet = $k['Outlet']->Id;
+        expect($buku->Pakai($idOutlet, Uang::Dari('100'), 'P-1')?->IdOutlet)->toBeNull();
+
+        $buku->SiapkanKolamOutlet($idOutlet);
+        $buku->Alokasikan($idOutlet, Uang::Dari('300'), 'AL-1', null);
+        DB::enableQueryLog();
+        expect($buku->Pakai($idOutlet, Uang::Dari('100'), 'P-2')?->IdOutlet)->toBe($idOutlet);
+        $pertama = DB::getQueryLog()[0]['query'];
+        DB::disableQueryLog();
+
+        expect($pertama)->toContain('KreditBroadcastOutlet')->toContain('for update')
+            ->and($buku->AmbilKreditOutlet($idOutlet)?->KeString())->toBe('200.00')
+            ->and($buku->AmbilSaldo()->KeString())->toBe('600.00');
     });
 });

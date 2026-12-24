@@ -9,6 +9,7 @@ use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use App\Domain\Penjualan\Aksi\KedaluwarsakanPesananOnline;
 use App\Domain\Penjualan\Model\PesananOnline;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * F-17 toko online: tiap lima menit menghanguskan pesanan online yang tidak pernah dikonfirmasi staf sampai
@@ -25,19 +26,26 @@ final class KedaluwarsakanPesananOnlinePerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $jumlah = 0;
+        $gagal = 0;
 
         try {
             // Hanya tenant yang punya pesanan online belum dibayar dan belum final (audit kinerja skala besar).
             foreach ($pengelola->IdTenantDenganPekerjaan(PesananOnline::class, fn ($q) => $q->whereIn('Status', array_keys(KedaluwarsakanPesananOnline::BATAS))->whereNull('DibayarPada')) as $idTenant) {
                 $konteks->Atur($idTenant);
-                $jumlah += $kedaluwarsa->Jalankan();
+
+                try {
+                    $jumlah += $kedaluwarsa->Jalankan();
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$jumlah} pesanan online dihanguskan.");
+        $this->line("{$jumlah} pesanan online dihanguskan, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

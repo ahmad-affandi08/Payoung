@@ -8,6 +8,8 @@ use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Organisasi\Kueri\KeanggotaanPengguna;
 use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pelanggan\Aksi\KirimPengingatPiutangOtomatis;
+use App\Domain\Pelanggan\Model\PengaturanPengingatPiutang;
+use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -21,14 +23,16 @@ final class KirimPengingatPiutangPerintah extends Command
 
     protected $description = 'Mengantrekan pengingat piutang jatuh tempo ke pelanggan lewat WhatsApp/email (D-23 D).';
 
-    public function handle(KeanggotaanPengguna $keanggotaan, KonteksTenant $konteks, TanggalBisnisOutlet $tanggalBisnis, KirimPengingatPiutangOtomatis $kirim): int
+    public function handle(KeanggotaanPengguna $keanggotaan, KonteksPengelola $pengelola, KonteksTenant $konteks, TanggalBisnisOutlet $tanggalBisnis, KirimPengingatPiutangOtomatis $kirim): int
     {
         $diminta = array_values(array_filter(array_map(
             fn (mixed $nilai): int => is_scalar($nilai) ? (int) $nilai : 0,
             (array) $this->option('tenant'),
         ), fn (int $id): bool => $id > 0));
-        $semua = $keanggotaan->AmbilSemuaIdTenant();
-        $daftar = $diminta === [] ? $semua : array_values(array_intersect(array_unique($diminta), $semua));
+        // Tanpa baris pengaturan berarti mati (bawaan model).
+        $daftar = $diminta === []
+            ? $pengelola->IdTenantDenganPekerjaan(PengaturanPengingatPiutang::class, fn ($kueri) => $kueri->where('Aktif', true))
+            : array_values(array_intersect(array_unique($diminta), $keanggotaan->AmbilSemuaIdTenant()));
         $sebelumnya = $konteks->Ambil();
         $antre = 0;
         $galat = 0;

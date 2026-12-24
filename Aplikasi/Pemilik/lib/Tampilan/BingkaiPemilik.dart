@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../Aplikasi/KunciAplikasi.dart';
 import '../Aplikasi/Penyedia.dart';
 import '../Data/NotifikasiPush.dart';
 import 'Komponen/KomponenModern.dart';
@@ -26,9 +27,10 @@ class BingkaiPemilik extends ConsumerStatefulWidget {
   ConsumerState<BingkaiPemilik> createState() => _BingkaiPemilikState();
 }
 
-class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
-  var _indeks = 0;
+class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> with WidgetsBindingObserver {
   Timer? _pantau;
+  bool _diLatar = false;
+  bool _mendaftarkanPush = false;
   final List<StreamSubscription<Object?>> _langgananPush = [];
 
   static const int _indeksPersetujuan = 2;
@@ -43,19 +45,43 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _MulaiPantau();
+    unawaited(_SiapkanPush());
+  }
+
+  void _MulaiPantau() {
     final selang = ref.read(penyediaSelangPantauPersetujuan);
     if (selang != null) {
-      _pantau = Timer.periodic(selang, (_) {
-        ref
-          ..invalidate(penyediaPersetujuan)
-          ..invalidate(penyediaDokumenPersetujuan);
-      });
+      _pantau = Timer.periodic(selang, (_) => _SegarkanPersetujuan());
     }
-    unawaited(_SiapkanPush());
+  }
+
+  void _SegarkanPersetujuan() => ref
+    ..invalidate(penyediaPersetujuan)
+    ..invalidate(penyediaDokumenPersetujuan);
+
+  /// Antrean tidak dipantau di latar belakang: kabar mendesak datang lewat push. Kembali ke depan langsung menyegarkan,
+  /// kecuali terkunci (Bingkai segera digantikan layar kunci dan dimuat segar setelah dibuka).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      _diLatar = true;
+      _pantau?.cancel();
+      return;
+    }
+    if (state != AppLifecycleState.resumed || !_diLatar || ref.read(penyediaKunci).tahap == TahapKunci.Terkunci) {
+      return;
+    }
+    _diLatar = false;
+    _SegarkanPersetujuan();
+    _MulaiPantau();
+    unawaited(_DaftarkanPush());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pantau?.cancel();
     for (final langganan in _langgananPush) {
       unawaited(langganan.cancel());
@@ -66,13 +92,11 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
   Future<void> _SiapkanPush() async {
     final push = ref.read(penyediaNotifikasiPush);
     _langgananPush
-      ..add(push.tokenBerubah.listen((token) => unawaited(_DaftarkanToken(token))))
+      ..add(push.tokenBerubah.listen((token) => unawaited(_DaftarkanPush(token))))
       ..add(
         push.pesanMasuk.listen((pesan) {
           ref.invalidate(penyediaNotifikasi);
-          ref
-            ..invalidate(penyediaPersetujuan)
-            ..invalidate(penyediaDokumenPersetujuan);
+          _SegarkanPersetujuan();
           if (mounted && pesan.judul != null) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan.judul!)));
           }
@@ -80,9 +104,8 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
       )
       ..add(push.pesanDibuka.listen(_BukaPesan));
 
+    await _DaftarkanPush();
     try {
-      final token = await push.AmbilToken();
-      if (token != null) await _DaftarkanToken(token);
       final awal = await push.AmbilPesanAwal();
       if (awal != null) _BukaPesan(awal);
     } on Object {
@@ -90,20 +113,40 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
     }
   }
 
-  Future<void> _DaftarkanToken(String token) => ref
-      .read(penyediaKlien)
-      .DaftarkanTokenNotifikasi(
-        token: token,
-        platform: defaultTargetPlatform == TargetPlatform.iOS ? 'Ios' : 'Android',
-        namaPerangkat: PengaturSesi.namaPerangkat,
-      );
+  /// Mendaftarkan token push sekali per sesi. Gagal (offline) dibiarkan belum tercatat, lalu dicoba lagi saat koneksi
+  /// pulih atau aplikasi kembali ke depan. [tokenBaru] dari Firebase selalu didaftarkan.
+  Future<void> _DaftarkanPush([String? tokenBaru]) async {
+    if (!mounted || (tokenBaru == null && (_mendaftarkanPush || ref.read(penyediaTokenPushTerdaftar) != null))) {
+      return;
+    }
+    _mendaftarkanPush = true;
+    final catat = ref.read(penyediaTokenPushTerdaftar.notifier);
+    try {
+      final token = tokenBaru ?? await ref.read(penyediaNotifikasiPush).AmbilToken();
+      if (token == null || !mounted) {
+        return;
+      }
+      await ref
+          .read(penyediaKlien)
+          .DaftarkanTokenNotifikasi(
+            token: token,
+            platform: defaultTargetPlatform == TargetPlatform.iOS ? 'Ios' : 'Android',
+            namaPerangkat: PengaturSesi.namaPerangkat,
+          );
+      if (mounted) {
+        catat.Catat(token);
+      }
+    } on Object {
+      // Push tidak menghalangi fungsi utama aplikasi.
+    } finally {
+      _mendaftarkanPush = false;
+    }
+  }
 
   void _BukaPesan(PesanPush pesan) {
     if (!mounted) return;
     ref.invalidate(penyediaNotifikasi);
-    ref
-      ..invalidate(penyediaPersetujuan)
-      ..invalidate(penyediaDokumenPersetujuan);
+    _SegarkanPersetujuan();
     if (pesan.data['Tautan'] == 'notifikasi') {
       _BukaNotifikasi();
       return;
@@ -112,7 +155,7 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
     final tanpaKasir = ref.read(penyediaKonfigurasiAplikasi).value?.hanyaPerusahaan ?? false;
     switch (pesan.data['Tautan']) {
       case 'persetujuan':
-        setState(() => _indeks = _indeksPersetujuan);
+        ref.read(penyediaTab.notifier).Pilih(_indeksPersetujuan);
       case 'perangkat' when !tanpaKasir:
         unawaited(BukaHalaman(context, judul: 'Perangkat kasir', isi: const LayarPerangkat()));
       // D-366: shift ditutup dengan selisih kas di luar toleransi.
@@ -128,14 +171,13 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
     final menunggu =
         (ref.watch(penyediaPersetujuan).value?.length ?? 0) +
         (ref.watch(penyediaDokumenPersetujuan).value?.where((d) => d.bisaDisetujui).length ?? 0);
-    // D-255: kartu di Beranda dapat meminta tab lain (mis. Laporan). Permintaan dijalankan sekali lalu dikosongkan.
-    ref.listen(penyediaPermintaanTab, (_, tab) {
-      if (tab != null) {
-        setState(() => _indeks = tab);
-        ref.read(penyediaPermintaanTab.notifier).Selesai();
+    // Koneksi pulih: pendaftaran push yang gagal saat offline dicoba lagi.
+    ref.listen(penyediaPersetujuan, (lama, baru) {
+      if ((lama?.hasError ?? false) && baru.hasValue && !baru.hasError) {
+        unawaited(_DaftarkanPush());
       }
     });
-    final indeks = _indeks.clamp(0, _tujuan.length - 1);
+    final indeks = ref.watch(penyediaTab);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -157,11 +199,9 @@ class _BingkaiPemilikState extends ConsumerState<BingkaiPemilik> {
         ],
         saatPilih: (i) {
           if (i == _indeksPersetujuan) {
-            ref
-              ..invalidate(penyediaPersetujuan)
-              ..invalidate(penyediaDokumenPersetujuan);
+            _SegarkanPersetujuan();
           }
-          setState(() => _indeks = i);
+          ref.read(penyediaTab.notifier).Pilih(i);
         },
       ),
     );

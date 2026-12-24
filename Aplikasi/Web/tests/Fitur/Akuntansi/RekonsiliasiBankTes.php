@@ -2,15 +2,28 @@
 
 declare(strict_types=1);
 
+use App\Domain\Akuntansi\Aksi\CocokkanMutasiBankOtomatis;
+use App\Domain\Akuntansi\Aksi\PutuskanMutasiBank;
+use App\Domain\Akuntansi\Data\DataBarisJurnal;
 use App\Domain\Akuntansi\Enum\StatusMutasiBank;
+use App\Domain\Akuntansi\Layanan\PencariKandidatMutasi;
 use App\Domain\Akuntansi\Model\Akun;
+use App\Domain\Akuntansi\Model\ImporMutasiBank;
 use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Akuntansi\Model\MutasiBank;
 use App\Domain\Bersama\Audit\Model\LogAudit;
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Tenant\Model\Tenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Tests\Pendukung\Akuntansi\BantuanJurnal;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Persediaan\BantuanPersediaan;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
@@ -124,4 +137,122 @@ it('berkas tanpa kolom tanggal/nominal ditolak. Akun bukan kas/bank 404. Kasir t
 
     BantuanPersediaan::MasukSebagai($this, $t['Tenant']->Id, PeranTenantBawaan::Supervisor);
     $this->post("/kelola/akuntansi/rekonsiliasi/{$bank->Uuid}/cocokkan-otomatis")->assertForbidden();
+});
+
+/**
+ * Baris jurnal dan mutasi uji langsung ke tabel lewat posting jurnal: `[tanggal, sisi, jumlah]`.
+ *
+ * @param  list<array{0: string, 1: 'Masuk'|'Keluar', 2: string}>  $daftar
+ */
+function PostingJurnalBankUji(Akun $bank, Akun $lawan, array $daftar): void
+{
+    foreach ($daftar as $urut => [$tanggal, $sisi, $jumlah]) {
+        $nilai = Uang::Dari($jumlah);
+        $nol = Uang::Nol();
+        BantuanJurnal::Posting(BantuanJurnal::DataStokAwal(idSumber: $urut + 1, tanggal: $tanggal, baris: [
+            new DataBarisJurnal(peran: null, idAkun: $bank->Id, idOutlet: null, debit: $sisi === 'Masuk' ? $nilai : $nol, kredit: $sisi === 'Masuk' ? $nol : $nilai),
+            new DataBarisJurnal(peran: null, idAkun: $lawan->Id, idOutlet: null, debit: $sisi === 'Masuk' ? $nol : $nilai, kredit: $sisi === 'Masuk' ? $nilai : $nol),
+        ]));
+    }
+}
+
+/** @return array{Tenant: Tenant, Bank: Akun, Kas: Akun, Impor: ImporMutasiBank, Mutasi: Closure(string, string, string): MutasiBank} */
+function SiapkanMutasiUji(): array
+{
+    $t = BantuanPersediaan::SiapkanTenant();
+    BantuanOrganisasi::AturKonteks($t['Tenant']->Id);
+    [$bank, $kas] = Akun::query()->where('KasBank', true)->orderBy('Kode')->limit(2)->get()->all();
+    $impor = ImporMutasiBank::query()->create(['IdAkun' => $bank->Id, 'NamaBerkas' => 'uji.csv', 'JumlahBaris' => 0, 'DibuatOleh' => $t['Pemilik']->Id]);
+
+    return ['Tenant' => $t['Tenant'], 'Pemilik' => $t['Pemilik'], 'Bank' => $bank, 'Kas' => $kas, 'Impor' => $impor, 'Mutasi' => fn (string $tanggal, string $sisi, string $jumlah): MutasiBank => MutasiBank::query()->create([
+        'IdAkun' => $bank->Id, 'IdImporMutasiBank' => $impor->Id, 'Tanggal' => $tanggal, 'Keterangan' => 'Uji', $sisi => $jumlah,
+        'SidikBaris' => hash('sha256', (string) Str::ulid()), 'Status' => StatusMutasiBank::BelumCocok,
+    ])];
+}
+
+it('kandidat tunggal sekaligus sama persis dengan pencarian per mutasi, dan jumlah kuerinya tidak ikut jumlah mutasi', function (): void {
+    $k = SiapkanMutasiUji();
+    PostingJurnalBankUji($k['Bank'], $k['Kas'], [
+        ['2026-10-10', 'Masuk', '100000'],   // tepat di batas 5 hari untuk mutasi 05/10 dan 15/10
+        ['2026-10-10', 'Keluar', '100000'],  // nominal sama, sisi lain
+        ['2026-10-01', 'Masuk', '250000'],
+        ['2026-10-03', 'Masuk', '250000'],   // ganda: ambigu untuk mutasi 02/10
+        ['2026-10-12', 'Keluar', '75000'],
+        ['2026-10-14', 'Masuk', '33333.33'],
+    ]);
+    $terpakai = JurnalDetail::query()->where('IdAkun', $k['Bank']->Id)->where('Kredit', '75000')->sole();
+    ($k['Mutasi'])('2026-10-12', 'Keluar', '75000')->fill(['Status' => StatusMutasiBank::Cocok, 'IdJurnalDetail' => $terpakai->Id])->save();
+
+    foreach ([
+        ['2026-10-04', 'Masuk', '100000'], ['2026-10-05', 'Masuk', '100000'], ['2026-10-15', 'Masuk', '100000'], ['2026-10-16', 'Masuk', '100000'],
+        ['2026-10-11', 'Keluar', '100000'], ['2026-10-02', 'Masuk', '250000'], ['2026-10-08', 'Masuk', '250000'], ['2026-10-12', 'Keluar', '75000'],
+        ['2026-10-14', 'Masuk', '33333.33'], ['2026-10-14', 'Masuk', '33333.34'],
+    ] as $m) {
+        ($k['Mutasi'])(...$m);
+    }
+
+    $daftar = MutasiBank::query()->where('Status', StatusMutasiBank::BelumCocok->value)->orderBy('Tanggal')->orderBy('Id')->get();
+    $pencari = app(PencariKandidatMutasi::class);
+    $perMutasi = [];
+    foreach ($daftar as $m) {
+        $calon = $pencari->Cari($m, 2);
+        if ($calon->count() === 1) {
+            $perMutasi[$m->Id] = $calon->first()->Id;
+        }
+    }
+
+    DB::enableQueryLog();
+    $sekaligus = $pencari->CariTunggal($k['Bank']->Id, $daftar);
+    $jumlahKueri = count(DB::getQueryLog());
+    DB::disableQueryLog();
+    expect($perMutasi)->toHaveCount(5)->and($sekaligus)->toBe($perMutasi)->and($jumlahKueri)->toBe(1);
+
+    // Kandidat 100.000 masuk diusulkan dua mutasi (05/10 dan 15/10), jadi keduanya tidak dicocokkan.
+    expect(app(CocokkanMutasiBankOtomatis::class)->Jalankan($k['Bank']->Id, $k['Pemilik']->Id))->toBe(3)
+        ->and(MutasiBank::query()->where('Status', StatusMutasiBank::Cocok->value)->where('Masuk', '100000')->count())->toBe(0);
+});
+
+it('impor berkas sama yang berjalan bersamaan: baris yang keburu masuk dihitung duplikat, bukan galat unik', function (): void {
+    $k = SiapkanMutasiUji();
+    BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+    $sudah = false;
+    // Impor lain menyimpan satu baris yang sama tepat setelah impor ini memeriksa duplikat.
+    DB::listen(function (QueryExecuted $q) use (&$sudah, $k): void {
+        if ($sudah || ! str_starts_with($q->sql, 'select `SidikBaris`')) {
+            return;
+        }
+        $sudah = true;
+        $sidik = array_values(array_filter($q->bindings, fn ($b): bool => is_string($b) && strlen($b) === 64))[0];
+        $mutasi = ($k['Mutasi'])('2026-10-01', 'Masuk', '2500000');
+        DB::table('MutasiBank')->where('Id', $mutasi->Id)->update(['SidikBaris' => $sidik]);
+    });
+
+    $this->post("/kelola/akuntansi/rekonsiliasi/{$k['Bank']->Uuid}/impor", ['Berkas' => RekeningKoranCsv()])
+        ->assertSessionHas('Kilat', '4 mutasi baru diimpor, 1 sudah pernah diimpor.');
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $baru = MutasiBank::query()->where('Keterangan', 'BIAYA ADM')->sole();
+    expect($sudah)->toBeTrue()->and(MutasiBank::query()->count())->toBe(5)
+        ->and($baru->IdTenant)->toBe($k['Tenant']->Id)
+        ->and(strlen($baru->Uuid))->toBe(26)
+        ->and($baru->Saldo)->toBe('12485000.00')
+        ->and($baru->DibuatPada)->not->toBeNull();
+});
+
+it('jurnal yang keburu dicocokkan pengguna lain ditolak dengan pesan, bukan galat server', function (): void {
+    $k = SiapkanMutasiUji();
+    PostingJurnalBankUji($k['Bank'], $k['Kas'], [['2026-10-05', 'Masuk', '500000']]);
+    $baris = JurnalDetail::query()->where('IdAkun', $k['Bank']->Id)->sole();
+    $pertama = ($k['Mutasi'])('2026-10-05', 'Masuk', '500000');
+    $kedua = ($k['Mutasi'])('2026-10-06', 'Masuk', '500000');
+    // Pengguna lain menyimpan pasangan pertama di antara pencarian kandidat dan penyimpanan.
+    Event::listen('eloquent.updating: '.MutasiBank::class, fn (): int => DB::table('MutasiBank')->where('Id', $pertama->Id)->update(['IdJurnalDetail' => $baris->Id]));
+
+    try {
+        app(PutuskanMutasiBank::class)->Jalankan($kedua, 'Cocok', (string) $baris->Jurnal->Uuid, null, $k['Pemilik']->Id);
+        $kode = null;
+    } catch (PelanggaranAturanBisnis $galat) {
+        $kode = $galat->kode;
+    }
+
+    expect($kode)->toBe('KandidatTidakValid')->and($kedua->refresh()->Status)->toBe(StatusMutasiBank::BelumCocok);
 });

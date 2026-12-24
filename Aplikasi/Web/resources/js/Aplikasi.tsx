@@ -1,4 +1,5 @@
 import './Gaya/Dasbor.css';
+import { PasangPembersihDraf } from '@/Pustaka/PembersihDraf';
 import { PasangPenandaNavigasi } from '@/Pustaka/PenandaNavigasi';
 import { TutupLayarMuat } from '@/Pustaka/LayarMuat';
 
@@ -34,6 +35,7 @@ void createInertiaApp({
     resolve: MuatHalaman,
     setup({ el, App, props }) {
         PasangPenandaNavigasi();
+        PasangPembersihDraf();
         TutupLayarMuat();
         createRoot(el).render(
             <StrictMode>

@@ -44,15 +44,15 @@ final class BuatDrafPoOtomatisPerintah extends Command
         try {
             foreach ($daftar as $idTenant) {
                 $konteks->Atur($idTenant);
-                $idPemilik = $pemilik->AmbilIdPemilik($idTenant);
-
-                $atur = $pengaturan->Ambil();
-
-                if ($idPemilik === null || ! $atur->drafPoOtomatis) {
-                    continue;
-                }
 
                 try {
+                    $idPemilik = $pemilik->AmbilIdPemilik($idTenant);
+                    $atur = $pengaturan->Ambil();
+
+                    if ($idPemilik === null || ! $atur->drafPoOtomatis) {
+                        continue;
+                    }
+
                     $jumlahPo += $buat->Jalankan($idPemilik, $tanggalBisnis->Hitung(null), null, $atur->sumberDrafPo, $atur->hariCakupanDrafPo)['JumlahPo'];
                 } catch (Throwable $galat) {
                     $gagal++;

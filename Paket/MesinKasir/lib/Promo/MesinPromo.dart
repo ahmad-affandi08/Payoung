@@ -284,28 +284,29 @@ final class _Keadaan {
     switch (p.aksi) {
       case JenisAksiPromo.DiskonPersenItem:
         for (final i in AmbilIndeksKondisi(p)) {
-          Tambah(i, bruto[i].Kali(p.persen!.shift(-2)));
+          Tambah(i, bruto[i].Kali((p.persen ?? Decimal.zero).shift(-2)));
         }
       case JenisAksiPromo.DiskonTetapItem:
         for (final i in AmbilIndeksKondisi(p)) {
-          Tambah(i, p.jumlah!.Kali(dasar.baris[i].jumlah.KeDesimal()));
+          Tambah(i, (p.jumlah ?? Uang.Nol()).Kali(dasar.baris[i].jumlah.KeDesimal()));
         }
       case JenisAksiPromo.HargaSpesial:
         for (final i in AmbilIndeksKondisi(p)) {
-          final selisih = bruto[i].Kurangi(p.harga!.Kali(dasar.baris[i].jumlah.KeDesimal()));
+          final selisih = bruto[i].Kurangi((p.harga ?? Uang.Nol()).Kali(dasar.baris[i].jumlah.KeDesimal()));
           if (!selisih.BernilaiNegatif()) {
             Tambah(i, selisih);
           }
         }
       case JenisAksiPromo.BeliXGratisY:
         final satuan = AmbilSatuan(p);
-        final ukuran = p.beli! + p.gratis!;
-        var set = satuan.length ~/ ukuran;
+        final beli = p.beli ?? 0;
+        final ukuran = beli + (p.gratis ?? 0);
+        var set = ukuran <= 0 ? 0 : satuan.length ~/ ukuran;
         if (p.batasPerTransaksi != null && set > p.batasPerTransaksi!) {
           set = p.batasPerTransaksi!;
         }
         for (var s = 0; s < set; s++) {
-          for (var n = s * ukuran + p.beli!; n < (s + 1) * ukuran; n++) {
+          for (var n = s * ukuran + beli; n < (s + 1) * ukuran; n++) {
             Tambah(satuan[n].indeks, satuan[n].harga.Kali(p.persenGratis.shift(-2)));
           }
         }
@@ -319,7 +320,7 @@ final class _Keadaan {
         for (var s = 0; s < set; s++) {
           final isi = satuan.sublist(s * ukuran, (s + 1) * ukuran);
           final total = isi.fold(Uang.Nol(), (t, u) => t.Tambah(u.harga));
-          final diskon = total.Kurangi(p.harga!);
+          final diskon = total.Kurangi(p.harga ?? Uang.Nol());
           if (diskon.Bandingkan(Uang.Nol()) <= 0) {
             continue;
           }
@@ -358,7 +359,9 @@ final class _Keadaan {
     final dasarPesanan = sisaPesanan;
     final potonganPesanan = <String, Uang>{};
     for (final p in daftar.where((p) => MesinPromo.CekAksiPesanan(p.aksi))) {
-      final mentah = p.aksi == JenisAksiPromo.DiskonPersenPesanan ? dasarPesanan.Kali(p.persen!.shift(-2)) : p.jumlah!;
+      final mentah = p.aksi == JenisAksiPromo.DiskonPersenPesanan
+          ? dasarPesanan.Kali((p.persen ?? Decimal.zero).shift(-2))
+          : p.jumlah ?? Uang.Nol();
       final nilai = MesinKalkulasi.AmbilTerkecil(mentah, sisaPesanan);
       potonganPesanan[p.uuid] = nilai;
       sisaPesanan = sisaPesanan.Kurangi(nilai);

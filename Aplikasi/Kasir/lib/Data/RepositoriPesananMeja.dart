@@ -175,10 +175,16 @@ class RepositoriPesananMeja {
   static String SusunJsonBaris(List<BarisPesananMeja> baris) => jsonEncode([for (final b in baris) b.KeJson()]);
 
   /// Uuid pesanan yang masih punya item outbox tertunda (`PesananTerbuka.*`, atau `Penjualan.Buat` yang menutupnya).
+  /// Dipanggil tiap putaran tarik pesanan, jadi penjualan yang bukan pesanan meja disaring di SQL: muatannya besar dan bisa
+  /// menumpuk ratusan saat offline.
   Future<Set<String>> AmbilUuidPesananTertunda() async {
-    final baris = await (db.select(
-      db.outbox,
-    )..where((o) => o.Jenis.like('PesananTerbuka.%') | o.Jenis.equals('Penjualan.Buat'))).get();
+    final baris =
+        await (db.select(db.outbox)..where(
+              (o) =>
+                  o.Jenis.like('PesananTerbuka.%') |
+                  (o.Jenis.equals('Penjualan.Buat') & o.Data.like('%"UuidPesananTerbuka"%')),
+            ))
+            .get();
     final hasil = <String>{};
     for (final b in baris) {
       if (b.Jenis == 'PesananTerbuka.Buka') {
@@ -204,9 +210,15 @@ class RepositoriPesananMeja {
 
   /// Terapkan snapshot server: pesanan server menimpa salinan lokal; pesanan lokal `Terbuka` yang tidak ada di server
   /// dan tidak tertunda dihapus (sudah ditutup di perangkat lain lebih dari 12 jam lalu); pesanan `Ditutup` dihapus.
-  /// Pesanan dengan perubahan tertunda di outbox dibiarkan sampai perubahan itu terkirim.
-  Future<void> TerapkanSnapshot(SnapshotPesananTerbuka snapshot, DateTime sekarang) => db.transaction(() async {
-    final tertunda = await AmbilUuidPesananTertunda();
+  /// Pesanan dengan perubahan tertunda di outbox dibiarkan sampai perubahan itu terkirim. [tertundaSaatMinta] = pesanan yang
+  /// masih tertunda ketika snapshot diminta: perubahannya bisa sudah terkirim sekarang, tetapi snapshot ini belum tentu
+  /// memuatnya. Mengembalikan pesanan yang dibiarkan.
+  Future<Set<String>> TerapkanSnapshot(
+    SnapshotPesananTerbuka snapshot,
+    DateTime sekarang, {
+    Set<String> tertundaSaatMinta = const {},
+  }) => db.transaction(() async {
+    final tertunda = {...tertundaSaatMinta, ...await AmbilUuidPesananTertunda()};
     final diServer = <String>{};
     for (final p in snapshot.pesanan) {
       diServer.add(p.uuid);
@@ -260,6 +272,7 @@ class RepositoriPesananMeja {
       await (db.delete(db.pesananTerbuka)..where((p) => p.Uuid.isIn(selesai))).go();
     }
     await _TerapkanMejaPerluDibersihkan(snapshot, tertunda, tutupLokal);
+    return tertunda;
   });
 
   // Status layanan meja (K-12) ---------------------------------------------------------------------------------------

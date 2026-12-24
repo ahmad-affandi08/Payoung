@@ -75,6 +75,24 @@ void main() {
       expect((await u.masuk.Masuk(rina, KasusPin(0)['Pin']! as String)).uuid, rina.uuid);
     });
 
+    test('PIN salah bersamaan dihitung semuanya dan kunci tidak terlepas', () async {
+      await u.SiapkanAktif();
+      final rina = await u.Staf('Rina Wulandari');
+      Future<String> Salah() async {
+        try {
+          await u.masuk.Masuk(rina, '111111');
+          return 'Diterima';
+        } on GalatKasir catch (galat) {
+          return galat.kode;
+        }
+      }
+
+      final hasil = await Future.wait([for (var i = 0; i < 6; i++) Salah()]);
+      expect(hasil.where((h) => h == 'PinSalah'), hasLength(4));
+      expect(hasil.where((h) => h == 'PinTerkunci'), hasLength(2));
+      await expectLater(u.masuk.Masuk(rina, KasusPin(0)['Pin']! as String), GalatDengan('PinTerkunci'));
+    });
+
     test('staf tanpa verifier offline memakai server, tanpa internet diberi tahu cara mengaturnya', () async {
       await u.SiapkanAktif();
       final sari = await u.Staf('Sari Lestari');

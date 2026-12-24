@@ -10,6 +10,7 @@ use App\Domain\Tenant\Aksi\HapusBerkasPembukuanKedaluwarsa;
 use App\Domain\Tenant\Enum\StatusPermintaanPenghapusanData;
 use App\Domain\Tenant\Model\PermintaanPenghapusanData;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Bulanan menghapus lampiran pembukuan tenant yang akunnya sudah ditutup dan masa retensi pajaknya lewat (UU PDP, P-07).
@@ -26,6 +27,7 @@ final class HapusRetensiPenghapusanDataPerintah extends Command
         $batas = now()->subYears((int) config('tenant.TahunRetensiPembukuan'));
         $sebelumnya = $konteks->Ambil();
         $jumlah = 0;
+        $gagal = 0;
 
         try {
             $daftar = $pengelola->IdTenantDenganPekerjaan(
@@ -36,14 +38,20 @@ final class HapusRetensiPenghapusanDataPerintah extends Command
 
             foreach ($daftar as $idTenant) {
                 $konteks->Atur($idTenant);
-                $jumlah += $hapus->Jalankan($idTenant);
+
+                try {
+                    $jumlah += $hapus->Jalankan($idTenant);
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$jumlah} tenant tertutup dibersihkan dari lampiran pembukuan.");
+        $this->line("{$jumlah} tenant tertutup dibersihkan dari lampiran pembukuan, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

@@ -59,9 +59,14 @@ final class SusutkanAsetTetap
         $this->bantuan->PastikanAkun();
         $dicatat = 0;
         $total = Uang::Nol();
+        $sudahPerAset = [];
+
+        foreach (PenyusutanAset::query()->whereIn('IdAsetTetap', $daftar->pluck('Id')->all())->toBase()->get(['IdAsetTetap', 'Periode']) as $p) {
+            $sudahPerAset[(int) $p->IdAsetTetap][(string) $p->Periode] = true;
+        }
 
         foreach ($daftar as $aset) {
-            $sudah = PenyusutanAset::query()->where('IdAsetTetap', $aset->Id)->pluck('Periode')->flip()->all();
+            $sudah = $sudahPerAset[$aset->Id] ?? [];
             $jadwal = PenghitungPenyusutan::HitungJadwal(
                 Uang::Dari($aset->HargaPerolehan),
                 Uang::Dari($aset->NilaiSisa),

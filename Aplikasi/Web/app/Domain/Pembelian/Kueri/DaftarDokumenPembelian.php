@@ -122,6 +122,8 @@ final class DaftarDokumenPembelian
         $dasar = fn (): Builder => $this->Saring(FakturPembelian::query(), $p, $idOutletBoleh, $terbuka, 'NomorFakturPemasok', true)->whereIn('Status', $terbuka);
         $kueri = $dasar();
         $umur = $p->AmbilDaftar('Umur', array_map(fn (KelompokUmurHutang $k): string => $k->value, KelompokUmurHutang::cases()));
+        // Tanggal kalender murni: `$hariIni` tengah malam WIB, `JatuhTempo` tengah malam UTC, selisihnya kurang sehari.
+        $hariIni = CarbonImmutable::parse($hariIni->toDateString());
         $hari = $hariIni->toDateString();
 
         if ($umur !== []) {

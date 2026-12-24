@@ -35,20 +35,25 @@ final class LihatDaftarKirimUlangDukungan
         return $this->pelaksana->Jalankan($petugas, $idTenant, AlatDukungan::DaftarKirimUlang, [], function () use ($idTenant): HasilKerjaAlat {
             $pesan = [];
 
-            foreach (PesanKeluar::query()
+            $gagal = PesanKeluar::query()
                 ->where('Status', StatusPesanKeluar::Gagal->value)
                 ->where('DibuatPada', '>=', now()->subDays(self::HARI_RIWAYAT))
                 ->orderByDesc('Id')
                 ->limit(self::BATAS)
-                ->get() as $p) {
-                $sudahUlang = PesanKeluar::query()
-                    ->where('Jenis', $p->Jenis->value)
-                    ->where('IdReferensi', $p->IdReferensi)
-                    ->where('Kanal', $p->Kanal->value)
-                    ->where('Id', '>', $p->Id)
-                    ->whereIn('Status', [StatusPesanKeluar::Diantrekan->value, StatusPesanKeluar::Terkirim->value])
-                    ->get()
-                    ->contains(fn (PesanKeluar $lain): bool => $lain->Tujuan === $p->Tujuan);
+                ->get();
+            // Kiriman ulang semua pesan dibaca sekali. Tujuan terenkripsi, jadi dicocokkan di PHP.
+            $susulan = $gagal->isEmpty() ? $gagal : PesanKeluar::query()
+                ->whereIn('IdReferensi', $gagal->pluck('IdReferensi')->unique()->all())
+                ->where('Id', '>', $gagal->min('Id'))
+                ->whereIn('Status', [StatusPesanKeluar::Diantrekan->value, StatusPesanKeluar::Terkirim->value])
+                ->get();
+
+            foreach ($gagal as $p) {
+                $sudahUlang = $susulan->contains(fn (PesanKeluar $lain): bool => $lain->Id > $p->Id
+                    && $lain->IdReferensi === $p->IdReferensi
+                    && $lain->Jenis === $p->Jenis
+                    && $lain->Kanal === $p->Kanal
+                    && $lain->Tujuan === $p->Tujuan);
 
                 $pesan[] = [
                     'Uuid' => $p->Uuid,

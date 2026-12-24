@@ -16,9 +16,9 @@ use App\Domain\Penjualan\Model\Invoice;
 use App\Domain\Penjualan\Model\KonfirmasiPembayaranInvoice;
 use App\Domain\Tenant\Layanan\PemeriksaFiturTenant;
 use App\Domain\Tenant\Model\PemakaianPenyimpanan;
+use App\Http\Perantara\BatasPermintaanPerRute;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -111,7 +111,7 @@ describe('Konfirmasi pembayaran: dari pelanggan', function (): void {
     });
 
     it('validasi: nama, jumlah melebihi sisa, tanggal masa depan atau terlalu lampau, dan format', function (): void {
-        $this->withoutMiddleware(ThrottleRequests::class); // sembilan percobaan salah berturut-turut; throttle diuji terpisah
+        $this->withoutMiddleware(BatasPermintaanPerRute::class); // sembilan percobaan salah berturut-turut; throttle diuji terpisah
         $invoice = InvoiceTerbitKonfirmasiUji($this);
         $kode = KodeKonfirmasiUji($invoice);
         Auth::logout();
@@ -384,7 +384,7 @@ describe('Konfirmasi pembayaran: bukti transfer', function (): void {
     });
 
     it('berkas bukan gambar, gambar rusak, terlalu besar, atau piksel raksasa ditolak tanpa meninggalkan klaim atau berkas', function (): void {
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(BatasPermintaanPerRute::class);
         $invoice = InvoiceTerbitKonfirmasiUji($this);
         $kode = KodeKonfirmasiUji($invoice);
         Auth::logout();
@@ -399,7 +399,7 @@ describe('Konfirmasi pembayaran: bukti transfer', function (): void {
     });
 
     it('penyimpanan paket penuh: bukti ditolak dengan pesan ramah tetapi klaim tanpa bukti tetap bisa dikirim', function (): void {
-        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->withoutMiddleware(BatasPermintaanPerRute::class);
         $invoice = InvoiceTerbitKonfirmasiUji($this);
         $kode = KodeKonfirmasiUji($invoice);
         $batasMb = app(PemeriksaFiturTenant::class)->AmbilBatasEfektif($this->k['Tenant']->Id, 'BatasPenyimpananMb');

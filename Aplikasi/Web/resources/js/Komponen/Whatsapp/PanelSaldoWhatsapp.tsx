@@ -33,6 +33,7 @@ export default function PanelSaldoWhatsapp({ saldo, outlet }: { saldo: SaldoWhat
     const [isi, AturIsi] = useState(false);
     const [alokasi, AturAlokasi] = useState(false);
     const [tarik, AturTarik] = useState<SaldoWhatsapp['KreditOutlet'][number] | null>(null);
+    const [menarik, AturMenarik] = useState(false);
 
     const kolomMutasi: KolomTabel<Mutasi>[] = [
         {
@@ -155,12 +156,20 @@ export default function PanelSaldoWhatsapp({ saldo, outlet }: { saldo: SaldoWhat
                     judul={`Tarik kredit ${tarik.NamaOutlet}?`}
                     labelAksi="Tarik ke saldo utama"
                     varian="utama"
+                    memproses={menarik}
                     saatBatal={() => AturTarik(null)}
                     saatKonfirmasi={() =>
                         router.post(
                             `${DASAR}/tarik`,
                             { UuidOutlet: tarik.UuidOutlet },
-                            { preserveScroll: true, onFinish: () => AturTarik(null) },
+                            {
+                                preserveScroll: true,
+                                onStart: () => AturMenarik(true),
+                                onFinish: () => {
+                                    AturMenarik(false);
+                                    AturTarik(null);
+                                },
+                            },
                         )
                     }
                 >

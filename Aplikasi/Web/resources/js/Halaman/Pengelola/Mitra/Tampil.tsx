@@ -14,6 +14,7 @@ import { DropdownMenuItem } from '@/Komponen/Ui/dropdown-menu';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import { FormatPersen, FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggal } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import TataLetakPengelola from '@/TataLetak/TataLetakPengelola';
 import { IzinPengelola, PunyaIzin, type PropsBersamaPengelola } from '@/Tipe/Pengelola';
 
@@ -196,9 +197,7 @@ export default function HalamanTampilMitra({ Mitra, OpsiJenis }: PropsTampilMitr
                         <Tombol
                             varian="sekunder"
                             onClick={() => {
-                                void navigator.clipboard
-                                    .writeText(Mitra.TautanPendaftaran)
-                                    .then(() => AturTersalin(true));
+                                void SalinTeks(Mitra.TautanPendaftaran).then(AturTersalin);
                             }}
                         >
                             {tersalin ? 'Tautan tersalin' : 'Salin tautan'}

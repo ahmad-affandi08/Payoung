@@ -197,6 +197,11 @@ class RepositoriKasir {
   Future<String?> AmbilPengaturan(String kunci) async =>
       (await (db.select(db.pengaturan)..where((p) => p.Kunci.equals(kunci))).getSingleOrNull())?.Nilai;
 
+  /// Beberapa pengaturan dalam satu kueri. Kunci yang belum tersimpan tidak ada di peta.
+  Future<Map<String, String>> AmbilBanyakPengaturan(List<String> kunci) async => {
+    for (final b in await (db.select(db.pengaturan)..where((p) => p.Kunci.isIn(kunci))).get()) b.Kunci: b.Nilai,
+  };
+
   Stream<String?> PantauPengaturan(String kunci) =>
       (db.select(db.pengaturan)..where((p) => p.Kunci.equals(kunci))).watchSingleOrNull().map((b) => b?.Nilai);
 
@@ -415,8 +420,12 @@ class RepositoriKasir {
             ..orderBy([(m) => OrderingTerm.desc(m.DicatatPada)]))
           .watch();
 
-  /// Simpan shift baru + entri outbox `Shift.Buka` dalam satu transaksi.
+  /// Simpan shift baru + entri outbox `Shift.Buka` dalam satu transaksi. Hanya bila perangkat tidak punya shift terbuka:
+  /// [AmbilShiftAktif] mengandalkan paling banyak satu.
   Future<void> SimpanShiftBaru(ShiftCompanion shift, ItemOutbox item, DateTime sekarang) => db.transaction(() async {
+    if (await AmbilShiftAktif() != null) {
+      throw StateError('Perangkat masih punya shift terbuka.');
+    }
     await db.into(db.shift).insert(shift);
     await TambahOutbox(item, sekarang);
   });
@@ -484,10 +493,15 @@ class RepositoriKasir {
   });
 
   /// Simpan mutasi kas + entri outbox `MutasiKas.Catat` dalam satu transaksi.
-  /// Satu atau beberapa mutasi kas (D-381: belanja uang laci + biayanya) dalam satu transaksi.
+  /// Satu atau beberapa mutasi kas (D-381: belanja uang laci + biayanya) dalam satu transaksi. Hanya untuk shift yang masih
+  /// `Terbuka`: kas seharusnya shift yang sudah ditutup sudah dikirim.
   Future<void> SimpanMutasiBaru(List<(MutasiKasCompanion, ItemOutbox)> bagian, DateTime sekarang) =>
       db.transaction(() async {
         for (final (mutasi, item) in bagian) {
+          final uuidShift = mutasi.UuidShift.value;
+          if ((await CariShift(uuidShift))?.Status != StatusShiftLokal.terbuka) {
+            throw StateError('Shift $uuidShift tidak terbuka.');
+          }
           await db.into(db.mutasiKas).insert(mutasi);
           await TambahOutbox(item, sekarang);
         }

@@ -17,6 +17,7 @@ use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Akuntansi\Model\PemetaanAkun;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pembelian\Layanan\PemisahBelanjaBahanBaku;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -38,7 +39,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class PemasukanPengeluaran
 {
-    public function __construct(private readonly PemisahBelanjaBahanBaku $pemisahBelanja) {}
+    public function __construct(
+        private readonly PemisahBelanjaBahanBaku $pemisahBelanja,
+        private readonly TanggalBisnisOutlet $tanggal,
+    ) {}
 
     /** Sumber yang dirinci per akun lawan, bukan per jenis dokumen. */
     private const SUMBER_PER_AKUN = [JenisSumberJurnal::TransaksiKasBank, JenisSumberJurnal::MutasiKas];
@@ -64,7 +68,7 @@ final class PemasukanPengeluaran
      */
     public function Siapkan(SaringLaporanKeuangan $saring): HitunganUangKas
     {
-        $saring = self::PotongSampaiHariIni($saring);
+        $saring = $this->PotongSampaiHariIni($saring);
         [$dariLalu, $sampaiLalu, $jenisPembanding] = self::HitungPembanding($saring->dari, $saring->sampai);
         $idKas = array_values(Akun::query()->where('KasBank', true)->pluck('Id')->map(fn ($id): int => (int) $id)->all());
 
@@ -89,11 +93,12 @@ final class PemasukanPengeluaran
 
     /**
      * Hari yang belum terjadi tidak punya uang. Memotong sampai hari ini membuat pembanding adil (1 sampai 10 Nov
-     * dibanding 1 sampai 10 Okt, bukan seluruh Oktober).
+     * dibanding 1 sampai 10 Okt, bukan seluruh Oktober). Hari ini menurut zona waktu usaha: server berjalan di UTC, jadi
+     * sebelum jam 07.00 WIB tanggal UTC masih kemarin dan transaksi pagi akan hilang dari laporan.
      */
-    private static function PotongSampaiHariIni(SaringLaporanKeuangan $saring): SaringLaporanKeuangan
+    private function PotongSampaiHariIni(SaringLaporanKeuangan $saring): SaringLaporanKeuangan
     {
-        $hariIni = CarbonImmutable::today()->toDateString();
+        $hariIni = $this->tanggal->HitungKalender($saring->idOutlet)->toDateString();
 
         if ($saring->sampai > $hariIni && $saring->dari <= $hariIni) {
             return new SaringLaporanKeuangan($saring->dari, $hariIni, $saring->idOutlet, $saring->idOutletBoleh);
@@ -115,7 +120,7 @@ final class PemasukanPengeluaran
             return null;
         }
 
-        $saring = self::PotongSampaiHariIni($saring);
+        $saring = $this->PotongSampaiHariIni($saring);
         $idKas = array_values(Akun::query()->where('KasBank', true)->pluck('Id')->map(fn ($id): int => (int) $id)->all());
 
         if ($idKas === []) {

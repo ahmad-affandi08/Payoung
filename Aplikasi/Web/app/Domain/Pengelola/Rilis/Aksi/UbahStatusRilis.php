@@ -26,13 +26,14 @@ final class UbahStatusRilis
 
     public function Terbitkan(PenggunaPengelola $pelaku, RilisAplikasi $rilis, int $persen): RilisAplikasi
     {
-        if ($rilis->Status !== StatusRilis::Draf) {
-            throw new PelanggaranAturanBisnis('RilisBukanDraf', 'Hanya draf yang bisa diterbitkan.');
-        }
-
-        $persen = $rilis->Kanal === KanalRilis::Beta ? 100 : self::PastikanPersen($persen);
-
         return DB::transaction(function () use ($pelaku, $rilis, $persen): RilisAplikasi {
+            $rilis = RilisAplikasi::query()->lockForUpdate()->findOrFail($rilis->Id);
+
+            if ($rilis->Status !== StatusRilis::Draf) {
+                throw new PelanggaranAturanBisnis('RilisBukanDraf', 'Hanya draf yang bisa diterbitkan.');
+            }
+
+            $persen = $rilis->Kanal === KanalRilis::Beta ? 100 : self::PastikanPersen($persen);
             $rilis->fill(['Status' => StatusRilis::Aktif, 'PersenRollout' => $persen, 'DiterbitkanPada' => now()])->save();
             $this->audit->Catat('rilis.terbit', $rilis, nilaiBaru: ['Versi' => $rilis->Versi, 'PersenRollout' => $persen], idPelaku: $pelaku->Id);
 
@@ -42,13 +43,14 @@ final class UbahStatusRilis
 
     public function UbahRollout(PenggunaPengelola $pelaku, RilisAplikasi $rilis, int $persen): RilisAplikasi
     {
-        if ($rilis->Status !== StatusRilis::Aktif || $rilis->Kanal !== KanalRilis::Stabil) {
-            throw new PelanggaranAturanBisnis('RolloutTidakBisaDiubah', 'Persen rollout hanya untuk rilis Stabil yang aktif.');
-        }
-
-        $persen = self::PastikanPersen($persen);
-
         return DB::transaction(function () use ($pelaku, $rilis, $persen): RilisAplikasi {
+            $rilis = RilisAplikasi::query()->lockForUpdate()->findOrFail($rilis->Id);
+
+            if ($rilis->Status !== StatusRilis::Aktif || $rilis->Kanal !== KanalRilis::Stabil) {
+                throw new PelanggaranAturanBisnis('RolloutTidakBisaDiubah', 'Persen rollout hanya untuk rilis Stabil yang aktif.');
+            }
+
+            $persen = self::PastikanPersen($persen);
             $lama = $rilis->PersenRollout;
             $rilis->fill(['PersenRollout' => $persen])->save();
             $this->audit->Catat('rilis.rollout.ubah', $rilis, nilaiLama: ['PersenRollout' => $lama], nilaiBaru: ['PersenRollout' => $persen], idPelaku: $pelaku->Id);
@@ -61,15 +63,17 @@ final class UbahStatusRilis
     {
         $alasan = trim($alasan);
 
-        if ($rilis->Status !== StatusRilis::Aktif) {
-            throw new PelanggaranAturanBisnis('RilisTidakAktif', 'Hanya rilis aktif yang bisa dihentikan.');
-        }
-
-        if (mb_strlen($alasan) < self::PANJANG_ALASAN_MINIMAL) {
-            throw new PelanggaranAturanBisnis('AlasanWajib', 'Tulis alasan menghentikan rilis, minimal '.self::PANJANG_ALASAN_MINIMAL.' karakter.', 'Alasan');
-        }
-
         return DB::transaction(function () use ($pelaku, $rilis, $alasan): RilisAplikasi {
+            $rilis = RilisAplikasi::query()->lockForUpdate()->findOrFail($rilis->Id);
+
+            if ($rilis->Status !== StatusRilis::Aktif) {
+                throw new PelanggaranAturanBisnis('RilisTidakAktif', 'Hanya rilis aktif yang bisa dihentikan.');
+            }
+
+            if (mb_strlen($alasan) < self::PANJANG_ALASAN_MINIMAL) {
+                throw new PelanggaranAturanBisnis('AlasanWajib', 'Tulis alasan menghentikan rilis, minimal '.self::PANJANG_ALASAN_MINIMAL.' karakter.', 'Alasan');
+            }
+
             $rilis->fill(['Status' => StatusRilis::Dihentikan, 'DihentikanPada' => now(), 'AlasanDihentikan' => mb_substr($alasan, 0, 500)])->save();
             $this->audit->Catat('rilis.hentikan', $rilis, nilaiLama: ['PersenRollout' => $rilis->PersenRollout], alasan: $alasan, idPelaku: $pelaku->Id);
 

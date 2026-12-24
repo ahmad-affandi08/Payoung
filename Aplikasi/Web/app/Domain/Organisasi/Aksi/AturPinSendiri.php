@@ -6,6 +6,7 @@ namespace App\Domain\Organisasi\Aksi;
 
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Organisasi\Enum\StatusKeanggotaan;
+use App\Domain\Organisasi\Layanan\PenguncianPin;
 use App\Domain\Organisasi\Layanan\PenjagaPin;
 use App\Domain\Organisasi\Layanan\VerifierPinOffline;
 use App\Domain\Organisasi\Model\TenantPengguna;
@@ -22,6 +23,7 @@ final class AturPinSendiri
 {
     public function __construct(
         private readonly PenjagaPin $penjaga,
+        private readonly PenguncianPin $penguncian,
         private readonly PencatatAudit $audit,
     ) {}
 
@@ -43,5 +45,6 @@ final class AturPinSendiri
 
             $this->audit->Catat('pengguna.pin.atur', $anggota, nilaiBaru: ['IdPengguna' => $idPengguna, 'Mengganti' => $sudahAda], idPengguna: $idPengguna);
         });
+        $this->penguncian->BersihkanSemuaPerangkat($idTenant, $idPengguna);
     }
 }

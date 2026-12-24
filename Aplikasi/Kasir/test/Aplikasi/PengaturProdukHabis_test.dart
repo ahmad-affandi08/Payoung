@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,24 @@ void main() {
     expect(sesudahRestart.read(penyediaProdukHabis), isEmpty, reason: 'Aplikasi baru dimulai: belum dimuat.');
     await sesudahRestart.read(penyediaProdukHabis.notifier).Muat();
     expect(sesudahRestart.read(penyediaProdukHabis), unorderedEquals(daftarServer));
+  });
+
+  test('jawaban daftar yang diminta sebelum tanda habis diubah tidak menimpa perubahannya', () async {
+    final wadah = BuatWadah();
+    final kasir = await u.Staf('Rina Wulandari');
+    final tahan = Completer<void>();
+    u.server.penangan = (p) async {
+      if (p.method == 'GET') {
+        await tahan.future;
+        return JsonUji({'Produk': <String>[]});
+      }
+      return JsonUji({'Uuid': '01HABIS000000000000000009', 'Habis': true});
+    };
+    final muat = wadah.read(penyediaProdukHabis.notifier).Muat();
+    await wadah.read(penyediaProdukHabis.notifier).Ubah('01HABIS000000000000000009', habis: true, kasir: kasir);
+    tahan.complete();
+    await muat;
+    expect(wadah.read(penyediaProdukHabis), {'01HABIS000000000000000009'});
   });
 
   test('server menjawab daftar kosong (semua tersedia lagi): salinan perangkat ikut dikosongkan', () async {

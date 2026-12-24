@@ -159,11 +159,7 @@ final class PenyediaTindakanPenjualan implements PenyediaTindakan
             return null;
         }
 
-        $total = Uang::Nol();
-
-        foreach ((clone $kueri)->get(['Total']) as $sj) {
-            $total = $total->Tambah($sj->AmbilTotal());
-        }
+        $total = self::JumlahkanUang($kueri, '`Total`');
 
         return new DataButirTindakan(
             'surat-jalan.belum-difakturkan',
@@ -284,19 +280,16 @@ final class PenyediaTindakanPenjualan implements PenyediaTindakan
             ->whereNotNull('DibayarPada')
             ->whereNull('DikembalikanPada')
             ->whereIn('Status', [StatusPesananOnline::Ditolak->value, StatusPesananOnline::Dibatalkan->value, StatusPesananOnline::Kedaluwarsa->value])
+            // Sama dengan `PesananOnline::AmbilSisaUangMuka() > 0`.
+            ->whereColumn('JumlahDibayar', '>', 'UangMukaTerpakai')
             ->when($idOutlet !== null, fn ($k) => $k->whereIn('IdOutlet', $idOutlet));
-        $pesanan = (clone $kueri)->orderBy('DibayarPada')->get();
-        $perlu = $pesanan->filter(fn (PesananOnline $p): bool => $p->AmbilSisaUangMuka()->Bandingkan(Uang::Nol()) > 0)->values();
+        $jumlah = (clone $kueri)->count();
 
-        if ($perlu->isEmpty()) {
+        if ($jumlah === 0) {
             return null;
         }
 
-        $total = Uang::Nol();
-
-        foreach ($perlu as $satu) {
-            $total = $total->Tambah($satu->AmbilSisaUangMuka());
-        }
+        $total = self::JumlahkanUang($kueri, '`JumlahDibayar` - `UangMukaTerpakai`');
 
         return new DataButirTindakan(
             'pesanan-online.uang-muka-belum-kembali',
@@ -304,10 +297,10 @@ final class PenyediaTindakanPenjualan implements PenyediaTindakan
             TingkatTindakan::Penting,
             'Uang pelanggan belum dikembalikan',
             'Nilai '.$total->FormatRupiah().' sudah dibayar pelanggan untuk pesanan yang tidak jadi. Kembalikan uangnya lalu catat pengembaliannya.',
-            $perlu->count(),
+            $jumlah,
             '/kelola/toko-online',
             'Catat pengembalian',
-            array_values($perlu->take(DataButirTindakan::BATAS_RINCIAN)->map(
+            array_values((clone $kueri)->orderBy('DibayarPada')->limit(DataButirTindakan::BATAS_RINCIAN)->get()->map(
                 fn (PesananOnline $p): DataRincianTindakan => new DataRincianTindakan(
                     $p->Uuid,
                     $p->Nomor,
@@ -317,6 +310,17 @@ final class PenyediaTindakanPenjualan implements PenyediaTindakan
                 ),
             )->all()),
         );
+    }
+
+    /**
+     * Dijumlahkan di DB dan di-CAST ke teks: SUM(DECIMAL) lewat PDO bisa sampai sebagai float (CLAUDE.md #7).
+     *
+     * @param  Builder<SuratJalan>|Builder<PesananOnline>  $kueri
+     * @param  literal-string  $ekspresi
+     */
+    private static function JumlahkanUang(Builder $kueri, string $ekspresi): Uang
+    {
+        return Uang::Dari((string) ($kueri->toBase()->selectRaw("CAST(COALESCE(SUM({$ekspresi}), 0) AS CHAR) AS Nilai")->value('Nilai') ?? '0'));
     }
 
     public function AmbilJenisDokumen(): array

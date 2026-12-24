@@ -161,7 +161,7 @@ describe('F-16b tukar poin di penjualan', function (): void {
         $kembali = MutasiPoin::query()->where('Jenis', JenisMutasiPoin::BatalPenukaran->value)->sole();
         expect($kembali->Poin)->toBe(50)
             ->and($kembali->Sisa)->toBe(50)
-            ->and($kembali->KedaluwarsaPada?->toDateString())->toBe(CarbonImmutable::today()->addMonthsNoOverflow(12)->toDateString())
+            ->and($kembali->KedaluwarsaPada?->toDateString())->toBe(CarbonImmutable::today('Asia/Jakarta')->addMonthsNoOverflow(12)->toDateString())
             ->and(MutasiPoin::query()->where('Jenis', JenisMutasiPoin::PembalikanVoid->value)->sole()->Poin)->toBe(-7)
             ->and(SaldoPoinTukar($k['Ani']))->toBe(100);
     });

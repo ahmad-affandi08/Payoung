@@ -87,8 +87,8 @@ export default function HalamanLaporanLangganan({
         <TataLetakPengelola judul="Laporan langganan" jejak={[{ label: 'Tagihan', href: '/tagihan' }]}>
             <p className="max-w-3xl text-isi text-teks-sekunder">
                 Dari tagihan langganan yang lunas, tanpa PPN. Pelanggan berbayar = punya tagihan lunas yang periodenya
-                masih berjalan (termasuk masa tenggang {String(HariMasaTenggang)} hari). Tenant uji, demo, dan internal
-                tidak dihitung.
+                masih berjalan (termasuk masa tenggang {String(HariMasaTenggang)} hari). Tenant uji, demo, internal, dan
+                yang gratis karena kupon 100% tidak dihitung.
             </p>
 
             <SaringLaporan alamat="/laporan-langganan" query={query} maksHari={366} pilihan={[]} />

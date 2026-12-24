@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Pelanggan\Layanan;
 
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Pelanggan\Enum\JenisMutasiPoin;
 use App\Domain\Pelanggan\Enum\SumberMutasiPoin;
 use App\Domain\Pelanggan\Kueri\PengaturanLoyaltiTenant;
@@ -33,6 +34,7 @@ final class PencatatPoinPenjualan
     public function __construct(
         private readonly PengaturanLoyaltiTenant $pengaturan,
         private readonly BukuPoin $buku,
+        private readonly TanggalBisnisOutlet $tanggal,
     ) {}
 
     /** Hasil: poin yang diperoleh (0 bila loyalti tidak berlaku atau belanja di bawah satu poin). */
@@ -166,7 +168,7 @@ final class PencatatPoinPenjualan
             JenisMutasiPoin::BatalPenukaran,
             SumberMutasiPoin::Penjualan,
             $idPenjualan,
-            CarbonImmutable::today()->addMonthsNoOverflow($this->pengaturan->Ambil()->masaBerlakuBulan),
+            $this->tanggal->Hitung(null)->addMonthsNoOverflow($this->pengaturan->Ambil()->masaBerlakuBulan),
         );
     }
 

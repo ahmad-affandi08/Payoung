@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Organisasi\Model\TenantPengguna;
@@ -13,6 +14,7 @@ use App\Domain\Tenant\Aksi\BuatTagihanLangganan;
 use App\Domain\Tenant\Enum\PenandaTenant;
 use App\Domain\Tenant\Model\TagihanLangganan;
 use App\Domain\Tenant\Model\Tenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -207,5 +209,26 @@ describe('D-213 hapus permanen tenant uji', function (): void {
         $this->delete(BantuanPengelola::Url('/tenant/massal/hapus-permanen'), ['Uuid' => [$a['Tenant']->Uuid], 'Alasan' => 'Membersihkan tenant lama.', 'Frasa' => 'HAPUS PERMANEN'])->assertForbidden();
 
         expect(DB::table('Tenant')->where('Id', $a['Tenant']->Id)->exists())->toBeTrue();
+    });
+
+    it('penanda yang dicabut tepat setelah pemeriksaan pertama tetap menggagalkan penghapusan', function (): void {
+        $uji = SiapkanTenantHapusUji('Toko Uji Balapan');
+        $id = $uji['Tenant']->Id;
+        $pelaku = BantuanPengelola::BuatAnggota(PeranPengelolaBawaan::SuperAdmin);
+        $baris = SisaBarisTenantUji($id);
+        $dicabut = false;
+        // Kueri terakhir pemeriksaan pertama membaca `KomisiMitra`: petugas lain mencabut penanda sesudahnya.
+        DB::listen(function (QueryExecuted $kueri) use (&$dicabut, $id): void {
+            if (! $dicabut && str_contains($kueri->sql, 'KomisiMitra')) {
+                $dicabut = true;
+                DB::table('Tenant')->where('Id', $id)->update(['Penanda' => null]);
+            }
+        });
+
+        expect(fn () => app(HapusPermanenTenantUji::class)->Jalankan($pelaku, $uji['Tenant'], $uji['Tenant']->Slug, 'Tenant percobaan, sudah tidak dipakai.'))
+            ->toThrow(PelanggaranAturanBisnis::class)
+            ->and($dicabut)->toBeTrue()
+            ->and(DB::table('Tenant')->where('Id', $id)->exists())->toBeTrue()
+            ->and(SisaBarisTenantUji($id))->toBe($baris);
     });
 });

@@ -11,6 +11,8 @@ use App\Domain\Akuntansi\Model\Anggaran;
 use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +31,11 @@ final class SimpanAnggaran
     /** Tipe akun yang bisa dianggarkan: yang tampil di laba rugi. */
     public const TIPE_AKUN = [TipeAkun::Pendapatan, TipeAkun::Hpp, TipeAkun::Beban];
 
-    public function __construct(private readonly PencatatAudit $audit) {}
+    public function __construct(
+        private readonly KonteksTenant $konteks,
+        private readonly PenguncianTenant $penguncian,
+        private readonly PencatatAudit $audit,
+    ) {}
 
     /**
      * @return array{Dibuat: int, Diubah: int, Dihapus: int}
@@ -41,6 +47,8 @@ final class SimpanAnggaran
         self::PeriksaCakupan($data->tahun, $data->idOutlet, $data->idOutletBoleh);
 
         return DB::transaction(function () use ($data): array {
+            // Dua penyimpanan bersamaan sama-sama melihat bulan yang masih kosong, lalu yang kedua menabrak kunci unik.
+            $this->penguncian->Kunci($this->konteks->Wajib());
             $akun = $this->AmbilAkun($data);
             $hasil = ['Dibuat' => 0, 'Diubah' => 0, 'Dihapus' => 0];
             $ringkasan = [];

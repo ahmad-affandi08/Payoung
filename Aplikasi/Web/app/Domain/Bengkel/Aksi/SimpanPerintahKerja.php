@@ -16,6 +16,7 @@ use App\Domain\Bersama\Dokumen\Enum\JenisDokumenBernomor;
 use App\Domain\Bersama\Dokumen\Layanan\PencatatRiwayatStatus;
 use App\Domain\Bersama\Dokumen\Layanan\PenomorDokumen;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
+use App\Domain\Organisasi\Kueri\TanggalBisnisOutlet;
 use App\Domain\Organisasi\Model\Outlet;
 use App\Domain\Pelanggan\Kueri\IdentitasPelanggan;
 use Carbon\CarbonImmutable;
@@ -39,6 +40,7 @@ final class SimpanPerintahKerja
         private readonly PenomorDokumen $penomor,
         private readonly PencatatRiwayatStatus $riwayat,
         private readonly PencatatAudit $audit,
+        private readonly TanggalBisnisOutlet $tanggal,
     ) {}
 
     public function Jalankan(DataPerintahKerja $data, int $idPengguna, ?string $uuidPerintahKerja = null): PerintahKerja
@@ -105,10 +107,9 @@ final class SimpanPerintahKerja
             ];
 
             if ($pk === null) {
-                $sekarang = CarbonImmutable::now();
                 $pk = PerintahKerja::query()->create([
                     ...$nilai,
-                    'Nomor' => $this->AmbilNomor($outlet, $sekarang),
+                    'Nomor' => $this->AmbilNomor($outlet, $this->tanggal->Hitung($outlet->Id)),
                     'Status' => StatusPerintahKerja::Diterima,
                     'DibuatOleh' => $idPengguna,
                 ]);

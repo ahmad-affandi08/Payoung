@@ -36,10 +36,6 @@ final class AturVersiMinimum
     {
         $alasan = trim($alasan);
 
-        if ($rilis->Status !== StatusRilis::Aktif || $rilis->Kanal !== KanalRilis::Stabil) {
-            throw new PelanggaranAturanBisnis('RilisBukanStabilAktif', 'Versi minimum hanya bisa diambil dari rilis Stabil yang aktif.');
-        }
-
         if (mb_strlen($alasan) < UbahStatusRilis::PANJANG_ALASAN_MINIMAL) {
             throw new PelanggaranAturanBisnis('AlasanWajib', 'Tulis alasan menaikkan versi minimum, minimal '.UbahStatusRilis::PANJANG_ALASAN_MINIMAL.' karakter.', 'Alasan');
         }
@@ -64,6 +60,12 @@ final class AturVersiMinimum
         $dampak = $this->dampak->Hitung($rilis->Platform, $rilis->Versi);
 
         return DB::transaction(function () use ($pelaku, $rilis, $berlakuPada, $perbaikanKeamanan, $alasan, $dampak): RilisAplikasi {
+            $rilis = RilisAplikasi::query()->lockForUpdate()->findOrFail($rilis->Id);
+
+            if ($rilis->Status !== StatusRilis::Aktif || $rilis->Kanal !== KanalRilis::Stabil) {
+                throw new PelanggaranAturanBisnis('RilisBukanStabilAktif', 'Versi minimum hanya bisa diambil dari rilis Stabil yang aktif.');
+            }
+
             $lama = ['VersiMinimum' => $rilis->VersiMinimum, 'VersiMinimumBerlakuPada' => $rilis->VersiMinimumBerlakuPada?->toIso8601String()];
             $rilis->fill(['VersiMinimum' => $rilis->Versi, 'VersiMinimumBerlakuPada' => $berlakuPada, 'PerbaikanKeamanan' => $perbaikanKeamanan])->save();
             $this->audit->Catat('rilis.versi-minimum.atur', $rilis, nilaiLama: $lama, nilaiBaru: [
@@ -79,15 +81,17 @@ final class AturVersiMinimum
 
     public function Batalkan(PenggunaPengelola $pelaku, RilisAplikasi $rilis): RilisAplikasi
     {
-        if ($rilis->VersiMinimum === null) {
-            throw new PelanggaranAturanBisnis('VersiMinimumTidakAda', 'Rilis ini tidak menaikkan versi minimum.');
-        }
-
-        if ($rilis->VersiMinimumBerlakuPada !== null && $rilis->VersiMinimumBerlakuPada->lte(now())) {
-            throw new PelanggaranAturanBisnis('VersiMinimumSudahBerlaku', 'Versi minimum sudah berlaku dan tidak bisa dibatalkan. Perangkat lama tetap boleh mengirim outbox.');
-        }
-
         return DB::transaction(function () use ($pelaku, $rilis): RilisAplikasi {
+            $rilis = RilisAplikasi::query()->lockForUpdate()->findOrFail($rilis->Id);
+
+            if ($rilis->VersiMinimum === null) {
+                throw new PelanggaranAturanBisnis('VersiMinimumTidakAda', 'Rilis ini tidak menaikkan versi minimum.');
+            }
+
+            if ($rilis->VersiMinimumBerlakuPada !== null && $rilis->VersiMinimumBerlakuPada->lte(now())) {
+                throw new PelanggaranAturanBisnis('VersiMinimumSudahBerlaku', 'Versi minimum sudah berlaku dan tidak bisa dibatalkan. Perangkat lama tetap boleh mengirim outbox.');
+            }
+
             $lama = ['VersiMinimum' => $rilis->VersiMinimum, 'VersiMinimumBerlakuPada' => $rilis->VersiMinimumBerlakuPada?->toIso8601String()];
             $rilis->fill(['VersiMinimum' => null, 'VersiMinimumBerlakuPada' => null, 'PerbaikanKeamanan' => false])->save();
             $this->audit->Catat('rilis.versi-minimum.batal', $rilis, nilaiLama: $lama, idPelaku: $pelaku->Id);

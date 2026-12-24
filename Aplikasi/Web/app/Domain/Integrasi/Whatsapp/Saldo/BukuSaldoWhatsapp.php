@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class BukuSaldoWhatsapp
 {
+    /** Kredit outlet dan saldo utama dikunci dengan urutan berbeda di alokasi dan tarik, jadi yang kalah deadlock diulang. */
+    private const PERCOBAAN = 3;
+
     public function __construct(private readonly KonteksTenant $konteks) {}
 
     public function AmbilSaldo(): Uang
@@ -47,9 +50,12 @@ final class BukuSaldoWhatsapp
      */
     public function Pakai(?int $idOutlet, Uang $jumlah, string $referensi, ?string $keterangan = null): ?MutasiSaldoWhatsapp
     {
-        $pakaiKolamOutlet = $idOutlet !== null && KreditBroadcastOutlet::query()->where('IdOutlet', $idOutlet)->exists();
+        return DB::transaction(function () use ($idOutlet, $jumlah, $referensi, $keterangan): ?MutasiSaldoWhatsapp {
+            // Dikunci sampai pemotongan selesai: kolam yang ditarik di antaranya membuat pesan ini memakai saldo utama.
+            $pakaiKolamOutlet = $idOutlet !== null && KreditBroadcastOutlet::query()->where('IdOutlet', $idOutlet)->lockForUpdate()->value('Id') !== null;
 
-        return $this->Mutasi($pakaiKolamOutlet ? $idOutlet : null, Uang::Nol()->Kurangi($jumlah), JenisMutasiSaldoWhatsapp::Pemakaian, $referensi, null, $keterangan);
+            return $this->Mutasi($pakaiKolamOutlet ? $idOutlet : null, Uang::Nol()->Kurangi($jumlah), JenisMutasiSaldoWhatsapp::Pemakaian, $referensi, null, $keterangan);
+        }, self::PERCOBAAN);
     }
 
     /** Kembalikan pemakaian yang pesannya gagal terkirim ke kolam yang sama. */
@@ -67,7 +73,7 @@ final class BukuSaldoWhatsapp
             }
 
             $this->Mutasi($idOutlet, $jumlah, JenisMutasiSaldoWhatsapp::AlokasiMasuk, $referensi, $idPengguna, 'Kredit dari saldo utama');
-        });
+        }, self::PERCOBAAN);
     }
 
     /** Tarik seluruh kredit outlet kembali ke saldo utama dan hapus kolam outlet (outlet kembali memakai saldo utama). */
@@ -93,7 +99,7 @@ final class BukuSaldoWhatsapp
             $kolam->delete();
 
             return $sisa;
-        });
+        }, self::PERCOBAAN);
     }
 
     /** Pastikan outlet punya kolam kredit (dibuat kosong) sebelum alokasi pertama. */

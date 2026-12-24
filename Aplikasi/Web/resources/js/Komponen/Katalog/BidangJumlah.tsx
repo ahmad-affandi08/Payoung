@@ -1,14 +1,10 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId } from 'react';
 
+import { useKetikanJumlah } from '@/Komponen/Formulir/useKetikanJumlah';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/Komponen/Ui/input-group';
 import { Label } from '@/Komponen/Ui/label';
 import { cn } from '@/Komponen/Ui/utils';
-import {
-    CekMasukanJumlahValid,
-    FormatMasukanJumlah,
-    NormalisasiMasukanJumlah,
-    SkalaKuantitas,
-} from '@/Pustaka/MasukanJumlah';
+import { FormatMasukanJumlah, SkalaKuantitas } from '@/Pustaka/MasukanJumlah';
 
 type PropsBidangJumlah = {
     label: string;
@@ -38,6 +34,7 @@ type PropsBidangJumlah = {
 
 /**
  * Input kuantitas/persen: tampil "1.250,5" (koma desimal, angka tabular, rata kanan), dikirim "1250.5".
+ * Titik dari numpad juga desimal ("0.5"), kecuali pola ribuan ("1.000").
  * Ketikan setengah jadi ("3,") dipertahankan selama fokus. Tidak ada number/float (CLAUDE.md #7).
  */
 export default function BidangJumlah({
@@ -58,23 +55,15 @@ export default function BidangJumlah({
 }: PropsBidangJumlah) {
     const idOtomatis = useId();
     const id = idKustom ?? idOtomatis;
-    const [teksKetik, AturTeksKetik] = useState<string | null>(null);
-    const tampil = teksKetik ?? (tanpaPemisah ? nilai : FormatMasukanJumlah(nilai).replace('−', '-'));
-    const opsi = { desimal, digitBulat };
+    const ketikan = useKetikanJumlah({
+        terformat: tanpaPemisah ? nilai : FormatMasukanJumlah(nilai).replace('−', '-'),
+        desimal,
+        digitBulat,
+        saatBerubah,
+    });
     const dijelaskanOleh = [keterangan ? `${id}-keterangan` : null, galat ? `${id}-galat` : null]
         .filter(Boolean)
         .join(' ');
-
-    const Ubah = (peristiwa: ChangeEvent<HTMLInputElement>) => {
-        const mentah = peristiwa.target.value;
-
-        if (!CekMasukanJumlahValid(mentah, opsi)) {
-            return;
-        }
-
-        AturTeksKetik(mentah);
-        saatBerubah(NormalisasiMasukanJumlah(mentah, opsi));
-    };
 
     return (
         <div className="flex flex-col gap-1">
@@ -86,13 +75,11 @@ export default function BidangJumlah({
                 className={cn('h-8 pointer-coarse:h-11', disabled && 'bg-latar')}
             >
                 <InputGroupInput
+                    {...ketikan}
                     id={id}
                     type="text"
                     inputMode={desimal > 0 ? 'decimal' : 'numeric'}
                     autoComplete="off"
-                    value={tampil}
-                    onChange={Ubah}
-                    onBlur={() => AturTeksKetik(null)}
                     onFocus={saatEnter ? (peristiwa) => peristiwa.currentTarget.select() : undefined}
                     onKeyDown={
                         saatEnter

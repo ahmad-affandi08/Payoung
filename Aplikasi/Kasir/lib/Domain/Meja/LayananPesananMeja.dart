@@ -720,14 +720,18 @@ class LayananPesananMeja {
   Future<bool> Tarik() async {
     try {
       final etag = await repositori.AmbilPengaturan(KunciPengaturan.etagPesananTerbuka);
+      final tertundaSaatMinta = await repositoriMeja.AmbilUuidPesananTertunda();
       final snapshot = await klien.AmbilPesananTerbuka(etag: etag == null || etag.isEmpty ? null : etag);
       if (snapshot == null) {
         return true;
       }
-      await repositoriMeja.TerapkanSnapshot(snapshot, _jam().toUtc());
+      final tertunda = await repositoriMeja.TerapkanSnapshot(
+        snapshot,
+        _jam().toUtc(),
+        tertundaSaatMinta: tertundaSaatMinta,
+      );
       // Selama ada perubahan tertunda, ETag tidak disimpan: bila item itu ditolak server, snapshot berikutnya tetap
       // diunduh utuh dan salinan lokal kembali sama dengan server.
-      final tertunda = await repositoriMeja.AmbilUuidPesananTertunda();
       final bersihTertunda = await repositoriMeja.AmbilUuidMejaBersihTertunda();
       await repositori.SimpanPengaturan(
         KunciPengaturan.etagPesananTerbuka,

@@ -42,6 +42,9 @@ final class DetailPenawaran
         $tampil = StatusTampilPenawaran::Tentukan($penawaran->Status, $punyaInvoiceAktif, $penawaran->BerlakuSampai->toDateString(), $hariIni);
         $pelanggan = $this->identitas->AmbilNamaBanyak([$penawaran->IdPelanggan])[$penawaran->IdPelanggan] ?? null;
 
+        $baris = PenawaranDetail::query()->where('IdPenawaran', $penawaran->Id)->orderBy('Urutan')->get();
+        $uuidProduk = Produk::query()->whereIn('Id', $baris->pluck('IdProduk')->filter()->unique()->all())->pluck('Uuid', 'Id');
+
         return [
             'Penawaran' => [
                 'Uuid' => $penawaran->Uuid,
@@ -82,9 +85,9 @@ final class DetailPenawaran
                 'Invoice' => $invoice === null ? null : ['Uuid' => $invoice->Uuid, 'Nomor' => $invoice->Nomor, 'Status' => $invoice->Status->value, 'LabelStatus' => $invoice->Status->AmbilLabel()],
                 'TautanPublik' => $penawaran->Status === StatusPenawaran::Draf ? null : url('/p/'.KodeInvoicePublik::Buat($penawaran->IdTenant, $penawaran->KodePublik)),
             ],
-            'Baris' => array_values(PenawaranDetail::query()->where('IdPenawaran', $penawaran->Id)->orderBy('Urutan')->get()->map(fn (PenawaranDetail $d): array => [
+            'Baris' => array_values($baris->map(fn (PenawaranDetail $d): array => [
                 'Kunci' => (string) $d->Id,
-                'UuidProduk' => $d->IdProduk === null ? null : $this->UuidProduk($d->IdProduk),
+                'UuidProduk' => $d->IdProduk === null ? null : ($uuidProduk[$d->IdProduk] ?? null),
                 'Nama' => $d->Nama,
                 'Keterangan' => $d->Keterangan,
                 'JenisBaris' => $d->JenisBaris->value,
@@ -114,13 +117,6 @@ final class DetailPenawaran
             'PesanGalat' => $k->PesanGalat,
             'Pada' => ($k->TerkirimPada ?? $k->DibuatPada)?->toIso8601String() ?? '',
         ])->all());
-    }
-
-    private function UuidProduk(int $idProduk): ?string
-    {
-        $uuid = Produk::query()->whereKey($idProduk)->value('Uuid');
-
-        return is_string($uuid) ? $uuid : null;
     }
 
     /**

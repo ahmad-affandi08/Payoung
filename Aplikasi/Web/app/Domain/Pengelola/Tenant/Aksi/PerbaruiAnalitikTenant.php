@@ -101,17 +101,22 @@ final class PerbaruiAnalitikTenant
             ->pluck('IdTenant')
             ->all()));
 
+        $baris = [];
+
         foreach ($idTenant as $id) {
             $lama = $ada[$id] ?? null;
-            AnalitikTenant::query()->updateOrCreate(['IdTenant' => $id], [
+            $baris[] = (new AnalitikTenant)->fill([
+                'IdTenant' => $id,
                 'KodeSektor' => $sektor[$id] ?? null,
                 // Tonggak yang sudah tercapai tidak berubah lagi.
                 'PanduanSelesaiPada' => $lama->PanduanSelesaiPada ?? $panduan[$id] ?? null,
                 'TransaksiPertamaPada' => $lama->TransaksiPertamaPada ?? $transaksi[$id] ?? null,
                 'BayarPertamaPada' => $lama->BayarPertamaPada ?? $bayar[$id] ?? null,
                 'FiturDipakai' => [...(isset($menjual[$id]) ? ['Penjualan'] : []), ...($fitur[$id] ?? [])],
-            ]);
+            ])->getAttributes();
         }
+
+        AnalitikTenant::query()->upsert($baris, ['IdTenant'], ['KodeSektor', 'PanduanSelesaiPada', 'TransaksiPertamaPada', 'BayarPertamaPada', 'FiturDipakai']);
 
         foreach ($bulan as $b) {
             $this->PerbaruiBulan($k, $idTenant, $b);
@@ -130,12 +135,12 @@ final class PerbaruiAnalitikTenant
             ->groupBy('IdTenant')
             ->get(['IdTenant', DB::raw('COUNT(*) AS Jumlah'), DB::raw('COUNT(DISTINCT TanggalBisnis) AS Hari')]);
 
-        foreach ($baris as $b) {
-            AktivitasTenantBulanan::query()->updateOrCreate(
-                ['IdTenant' => (int) $b->getAttribute('IdTenant'), 'Bulan' => $bulan->toDateString()],
-                ['JumlahTransaksi' => (int) $b->getAttribute('Jumlah'), 'HariAktif' => (int) $b->getAttribute('Hari')],
-            );
-        }
+        AktivitasTenantBulanan::query()->upsert(array_values($baris->map(fn (Penjualan $b): array => [
+            'IdTenant' => (int) $b->getAttribute('IdTenant'),
+            'Bulan' => $bulan->toDateString(),
+            'JumlahTransaksi' => (int) $b->getAttribute('Jumlah'),
+            'HariAktif' => (int) $b->getAttribute('Hari'),
+        ])->all()), ['IdTenant', 'Bulan'], ['JumlahTransaksi', 'HariAktif']);
 
         // Penjualan yang kemudian di-void bisa membuat bulan itu kosong: baris lama tidak boleh tertinggal.
         AktivitasTenantBulanan::query()

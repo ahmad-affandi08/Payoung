@@ -66,10 +66,13 @@ final class DaftarKlaimPemasok
         $jumlahKlaim = KlaimPromoPemasok::query()->whereIn('IdPenerimaanKlaimPemasok', $penerimaan->pluck('Id')->all())
             ->groupBy('IdPenerimaanKlaimPemasok')->selectRaw('IdPenerimaanKlaimPemasok, COUNT(*) AS Jumlah')->pluck('Jumlah', 'IdPenerimaanKlaimPemasok');
 
-        return array_values($penerimaan->map(function (PenerimaanKlaimPemasok $p) use ($pemasok, $akun, $jumlahKlaim): array {
+        $jurnalPembayaran = $this->jurnal->AmbilBanyak(JenisSumberJurnal::PembayaranHutang, array_values(array_map('intval', $penerimaan->pluck('IdPembayaranHutang')->filter()->all())));
+        $jurnalPenerimaan = $this->jurnal->AmbilBanyak(JenisSumberJurnal::PenerimaanKlaimPemasok, array_values(array_map('intval', $penerimaan->whereNull('IdPembayaranHutang')->pluck('Id')->all())));
+
+        return array_values($penerimaan->map(function (PenerimaanKlaimPemasok $p) use ($pemasok, $akun, $jumlahKlaim, $jurnalPembayaran, $jurnalPenerimaan): array {
             $jurnal = $p->IdPembayaranHutang !== null
-                ? ($this->jurnal->Ambil(JenisSumberJurnal::PembayaranHutang, $p->IdPembayaranHutang)[0] ?? null)
-                : ($this->jurnal->Ambil(JenisSumberJurnal::PenerimaanKlaimPemasok, $p->Id)[0] ?? null);
+                ? ($jurnalPembayaran[$p->IdPembayaranHutang][0] ?? null)
+                : ($jurnalPenerimaan[$p->Id][0] ?? null);
 
             return [
                 'Uuid' => $p->Uuid,

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanDaftarDaftarHarga from '@/Halaman/Kelola/DaftarHarga/Daftar';
@@ -90,11 +90,18 @@ describe('Master katalog: formulir di dialog, hapus/nonaktifkan lewat konfirmasi
         expect(screen.getByRole('alertdialog', { name: 'Hapus kategori Camilan?' })).toBeTruthy();
         expect(tiruanRouter.delete).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Hapus kategori' }));
+        const tombolHapus = screen.getByRole('button', { name: 'Hapus kategori' });
+        fireEvent.click(tombolHapus);
         expect(tiruanRouter.delete).toHaveBeenCalledWith(
             '/kelola/kategori/K9',
             expect.objectContaining({ preserveScroll: true }),
         );
+
+        // Selama permintaan berjalan klik kedua tidak mengirim lagi.
+        const opsi = tiruanRouter.delete.mock.calls[0]?.[1] as { onStart: () => void };
+        act(() => opsi.onStart());
+        fireEvent.click(tombolHapus);
+        expect(tiruanRouter.delete).toHaveBeenCalledTimes(1);
     });
 
     it('F-10a stasiun dapur: stasiun bawaan disebut, arsipkan lewat aksi baris, tambah membuka formulir', () => {

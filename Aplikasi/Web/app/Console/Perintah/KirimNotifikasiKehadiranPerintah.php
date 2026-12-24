@@ -12,6 +12,7 @@ use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -41,7 +42,11 @@ final class KirimNotifikasiKehadiranPerintah extends Command
                 fn ($kueri) => $kueri
                     ->where('Draf', false)
                     ->whereBetween('Tanggal', [$sekarang->subDays(2)->toDateString(), $sekarang->addDay()->toDateString()])
-                    ->where(fn ($k) => $k->whereNull('PengingatShiftPada')->orWhereNull('PeringatanKehadiranPada')),
+                    ->where(fn ($k) => $k->whereNull('PengingatShiftPada')->orWhereNull('PeringatanKehadiranPada'))
+                    // Pesan bawaannya mati dan tenant tanpa baris aturan memakai bawaan itu, jadi tidak punya pekerjaan.
+                    ->whereIn('IdTenant', DB::table('AturanKehadiran')
+                        ->where(fn ($a) => $a->where('PengingatShiftAktif', true)->orWhere('PeringatanPengelolaAktif', true))
+                        ->select('IdTenant')),
             )
             : array_values(array_intersect(array_unique($diminta), $keanggotaan->AmbilSemuaIdTenant()));
         $sebelumnya = $konteks->Ambil();

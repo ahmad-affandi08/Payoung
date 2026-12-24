@@ -13,6 +13,7 @@ import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { FormatRupiah } from '@/Pustaka/Format';
 import { FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
+import { SalinTeks } from '@/Pustaka/SalinTeks';
 import { useWhatsappTersedia } from '@/Pustaka/Whatsapp';
 import TataLetakAplikasi from '@/TataLetak/TataLetakAplikasi';
 
@@ -126,10 +127,7 @@ function PanelBagikan({ props }: { props: Props }) {
     const siap = props.Pengaturan.Aktif && props.Outlet.some((o) => o.TokoOnlineAktif);
     const pesan = `Sekarang bisa pesan online di toko kami. Pilih menu dan pesan di sini: ${props.TautanPublik}`;
     const Salin = () => {
-        void navigator.clipboard
-            ?.writeText(props.TautanPublik)
-            .then(() => AturTersalin(true))
-            .catch(() => AturTersalin(false));
+        void SalinTeks(props.TautanPublik).then(AturTersalin);
     };
 
     return (
@@ -659,9 +657,7 @@ function TautanPortalKurir({ kurir }: { kurir: Kurir }) {
                         <Tombol
                             varian="sekunder"
                             onClick={() => {
-                                void navigator.clipboard
-                                    .writeText(kurir.TautanPortal ?? '')
-                                    .then(() => AturTersalin(true));
+                                void SalinTeks(kurir.TautanPortal ?? '').then(AturTersalin);
                             }}
                         >
                             {tersalin ? 'Tautan tersalin' : 'Salin tautan'}

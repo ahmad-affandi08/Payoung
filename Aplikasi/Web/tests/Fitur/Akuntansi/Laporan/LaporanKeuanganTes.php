@@ -236,7 +236,9 @@ describe('F-13a laporan keuangan (FIN-06, FIN-07; PRD "Rincian F-13a")', functio
 
     it('filter tanggal tidak sah jatuh ke bulan berjalan. Rentang terbalik ditukar', function (): void {
         $t = BantuanPersediaan::SiapkanTenant();
-        $hariIni = CarbonImmutable::today();
+        // 1 Oktober 06.00 WIB = 30 September 23.00 UTC: bulan berjalan sudah Oktober.
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 06:00', 'Asia/Jakarta'));
+        $hariIni = CarbonImmutable::parse('2026-10-01');
         $masuk = BantuanPersediaan::MasukSebagai($this, $t['Tenant']->Id, PeranTenantBawaan::Akuntan);
 
         $masuk->get('/kelola/akuntansi/laporan/neraca-saldo?dari=2026-02-30&sampai=kemarin')->assertInertia(fn (AssertableInertia $h) => $h

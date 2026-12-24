@@ -703,13 +703,19 @@ type PropsQris = {
     saatBatal: () => void;
 };
 
+function CekTidakAda(galat: Error | null): boolean {
+    return galat instanceof GalatKios && galat.status === 404;
+}
+
 function LayarQris({ alamat, token, pesanan, tagihan, saatLunas, saatBatal }: PropsQris) {
     const status = useQuery({
         queryKey: KunciKueri.Kios.Status(token, `${pesanan.KodeAkses}:bayar`),
         queryFn: ({ signal }) =>
             KirimJsonKios<RingkasPesanan>(`${alamat}/pesanan/${pesanan.KodeAkses}/status-bayar`, undefined, signal),
-        refetchInterval: 3000,
-        retry: true,
+        // Berhenti bertanya setelah status final (lunas, kedaluwarsa, batal) atau pesanan tidak ada (404).
+        refetchInterval: (kueri) =>
+            CekTidakAda(kueri.state.error) || kueri.state.data?.PerluBayar === false ? false : 3000,
+        retry: (_, galat) => !CekTidakAda(galat),
     });
     const data = status.data;
     const habis = data !== undefined && ['Kedaluwarsa', 'Dibatalkan', 'Ditolak'].includes(data.Status);

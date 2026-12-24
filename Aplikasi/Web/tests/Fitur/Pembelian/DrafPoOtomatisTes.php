@@ -7,6 +7,7 @@ use App\Domain\Katalog\Model\ProdukGudang;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Pembelian\Aksi\BatalkanPesananPembelian;
 use App\Domain\Pembelian\Enum\StatusPesananPembelian;
+use App\Domain\Pembelian\Kueri\KebutuhanBeliUlang;
 use App\Domain\Pembelian\Model\PesananPembelian;
 use App\Domain\Tenant\Aksi\UbahPengaturanPembelianTenant;
 use App\Domain\Tenant\Data\DataPengaturanPembelian;
@@ -181,4 +182,25 @@ it('F24 pengaturan: sumber draf dan cakupan disimpan lewat formulir. Nilai di lu
     $this->get('/kelola/pembelian/pengaturan')->assertInertia(fn (AssertableInertia $h) => $h
         ->where('Pengaturan.SumberDrafPo', 'Minimum')
         ->where('Pengaturan.HariCakupanDrafPo', 14));
+});
+
+it('pembelian terakhir = tanggal dokumen terbaru (bukan yang terakhir dicatat), lalu PO bila belum pernah diterima', function (): void {
+    $k = SiapkanDrafOtomatis($this);
+    $id = $k['Pemilik']->Id;
+    // Dicatat belakangan tetapi bertanggal lebih lama: bukan pembelian terakhir.
+    BantuanPembelian::TerimaTanpaPo($k['PemasokA'], $k['Gudang'], [[$k['Minyak'], '1', '31000']], $id, tanggal: BantuanPembelian::Hari(3));
+    // Dua baris bertanggal sama: baris yang dicatat terakhir yang dipakai.
+    BantuanPembelian::TerimaTanpaPo($k['PemasokB'], $k['Gudang'], [[$k['Beras'], '1', '14000'], [$k['Beras'], '1', '14250']], $id);
+    // Gula hanya pernah dipesan (belum diterima).
+    BantuanPembelian::BuatPo($k['PemasokA'], $k['Gudang'], [[$k['Gula'], '1', '17500']], $id);
+
+    $baris = collect(app(KebutuhanBeliUlang::class)->Ambil()['Kelompok'])
+        ->flatMap(fn (array $g): array => array_map(fn (array $b): array => [$b['UuidProduk'] => [$g['UuidPemasok'], $b['UuidProdukSatuan'], $b['Harga']]], $g['Baris']))
+        ->collapse()->all();
+
+    expect($baris)->toEqualCanonicalizing([
+        $k['Minyak']->Uuid => [$k['PemasokB']->Uuid, null, '34500.00'],
+        $k['Beras']->Uuid => [$k['PemasokB']->Uuid, null, '14250.00'],
+        $k['Gula']->Uuid => [$k['PemasokA']->Uuid, null, '17500.00'],
+    ]);
 });

@@ -112,7 +112,7 @@ if ($saas) {
         Route::get('/blog', [SitusKontroler::class, 'Blog'])->name('situs.blog.daftar');
         Route::get('/blog/{slugArtikel}', [SitusKontroler::class, 'Artikel'])->where('slugArtikel', ArtikelSitus::POLA_SLUG)->name('situs.blog.artikel');
         // PLT-12: Pusat Bantuan publik (artikel terbit dari konsol).
-        Route::get('/pusat-bantuan', [PusatBantuanKontroler::class, 'Daftar'])->name('situs.bantuan.daftar');
+        Route::get('/pusat-bantuan', [PusatBantuanKontroler::class, 'Daftar'])->middleware('throttle:60,1')->name('situs.bantuan.daftar');
         Route::get('/pusat-bantuan/{slugBantuan}', [PusatBantuanKontroler::class, 'Artikel'])->where('slugBantuan', ArtikelBantuan::POLA_SLUG)->name('situs.bantuan.artikel');
         // X7 bagian 3: portal dokumentasi pengembang (Open API v1 + webhook; spesifikasi di public/pengembang/openapi-v1.json).
         Route::get('/pengembang', [PengembangKontroler::class, 'Tampilkan'])->name('situs.pengembang');

@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Dokumen\Enum\StatusDokumenTerposting;
+use App\Domain\Bersama\Tindakan\Data\DataKonteksTindakan;
 use App\Domain\Katalog\Enum\PelacakanProduk;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Pelanggan\Enum\StatusPelanggan;
 use App\Domain\Pelanggan\Model\Pelanggan;
 use App\Domain\Pelanggan\Model\Piutang;
 use App\Domain\Penjualan\Enum\StatusPesananGrosir;
+use App\Domain\Penjualan\Layanan\PenyediaTindakanPenjualan;
 use App\Domain\Penjualan\Model\FakturPenjualan;
 use App\Domain\Penjualan\Model\PesananGrosir;
 use App\Domain\Penjualan\Model\ReturGrosir;
 use App\Domain\Penjualan\Model\SuratJalan;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -162,6 +165,11 @@ describe('HTTP back-office grosir', function (): void {
         expect($suratJalan->Status)->toBe(StatusDokumenTerposting::Diposting)
             ->and($suratJalan->Total)->toBe('3000000.00')
             ->and($pesanan->refresh()->Status)->toBe(StatusPesananGrosir::Selesai);
+
+        // Kotak Tindakan menjumlahkan nilai surat jalan yang belum difakturkan.
+        $butir = collect(app(PenyediaTindakanPenjualan::class)->Kumpulkan(new DataKonteksTindakan($this->k['Tenant']->Id, $this->k['Pemilik']->Id, true, [], null, CarbonImmutable::now('Asia/Jakarta')->startOfDay())))
+            ->firstWhere('kunci', 'surat-jalan.belum-difakturkan');
+        expect($butir->jumlah)->toBe(1)->and($butir->keterangan)->toStartWith('Nilai Rp 3.000.000 ')->and($butir->rincian[0]->uuid)->toBe($suratJalan->Uuid);
 
         $this->get('/kelola/grosir/surat-jalan')->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
             ->component('Kelola/Grosir/SuratJalan/Daftar')->has('SuratJalan.Data', 1));

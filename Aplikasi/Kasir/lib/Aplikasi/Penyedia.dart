@@ -476,13 +476,25 @@ class PengaturPrinter extends Notifier<StatusPrinter> {
     }
   }
 
+  /// Cetakan yang sedang berjalan: selesainya satu cetakan tidak menandai printer siap selama masih ada yang lain.
+  int _cetakBerjalan = 0;
+
   Future<String?> _Jalankan(Future<void> Function(LayananStruk layanan) aksi) async {
+    _cetakBerjalan++;
     state = StatusPrinter(profil: state.profil, keadaan: KeadaanPrinter.Mencetak);
     try {
-      await aksi(ref.read(penyediaLayananStruk));
+      try {
+        await aksi(ref.read(penyediaLayananStruk));
+      } finally {
+        _cetakBerjalan--;
+      }
       state = StatusPrinter(
         profil: state.profil,
-        keadaan: state.profil == null ? KeadaanPrinter.BelumDiatur : KeadaanPrinter.Siap,
+        keadaan: _cetakBerjalan > 0
+            ? KeadaanPrinter.Mencetak
+            : state.profil == null
+            ? KeadaanPrinter.BelumDiatur
+            : KeadaanPrinter.Siap,
       );
       return null;
     } on GalatPrinter catch (galat) {
@@ -616,8 +628,15 @@ class PengaturProdukHabis extends Notifier<Set<String>> {
   @override
   Set<String> build() => const <String>{};
 
+  /// Naik tiap [Ubah] berhasil: daftar yang diminta sebelum perubahan itu sudah basi dan tidak boleh menimpanya.
+  int _generasi = 0;
+
   Future<void> Muat() async {
+    final generasi = _generasi;
     final baru = await ref.read(penyediaLayananKetersediaan).Muat();
+    if (generasi != _generasi) {
+      return;
+    }
     if (baru != null) {
       state = baru;
       await _Simpan();
@@ -632,6 +651,7 @@ class PengaturProdukHabis extends Notifier<Set<String>> {
 
   Future<void> Ubah(String uuidProduk, {required bool habis, required StafLokal kasir}) async {
     final akhir = await ref.read(penyediaLayananKetersediaan).Ubah(uuidProduk, habis: habis, kasir: kasir);
+    _generasi++;
     state = akhir ? <String>{...state, uuidProduk} : (Set<String>.of(state)..remove(uuidProduk));
     await _Simpan();
   }
@@ -1234,8 +1254,8 @@ final penyediaPenjualanDitinjau = FutureProvider<List<String>>((ref) async {
     return const [];
   }
   final uuid = await ref.read(penyediaRepositori).AmbilPenjualanPerluTinjauan();
-  final repo = ref.read(penyediaRepositoriPenjualan);
-  return [for (final u in uuid) (await repo.CariPenjualan(u))?.Nomor ?? u];
+  final nomor = await ref.read(penyediaRepositoriPenjualan).AmbilNomorPenjualan(uuid);
+  return [for (final u in uuid) nomor[u] ?? u];
 });
 
 final penyediaPerluTindakan = StreamProvider<List<BarisOutbox>>(

@@ -336,6 +336,19 @@ describe('D-216 pengiriman bertahap', function (): void {
             ->and($kampanye->SelesaiPada)->not->toBeNull();
     });
 
+    it('email yang sedang diproses putaran lain ikut memakai jatah hari ini', function (): void {
+        AktifkanEmailKampanyeUji();
+
+        foreach (range(1, 8) as $nomor) {
+            BuatKontakProspekUji("kopi{$nomor}@contoh.id");
+        }
+
+        $kampanye = JalankanKampanyeProspekUji(BuatKampanyeProspekUji(batas: 5));
+        PenerimaKampanyeProspek::query()->where('IdKampanyeProspek', $kampanye->Id)->orderBy('Id')->limit(3)->update(['Status' => StatusPenerimaSiaran::Diproses->value]);
+
+        expect(app(KirimKampanyeProspekJatuhTempo::class)->Jalankan()['Terkirim'])->toBe(2);
+    });
+
     it('di luar jam kerja (sebelum 08.00 dan sesudah 17.00 WIB) tidak ada yang dikirim', function (): void {
         AktifkanEmailKampanyeUji();
         BuatKontakProspekUji('kopi@contoh.id');

@@ -9,6 +9,7 @@ use App\Domain\Bersama\Unduhan\Aksi\BersihkanBerkasUnduhan;
 use App\Domain\Bersama\Unduhan\Model\BerkasUnduhan;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Harian merawat Pusat Unduhan (D-124): berkas kedaluwarsa dihapus, penyiapan yang macet ditandai Gagal, jejak lama
@@ -24,18 +25,25 @@ final class BersihkanBerkasUnduhanPerintah extends Command
     {
         $sebelumnya = $konteks->Ambil();
         $jumlah = 0;
+        $gagal = 0;
 
         try {
             foreach ($pengelola->IdTenantDenganPekerjaan(BerkasUnduhan::class, fn ($q) => BersihkanBerkasUnduhan::SaringPekerjaan($q)) as $idTenant) {
                 $konteks->Atur($idTenant);
-                $jumlah += $bersihkan->Jalankan();
+
+                try {
+                    $jumlah += $bersihkan->Jalankan();
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
+                }
             }
         } finally {
             $sebelumnya === null ? $konteks->Kosongkan() : $konteks->Atur($sebelumnya);
         }
 
-        $this->line("{$jumlah} berkas unduhan dirawat.");
+        $this->line("{$jumlah} berkas unduhan dirawat, {$gagal} tenant gagal.");
 
-        return self::SUCCESS;
+        return $gagal === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

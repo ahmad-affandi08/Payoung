@@ -10,10 +10,8 @@ use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Katalog\Kueri\InfoProdukStok;
 use App\Domain\Organisasi\Kueri\InfoGudang;
 use App\Domain\Persediaan\Enum\StatusStokOpname;
-use App\Domain\Persediaan\Model\MutasiStok;
 use App\Domain\Persediaan\Model\StokOpname;
 use App\Domain\Persediaan\Model\StokOpnameDetail;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 
 /**
@@ -29,6 +27,7 @@ final class DetailStokOpname
         private readonly InfoProdukStok $infoProduk,
         private readonly JurnalSumber $jurnalSumber,
         private readonly RiwayatDokumenPersediaan $riwayat,
+        private readonly MutasiSejakSnapshot $mutasiSejak,
     ) {}
 
     public static function CekSistemTersembunyi(StokOpname $o): bool
@@ -162,19 +161,12 @@ final class DetailStokOpname
      */
     private function HitungMutasiSejak(StokOpname $o): array
     {
-        $hasil = [];
+        $dihitung = StokOpnameDetail::query()->where('IdStokOpname', $o->Id)->whereNotNull('JumlahFisik')->get();
 
-        foreach (StokOpnameDetail::query()->where('IdStokOpname', $o->Id)->whereNotNull('JumlahFisik')->get() as $d) {
-            $jumlah = MutasiStok::query()
-                ->where('IdProduk', $d->IdProduk)
-                ->where('IdGudang', $o->IdGudang)
-                ->where('Id', '>', $d->IdMutasiSnapshot)
-                ->when($d->NomorBatch !== null, fn ($k) => $k->where('IdBatchStok', $d->IdBatchStok ?? 0))
-                ->when($d->NomorSeri !== null, fn ($k) => $k->where('IdNomorSeri', $d->IdNomorSeri ?? 0))
-                ->sum('Jumlah');
-            $hasil[$d->Id] = (string) BigDecimal::of((string) $jumlah)->toScale(4);
-        }
-
-        return $hasil;
+        return array_map(fn (Kuantitas $k): string => $k->KeString(), $this->mutasiSejak->Hitung($dihitung, $o->IdGudang, fn (StokOpnameDetail $d): string => match (true) {
+            $d->NomorBatch !== null => MutasiSejakSnapshot::BATCH,
+            $d->NomorSeri !== null => MutasiSejakSnapshot::SERI,
+            default => MutasiSejakSnapshot::PRODUK,
+        }));
     }
 }

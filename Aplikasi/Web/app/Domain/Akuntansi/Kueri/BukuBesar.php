@@ -8,6 +8,7 @@ use App\Domain\Akuntansi\Data\SaringLaporanKeuangan;
 use App\Domain\Akuntansi\Enum\JenisSumberJurnal;
 use App\Domain\Akuntansi\Enum\SaldoNormal;
 use App\Domain\Akuntansi\Model\Akun;
+use App\Domain\Akuntansi\Model\Jurnal;
 use App\Domain\Akuntansi\Model\JurnalDetail;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Bersama\Tabel\Data\DataPermintaanTabel;
@@ -43,15 +44,17 @@ final class BukuBesar
     }
 
     /**
+     * `$tanpaTutupTahun`: jurnal penutup tahun tidak dihitung, sama seperti laba rugi. Halaman buku besar tetap memuatnya.
+     *
      * @return array{Data: list<array<string, mixed>>, Meta: array{Halaman: int, PerHalaman: int, Total: int, JumlahHalaman: int}, Ringkasan: array{SaldoAwal: string, TotalDebit: string, TotalKredit: string, SaldoAkhir: string}}
      */
-    public function AmbilTabel(Akun $akun, SaringLaporanKeuangan $saring, DataPermintaanTabel $permintaan): array
+    public function AmbilTabel(Akun $akun, SaringLaporanKeuangan $saring, DataPermintaanTabel $permintaan, bool $tanpaTutupTahun = false): array
     {
-        $ringkasan = $this->AmbilRingkasan($akun, $saring);
+        $ringkasan = $this->AmbilRingkasan($akun, $saring, $tanpaTutupTahun);
         $total = $ringkasan['Jumlah'];
         $jumlahHalaman = max(1, intdiv($total + $permintaan->perHalaman - 1, $permintaan->perHalaman));
         $halaman = min($permintaan->halaman, $jumlahHalaman);
-        $baris = array_values($this->KueriMutasi($akun, $saring)
+        $baris = array_values($this->KueriMutasi($akun, $saring, $tanpaTutupTahun)
             ->offset(($halaman - 1) * $permintaan->perHalaman)
             ->limit($permintaan->perHalaman)
             ->toBase()
@@ -88,9 +91,10 @@ final class BukuBesar
     /**
      * @return array{SaldoAwalMentah: Uang, Debit: Uang, Kredit: Uang, Jumlah: int}
      */
-    private function AmbilRingkasan(Akun $akun, SaringLaporanKeuangan $saring): array
+    private function AmbilRingkasan(Akun $akun, SaringLaporanKeuangan $saring, bool $tanpaTutupTahun = false): array
     {
         $hasil = $saring->TerapkanOutlet(JurnalDetail::query()->where('IdAkun', $akun->Id)->where('Tanggal', '<=', $saring->sampai))
+            ->when($tanpaTutupTahun, fn (Builder $k): Builder => $k->whereNotIn('IdJurnal', self::KueriJurnalPenutup()))
             ->selectRaw(
                 'CAST(COALESCE(SUM(CASE WHEN `Tanggal` < ? THEN `Debit` - `Kredit` ELSE 0 END), 0) AS DECIMAL(20,2)) AS `SaldoAwal`,'
                 .' CAST(COALESCE(SUM(CASE WHEN `Tanggal` >= ? THEN `Debit` ELSE 0 END), 0) AS DECIMAL(20,2)) AS `Debit`,'
@@ -114,7 +118,7 @@ final class BukuBesar
      *
      * @return Builder<JurnalDetail>
      */
-    private function KueriMutasi(Akun $akun, SaringLaporanKeuangan $saring): Builder
+    private function KueriMutasi(Akun $akun, SaringLaporanKeuangan $saring, bool $tanpaTutupTahun = false): Builder
     {
         $kueri = JurnalDetail::query()
             ->join('Jurnal', fn ($j) => $j->on('Jurnal.Id', '=', 'JurnalDetail.IdJurnal')->on('Jurnal.IdTenant', '=', 'JurnalDetail.IdTenant'))
@@ -123,6 +127,7 @@ final class BukuBesar
         $saring->TerapkanOutlet($kueri, 'JurnalDetail.IdOutlet');
 
         return $kueri
+            ->when($tanpaTutupTahun, fn (Builder $k): Builder => $k->whereNotIn('JurnalDetail.IdJurnal', self::KueriJurnalPenutup()))
             ->select([
                 'JurnalDetail.Id', 'JurnalDetail.Tanggal', 'JurnalDetail.Debit', 'JurnalDetail.Kredit', 'JurnalDetail.Memo',
                 'JurnalDetail.IdOutlet', 'Jurnal.Uuid AS UuidJurnal', 'Jurnal.Nomor AS NomorJurnal', 'Jurnal.Keterangan',
@@ -132,6 +137,14 @@ final class BukuBesar
             ->orderBy('JurnalDetail.Tanggal')
             ->orderBy('JurnalDetail.IdJurnal')
             ->orderBy('JurnalDetail.Id');
+    }
+
+    /**
+     * @return Builder<Jurnal>
+     */
+    private static function KueriJurnalPenutup(): Builder
+    {
+        return Jurnal::query()->select('Id')->where('JenisSumber', JenisSumberJurnal::TutupTahun->value);
     }
 
     /**

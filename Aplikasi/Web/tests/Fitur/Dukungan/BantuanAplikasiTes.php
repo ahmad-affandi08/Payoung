@@ -175,6 +175,24 @@ describe('Aplikasi Owner', function (): void {
         $this->getJson('/api/pemilik/v1/bantuan/tiket')->assertUnauthorized();
     });
 
+    it('kirim ulang dengan Idempotency-Key yang sama tidak membuat tiket atau balasan ganda', function (): void {
+        ['Tenant' => $tenant, 'Pengguna' => $pemilik] = BantuanDukungan::BuatTenant('Toko Kirim Ulang', 'pemilik@kirimulang.id');
+        $pemilik->forceFill(['EmailDiverifikasiPada' => now()])->save();
+        $token = (string) $this->postJson('/api/pemilik/v1/masuk', [
+            'Email' => $pemilik->Email, 'KataSandi' => BantuanAutentikasi::KATA_SANDI, 'NamaPerangkat' => 'Pixel Owner',
+        ])->assertOk()->json('Token');
+        $kirim = fn (string $jalur, array $isi, string $kunci) => $this->withToken($token)->withHeaders(['X-Tenant' => $tenant->Uuid, 'Idempotency-Key' => $kunci])->postJson("/api/pemilik/v1/bantuan/{$jalur}", $isi);
+
+        $uuid = $kirim('tiket', IsianTiketAplikasi(), 'form-1')->assertCreated()->json('Tiket.Uuid');
+        $kirim('tiket', IsianTiketAplikasi(), 'form-1')->assertCreated()->assertJsonPath('Tiket.Uuid', $uuid);
+        expect($kirim('tiket', IsianTiketAplikasi(), 'form-2')->assertCreated()->json('Tiket.Uuid'))->not->toBe($uuid);
+
+        $balasan = ['Isi' => 'Berikut contoh tanggal yang berbeda.'];
+        $kirim("tiket/{$uuid}/balas", $balasan, 'balas-1')->assertOk()->assertJsonCount(2, 'Tiket.Pesan');
+        $kirim("tiket/{$uuid}/balas", $balasan, 'balas-1')->assertOk()->assertJsonCount(2, 'Tiket.Pesan');
+        $kirim("tiket/{$uuid}/balas", $balasan, 'balas-2')->assertOk()->assertJsonCount(3, 'Tiket.Pesan');
+    });
+
     it('tiket tenant lain tidak bisa dibuka Owner tenant ini', function (): void {
         ['Tenant' => $tenantA, 'Pengguna' => $pemilikA] = BantuanDukungan::BuatTenant('Toko Owner A', 'pemilik@ownera.id');
         ['Tenant' => $tenantB, 'Pengguna' => $pemilikB] = BantuanDukungan::BuatTenant('Toko Owner B', 'pemilik@ownerb.id');

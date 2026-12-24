@@ -10,6 +10,7 @@ use App\Domain\Pengelola\TimInternal\Layanan\PencatatAuditPengelola;
 use App\Domain\Pengelola\TimInternal\Model\PenggunaPengelola;
 use App\Domain\Tenant\Enum\StatusTagihanLangganan;
 use App\Domain\Tenant\Layanan\PenghapusBerkasTenant;
+use App\Domain\Tenant\Model\Langganan;
 use App\Domain\Tenant\Model\Tenant;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +59,7 @@ final class HapusPermanenTenantUji
 
         $hapus = $this->konteks->JalankanLintasTenant(
             'Menghapus permanen tenant uji',
-            fn (): array => $this->HapusSemua($idTenant),
+            fn (): array => $this->HapusSemua($tenant, $konfirmasiSlug, $alasan),
         );
 
         $berkasPribadi = $this->penghapusBerkas->HapusPribadi($idTenant);
@@ -131,11 +132,18 @@ final class HapusPermanenTenantUji
     /**
      * @return array{Baris: int, Tabel: int, Pengguna: int, PenggunaDilepas: int}
      */
-    private function HapusSemua(int $idTenant): array
+    private function HapusSemua(Tenant $tenant, string $konfirmasiSlug, string $alasan): array
     {
+        $idTenant = $tenant->Id;
         $skema = $this->BacaSkema();
 
-        return DB::transaction(function () use ($idTenant, $skema): array {
+        return DB::transaction(function () use ($tenant, $idTenant, $konfirmasiSlug, $alasan, $skema): array {
+            // Diperiksa ulang di bawah kunci: penanda bisa dicabut atau tagihan bisa lunas sejak pemeriksaan pertama.
+            // Pelunasan mengunci `Langganan`, jadi urutan kunci di sini sama.
+            Langganan::query()->where('IdTenant', $idTenant)->lockForUpdate()->first();
+            Tenant::query()->whereKey($idTenant)->lockForUpdate()->first();
+            $this->Periksa($tenant, $konfirmasiSlug, $alasan);
+
             DB::statement('SET FOREIGN_KEY_CHECKS=0');
 
             try {

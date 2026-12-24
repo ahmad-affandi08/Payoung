@@ -37,6 +37,7 @@ use App\Domain\Tenant\Model\OverrideTenant;
 use App\Domain\Tenant\Model\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
@@ -425,6 +426,8 @@ describe('Edisi Lisensi (D-35)', function (): void {
             ->expectsQuestion('Ulangi kata sandi', 'kata-sandi-kuat-123')
             ->expectsOutputToContain('terpasang di domain localhost')
             ->assertSuccessful();
+        // Pekerja antrean yang sudah berjalan diminta memuat ulang lisensinya.
+        expect(Cache::get('illuminate:queue:restart'))->not->toBeNull();
 
         LisensiBerlaku::Lupakan();
         $this->artisan('lisensi:info')->expectsOutputToContain('PT Kopi Nusantara Sejahtera')->assertSuccessful();

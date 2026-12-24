@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Tenant\Kueri\SumberFiturTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -37,10 +38,11 @@ abstract class TestCase extends TestCaseDasar
         // pada keadaan mesin.
         config(['inertia.ssr.enabled' => false]);
 
-        // Ingatan fitur tenant (`SumberFiturTenant`) hidup selama satu permintaan di produksi. Satu test memakai satu
+        // Ingatan fitur tenant (`SumberFiturTenant`) dan izin (`AksesPengguna`) hidup selama satu permintaan di produksi. Satu test memakai satu
         // aplikasi untuk banyak permintaan HTTP, jadi ingatan dikosongkan di awal setiap permintaan agar perilakunya sama.
         $this->app->make('events')->listen(Routing::class, function (): void {
             $this->app->make(SumberFiturTenant::class)->Lupakan();
+            $this->app->make(AksesPengguna::class)->Lupakan();
         });
     }
 

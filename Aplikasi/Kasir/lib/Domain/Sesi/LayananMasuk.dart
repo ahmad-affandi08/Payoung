@@ -84,15 +84,25 @@ class LayananMasuk {
   Future<Never> _CatatGagal(StafLokal staf) async {
     final batas = int.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.batasSalahPin) ?? '') ?? 5;
     final menit = int.tryParse(await repositori.AmbilPengaturan(KunciPengaturan.menitKunciPin) ?? '') ?? 5;
-    final percobaan = await repositori.AmbilPercobaanPin(staf.uuid);
-    final gagal = (percobaan?.TerkunciSampai != null ? 0 : percobaan?.JumlahGagal ?? 0) + 1;
+    // Satu transaksi: dua pemeriksaan PIN bersamaan (dialog supervisor & layar kunci) tidak boleh membaca hitungan yang
+    // sama, dan yang selesai belakangan tidak boleh melepas kunci yang baru dipasang.
+    final gagal = await repositori.db.transaction(() async {
+      final percobaan = await repositori.AmbilPercobaanPin(staf.uuid);
+      final sekarang = _jam().toUtc();
+      if (percobaan?.TerkunciSampai?.isAfter(sekarang) ?? false) {
+        return batas;
+      }
+      final jumlah = (percobaan?.TerkunciSampai != null ? 0 : percobaan?.JumlahGagal ?? 0) + 1;
+      await (jumlah >= batas
+          ? repositori.SimpanPercobaanPin(staf.uuid, 0, sekarang.add(Duration(minutes: menit)))
+          : repositori.SimpanPercobaanPin(staf.uuid, jumlah, null));
+      return jumlah;
+    });
 
     if (gagal >= batas) {
-      await repositori.SimpanPercobaanPin(staf.uuid, 0, _jam().toUtc().add(Duration(minutes: menit)));
       throw GalatKasir('PinTerkunci', 'Terlalu banyak PIN salah. PIN dikunci $menit menit.');
     }
 
-    await repositori.SimpanPercobaanPin(staf.uuid, gagal, null);
     throw GalatKasir('PinSalah', 'PIN salah. Sisa ${batas - gagal} percobaan sebelum PIN dikunci sementara.');
   }
 }

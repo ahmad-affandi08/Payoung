@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inti/Inti.dart';
 import 'package:klien_api/KlienApi.dart';
 import 'package:sistem_desain/SistemDesain.dart';
 
@@ -28,6 +29,10 @@ String TeksBatasSla(TiketBantuan t) {
       ? '${t.labelStatus} | batas respons ${FormatTampilan.TanggalJam(batas)} terlewati, tim sedang dikejar'
       : '${t.labelStatus} | respons paling lambat ${FormatTampilan.TanggalJam(batas)} ($jenis)';
 }
+
+/// `Idempotency-Key` kirim ulang: isi yang sama dari formulir yang sama hanya tercatat sekali walau jawaban pertama
+/// hilang (sinyal putus). Isi yang diubah mendapat kunci baru supaya tidak dianggap kiriman lama.
+String _KunciKirim(String ulid, List<String> isi) => '$ulid-${Object.hashAll(isi)}';
 
 /// P-09: Bantuan di Aplikasi Owner. Daftar tiket tenant, buat tiket (konteks aplikasi, platform, dan versi ikut
 /// otomatis), dan buka percakapan. Tarik layar untuk menyegarkan.
@@ -118,6 +123,7 @@ class _KeadaanFormTiketBantuan extends ConsumerState<FormTiketBantuan> {
   final TextEditingController _judul = TextEditingController();
   final TextEditingController _isi = TextEditingController();
   KategoriBantuan _kategori = KategoriBantuan.Lainnya;
+  final String _ulid = PembuatUlid().Buat();
   bool _mengirim = false;
   String? _galat;
 
@@ -129,6 +135,9 @@ class _KeadaanFormTiketBantuan extends ConsumerState<FormTiketBantuan> {
   }
 
   Future<void> _Kirim() async {
+    if (_mengirim) {
+      return;
+    }
     final judul = _judul.text.trim();
     final isi = _isi.text.trim();
     if (judul.length < 5) {
@@ -143,10 +152,18 @@ class _KeadaanFormTiketBantuan extends ConsumerState<FormTiketBantuan> {
       _mengirim = true;
       _galat = null;
     });
+    var terkirim = false;
     try {
       final tiket = await ref
           .read(penyediaKlien)
-          .BuatTiketBantuan(kategori: _kategori.kunci, judul: judul, isi: isi, layarAsal: widget.layarAsal);
+          .BuatTiketBantuan(
+            kategori: _kategori.kunci,
+            judul: judul,
+            isi: isi,
+            layarAsal: widget.layarAsal,
+            kunciIdempotensi: _KunciKirim(_ulid, [_kategori.kunci, judul, isi]),
+          );
+      terkirim = true;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tiket ${tiket.nomor} terkirim.')));
         Navigator.of(context).pop(tiket);
@@ -156,7 +173,8 @@ class _KeadaanFormTiketBantuan extends ConsumerState<FormTiketBantuan> {
     } on GalatJaringan {
       if (mounted) setState(() => _galat = 'Tidak tersambung ke server. Periksa internet lalu coba lagi.');
     } finally {
-      if (mounted) setState(() => _mengirim = false);
+      // Terkirim: tombol tetap mati selama lembar menutup supaya ketukan berikutnya tidak membuat tiket kedua.
+      if (mounted && !terkirim) setState(() => _mengirim = false);
     }
   }
 
@@ -241,6 +259,7 @@ class LayarTiketBantuan extends ConsumerStatefulWidget {
 
 class _KeadaanLayarTiketBantuan extends ConsumerState<LayarTiketBantuan> {
   final TextEditingController _balasan = TextEditingController();
+  String _ulid = PembuatUlid().Buat();
   bool _mengirim = false;
   String? _galat;
 
@@ -251,6 +270,9 @@ class _KeadaanLayarTiketBantuan extends ConsumerState<LayarTiketBantuan> {
   }
 
   Future<void> _Balas() async {
+    if (_mengirim) {
+      return;
+    }
     final isi = _balasan.text.trim();
     if (isi.length < 2) {
       setState(() => _galat = 'Tulis balasan dulu.');
@@ -261,7 +283,11 @@ class _KeadaanLayarTiketBantuan extends ConsumerState<LayarTiketBantuan> {
       _galat = null;
     });
     try {
-      await ref.read(penyediaKlien).BalasTiketBantuan(widget.uuid, isi);
+      await ref.read(penyediaKlien).BalasTiketBantuan(widget.uuid, isi, kunciIdempotensi: _KunciKirim(_ulid, [isi]));
+      if (!mounted) {
+        return;
+      }
+      _ulid = PembuatUlid().Buat();
       _balasan.clear();
       ref
         ..invalidate(penyediaDetailTiketBantuan(widget.uuid))

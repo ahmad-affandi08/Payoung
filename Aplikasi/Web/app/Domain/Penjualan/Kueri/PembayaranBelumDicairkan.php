@@ -221,30 +221,26 @@ final class PembayaranBelumDicairkan
                 ->where('IdMetodePembayaran', $metode->Id)
                 ->whereIn('IdPenjualan', $idPenjualan)
                 ->whereNotIn('Id', PencairanDetail::query()->whereNotNull('IdPembayaranAktif')->select('IdPembayaranAktif'))
-                ->orderBy('DibayarPada')
-                ->get(['Id', 'IdPenjualan', 'Jumlah', 'DibayarPada']);
+                ->toBase();
+            // Dihitung di DB (lihat `Ringkasan`): toko yang tidak pernah mencatat pencairan punya puluhan ribu baris di sini.
+            $rekap = (clone $pembayaran)->selectRaw('COUNT(*) as JumlahBaris, CAST(COALESCE(SUM(Jumlah), 0) AS CHAR) as TotalNilai')->first();
+            $jumlah = (int) ($rekap->JumlahBaris ?? 0);
 
-            if ($pembayaran->isEmpty()) {
+            if ($jumlah === 0) {
                 continue;
             }
 
-            $total = Uang::Nol();
-
-            foreach ($pembayaran as $satu) {
-                $total = $total->Tambah($satu->AmbilJumlah());
-            }
-
-            $terlama = Penjualan::query()->whereKey($pembayaran->first()->IdPenjualan)->value('TanggalBisnis');
+            $terlama = Penjualan::query()->whereKey($pembayaran->orderBy('DibayarPada')->orderBy('Id')->value('IdPenjualan'))->value('TanggalBisnis');
             $tanggalTerlama = $terlama instanceof Carbon ? CarbonImmutable::parse($terlama->toDateString()) : $hariIni;
 
             $hasil[] = [
                 'Uuid' => $metode->Uuid,
                 'Nama' => $metode->Nama,
                 'Jenis' => $metode->Jenis->value,
-                'Jumlah' => $pembayaran->count(),
-                'Total' => $total->KeString(),
+                'Jumlah' => $jumlah,
+                'Total' => Uang::Dari((string) ($rekap->TotalNilai ?? '0'))->KeString(),
                 'TanggalTerlama' => $tanggalTerlama->toDateString(),
-                'UmurHari' => (int) $tanggalTerlama->diffInDays($hariIni),
+                'UmurHari' => (int) $tanggalTerlama->diffInDays(CarbonImmutable::parse($hariIni->toDateString())),
                 'BatasHari' => $batasHari,
             ];
         }

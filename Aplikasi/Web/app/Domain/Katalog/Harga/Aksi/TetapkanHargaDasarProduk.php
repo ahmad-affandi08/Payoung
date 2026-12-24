@@ -7,12 +7,14 @@ namespace App\Domain\Katalog\Harga\Aksi;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Harga\Data\DataBarisHarga;
 use App\Domain\Katalog\Harga\Enum\SumberPerubahanHarga;
 use App\Domain\Katalog\Model\Produk;
 use App\Domain\Katalog\Model\ProdukHarga;
 use App\Domain\Katalog\Model\ProdukSatuan;
+use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +26,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class TetapkanHargaDasarProduk
 {
-    public function __construct(private readonly SimpanHargaProduk $simpan) {}
+    public function __construct(
+        private readonly SimpanHargaProduk $simpan,
+        private readonly KonteksTenant $konteks,
+        private readonly PenguncianTenant $penguncian,
+    ) {}
 
     /**
      * @return array{HargaLama: string, HargaBaru: string, Berubah: bool}
@@ -42,11 +48,15 @@ final class TetapkanHargaDasarProduk
         }
 
         return DB::transaction(function () use ($produk, $harga, $sumber): array {
+            // Harga lama dibaca sesudah kunci tenant (kunci yang sama dengan `SimpanHargaProduk`), supaya harga bertingkat yang
+            // baru disimpan permintaan lain tidak tertimpa nilai lama.
+            $this->penguncian->Kunci($this->konteks->Wajib());
             $satuan = self::AmbilSatuanJualUtama($produk);
             $baris = $satuan === null ? collect() : ProdukHarga::query()
                 ->where('IdProdukSatuan', $satuan->Id)
                 ->whereNull('IdDaftarHarga')
                 ->orderBy('JumlahMinimum')
+                ->lockForUpdate()
                 ->get();
             $dasar = $baris->first(fn (ProdukHarga $h): bool => BigDecimal::of($h->JumlahMinimum)->isEqualTo(1));
 

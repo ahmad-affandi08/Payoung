@@ -49,7 +49,7 @@ final class PusatNotifikasiWeb
             'BelumDibaca' => $this->HitungBelumDibaca($idPengguna),
             'Dibisukan' => array_values(NotifikasiDibisukan::query()->where('IdPengguna', $idPengguna)->get()->map(fn (NotifikasiDibisukan $b): string => $b->Jenis->value)->all()),
             'TanpaPush' => array_values(NotifikasiPushDimatikan::query()->where('IdPengguna', $idPengguna)->get()->map(fn (NotifikasiPushDimatikan $b): string => $b->Jenis->value)->all()),
-            'OutletDibisukan' => array_values(NotifikasiOutletDibisukan::query()->where('IdPengguna', $idPengguna)->pluck('IdOutlet')->map(fn (mixed $id): string => (string) Outlet::query()->whereKey((int) $id)->value('Uuid'))->all()),
+            'OutletDibisukan' => array_values(array_map('strval', Outlet::query()->whereIn('Id', NotifikasiOutletDibisukan::query()->where('IdPengguna', $idPengguna)->pluck('IdOutlet'))->pluck('Uuid')->all())),
             'Outlet' => $this->AmbilOutletBisaDipilih($idPengguna, $idTenant),
             'Jenis' => array_values(array_map(fn (JenisNotifikasiPengguna $j): array => ['Nilai' => $j->value, 'Label' => $j->AmbilLabel(), 'BisaDibisukan' => $j->BisaDibisukan()], array_filter(JenisNotifikasiPengguna::cases(), fn (JenisNotifikasiPengguna $j): bool => $this->sektor->CekSesuai($j->AmbilSektor())))),
         ];

@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Bersama\Tenant\TenantBelumDitetapkan;
+use App\Domain\Bersama\Unduhan\Aksi\BersihkanBerkasUnduhan;
+use App\Domain\Bersama\Unduhan\Enum\StatusBerkasUnduhan;
+use App\Domain\Bersama\Unduhan\Model\BerkasUnduhan;
 use App\Domain\Organisasi\Model\Outlet;
+use App\Domain\Organisasi\Model\Pengguna;
 use App\Domain\Pengelola\Tenant\Layanan\KonteksPengelola;
 use App\Domain\Pengelola\TimInternal\Enum\IzinPengelola;
 use App\Domain\Pengelola\TimInternal\Enum\PeranPengelolaBawaan;
 use App\Domain\Pengelola\TimInternal\Model\LogAuditPengelola;
+use Illuminate\Support\Facades\DB;
 use Tests\Pendukung\Pengelola\BantuanTenantPengelola;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 
@@ -90,5 +95,38 @@ describe('Izin P-07 per peran (§19.3)', function (): void {
             $kunci = array_map(fn (IzinPengelola $izin) => $izin->value, $peran->AmbilIzin());
             expect($kunci)->toBe(array_values(array_unique($kunci)));
         }
+    });
+});
+
+describe('Perintah terjadwal yang memutari tenant', function (): void {
+    beforeEach(function (): void {
+        // Tiga tenant, masing-masing satu penyiapan unduhan yang macet = satu pekerjaan.
+        $this->tenant = array_map(function (string $nama): int {
+            $id = BantuanTenantPengelola::BuatTenant($nama)->Id;
+            app(KonteksTenant::class)->Atur($id);
+            BerkasUnduhan::query()->create(['IdPengguna' => Pengguna::factory()->create()->Id, 'Judul' => 'Macet', 'Format' => 'xlsx', 'Status' => StatusBerkasUnduhan::Diproses]);
+
+            return $id;
+        }, ['Kopi Nusantara', 'Bakso Pak Kumis', 'Salon Cantik']);
+        app(KonteksTenant::class)->Kosongkan();
+        $this->travelTo(now()->addDay());
+    });
+
+    it('IdTenantDenganPekerjaan menjangkau semua tenant; batas hanya berlaku bila diminta', function (): void {
+        $cari = fn (?int $batas = null): array => app(KonteksPengelola::class)->IdTenantDenganPekerjaan(BerkasUnduhan::class, fn ($q) => BersihkanBerkasUnduhan::SaringPekerjaan($q), $batas);
+
+        expect($cari())->toBe($this->tenant)->and($cari(2))->toBe(array_slice($this->tenant, 0, 2));
+    });
+
+    it('satu tenant bermasalah dilaporkan dan perintah keluar gagal, tenant lain tetap dikerjakan', function (): void {
+        [$bermasalah] = $this->tenant;
+        BerkasUnduhan::updating(function (BerkasUnduhan $berkas) use ($bermasalah): void {
+            throw_if($berkas->IdTenant === $bermasalah, RuntimeException::class, 'Berkas tenant ini rusak');
+        });
+
+        $this->artisan('unduhan:bersihkan')->expectsOutputToContain('1 tenant gagal')->assertFailed();
+
+        expect(DB::table('BerkasUnduhan')->orderBy('IdTenant')->pluck('Status')->all())->toBe(['Diproses', 'Gagal', 'Gagal'])
+            ->and(app(KonteksTenant::class)->Ambil())->toBeNull();
     });
 });
