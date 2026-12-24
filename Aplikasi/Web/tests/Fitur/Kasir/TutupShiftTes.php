@@ -184,7 +184,7 @@ describe('F-11 tutup shift lewat sinkron', function (): void {
             ->and(BantuanKasir::KirimRingkas($this, $k['Token'], [BantuanKasir::ItemBukaShift($k['Kasir'], '1.00', uuid: $k['UuidShift'])]))->toBe([['Ditolak', 'UuidSudahDipakai']]);
     });
 
-    it('izin & shift bersama (BR-06.2): tanpa penjualan.buat = TanpaIzin. Kasir lain di shift bukan bersama = BukanShiftSendiri. Supervisor boleh menutup', function (): void {
+    it('izin & serah terima (BR-06.2, D-452): tanpa penjualan.buat = TanpaIzin. Kasir lain di shift bukan bersama boleh menutup, ditandai PerluTinjauan', function (): void {
         $k = SiapkanShiftTutupUji($this);
         $gudang = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::StafGudang);
         $kasirLain = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Kasir);
@@ -192,11 +192,13 @@ describe('F-11 tutup shift lewat sinkron', function (): void {
         expect(BantuanKasir::KirimRingkas($this, $k['Token'], [
             ItemTutupShiftUji($k, '452000.00', penutup: $gudang),
             ItemTutupShiftUji($k, '452000.00', penutup: $kasirLain),
-            ItemTutupShiftUji($k, '452000.00', penutup: $k['Supervisor']),
-        ]))->toBe([['Ditolak', 'TanpaIzin'], ['Ditolak', 'BukanShiftSendiri'], ['Diterima', null]]);
+        ]))->toBe([['Ditolak', 'TanpaIzin'], ['Diterima', null]]);
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
-        expect(AmbilShiftUji($k['UuidShift'])->DitutupOleh)->toBe($k['Supervisor']->Id);
+        $shift = AmbilShiftUji($k['UuidShift']);
+        expect($shift->DitutupOleh)->toBe($kasirLain->Id)
+            ->and($shift->PerluTinjauan)->toBeTrue()
+            ->and($shift->AlasanTinjauan)->toContain('Serah terima');
     });
 
     it('validasi: pecahan ≠ kas aktual, waktu sebelum buka / di masa depan, metode non-tunai tidak dikenal atau tunai, ringkasan hilang', function (): void {

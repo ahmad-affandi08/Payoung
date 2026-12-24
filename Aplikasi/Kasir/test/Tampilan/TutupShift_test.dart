@@ -98,10 +98,51 @@ void main() {
 
       await Ketuk(tester, find.text('Selesai'));
       await Tunggu(tester, const Duration(seconds: 1));
+      // D-451: setelah tutup shift kasir keluar dan harus masuk lagi dengan PIN.
+      expect(find.byKey(const ValueKey('PilihKasir')), findsOneWidget);
+      await PilihKasir(tester, 'Rina Wulandari');
+      await Tunggu(tester, const Duration(seconds: 1));
+      await KetikPin(tester, KasusPin(0)['Pin']! as String);
       expect(find.text('Buka shift | Rina Wulandari'), findsOneWidget);
+      // D-452: modal awal shift berikutnya disarankan dari sisa laci yang baru dihitung.
+      expect(find.byKey(const ValueKey('KasAwalDariSisa')), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Modal awal (kas awal)'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.widgetWithText(TextField, 'Modal awal (kas awal)')).controller!.text,
+        contains('455'),
+      );
       await Lepas(tester, u);
     });
   }
+
+  for (final (nama, ukuran) in [('360', ukuranHp), ('1280', ukuranDesktop)]) {
+    testWidgets('lebar $nama dp: kasir lain masuk saat shift Rina terbuka → tawaran serah terima (D-452)', (
+      tester,
+    ) async {
+      final u = await MasukRuangKerja(tester, ukuran: ukuran, kasir: 'Budi Santoso', indeksPin: 1);
+      await Tunggu(tester, const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('SerahTerimaShift')), findsOneWidget);
+      expect(find.text('Shift Rina Wulandari masih terbuka'), findsOneWidget);
+
+      await Ketuk(tester, find.byKey(const ValueKey('MulaiSerahTerima')));
+      expect(find.byKey(const ValueKey('TutupShift')), findsOneWidget);
+      await Lepas(tester, u);
+    });
+  }
+
+  testWidgets('serah terima bisa dilewati; pemilik shift sendiri tidak ditawari', (tester) async {
+    final u = await MasukRuangKerja(tester, kasir: 'Budi Santoso', indeksPin: 1);
+    await Tunggu(tester, const Duration(seconds: 1));
+    await Ketuk(tester, find.byKey(const ValueKey('LanjutShiftLain')));
+    expect(find.byKey(const ValueKey('SerahTerimaShift')), findsNothing);
+    expect(find.byKey(const ValueKey('TutupShift')), findsNothing);
+    await Lepas(tester, u);
+
+    final sendiri = await MasukRuangKerja(tester);
+    await Tunggu(tester, const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('SerahTerimaShift')), findsNothing);
+    await Lepas(tester, sendiri);
+  });
 
   testWidgets('selisih di atas toleransi: wajib alasan lalu PIN supervisor ber-izin shift.selisih.setujui', (
     tester,
@@ -207,6 +248,11 @@ void main() {
       await Tunggu(tester, const Duration(seconds: 1));
       await Ketuk(tester, find.text('Selesai'));
       await Tunggu(tester, const Duration(seconds: 1));
+      // D-451: setelah tutup shift kasir keluar dan harus masuk lagi dengan PIN.
+      expect(find.byKey(const ValueKey('PilihKasir')), findsOneWidget);
+      await PilihKasir(tester, 'Rina Wulandari');
+      await Tunggu(tester, const Duration(seconds: 1));
+      await KetikPin(tester, KasusPin(0)['Pin']! as String);
       expect(find.text('Buka shift | Rina Wulandari'), findsOneWidget);
 
       await Ketuk(tester, find.byKey(const ValueKey('BukaUlangShift')));

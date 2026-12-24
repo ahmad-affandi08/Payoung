@@ -36,6 +36,7 @@ class _LayarBukaShiftState extends ConsumerState<LayarBukaShift> {
   bool _sibuk = false;
   String? _galat;
   BarisShift? _shiftTerakhir;
+  bool _kasDariSisa = false;
 
   @override
   void initState() {
@@ -46,7 +47,15 @@ class _LayarBukaShiftState extends ConsumerState<LayarBukaShift> {
   Future<void> _MuatShiftTerakhir() async {
     final shift = await ref.read(penyediaLayananShift).AmbilShiftBisaDibukaUlang();
     if (mounted) {
-      setState(() => _shiftTerakhir = shift);
+      setState(() {
+        _shiftTerakhir = shift;
+        // D-452: modal awal disarankan dari sisa laci shift yang baru ditutup hari ini (bisa diubah kasir).
+        final sisa = Uang.Dari(shift?.KasAktual ?? '0');
+        if (_kasAwal.text.isEmpty && sisa.Bandingkan(Uang.Nol()) > 0) {
+          MasukanUang.Isi(_kasAwal, sisa);
+          _kasDariSisa = true;
+        }
+      });
     }
   }
 
@@ -197,6 +206,15 @@ class _LayarBukaShiftState extends ConsumerState<LayarBukaShift> {
                                 autofocus: true,
                                 galat: _galat,
                               ),
+                              if (_kasDariSisa && _shiftTerakhir != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: TokenJarak.jarak4),
+                                  child: Text(
+                                    'Terisi dari sisa laci shift ${_shiftTerakhir!.NamaKasir}. Hitung ulang, ubah bila berbeda.',
+                                    key: const ValueKey('KasAwalDariSisa'),
+                                    style: teks.bodySmall?.copyWith(color: warna.teksSekunder),
+                                  ),
+                                ),
                               const SizedBox(height: TokenJarak.jarak12),
                               Wrap(
                                 spacing: TokenJarak.jarak8,

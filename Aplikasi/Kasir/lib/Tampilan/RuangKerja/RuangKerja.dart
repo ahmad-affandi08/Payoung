@@ -141,6 +141,7 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
 
   /// Panel shift yang sedang terbuka (F-11: tutup shift atau laporan X); null = tertutup.
   _PanelShift? _panelShift;
+  String? _kasirDitawariSerahTerima;
 
   /// Panel void/retur yang sedang terbuka (F-09); null = tertutup.
   _PanelPenjualan? _panelPenjualan;
@@ -195,7 +196,50 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
     _MulaiHitungDiam();
     ref.listenManual(penyediaModeKasir, (_, _) => _SesuaikanBeranda());
     ref.listenManual(penyediaModeMeja, (_, _) => _SesuaikanBeranda());
+    _CekSerahTerima();
   }
+
+  /// D-452: kasir yang masuk saat shift kasir lain masih terbuka (bukan shift bersama) ditawari serah terima: hitung
+  /// laci lalu tutup shift itu, kemudian membuka shift sendiri. Sekali per kasir; boleh dilewati (ganti kasir sementara).
+  void _CekSerahTerima() => WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final shift = widget.shift;
+    if (!mounted ||
+        _terkunci ||
+        shift == null ||
+        shift.Bersama ||
+        shift.DibukaOleh == widget.kasir.uuid ||
+        _kasirDitawariSerahTerima == widget.kasir.uuid ||
+        !widget.kasir.PunyaIzin(IzinKasir.penjualanBuat)) {
+      return;
+    }
+    _kasirDitawariSerahTerima = widget.kasir.uuid;
+    final serahTerima = await showDialog<bool>(
+      context: context,
+      builder: (konteks) => AlertDialog(
+        key: const ValueKey('SerahTerimaShift'),
+        title: Text('Shift ${shift.NamaKasir} masih terbuka'),
+        content: Text(
+          'Untuk serah terima, hitung uang di laci dan tutup shift ${shift.NamaKasir}. Lalu masuk lagi dengan PIN dan '
+          'buka shift Anda sendiri. Selisih kas tetap dicatat atas shift ${shift.NamaKasir}.',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('LanjutShiftLain'),
+            onPressed: () => Navigator.of(konteks).pop(false),
+            child: Text('Lanjut di shift ${shift.NamaKasir}'),
+          ),
+          FilledButton(
+            key: const ValueKey('MulaiSerahTerima'),
+            onPressed: () => Navigator.of(konteks).pop(true),
+            child: const Text('Serah terima'),
+          ),
+        ],
+      ),
+    );
+    if (serahTerima == true && mounted) {
+      _BukaPanelShift(_PanelShift.Tutup);
+    }
+  });
 
   @override
   void didUpdateWidget(RuangKerja lama) {
@@ -204,6 +248,9 @@ class _RuangKerjaState extends ConsumerState<RuangKerja> {
     // atas nama kasir baru.
     if (widget.kasir.uuid != lama.kasir.uuid) {
       _TutupSemuaPanel();
+    }
+    if (widget.kasir.uuid != lama.kasir.uuid || widget.kunci != lama.kunci) {
+      _CekSerahTerima();
     }
     if (widget.kunci == lama.kunci) {
       return;

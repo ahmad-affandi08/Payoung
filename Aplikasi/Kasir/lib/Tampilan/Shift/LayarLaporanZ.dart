@@ -59,7 +59,11 @@ class LayarLaporanZ extends ConsumerWidget {
           child: SizedBox(
             height: 56,
             child: FilledButton(
-              onPressed: () => ref.read(penyediaLayananTutupShift).SelesaikanLaporanZ(),
+              // D-451: setelah tutup shift kasir keluar; kasir berikutnya (atau dia lagi) masuk dengan PIN.
+              onPressed: () async {
+                await ref.read(penyediaLayananTutupShift).SelesaikanLaporanZ();
+                ref.read(penyediaSesi.notifier).Keluar();
+              },
               child: const Text('Selesai'),
             ),
           ),

@@ -43,8 +43,8 @@ use Illuminate\Support\Facades\DB;
  *   aktual) = `Duplikat`, selain itu `ShiftSudahDitutup`. **Kecuali** ditutup otomatis (D-341): hitungan kas dari
  *   perangkat menggantikannya. Tutupan otomatis dibuka ulang dulu (jurnal selisihnya dibalik, nilai lama masuk audit),
  *   lalu ditutup dengan hitungan perangkat dan ditandai tinjauan.
- * - Penutup: anggota outlet ber-izin `penjualan.buat`; di shift yang bukan bersama (BR-06.2) hanya pembuka shift atau
- *   pemegang `shift.selisih.setujui` (supervisor) (`BukanShiftSendiri`).
+ * - Penutup: anggota outlet ber-izin `penjualan.buat`. Penutup yang bukan pembuka shift (serah terima kasir
+ *   pengganti, D-452) diterima dan shiftnya ditandai `PerluTinjauan`.
  * - `DitutupPada` ≥ `DibukaPada` dan tidak lebih dari 10 menit di masa depan (`WaktuTidakValid`). Hitungan pecahan
  *   (opsional) wajib berjumlah = kas aktual (`PecahanTidakSesuai`). Non-tunai hanya metode non-tunai tenant
  *   (`MetodeBayarTidakDikenal`).
@@ -128,10 +128,6 @@ final class TutupShift
             throw new PelanggaranAturanBisnis('TanpaIzin', "{$penutup->nama} tidak punya izin menutup shift di POS.", 'UuidPengguna', 403);
         }
 
-        if (! $shift->Bersama && $penutup->id !== $shift->DibukaOleh && ! $penutup->CekIzin(IzinTenant::ShiftSelisihSetujui->value)) {
-            throw new PelanggaranAturanBisnis('BukanShiftSendiri', 'Shift hanya bisa ditutup oleh kasir pemilik shift atau supervisor (BR-06.2: shift ini bukan shift bersama).', 'UuidPengguna', 403);
-        }
-
         if ($data->ditutupPada->lessThan(CarbonImmutable::parse($shift->DibukaPada))) {
             throw new PelanggaranAturanBisnis('WaktuTidakValid', 'Waktu tutup shift lebih awal dari waktu buka shift.', 'DitutupPada');
         }
@@ -150,6 +146,12 @@ final class TutupShift
 
         if ($shift->AlasanTinjauan !== null) {
             $tinjauan[] = $shift->AlasanTinjauan;
+        }
+
+        // D-452: serah terima. Kasir pengganti boleh menutup shift kasir lain (BR-06.2), selisihnya tetap atas shift
+        // itu dan ditandai untuk ditinjau; yang tercatat sebagai penutup adalah kasir yang menghitung laci.
+        if (! $shift->Bersama && $penutup->id !== $shift->DibukaOleh) {
+            $tinjauan[] = "Serah terima: ditutup oleh {$penutup->nama}, bukan pembuka shift";
         }
 
         if (! $laporan->kasSeharusnya->SamaDengan($data->ringkasanKasSeharusnya)) {

@@ -12,7 +12,7 @@
 
 **Aturan Bisnis:**
 - BR-06.1 Satu perangkat hanya punya satu shift terbuka. Satu kasir boleh punya satu shift terbuka per outlet.
-- BR-06.2 Mode opsional **"shift bersama"**: beberapa kasir berbagi satu laci (umum di kafe kecil). Transaksi tetap mencatat user kasir.
+- BR-06.2 Mode opsional **"shift bersama"**: beberapa kasir berbagi satu laci (umum di kafe kecil). Transaksi tetap mencatat user kasir. Di shift yang bukan bersama, kasir pengganti tetap boleh menutup shift kasir lain lewat **serah terima** (D-452): shift ditandai `PerluTinjauan`.
 - BR-06.3 Shift bisa dibuka offline (lihat §18).
 - BR-06.4 Kas keluar di atas batas butuh PIN supervisor.
 

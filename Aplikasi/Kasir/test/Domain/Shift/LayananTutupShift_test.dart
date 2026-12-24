@@ -293,28 +293,22 @@ void main() {
     },
   );
 
-  test(
-    'ditolak: pesanan tertahan, pecahan ≠ kas aktual, kasir lain di shift bukan bersama. Supervisor boleh',
-    () async {
-      await Siapkan();
-      await u.penjualan.TahanPesanan(KeranjangContoh(), rina, Uang.DariBulat(67100));
-      await expectLater(
-        u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(442100)),
-        GalatDengan('PesananTertahan'),
-      );
-      final tertahan = (await u.repositoriPenjualan.PantauPesananTertahan().first).single;
-      await u.repositoriPenjualan.HapusPesananTertahan(tertahan.Uuid);
+  test('ditolak: pesanan tertahan, pecahan ≠ kas aktual. Kasir lain boleh menutup shift yang bukan miliknya (serah terima, D-452)', () async {
+    await Siapkan();
+    await u.penjualan.TahanPesanan(KeranjangContoh(), rina, Uang.DariBulat(67100));
+    await expectLater(
+      u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(442100)),
+      GalatDengan('PesananTertahan'),
+    );
+    final tertahan = (await u.repositoriPenjualan.PantauPesananTertahan().first).single;
+    await u.repositoriPenjualan.HapusPesananTertahan(tertahan.Uuid);
 
-      await expectLater(
-        u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(442100), pecahan: {100000: 4}),
-        GalatDengan('PecahanTidakSesuai'),
-      );
-      await expectLater(
-        u.tutupShift.TutupShift(shift: shift, penutup: sari, kasAktual: Uang.DariBulat(442100)),
-        GalatDengan('BukanShiftSendiri'),
-      );
-      await u.tutupShift.TutupShift(shift: shift, penutup: budi, kasAktual: Uang.DariBulat(442100));
-      expect((await DataOutboxTutup())['UuidPengguna'], budi.uuid);
-    },
-  );
+    await expectLater(
+      u.tutupShift.TutupShift(shift: shift, penutup: rina, kasAktual: Uang.DariBulat(442100), pecahan: {100000: 4}),
+      GalatDengan('PecahanTidakSesuai'),
+    );
+    await u.tutupShift.PeriksaBolehTutup(shift, sari);
+    await u.tutupShift.TutupShift(shift: shift, penutup: sari, kasAktual: Uang.DariBulat(442100));
+    expect((await DataOutboxTutup())['UuidPengguna'], sari.uuid);
+  });
 }

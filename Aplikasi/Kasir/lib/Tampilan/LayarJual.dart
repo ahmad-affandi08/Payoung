@@ -1363,6 +1363,95 @@ class _LayarJualState extends ConsumerState<LayarJual> {
     }
   }
 
+  /// D-453: di outlet bermode meja, Tahan menawarkan dua jalur. "Simpan pesanan" membuat pesanan terbuka tanpa meja
+  /// (masuk dapur, bisa ditambah, dibayar nanti), "Tahan sementara" hanya memarkir keranjang di perangkat ini.
+  Future<void> _PilihCaraTahan() async {
+    if (!(ref.read(penyediaModeMeja).value ?? false)) {
+      await _Tahan();
+      return;
+    }
+    final pilihan = await showDialog<String>(
+      context: context,
+      builder: (konteks) => AlertDialog(
+        key: const ValueKey('PilihCaraTahan'),
+        title: const Text('Tahan pesanan ini'),
+        content: const Text(
+          'Simpan pesanan: masuk ke daftar pesanan tanpa meja dan dikirim ke dapur, bisa ditambah dan dibayar nanti.\n\n'
+          'Tahan sementara: hanya disimpan di perangkat ini, tidak dikirim ke dapur.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(konteks).pop(), child: const Text('Batal')),
+          OutlinedButton(
+            key: const ValueKey('PilihTahanSementara'),
+            onPressed: () => Navigator.of(konteks).pop('Tahan'),
+            child: const Text('Tahan sementara'),
+          ),
+          FilledButton(
+            key: const ValueKey('PilihSimpanPesanan'),
+            onPressed: () => Navigator.of(konteks).pop('Simpan'),
+            child: const Text('Simpan pesanan'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    switch (pilihan) {
+      case 'Tahan':
+        await _Tahan();
+      case 'Simpan':
+        await _SimpanSebagaiPesanan();
+    }
+  }
+
+  Future<void> _SimpanSebagaiPesanan() async {
+    final draf = ref.read(penyediaKeranjang);
+    if (draf.CekKosong) {
+      _TampilPesan('Keranjang masih kosong.');
+      return;
+    }
+    if (draf.tukar != null ||
+        draf.praPesan != null ||
+        draf.reservasi != null ||
+        draf.perintahKerja != null ||
+        draf.laundry != null) {
+      _TampilPesan(
+        'Transaksi jenis ini tidak bisa disimpan sebagai pesanan. Selesaikan pembayarannya atau tahan sementara.',
+      );
+      return;
+    }
+    if (draf.baris.any((b) => b.diskon != null)) {
+      _TampilPesan('Diskon item pesanan diberikan saat bayar. Hapus diskon item dulu, lalu simpan pesanan.');
+      return;
+    }
+    final isian = await showDialog<IsianPesanan>(
+      context: context,
+      builder: (_) => DialogIsianPesanan(
+        judul: 'Simpan pesanan',
+        labelWajib: true,
+        awal: IsianPesanan(jumlahTamu: 1, label: draf.namaPemesan),
+        labelTombol: 'Simpan pesanan',
+      ),
+    );
+    if (isian == null || !mounted) {
+      return;
+    }
+    try {
+      final k = await ref.read(penyediaKonteksPenjualan.future);
+      final pesanan = await ref
+          .read(penyediaLayananPesananMeja)
+          .Buka(kasir: widget.kasir, k: k, label: isian.label, jumlahTamu: isian.jumlahTamu, kanal: draf.kanal);
+      // Item di keranjang jadi ronde pertama pesanan lalu dikirim ke dapur lewat jalur yang sama dengan pesanan meja.
+      ref
+          .read(penyediaKeranjang.notifier)
+          .Ganti(draf.Salin(pesananMeja: () => KonteksPesananMeja.DariPesanan(pesanan)));
+      await _KirimDapur();
+    } on GalatKasir catch (galat) {
+      _TampilPesan(galat.pesan);
+    }
+  }
+
   Future<void> _Tahan() async {
     final keranjang = ref.read(penyediaKeranjang);
     if (keranjang.tukar != null) {
@@ -2088,7 +2177,7 @@ class _LayarJualState extends ConsumerState<LayarJual> {
           ? null
           : () => pesanan == null && widget.modePelayan
                 ? widget.saatKeMeja?.call()
-                : unawaited(pesanan == null ? _Tahan() : _KirimDapur()),
+                : unawaited(pesanan == null ? _PilihCaraTahan() : _KirimDapur()),
       saatKosongkan: () => unawaited(pesanan == null ? _KonfirmasiBatal() : _TutupPesanan()),
       saatBayar: widget.modePelayan ? null : _BukaBayar,
       saatPelanggan: widget.modePelayan ? null : _BukaPelanggan,

@@ -158,8 +158,7 @@ class PratinjauTutupShift {
 }
 
 /// Tutup shift & laporan shift di perangkat (Rincian F-11), berlaku offline. Aturan sama dengan server agar kasir
-/// langsung tahu bila ditolak: pesanan tertahan diselesaikan dulu, BR-06.2 hanya pemilik shift/supervisor di shift
-/// bukan bersama, pecahan = kas aktual, |selisih| > `ToleransiSelisihKas` → alasan (≥ 5 karakter) + penyetuju ber-izin
+/// langsung tahu bila ditolak: pesanan tertahan diselesaikan dulu, pecahan = kas aktual, |selisih| > `ToleransiSelisihKas` → alasan (≥ 5 karakter) + penyetuju ber-izin
 /// `shift.selisih.setujui` (kasir yang sendiri ber-izin menyetujui dirinya, sama dengan diskon F-07). Shift + entri
 /// outbox `Shift.Tutup` disimpan dalam satu transaksi SQLite; outbox FIFO mengirimnya setelah penjualan & kas shift.
 class LayananTutupShift {
@@ -346,16 +345,11 @@ class LayananTutupShift {
     toleransi: await AmbilToleransi(),
   );
 
-  /// Pemeriksaan sebelum formulir tutup shift dibuka: izin, BR-06.2, dan pesanan tertahan.
+  /// Pemeriksaan sebelum formulir tutup shift dibuka: izin dan pesanan tertahan. D-452: kasir pengganti boleh menutup
+  /// shift kasir lain (serah terima), server menandainya untuk ditinjau.
   Future<void> PeriksaBolehTutup(BarisShift shift, StafLokal penutup) async {
     if (!penutup.PunyaIzin(IzinKasir.penjualanBuat)) {
       throw GalatKasir('TanpaIzin', '${penutup.nama} tidak punya izin menutup shift.');
-    }
-    if (!shift.Bersama && penutup.uuid != shift.DibukaOleh && !penutup.PunyaIzin(IzinKasir.shiftSelisihSetujui)) {
-      throw GalatKasir(
-        'BukanShiftSendiri',
-        'Shift ini milik ${shift.NamaKasir}. Hanya kasir pemilik shift atau supervisor yang bisa menutupnya.',
-      );
     }
     final tertahan = await repositoriPenjualan.HitungPesananTertahan();
     if (tertahan > 0) {

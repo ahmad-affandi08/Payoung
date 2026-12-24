@@ -256,6 +256,47 @@ void main() {
     await Lepas(tester, u);
   });
 
+  for (final (nama, ukuran) in [('360', ukuranHp), ('1280', ukuranDesktop)]) {
+    testWidgets(
+      'D-453 Tahan di layar Jual ($nama dp): Simpan pesanan tanpa meja masuk dapur, Tahan sementara tetap lokal',
+      (tester) async {
+        final u = await MasukKasir(tester, ukuran);
+        await Ketuk(tester, find.text('Jual').last);
+        await Ketuk(tester, Ubin('Americano Panas'));
+        if (ukuran.width < 600) {
+          await Ketuk(tester, find.textContaining('Keranjang |').first);
+        }
+        await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Tahan'));
+        expect(find.byKey(const ValueKey('PilihCaraTahan')), findsOneWidget);
+
+        await Ketuk(tester, find.byKey(const ValueKey('PilihSimpanPesanan')));
+        await tester.enterText(find.widgetWithText(TextField, 'Nama pemesan / nomor antre'), 'Pak Budi');
+        await Ketuk(tester, find.widgetWithText(FilledButton, 'Simpan pesanan'));
+        expect(find.text('Pesanan Pak Budi disimpan & dikirim ke dapur.'), findsOneWidget);
+        expect(find.byType(LayarMeja).hitTestable(), findsOneWidget);
+        expect(find.text('Pak Budi'), findsWidgets);
+        final outbox = await AmbilOutbox(tester, u);
+        expect(outbox.where((o) => o.jenis == 'PesananTerbuka.Buka'), hasLength(1));
+        expect(outbox.firstWhere((o) => o.jenis == 'PesananTerbuka.Tambah').data['KirimDapur'], true);
+
+        // Tunggu pesan sebelumnya hilang supaya tidak menutupi tombol Tahan.
+        await Tunggu(tester, const Duration(seconds: 5));
+        await Ketuk(tester, find.text('Jual').last);
+        await Ketuk(tester, Ubin('Americano Panas'));
+        if (ukuran.width < 600) {
+          await Ketuk(tester, find.textContaining('Keranjang |').first);
+        }
+        await Ketuk(tester, find.widgetWithText(OutlinedButton, 'Tahan'));
+        expect(find.byKey(const ValueKey('PilihCaraTahan')), findsOneWidget);
+        await Ketuk(tester, find.byKey(const ValueKey('PilihTahanSementara')));
+        expect(find.text('Pesanan ditahan. Buka lagi lewat tombol Tertahan.'), findsOneWidget);
+        expect((await AmbilOutbox(tester, u)).where((o) => o.jenis == 'PesananTerbuka.Buka'), hasLength(1));
+        expect(tester.takeException(), isNull);
+        await Lepas(tester, u);
+      },
+    );
+  }
+
   testWidgets('D-385 kembali ke Meja dengan item belum disimpan menawarkan Simpan (1280dp)', (tester) async {
     final u = await MasukKasir(tester, ukuranDesktop);
     await Ketuk(tester, find.text('Meja'));
