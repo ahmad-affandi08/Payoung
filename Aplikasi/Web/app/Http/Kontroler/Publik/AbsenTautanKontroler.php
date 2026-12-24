@@ -27,6 +27,7 @@ use App\Domain\Tenant\Kueri\ProfilTenant;
 use App\Http\Kontroler\Kontroler;
 use App\Http\Permintaan\Absensi\PembacaKirimanAbsensi;
 use App\Http\Respons\ResponsPwaAbsensi;
+use App\Http\Respons\ResponsSlipGaji;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -86,7 +87,7 @@ final class AbsenTautanKontroler extends Kontroler
             $props = $slip->Ambil($karyawan, $rekap);
             abort_if($props === null, 404);
 
-            return Inertia::render('Publik/SlipGaji', $props + ['AlamatKembali' => url("/{$slugTenant}/absen/{$tokenAbsen}")])->toResponse($permintaan);
+            return ResponsSlipGaji::Kirim($permintaan, 'Publik/SlipGaji', $props + ['AlamatKembali' => url("/{$slugTenant}/absen/{$tokenAbsen}")]);
         });
     }
 

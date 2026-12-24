@@ -10,6 +10,7 @@ const Maya: BarisGajiKaryawan = {
     UuidKaryawan: '01J9KRY0000000000000000001',
     Nama: 'Maya Puspitasari Handayani',
     Jabatan: 'Penata rambut senior',
+    LabelPeriode: 'Oktober 2026',
     GajiPokok: '3250000.00',
     UpahHarian: null,
     HariMasuk: null,
@@ -46,6 +47,7 @@ function BuatProps(status: 'Draf' | 'Disetujui' | 'Dibayar', baris: BarisGajiKar
         },
         Baris: baris,
         Usaha: { Nama: 'Salon Cantik Nusantara', Npwp: null },
+        UnduhPdf: '?format=pdf',
     };
 }
 
@@ -76,6 +78,13 @@ describe('Slip gaji (F-18, v3.35)', () => {
         expect(screen.getAllByRole('article')).toHaveLength(2);
         expect(screen.getAllByText('Draf, belum dibayar')).toHaveLength(2);
         expect(screen.getByText('Slip gaji 2 karyawan')).toBeTruthy();
+    });
+
+    it('D-450: periode mengikuti masa kerja karyawan dan tombolnya mengunduh PDF', () => {
+        render(<HalamanSlipGaji {...BuatProps('Draf', [{ ...Maya, LabelPeriode: '20–23 Desember 2026' }])} />);
+
+        expect(screen.getByText('Periode 20–23 Desember 2026')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Unduh PDF' }).getAttribute('href')).toBe('?format=pdf');
     });
 
     it('D-376: tunjangan dirinci (harian × hari, prorata), gaji pokok prorata berlabel, disetujui tetap bertanda belum dibayar, jalan kembali ke Absen', () => {

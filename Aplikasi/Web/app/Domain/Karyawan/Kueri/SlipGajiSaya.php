@@ -39,19 +39,19 @@ final class SlipGajiSaya
      */
     public function Daftar(Karyawan $karyawan): array
     {
-        $baris = RekapGajiBaris::query()->where('IdKaryawan', $karyawan->Id)->pluck('Bersih', 'IdRekapGaji');
+        $baris = RekapGajiBaris::query()->where('IdKaryawan', $karyawan->Id)->get();
 
         return array_values(RekapGaji::query()
-            ->whereKey($baris->keys()->all())
+            ->whereKey($baris->pluck('IdRekapGaji')->all())
             ->where('Status', StatusRekapGaji::Dibayar->value)
             ->orderByDesc('TanggalMulai')
             ->limit(self::JUMLAH_TERAKHIR)
             ->get()
             ->map(fn (RekapGaji $r): array => [
                 'UuidRekap' => $r->Uuid,
-                'LabelPeriode' => $r->AmbilLabel(),
+                'LabelPeriode' => DaftarRekapGaji::AmbilLabelPeriode($r, $baris->firstOrFail('IdRekapGaji', $r->Id), $karyawan),
                 'TanggalBayar' => $r->TanggalBayar?->toDateString(),
-                'Bersih' => (string) ($baris[$r->Id] ?? '0.00'),
+                'Bersih' => $baris->firstOrFail('IdRekapGaji', $r->Id)->Bersih,
             ])->all());
     }
 

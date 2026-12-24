@@ -31,6 +31,7 @@ const baris: BarisGajiKaryawan = {
     UuidKaryawan: 'KR1',
     Nama: 'Dewi Junior',
     Jabatan: 'Terapis',
+    LabelPeriode: 'Oktober 2026',
     GajiPokok: '1000000.00',
     UpahHarian: null,
     HariMasuk: null,

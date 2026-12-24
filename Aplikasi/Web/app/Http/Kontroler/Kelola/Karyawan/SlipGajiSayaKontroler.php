@@ -7,8 +7,11 @@ namespace App\Http\Kontroler\Kelola\Karyawan;
 use App\Domain\Karyawan\Kueri\SlipGajiSaya;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
+use App\Http\Respons\ResponsSlipGaji;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Slip gaji milik sendiri dari menu akun (F-18, D-379): untuk karyawan berakun yang tidak memakai halaman Absen (Manajer,
@@ -27,12 +30,12 @@ final class SlipGajiSayaKontroler extends DasarKelolaKontroler
         ]);
     }
 
-    public function Detail(string $rekap, SlipGajiSaya $slip): Response
+    public function Detail(Request $permintaan, string $rekap, SlipGajiSaya $slip): SymfonyResponse
     {
         $props = $slip->Ambil($this->CariKaryawan($slip), $rekap);
         abort_if($props === null, 404);
 
-        return Inertia::render('Kelola/Absen/Slip', $props + ['AlamatKembali' => '/kelola/slip-gaji', 'LabelKembali' => 'Kembali ke slip gaji saya']);
+        return ResponsSlipGaji::Kirim($permintaan, 'Kelola/Absen/Slip', $props + ['AlamatKembali' => '/kelola/slip-gaji', 'LabelKembali' => 'Kembali ke slip gaji saya']);
     }
 
     private function CariKaryawan(SlipGajiSaya $slip): Karyawan

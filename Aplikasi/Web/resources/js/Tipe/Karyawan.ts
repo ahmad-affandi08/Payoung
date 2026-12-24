@@ -429,6 +429,8 @@ export type BarisGajiKaryawan = {
     UuidKaryawan: string;
     Nama: string;
     Jabatan: string | null;
+    /** D-450: periode di slip, mengikuti masa kerja bila mulai/berhenti di tengah rekap. */
+    LabelPeriode: string;
     GajiPokok: string;
     /** D-219: hanya karyawan berupah per hari masuk (GajiPokok = UpahHarian × HariMasuk). */
     UpahHarian: string | null;
@@ -510,6 +512,8 @@ export type PropsSlipGaji = {
     Rekap: Pick<BarisRekapGaji, 'Uuid' | 'Periode' | 'LabelPeriode' | 'Status' | 'TanggalBayar'>;
     Baris: BarisGajiKaryawan[];
     Usaha: { Nama: string | null; Npwp: string | null };
+    /** D-450: alamat relatif untuk mengunduh slip ini sebagai PDF. */
+    UnduhPdf: string;
     AlamatKembali?: string;
     /** D-379: teks tautan kembali (bawaan "Kembali ke halaman Absen"). */
     LabelKembali?: string;

@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
-import Tombol from '@/Komponen/Formulir/Tombol';
+import { Button } from '@/Komponen/Ui/button';
 import JudulHalaman from '@/Komponen/Umpan/JudulHalaman';
 import { FormatPersen, LabelProgramBpjs } from '@/Fitur/Karyawan/LabelBpjs';
 import { FormatDurasi } from '@/Fitur/Karyawan/PeriksaJadwal';
@@ -47,7 +47,7 @@ function Slip({ baris, props }: { baris: BarisGajiKaryawan; props: PropsSlipGaji
                 </div>
                 <div className="text-right">
                     <p className="text-subjudul font-semibold">Slip Gaji</p>
-                    <p>Periode {Rekap.LabelPeriode}</p>
+                    <p>Periode {baris.LabelPeriode}</p>
                     {Rekap.TanggalBayar ? <p>Dibayar {FormatTanggal(Rekap.TanggalBayar)}</p> : null}
                 </div>
             </header>
@@ -175,8 +175,8 @@ function LabelTunjangan(t: RincianTunjanganGaji): string {
 }
 
 /**
- * Slip gaji per karyawan (F-18 bagian 3, v3.35) dari rekap gaji: satu slip per halaman kertas, untuk dicetak atau
- * disimpan PDF. Tanpa kerangka aplikasi supaya yang keluar di kertas hanya slipnya. Slip yang belum dibayar diberi tanda
+ * Slip gaji per karyawan (F-18 bagian 3, v3.35) dari rekap gaji: satu slip per halaman, diunduh sebagai PDF
+ * dari server (`views/Karyawan/SlipGaji.blade.php`, D-450; isinya harus sama dengan lembar ini). Tanpa kerangka aplikasi supaya yang keluar di kertas hanya slipnya. Slip yang belum dibayar diberi tanda
  * karena angkanya masih bisa berubah. D-376: dipakai juga halaman Absen karyawan (slip miliknya sendiri, dengan jalan
  * kembali ke halaman Absen).
  */
@@ -196,7 +196,11 @@ export default function LembarSlipGaji(props: PropsSlipGaji) {
                     {satu ? `Slip gaji ${satu.Nama}` : `Slip gaji ${String(props.Baris.length)} karyawan`}
                 </JudulHalaman>
                 <div className="ml-auto">
-                    <Tombol onClick={() => window.print()}>Cetak atau simpan PDF</Tombol>
+                    <Button asChild>
+                        <a href={props.UnduhPdf} download>
+                            Unduh PDF
+                        </a>
+                    </Button>
                 </div>
             </div>
             {props.Baris.map((b) => (

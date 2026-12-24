@@ -50,6 +50,38 @@ it('slip gaji: semua karyawan atau satu karyawan, nilai sama dengan baris rekap'
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip?karyawan=01J9KRY0000000000000000099")->assertNotFound();
 });
 
+it('D-450: periode slip mengikuti masa kerja karyawan yang berhenti di tengah rekap, dan ?format=pdf langsung mengunduh PDF', function (): void {
+    $k = BantuanPenjualan::Siapkan($this, 'Kedai Slip Pdf');
+    BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $intan = Karyawan::query()->create(['Nama' => 'Intan Lenia', 'Jabatan' => 'Kasir', 'GajiPokok' => '700000', 'SiklusGaji' => 'Mingguan', 'IdOutlet' => $k['Outlet']->Id, 'TanggalBerhentiKerja' => '2026-10-21']);
+    Karyawan::query()->create(['Nama' => 'Dewi Lestari', 'GajiPokok' => '1000000', 'SiklusGaji' => 'Mingguan', 'IdOutlet' => $k['Outlet']->Id]);
+    $this->post('/kelola/karyawan/gaji', ['Siklus' => 'Mingguan', 'Periode' => '2026-10-19'])->assertRedirect();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $alamat = '/kelola/karyawan/gaji/'.RekapGaji::query()->sole()->Uuid.'/slip';
+
+    $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+        ->where('Rekap.LabelPeriode', '19–25 Oktober 2026')
+        ->where('Baris.0.LabelPeriode', '19–25 Oktober 2026')
+        ->where('Baris.1.LabelPeriode', '19–21 Oktober 2026')
+        ->where('UnduhPdf', '?format=pdf'));
+
+    $satu = $this->get("{$alamat}?karyawan={$intan->Uuid}&format=pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($satu->headers->get('Content-Disposition'))->toStartWith('attachment; filename="Slip Gaji Intan Lenia - ')
+        ->and($satu->getContent())->toStartWith('%PDF-')
+        ->and(preg_match_all('#/Type /Page\b#', (string) $satu->getContent()))->toBe(1);
+
+    if (is_string($simpan = getenv('SIMPAN_SLIP'))) {
+        file_put_contents($simpan, $satu->getContent());
+    }
+
+    expect(preg_match_all('#/Type /Page\b#', (string) $this->get("{$alamat}?format=pdf")->assertOk()->getContent()))->toBe(2);
+
+    // Tanggal kerja yang diubah setelah rekap dibuat tidak mengubah periode slip menjadi keliru.
+    $intan->update(['TanggalBerhentiKerja' => '2026-10-19']);
+    $this->get("{$alamat}?karyawan={$intan->Uuid}")->assertInertia(fn (AssertableInertia $h) => $h->where('Baris.0.LabelPeriode', '19–25 Oktober 2026'));
+});
+
 it('slip gaji hanya untuk karyawan.kelola dan tidak bocor antar tenant', function (): void {
     $a = BantuanPenjualan::Siapkan($this, 'Salon Slip A');
     BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Pemilik);
@@ -61,8 +93,10 @@ it('slip gaji hanya untuk karyawan.kelola dan tidak bocor antar tenant', functio
 
     BantuanPersediaan::MasukSebagai($this, $a['Tenant']->Id, PeranTenantBawaan::Supervisor);
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip")->assertForbidden();
+    $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip?format=pdf")->assertForbidden();
 
     $b = BantuanPenjualan::Siapkan($this, 'Salon Slip B');
     BantuanPersediaan::MasukSebagai($this, $b['Tenant']->Id, PeranTenantBawaan::Pemilik);
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip")->assertNotFound();
+    $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip?format=pdf")->assertNotFound();
 });

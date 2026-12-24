@@ -15,6 +15,7 @@ use App\Domain\Bersama\Tenant\KonteksTenant;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusKaryawan;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
+use App\Domain\Karyawan\Layanan\PenghitungGajiProrata;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Karyawan\Model\RekapGajiBaris;
@@ -107,7 +108,7 @@ final class DaftarRekapGaji
     public function AmbilDetail(RekapGaji $rekap): array
     {
         $baris = RekapGajiBaris::query()->where('IdRekapGaji', $rekap->Id)->get();
-        $karyawan = Karyawan::query()->whereKey($baris->pluck('IdKaryawan')->all())->get(['Id', 'Uuid', 'Nama', 'Jabatan'])->keyBy('Id');
+        $karyawan = Karyawan::query()->whereKey($baris->pluck('IdKaryawan')->all())->get(['Id', 'Uuid', 'Nama', 'Jabatan', 'TanggalMulaiKerja', 'TanggalBerhentiKerja'])->keyBy('Id');
         $sisa = [];
 
         foreach ($this->kasbon->AmbilAktifPerKaryawan(array_values(array_map('intval', $baris->pluck('IdKaryawan')->all()))) as $id => $daftar) {
@@ -122,6 +123,7 @@ final class DaftarRekapGaji
             'UuidKaryawan' => $karyawan->get($b->IdKaryawan)->Uuid ?? '',
             'Nama' => $karyawan->get($b->IdKaryawan)->Nama ?? '',
             'Jabatan' => $karyawan->get($b->IdKaryawan)->Jabatan ?? null,
+            'LabelPeriode' => self::AmbilLabelPeriode($rekap, $b, $karyawan->get($b->IdKaryawan)),
             'GajiPokok' => $b->GajiPokok,
             'UpahHarian' => $b->UpahHarian,
             'HariMasuk' => $b->HariMasuk,
@@ -158,6 +160,26 @@ final class DaftarRekapGaji
             ],
             'Baris' => array_values($hasil->all()),
         ];
+    }
+
+    /**
+     * Periode di slip satu karyawan (D-450): yang mulai atau berhenti kerja di tengah rekap memakai masa kerjanya, bukan
+     * rentang rekap. Tanggal kerja yang diubah setelah rekap dibuat (hari prorata tidak cocok lagi) = rentang rekap.
+     */
+    public static function AmbilLabelPeriode(RekapGaji $rekap, RekapGajiBaris $baris, ?Karyawan $karyawan): string
+    {
+        $dari = $rekap->TanggalMulai->toDateString();
+        $sampai = $rekap->TanggalSelesai->toDateString();
+
+        if ($karyawan === null || $baris->HariProrata === null
+            || $baris->HariProrata !== PenghitungGajiProrata::HitungHariKerja($karyawan->TanggalMulaiKerja, $karyawan->TanggalBerhentiKerja, CarbonImmutable::parse($dari), CarbonImmutable::parse($sampai))) {
+            return $rekap->AmbilLabel();
+        }
+
+        return PenjagaKunciPeriode::FormatRentang(
+            max($dari, $karyawan->TanggalMulaiKerja?->toDateString() ?? $dari),
+            min($sampai, $karyawan->TanggalBerhentiKerja?->toDateString() ?? $sampai),
+        );
     }
 
     /**

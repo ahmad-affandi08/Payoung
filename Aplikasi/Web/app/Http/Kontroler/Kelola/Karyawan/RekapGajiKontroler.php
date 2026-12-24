@@ -22,6 +22,7 @@ use App\Domain\Organisasi\Enum\IzinTenant;
 use App\Domain\Organisasi\Kueri\AksesPengguna;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use App\Http\Kontroler\Kelola\DasarKelolaKontroler;
+use App\Http\Respons\ResponsSlipGaji;
 use App\Http\Respons\ResponsTabel;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -200,9 +201,9 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
 
     /**
      * v3.35: slip gaji per karyawan untuk dicetak atau disimpan PDF (satu slip per halaman kertas). Tanpa `?karyawan=`
-     * semua karyawan rekap ini. Draf tetap bisa dicetak sebagai pratinjau, bertanda DRAF.
+     * semua karyawan rekap ini. Draf tetap bisa dicetak sebagai pratinjau, bertanda DRAF. `?format=pdf` mengunduh PDF (D-450).
      */
-    public function Slip(string $rekap, Request $permintaan, DaftarRekapGaji $daftar, ProfilTenant $profil): Response
+    public function Slip(string $rekap, Request $permintaan, DaftarRekapGaji $daftar, ProfilTenant $profil): SymfonyResponse
     {
         $model = RekapGaji::query()->where('Uuid', $rekap)->firstOrFail();
         $detail = $daftar->AmbilDetail($model);
@@ -213,7 +214,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         abort_if($baris === [], 404);
         $usaha = $profil->Ambil($this->IdTenant());
 
-        return Inertia::render('Kelola/Karyawan/SlipGaji', [
+        return ResponsSlipGaji::Kirim($permintaan, 'Kelola/Karyawan/SlipGaji', [
             'Rekap' => $detail['Rekap'],
             'Baris' => $baris,
             'Usaha' => ['Nama' => $usaha['Nama'], 'Npwp' => $usaha['Npwp']],
