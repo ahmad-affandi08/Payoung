@@ -87,6 +87,13 @@ function PropsDetail(status: BarisRekapGaji['Status'] = 'Draf', setujui = true):
     };
 }
 
+const opsiKaryawan: PropsDaftarRekapGaji['OpsiKaryawan'] = [
+    { Uuid: 'K1', Nama: 'Intan', Siklus: 'Bulanan', TanggalBerhenti: '2026-09-23' },
+    { Uuid: 'K2', Nama: 'Panji', Siklus: 'Bulanan', TanggalBerhenti: null },
+    { Uuid: 'K3', Nama: 'Sudah lama berhenti', Siklus: 'Bulanan', TanggalBerhenti: '2026-08-01' },
+    { Uuid: 'K4', Nama: 'Orang mingguan', Siklus: 'Mingguan', TanggalBerhenti: null },
+];
+
 describe('Rekap gaji (F-18 bagian 3)', () => {
     beforeEach(() => AturHalamanUji({}, '/kelola/karyawan/gaji'));
     afterEach(() => cleanup());
@@ -104,6 +111,7 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
                     { Nilai: 'Bulanan', Label: 'Bulanan' },
                     { Nilai: 'Mingguan', Label: 'Mingguan' },
                 ]}
+                OpsiKaryawan={opsiKaryawan}
                 UsulanMingguan={usulanMingguan}
             />,
         );
@@ -113,8 +121,35 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
         expect(kirimanForm.at(-1)).toMatchObject({
             metode: 'post',
             url: '/kelola/karyawan/gaji',
-            data: { Siklus: 'Bulanan', Periode: '', Dari: '2026-09-20', Sampai: '2026-10-19' },
+            data: { Siklus: 'Bulanan', Dari: '2026-09-20', Sampai: '2026-10-19', Karyawan: [] },
         });
+    });
+
+    it('daftar: rekap untuk karyawan tertentu wajib memilih, dan daftarnya mengikuti siklus dan tanggal (D-454)', () => {
+        RenderUji(
+            <HalamanRekapGaji
+                Rekap={BuatHasilTabel([{ ...rekap, LabelKaryawan: 'Panji' }])}
+                UsulanBulanan={{ Dari: '2026-09-20', Sampai: '2026-10-19' }}
+                OpsiStatus={[{ Nilai: 'Draf', Label: 'Draf' }]}
+                OpsiSiklus={[{ Nilai: 'Bulanan', Label: 'Bulanan' }]}
+                OpsiKaryawan={opsiKaryawan}
+                UsulanMingguan={usulanMingguan}
+            />,
+        );
+        expect(screen.getAllByText('Panji').length).toBeGreaterThan(0);
+        fireEvent.click(screen.getByRole('button', { name: 'Buat rekap gaji' }));
+        fireEvent.click(screen.getByRole('combobox', { name: /Karyawan/ }));
+        fireEvent.click(screen.getByRole('option', { name: 'Pilih karyawan tertentu' }));
+        expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+
+        const sebelum = kirimanForm.length;
+        fireEvent.click(screen.getByRole('button', { name: 'Buat draf' }));
+        expect(screen.getByText('Pilih minimal satu karyawan.')).toBeTruthy();
+        expect(kirimanForm.length).toBe(sebelum);
+
+        fireEvent.click(screen.getByRole('checkbox', { name: /Intan \(berhenti/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Buat draf' }));
+        expect(kirimanForm.at(-1)).toMatchObject({ data: { Siklus: 'Bulanan', Karyawan: ['K1'] } });
     });
 
     it('daftar: pilih siklus mingguan mengirim tanggal mulai usulan. Pengingat tampil bila rentang sudah lewat (D-219)', () => {
@@ -125,6 +160,7 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
                 { Nilai: 'Bulanan' as const, Label: 'Bulanan' },
                 { Nilai: 'Mingguan' as const, Label: 'Mingguan' },
             ],
+            OpsiKaryawan: opsiKaryawan,
             UsulanMingguan: { ...usulanMingguan, JumlahKaryawan: 3, SudahLewat: true },
         };
         RenderUji(<HalamanRekapGaji Rekap={BuatHasilTabel([rekap])} {...props} />);
@@ -136,7 +172,7 @@ describe('Rekap gaji (F-18 bagian 3)', () => {
         expect(kirimanForm.at(-1)).toMatchObject({
             metode: 'post',
             url: '/kelola/karyawan/gaji',
-            data: { Siklus: 'Mingguan', Periode: '2026-10-19' },
+            data: { Siklus: 'Mingguan', Dari: '2026-10-19', Sampai: '2026-10-25', Karyawan: [] },
         });
     });
 

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 
 import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
+import GrupCentang from '@/Komponen/Formulir/GrupCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import PemilihTanggal from '@/Komponen/Tanggal/PemilihTanggal';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -26,6 +27,14 @@ const kolom: KolomTabel<BarisRekapGaji>[] = [
         header: 'Periode',
         meta: { label: 'Periode', prioritas: 'utama', wajib: true, kelasSel: 'text-teks-utama' },
         cell: ({ row }) => row.original.LabelPeriode,
+    },
+    {
+        id: 'LabelKaryawan',
+        accessorKey: 'LabelKaryawan',
+        header: 'Karyawan',
+        enableSorting: false,
+        meta: { label: 'Karyawan', prioritas: 'penting' },
+        cell: ({ row }) => row.original.LabelKaryawan ?? '—',
     },
     {
         id: 'Siklus',
@@ -79,8 +88,8 @@ const kolom: KolomTabel<BarisRekapGaji>[] = [
 ];
 
 /**
- * Rekap gaji (F-18 bagian 3, D-219, D-439): satu rekap per bulan atau rentang tanggal sebulan (karyawan bergaji bulanan) atau per tujuh hari (karyawan
- * bergaji mingguan) berisi gaji pokok atau upah harian, komisi bersih, tambahan, dan potongan kasbon per karyawan.
+ * Rekap gaji (F-18 bagian 3, D-219, D-439): periode bebas sampai sebulan (karyawan bergaji bulanan) atau sampai tujuh hari
+ * (karyawan bergaji mingguan), untuk semua karyawan atau yang dipilih saja (D-454), berisi gaji pokok atau upah harian, komisi bersih, tambahan, dan potongan kasbon per karyawan.
  * Draf bisa diubah; setelah dibayar dijurnal dan tidak bisa diubah lagi.
  */
 export default function HalamanRekapGaji({
@@ -88,6 +97,7 @@ export default function HalamanRekapGaji({
     UsulanBulanan,
     OpsiStatus,
     OpsiSiklus,
+    OpsiKaryawan,
     UsulanMingguan,
 }: PropsDaftarRekapGaji) {
     const [buat, AturBuat] = useState(false);
@@ -139,6 +149,7 @@ export default function HalamanRekapGaji({
                 <FormBuat
                     bulanan={UsulanBulanan}
                     opsiSiklus={OpsiSiklus}
+                    opsiKaryawan={OpsiKaryawan}
                     usulan={UsulanMingguan}
                     saatSelesai={() => AturBuat(false)}
                 />
@@ -147,91 +158,134 @@ export default function HalamanRekapGaji({
     );
 }
 
+type IsianBuat = { Siklus: SiklusGaji; Dari: string; Sampai: string; Karyawan: string[] };
+
+/** Buat draf rekap (D-454): periode bebas sampai satu siklus, untuk semua karyawan atau yang dipilih saja. */
 function FormBuat({
     bulanan,
     opsiSiklus,
+    opsiKaryawan,
     usulan,
     saatSelesai,
 }: {
     bulanan: PropsDaftarRekapGaji['UsulanBulanan'];
     opsiSiklus: PropsDaftarRekapGaji['OpsiSiklus'];
+    opsiKaryawan: PropsDaftarRekapGaji['OpsiKaryawan'];
     usulan: PropsDaftarRekapGaji['UsulanMingguan'];
     saatSelesai: () => void;
 }) {
-    const formulir = useForm<{ Siklus: SiklusGaji; Periode: string; Dari: string; Sampai: string }>({
-        Siklus: 'Bulanan',
-        Periode: '',
-        ...bulanan,
-    });
-    const galat = formulir.errors;
-    const mingguan = formulir.data.Siklus === 'Mingguan';
+    const [cakupan, AturCakupan] = useState<'Semua' | 'Pilih'>('Semua');
+    const [belumPilih, AturBelumPilih] = useState(false);
+    const formulir = useForm<IsianBuat>({ Siklus: 'Bulanan', ...bulanan, Karyawan: [] });
+    const { data } = formulir;
+    const galat: Partial<Record<string, string>> = formulir.errors;
+    const mingguan = data.Siklus === 'Mingguan';
+    const pilihan = opsiKaryawan.filter(
+        (k) => k.Siklus === data.Siklus && (k.TanggalBerhenti === null || k.TanggalBerhenti >= data.Dari),
+    );
+    // Yang tercentang lalu hilang dari daftar (tanggal mulai diganti) tidak ikut dikirim.
+    const terpilih = data.Karyawan.filter((uuid) => pilihan.some((k) => k.Uuid === uuid));
 
-    const GantiSiklus = (nilai: string) => {
-        const berikut: SiklusGaji = nilai === 'Mingguan' ? 'Mingguan' : 'Bulanan';
-        formulir.setData({ ...formulir.data, Siklus: berikut, Periode: berikut === 'Mingguan' ? usulan.Usulan : '' });
-    };
+    const GantiSiklus = (nilai: string) =>
+        formulir.setData(
+            nilai === 'Mingguan'
+                ? { Siklus: 'Mingguan', Dari: usulan.Usulan, Sampai: usulan.UsulanSelesai, Karyawan: [] }
+                : { Siklus: 'Bulanan', ...bulanan, Karyawan: [] },
+        );
 
     const Kirim = (peristiwa: FormEvent) => {
         peristiwa.preventDefault();
+
+        if (cakupan === 'Pilih' && terpilih.length === 0) {
+            AturBelumPilih(true);
+
+            return;
+        }
+
+        formulir.transform((isi) => ({ ...isi, Karyawan: cakupan === 'Pilih' ? terpilih : [] }));
         formulir.post(alamat, { preserveScroll: true, onSuccess: saatSelesai });
     };
 
     return (
         <DialogFormulir
             judul="Buat rekap gaji"
-            keterangan={
-                mingguan
-                    ? 'Draf berisi karyawan aktif bergaji mingguan dan yang mendapat komisi di rentang tujuh hari itu.'
-                    : 'Draf berisi karyawan aktif bergaji bulanan dan yang mendapat komisi di rentang tanggal itu.'
-            }
+            keterangan="Tanggal yang sudah masuk rekap lain otomatis dilewati, jadi tidak ada yang digaji dua kali."
             saatTutup={saatSelesai}
         >
             <form onSubmit={Kirim} className="flex flex-col gap-4" noValidate>
                 <BidangPilihan
                     label="Siklus gaji"
-                    nilai={formulir.data.Siklus}
+                    nilai={data.Siklus}
                     opsi={opsiSiklus}
                     saatBerubah={GantiSiklus}
-                    galat={formulir.errors.Siklus}
+                    galat={galat.Siklus}
                     required
                 />
-                {mingguan ? (
-                    <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <PemilihTanggal
-                            label="Mulai tanggal"
-                            nilai={formulir.data.Periode}
-                            saatBerubah={(nilai) => formulir.setData('Periode', nilai)}
-                            galat={formulir.errors.Periode}
+                            label="Dari tanggal"
+                            nilai={data.Dari}
+                            saatBerubah={(nilai) => formulir.setData('Dari', nilai)}
+                            galat={galat.Dari ?? galat.Periode}
                             required
                         />
-                        <p className="text-keterangan text-teks-sekunder">
-                            Rekap mencakup tujuh hari sejak tanggal ini. Usulan: {usulan.LabelUsulan}, sehari setelah
-                            rekap mingguan terakhir.
-                        </p>
+                        <PemilihTanggal
+                            label="Sampai tanggal"
+                            nilai={data.Sampai}
+                            saatBerubah={(nilai) => formulir.setData('Sampai', nilai)}
+                            galat={galat.Sampai}
+                            required
+                        />
                     </div>
-                ) : (
-                    <div className="flex flex-col gap-1">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <PemilihTanggal
-                                label="Dari tanggal"
-                                nilai={formulir.data.Dari}
-                                saatBerubah={(nilai) => formulir.setData('Dari', nilai)}
-                                galat={galat.Dari ?? galat.Periode}
-                                required
-                            />
-                            <PemilihTanggal
-                                label="Sampai tanggal"
-                                nilai={formulir.data.Sampai}
-                                saatBerubah={(nilai) => formulir.setData('Sampai', nilai)}
-                                galat={galat.Sampai}
+                    <p className="text-keterangan text-teks-sekunder">
+                        {mingguan
+                            ? 'Paling lama 7 hari. Kurang dari seminggu dihitung per hari.'
+                            : 'Paling lama 31 hari. Kurang dari sebulan dihitung per hari.'}
+                    </p>
+                </div>
+                <BidangPilihan
+                    label="Karyawan"
+                    nilai={cakupan}
+                    opsi={[
+                        { Nilai: 'Semua', Label: 'Semua karyawan' },
+                        { Nilai: 'Pilih', Label: 'Pilih karyawan tertentu' },
+                    ]}
+                    saatBerubah={(nilai) => AturCakupan(nilai === 'Pilih' ? 'Pilih' : 'Semua')}
+                    galat={cakupan === 'Semua' ? galat.Karyawan : undefined}
+                    required
+                />
+                {cakupan === 'Pilih' ? (
+                    pilihan.length === 0 ? (
+                        <p className="text-keterangan text-teks-sekunder">
+                            Tidak ada karyawan bergaji {mingguan ? 'mingguan' : 'bulanan'} di tanggal ini.
+                        </p>
+                    ) : (
+                        <div className="max-h-72 overflow-y-auto">
+                            <GrupCentang
+                                legenda="Yang dibuatkan gaji"
+                                opsi={pilihan.map((k) => ({
+                                    nilai: k.Uuid,
+                                    label:
+                                        k.TanggalBerhenti === null
+                                            ? k.Nama
+                                            : `${k.Nama} (berhenti ${FormatTanggal(k.TanggalBerhenti)})`,
+                                }))}
+                                terpilih={terpilih}
+                                saatBerubah={(nilai) => {
+                                    AturBelumPilih(false);
+                                    formulir.setData('Karyawan', nilai);
+                                }}
+                                galat={
+                                    belumPilih
+                                        ? 'Pilih minimal satu karyawan.'
+                                        : (galat.Karyawan ?? galat['Karyawan.0'])
+                                }
                                 required
                             />
                         </div>
-                        <p className="text-keterangan text-teks-sekunder">
-                            Sepanjang sebulan (28 sampai 31 hari), boleh lintas bulan sesuai tanggal gajian.
-                        </p>
-                    </div>
-                )}
+                    )
+                ) : null}
                 <DialogFooter className="sm:justify-start">
                     <Tombol type="submit" memproses={formulir.processing}>
                         Buat draf

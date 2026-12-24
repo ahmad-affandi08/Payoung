@@ -40,12 +40,16 @@ use App\Domain\Karyawan\Model\TunjanganKaryawan;
 use App\Domain\Tenant\Kueri\ProfilTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * F-18 bagian 3 rekap gaji (EMP-06), bulanan atau mingguan (D-219):
- * - **Buat** draf `Bulanan` (bulan kalender `YYYY-MM`, atau tanggal Dari–Sampai bebas 28–31 hari untuk gajian yang
- *   tidak mengikuti bulan kalender, `Periode` = bulan tanggal Sampai, D-439) atau `Mingguan` rentang tujuh hari sejak
- *   tanggal mulai `YYYY-MM-DD`. Tidak mulai setelah hari ini dan tidak boleh beririsan dengan rekap bersiklus sama: baris untuk karyawan aktif **bersiklus sama** yang punya gaji pokok atau komisi di rentang itu. Karyawan
+ * - **Buat** draf `Bulanan` (bulan kalender `YYYY-MM`, atau tanggal Dari–Sampai bebas sampai 31 hari, `Periode` = bulan
+ *   tanggal Sampai, D-439) atau `Mingguan` (tujuh hari sejak `YYYY-MM-DD`, atau Dari–Sampai bebas sampai tujuh hari). Tidak
+ *   mulai setelah hari ini. Baris untuk karyawan aktif **bersiklus sama** yang punya gaji pokok atau komisi di rentang itu,
+ *   atau hanya karyawan yang dipilih (D-454). Tanggal yang sudah ada di rekap lain (draf, disetujui, atau dibayar, siklus apa
+ *   pun) dilewati **per karyawan**, jadi satu tanggal tidak pernah digaji dua kali, dan karyawan yang seluruh tanggalnya
+ *   sudah digaji tidak masuk draf. Rentang kurang dari satu siklus digaji per hari kalender. Karyawan
  *   berdasar `PerHariMasuk` digaji upah per hari × hari masuk (absensi + cuti berbayar berjadwal, bisa diubah selama
  *   draf) dan tidak kena potongan tidak masuk. Komisi = komisi bersih (komisi − dibatalkan) tanggal bisnis periode.
  *   Potongan kasbon awal = min(sisa kasbon aktif, gaji kotor). Audit `rekap-gaji.buat`.
@@ -67,7 +71,7 @@ use Illuminate\Support\Facades\DB;
  *   Karyawan bergaji tetap yang mulai atau berhenti kerja di tengah rentang digaji pokok × hari kerja ÷ hari kalender;
  *   tunjangan `Tetap` ikut prorata, tunjangan `PerHariMasuk` × hari masuk. Karyawan nonaktif yang berhenti di rentang
  *   itu tetap masuk rekap.
- * - **Iuran BPJS (D-380, hanya rekap bulanan):** bila dinyalakan di Aturan gaji, karyawan yang ikut dihitung iurannya
+ * - **Iuran BPJS (D-380, hanya rekap bulanan):** bila dinyalakan di Aturan gaji dan rentangnya sebulan penuh, karyawan yang ikut dihitung iurannya
  *   dari upah sebulan (gaji pokok tetap tanpa prorata, atau upah harian × hari masuk, ditambah tunjangan tetap) dengan
  *   tarif `TarifBpjsBerlaku` pada awal periode. Bagian pekerja memotong gaji bersih lebih dulu dari kasbon; bila gaji
  *   tidak cukup, kekurangannya ditanggung usaha (`DitanggungUsaha` di rincian). Bagian usaha jadi beban. J-18.2: Dr
@@ -77,6 +81,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class KelolaRekapGaji
 {
+    /** @var array<string, array{Hadir: array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int}>, HariMasuk: array<int, int>}> */
+    private array $kehadiranRentang = [];
+
     public function __construct(
         private readonly KonteksTenant $konteks,
         private readonly ProfilTenant $profil,
@@ -94,41 +101,48 @@ final class KelolaRekapGaji
         private readonly PenyediaAkunPeran $akunPeran,
     ) {}
 
-    public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan, ?string $dari = null, ?string $sampai = null): RekapGaji
+    /**
+     * @param  list<string>  $uuidKaryawan  D-454: karyawan pilihan, kosong = semua karyawan bersiklus sama
+     */
+    public function Buat(string $periode, int $idPengguna, SiklusGaji $siklus = SiklusGaji::Bulanan, ?string $dari = null, ?string $sampai = null, array $uuidKaryawan = []): RekapGaji
     {
-        if ($siklus === SiklusGaji::Bulanan && $dari !== null && $sampai !== null) {
-            [$awal, $akhir] = $this->TentukanRentangBebas($dari, $sampai);
-            $periode = $akhir->format('Y-m');
+        $uuidKaryawan = array_values(array_unique($uuidKaryawan));
+        $this->kehadiranRentang = [];
+
+        if ($dari !== null && $sampai !== null) {
+            [$awal, $akhir] = $this->TentukanRentangBebas($dari, $sampai, $siklus);
+            $periode = $siklus === SiklusGaji::Bulanan ? $akhir->format('Y-m') : $awal->toDateString();
         } else {
             [$awal, $akhir] = $this->TentukanRentang($periode, $siklus);
         }
 
-        return DB::transaction(function () use ($periode, $awal, $akhir, $idPengguna, $siklus): RekapGaji {
-            if (RekapGaji::query()->where('Periode', $periode)->lockForUpdate()->exists()) {
-                throw new PelanggaranAturanBisnis('RekapSudahAda', "Rekap gaji {$periode} sudah dibuat.", 'Periode');
-            }
-
-            $bertabrakan = RekapGaji::query()->where('Siklus', $siklus->value)
-                ->where('TanggalMulai', '<=', $akhir->toDateString())->where('TanggalSelesai', '>=', $awal->toDateString())
-                ->lockForUpdate()->first();
-
-            if ($bertabrakan !== null) {
-                throw new PelanggaranAturanBisnis('RentangBertabrakan', 'Rentang ini beririsan dengan rekap gaji '.mb_strtolower($siklus->AmbilLabel()).' '.$bertabrakan->AmbilLabel().'. Pilih tanggal mulai setelah rekap itu.', 'Periode');
-            }
-
+        return DB::transaction(function () use ($periode, $awal, $akhir, $idPengguna, $siklus, $uuidKaryawan): RekapGaji {
             $komisi = $this->komisi->AmbilBersihPerKaryawan($awal->toDateString(), $akhir->toDateString());
             $karyawan = Karyawan::query()
                 ->where('SiklusGaji', $siklus->value)
-                ->where(fn ($k) => $k->where('Status', StatusKaryawan::Aktif->value)->orWhereIn('Id', array_keys($komisi))
-                    ->orWhereBetween('TanggalBerhentiKerja', [$awal->toDateString(), $akhir->toDateString()]))
-                ->orderBy('Nama')
-                ->get();
-            $hadir = $this->kehadiran->Hitung($awal->toDateString(), $akhir->toDateString(), $this->HariIni());
+                ->when($uuidKaryawan !== [], fn ($k) => $k->whereIn('Uuid', $uuidKaryawan))
+                ->when($uuidKaryawan === [], fn ($k) => $k->where(fn ($k) => $k->where('Status', StatusKaryawan::Aktif->value)->orWhereIn('Id', array_keys($komisi))
+                    ->orWhereBetween('TanggalBerhentiKerja', [$awal->toDateString(), $akhir->toDateString()])))
+                ->orderBy('Id')
+                // Satu gembok per karyawan, urut Id: dua rekap yang dibuat bersamaan tidak bisa menggaji tanggal yang sama.
+                ->lockForUpdate()
+                ->get()
+                ->sortBy('Nama', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+
+            if ($uuidKaryawan !== [] && $karyawan->count() !== count($uuidKaryawan)) {
+                throw new PelanggaranAturanBisnis('KaryawanTidakDikenal', 'Sebagian karyawan yang dipilih tidak ada di siklus gaji ini. Muat ulang halaman.', 'Karyawan');
+            }
+
+            $terpakai = $this->AmbilRentangTerpakai(array_values(array_map('intval', $karyawan->pluck('Id')->all())), $awal, $akhir);
+            $lewat = $karyawan->filter(fn (Karyawan $k): bool => PenghitungGajiProrata::KurangiRentang($awal, $akhir, $terpakai[$k->Id]['Rentang'] ?? []) === []);
+
+            // Karyawan yang dipilih sendiri tidak boleh hilang diam-diam dari draf.
+            if ($uuidKaryawan !== [] && $lewat->isNotEmpty()) {
+                throw new PelanggaranAturanBisnis('SudahDigaji', $lewat->pluck('Nama')->implode(', ').' sudah masuk rekap gaji lain untuk seluruh tanggal ini.', 'Karyawan');
+            }
+
             $tunjangan = TunjanganKaryawan::query()->whereIn('IdKaryawan', $karyawan->pluck('Id')->all())->orderBy('Urutan')->orderBy('Id')->get()->groupBy('IdKaryawan');
-            // D-440: dihitung untuk semua karyawan supaya hari masuk tampil juga bagi yang digaji tetap.
-            $hariMasuk = $this->kehadiran->HitungHariMasuk($awal->toDateString(), $akhir->toDateString());
-            $jumlahHari = (int) $awal->diffInDays($akhir) + 1;
-            $bpjs = $siklus === SiklusGaji::Bulanan ? $this->SiapkanBpjs($awal->toDateString()) : null;
             $sisaKasbon = $this->HitungSisaKasbon(array_values(array_map('intval', $karyawan->pluck('Id')->all())));
             $rekap = RekapGaji::query()->create([
                 'Periode' => $periode,
@@ -136,15 +150,29 @@ final class KelolaRekapGaji
                 'TanggalMulai' => $awal->toDateString(),
                 'TanggalSelesai' => $akhir->toDateString(),
                 'Status' => StatusRekapGaji::Draf,
+                'SemuaKaryawan' => $uuidKaryawan === [],
                 'DibuatOleh' => $idPengguna,
             ]);
+            $jumlahHari = $rekap->HitungJumlahHari();
+            $pembagi = $rekap->HitungPembagiHari();
+            $bpjs = $siklus === SiklusGaji::Bulanan && $rekap->CekSiklusPenuh() ? $this->SiapkanBpjs($awal->toDateString()) : null;
+            $jumlahBaris = 0;
 
             foreach ($karyawan as $k) {
+                $rentang = PenghitungGajiProrata::KurangiRentang($awal, $akhir, $terpakai[$k->Id]['Rentang'] ?? []);
+
+                if ($rentang === []) {
+                    continue;
+                }
+
+                // D-440: hari masuk dihitung untuk semua karyawan supaya tampil juga bagi yang digaji tetap.
+                ['Hadir' => $hadir, 'HariMasuk' => $hariMasuk] = $this->AmbilKehadiran($rentang);
+                $terpotong = ($terpakai[$k->Id]['Rentang'] ?? []) !== [];
                 $pokok = Uang::Dari($k->GajiPokok ?? '0');
                 $upahHarian = null;
                 $hari = null;
                 $hariHadir = isset($hariMasuk[$k->Id]) ? min($hariMasuk[$k->Id], $jumlahHari) : null;
-                $hariKerja = PenghitungGajiProrata::HitungHariKerja($k->TanggalMulaiKerja, $k->TanggalBerhentiKerja, $awal, $akhir);
+                $hariKerja = PenghitungGajiProrata::HitungHariKerjaRentang($k->TanggalMulaiKerja, $k->TanggalBerhentiKerja, $rentang);
                 $masuk = min($hariMasuk[$k->Id] ?? 0, $jumlahHari);
 
                 if ($k->DasarGaji === DasarGaji::PerHariMasuk) {
@@ -152,17 +180,17 @@ final class KelolaRekapGaji
                     $hari = $masuk;
                     $pokok = $upahHarian->Kali($hari);
                 } else {
-                    $pokok = PenghitungGajiProrata::Prorata($pokok, $hariKerja, $jumlahHari);
+                    $pokok = PenghitungGajiProrata::Prorata($pokok, $hariKerja, $pembagi);
                 }
 
                 $tunj = PenghitungGajiProrata::HitungTunjangan(
                     array_values(($tunjangan[$k->Id] ?? collect())->map(fn (TunjanganKaryawan $t): array => ['Nama' => $t->Nama, 'Dasar' => $t->Dasar->value, 'Nilai' => (string) $t->Jumlah])->all()),
                     $hariKerja,
-                    $jumlahHari,
+                    $pembagi,
                     $masuk,
                 );
 
-                $nilaiKomisi = Uang::Dari($komisi[$k->Id] ?? '0');
+                $nilaiKomisi = $terpotong ? $this->HitungKomisi($k->Id, $rentang) : Uang::Dari($komisi[$k->Id] ?? '0');
                 $h = $hadir[$k->Id] ?? ['TerlambatMenit' => 0, 'LemburMenit' => 0, 'HariTidakMasuk' => 0, 'HariBerjadwal' => 0];
                 $lembur = PenghitungTarifKehadiran::HitungLembur($k, $h['LemburMenit']);
 
@@ -181,7 +209,8 @@ final class KelolaRekapGaji
                 // D-380: iuran BPJS bagian pekerja dipotong sebelum kasbon; tunjangan tetap dihitung penuh (tanpa prorata).
                 $iuran = ['Pekerja' => Uang::Nol(), 'PemberiKerja' => Uang::Nol(), 'Rincian' => null];
 
-                if ($bpjs !== null) {
+                // Iuran sebulan hanya sekali: rekap lain yang beririsan dan sudah memuat iurannya tidak dihitung ulang (D-454).
+                if ($bpjs !== null && ! ($terpakai[$k->Id]['AdaBpjs'] ?? false)) {
                     $upahBpjs = ($k->DasarGaji === DasarGaji::PerHariMasuk ? $pokok : Uang::Dari($k->GajiPokok ?? '0'))->Tambah(self::JumlahTunjanganTetap($tunj['Rincian']));
                     $iuran = self::BatasiIuran(PenghitungIuranBpjs::Hitung($upahBpjs, $bpjs['Tarif'], self::ProgramBpjsKaryawan($bpjs['Aturan'], $k)), $sisaKotor);
                     $sisaKotor = $sisaKotor->Kurangi($iuran['Pekerja']);
@@ -195,7 +224,8 @@ final class KelolaRekapGaji
                     'GajiPokok' => $pokok->KeString(),
                     'UpahHarian' => $upahHarian?->KeString(),
                     'HariMasuk' => $hari ?? $hariHadir,
-                    'HariProrata' => $hariKerja < $jumlahHari ? $hariKerja : null,
+                    'HariProrata' => $hariKerja < $pembagi ? $hariKerja : null,
+                    'RentangDihitung' => $terpotong ? $rentang : null,
                     'Tunjangan' => $tunj['Total']->KeString(),
                     'RincianTunjangan' => $tunj['Rincian'] === [] ? null : $tunj['Rincian'],
                     'Komisi' => $nilaiKomisi->KeString(),
@@ -213,10 +243,19 @@ final class KelolaRekapGaji
                     'RincianBpjs' => $iuran['Rincian'],
                     'Bersih' => $sisaKotor->Kurangi($potong)->KeString(),
                 ]);
+                $jumlahBaris++;
+            }
+
+            if ($jumlahBaris === 0 && $lewat->isNotEmpty()) {
+                throw new PelanggaranAturanBisnis('RentangBertabrakan', 'Semua karyawan sudah masuk rekap gaji lain untuk tanggal ini. Pilih tanggal lain.', 'Periode');
+            }
+
+            if ($jumlahBaris === 0 && $uuidKaryawan !== []) {
+                throw new PelanggaranAturanBisnis('GajiKosong', 'Tidak ada gaji yang bisa dihitung untuk karyawan dan tanggal ini. Periksa gaji pokok dan tanggal kerjanya.', 'Karyawan');
             }
 
             $this->HitungTotal($rekap);
-            $this->audit->Catat('rekap-gaji.buat', $rekap, nilaiBaru: ['Periode' => $periode, 'Siklus' => $siklus->value]);
+            $this->audit->Catat('rekap-gaji.buat', $rekap, nilaiBaru: ['Periode' => $periode, 'Siklus' => $siklus->value, 'Rentang' => $rekap->AmbilLabel(), 'Karyawan' => $uuidKaryawan === [] ? 'Semua' : $karyawan->pluck('Nama')->implode(', ')]);
 
             return $rekap;
         });
@@ -281,7 +320,7 @@ final class KelolaRekapGaji
 
                 // D-376: tunjangan per hari masuk mengikuti hari masuk yang dikoreksi.
                 if ($baris->RincianTunjangan !== null) {
-                    $tunj = PenghitungGajiProrata::HitungTunjangan($baris->RincianTunjangan, $baris->HariProrata ?? $rekap->HitungJumlahHari(), $rekap->HitungJumlahHari(), $hariMasuk);
+                    $tunj = PenghitungGajiProrata::HitungTunjangan($baris->RincianTunjangan, $baris->HariProrata ?? $rekap->HitungPembagiHari(), $rekap->HitungPembagiHari(), $hariMasuk);
                     $baris->Tunjangan = $tunj['Total']->KeString();
                     $baris->RincianTunjangan = $tunj['Rincian'];
                 }
@@ -382,6 +421,8 @@ final class KelolaRekapGaji
      */
     public function IsiDariAbsensi(RekapGaji $rekap, array $uuidKaryawan): array
     {
+        $this->kehadiranRentang = [];
+
         return DB::transaction(function () use ($rekap, $uuidKaryawan): array {
             $rekap = $this->KunciDraf($rekap);
             $karyawan = Karyawan::query()->whereIn('Uuid', $uuidKaryawan)->get()->keyBy('Id');
@@ -391,17 +432,15 @@ final class KelolaRekapGaji
                 throw new PelanggaranAturanBisnis('BarisTidakDikenal', 'Sebagian karyawan tidak ada di rekap gaji. Muat ulang halaman.', 'Uuid');
             }
 
-            $dari = $rekap->TanggalMulai->toDateString();
-            $sampai = $rekap->TanggalSelesai->toDateString();
-            $hadir = $this->kehadiran->Hitung($dari, $sampai, $this->HariIni());
-            $hariMasuk = $this->kehadiran->HitungHariMasuk($dari, $sampai);
             $jumlahHari = $rekap->HitungJumlahHari();
+            $pembagi = $rekap->HitungPembagiHari();
             $kolomAudit = ['HariMasuk', 'LemburMenit', 'Lembur', 'TerlambatMenit', 'PotonganTerlambat', 'HariTidakMasuk', 'PotonganTidakMasuk', 'PotonganKasbon', 'Bersih'];
             $diubah = 0;
             $tanpaAbsensi = [];
 
             foreach ($baris as $b) {
                 $k = $karyawan->get($b->IdKaryawan) ?? throw new PelanggaranAturanBisnis('BarisTidakDikenal', 'Karyawan ini tidak ada di rekap gaji.');
+                ['Hadir' => $hadir, 'HariMasuk' => $hariMasuk] = $this->AmbilKehadiran($b->AmbilRentang($rekap));
 
                 if (! isset($hariMasuk[$k->Id])) {
                     $tanpaAbsensi[] = $k->Nama;
@@ -418,7 +457,7 @@ final class KelolaRekapGaji
                 }
 
                 if ($b->RincianTunjangan !== null) {
-                    $tunj = PenghitungGajiProrata::HitungTunjangan($b->RincianTunjangan, $b->HariProrata ?? $jumlahHari, $jumlahHari, $b->HariMasuk);
+                    $tunj = PenghitungGajiProrata::HitungTunjangan($b->RincianTunjangan, $b->HariProrata ?? $pembagi, $pembagi, $b->HariMasuk);
                     $b->Tunjangan = $tunj['Total']->KeString();
                     $b->RincianTunjangan = $tunj['Rincian'];
                 }
@@ -618,19 +657,24 @@ final class KelolaRekapGaji
     }
 
     /**
-     * Periode gajian bulanan bertanggal bebas (misal 20 November – 19 Desember). Dibatasi sepanjang satu bulan karena
-     * gaji pokok yang dibayar tetap gaji sebulan.
+     * Periode bertanggal bebas (D-439, D-454), paling panjang satu siklus. Kurang dari satu siklus = gaji per hari kalender.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    private function TentukanRentangBebas(string $dari, string $sampai): array
+    private function TentukanRentangBebas(string $dari, string $sampai, SiklusGaji $siklus): array
     {
         $awal = CarbonImmutable::parse($dari);
         $akhir = CarbonImmutable::parse($sampai);
         $jumlahHari = (int) $awal->diffInDays($akhir, false) + 1;
 
-        if ($jumlahHari < 28 || $jumlahHari > 31) {
-            throw new PelanggaranAturanBisnis('PeriodeTidakValid', 'Periode gaji bulanan harus 28 sampai 31 hari, misal 20 November sampai 19 Desember.', 'Periode');
+        $maks = $siklus === SiklusGaji::Mingguan ? 7 : 31;
+
+        if ($jumlahHari < 1) {
+            throw new PelanggaranAturanBisnis('PeriodeTidakValid', 'Tanggal akhir tidak boleh sebelum tanggal mulai.', 'Sampai');
+        }
+
+        if ($jumlahHari > $maks) {
+            throw new PelanggaranAturanBisnis('PeriodeTidakValid', 'Periode gaji '.mb_strtolower($siklus->AmbilLabel())." paling lama {$maks} hari.", 'Sampai');
         }
 
         if ($awal > $this->HariIni()) {
@@ -638,6 +682,83 @@ final class KelolaRekapGaji
         }
 
         return [$awal, $akhir];
+    }
+
+    /**
+     * Tanggal yang sudah digaji per karyawan di rekap lain yang beririsan (D-454), semua status dan semua siklus.
+     * `AdaBpjs` = salah satunya sudah memuat iuran BPJS. Dibaca dengan kunci supaya melihat rekap yang baru disimpan
+     * transaksi lain.
+     *
+     * @param  list<int>  $idKaryawan
+     * @return array<int, array{Rentang: list<array{Dari: string, Sampai: string}>, AdaBpjs: bool}>
+     */
+    private function AmbilRentangTerpakai(array $idKaryawan, CarbonImmutable $awal, CarbonImmutable $akhir): array
+    {
+        $rekap = RekapGaji::query()->where('TanggalMulai', '<=', $akhir->toDateString())->where('TanggalSelesai', '>=', $awal->toDateString())
+            ->sharedLock()->get()->keyBy('Id');
+        $hasil = [];
+
+        foreach (RekapGajiBaris::query()->whereIn('IdRekapGaji', $rekap->keys()->all())->whereIn('IdKaryawan', $idKaryawan)->sharedLock()->get() as $b) {
+            $rentang = array_values(array_filter(
+                $b->AmbilRentang($rekap->get($b->IdRekapGaji) ?? throw new LogicException('Rekap gaji baris tidak ditemukan.')),
+                fn (array $r): bool => $r['Dari'] <= $akhir->toDateString() && $r['Sampai'] >= $awal->toDateString(),
+            ));
+
+            if ($rentang === []) {
+                continue;
+            }
+
+            $hasil[$b->IdKaryawan] = [
+                'Rentang' => [...($hasil[$b->IdKaryawan]['Rentang'] ?? []), ...$rentang],
+                'AdaBpjs' => ($hasil[$b->IdKaryawan]['AdaBpjs'] ?? false) || $b->RincianBpjs !== null,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Kehadiran semua karyawan untuk sekumpulan rentang tanggal, dijumlahkan. Disimpan per rentang karena hampir semua
+     * karyawan di satu rekap memakai rentang yang sama.
+     *
+     * @param  list<array{Dari: string, Sampai: string}>  $rentang
+     * @return array{Hadir: array<int, array{TerlambatMenit: int, LemburMenit: int, HariTidakMasuk: int, HariBerjadwal: int}>, HariMasuk: array<int, int>}
+     */
+    private function AmbilKehadiran(array $rentang): array
+    {
+        $kunci = serialize($rentang);
+
+        if (isset($this->kehadiranRentang[$kunci])) {
+            return $this->kehadiranRentang[$kunci];
+        }
+
+        $hadir = [];
+        $hariMasuk = [];
+
+        foreach ($rentang as $r) {
+            foreach ($this->kehadiran->Hitung($r['Dari'], $r['Sampai'], $this->HariIni()) as $id => $h) {
+                $hadir[$id] = [
+                    'TerlambatMenit' => ($hadir[$id]['TerlambatMenit'] ?? 0) + $h['TerlambatMenit'],
+                    'LemburMenit' => ($hadir[$id]['LemburMenit'] ?? 0) + $h['LemburMenit'],
+                    'HariTidakMasuk' => ($hadir[$id]['HariTidakMasuk'] ?? 0) + $h['HariTidakMasuk'],
+                    'HariBerjadwal' => ($hadir[$id]['HariBerjadwal'] ?? 0) + $h['HariBerjadwal'],
+                ];
+            }
+
+            foreach ($this->kehadiran->HitungHariMasuk($r['Dari'], $r['Sampai']) as $id => $jumlah) {
+                $hariMasuk[$id] = ($hariMasuk[$id] ?? 0) + $jumlah;
+            }
+        }
+
+        return $this->kehadiranRentang[$kunci] = ['Hadir' => $hadir, 'HariMasuk' => $hariMasuk];
+    }
+
+    /**
+     * @param  list<array{Dari: string, Sampai: string}>  $rentang
+     */
+    private function HitungKomisi(int $idKaryawan, array $rentang): Uang
+    {
+        return array_reduce($rentang, fn (Uang $t, array $r): Uang => $t->Tambah(Uang::Dari($this->komisi->AmbilBersihPerKaryawan($r['Dari'], $r['Sampai'])[$idKaryawan] ?? '0')), Uang::Nol());
     }
 
     /**
@@ -808,7 +929,7 @@ final class KelolaRekapGaji
     {
         $rincian = $baris->RincianBpjs ?? [];
 
-        if ($upahBerubah && $rekap->Siklus === SiklusGaji::Bulanan) {
+        if ($upahBerubah && $rekap->Siklus === SiklusGaji::Bulanan && $rekap->CekSiklusPenuh() && ($baris->RentangDihitung === null || $rincian !== [])) {
             // Program diambil dari aturan & data karyawan sekarang, karena baris yang upahnya 0 saat draf dibuat belum
             // punya rincian sama sekali.
             $bpjs = $this->SiapkanBpjs($rekap->TanggalMulai->toDateString());

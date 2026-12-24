@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $BpjsPemberiKerja D-380: iuran BPJS bagian usaha (beban, di luar gaji kotor)
  * @property list<array<string, string>>|null $RincianBpjs
  * @property int|null $HariProrata D-376: hari kalender bekerja bila gaji pokok diprorata, null = penuh
+ * @property list<array{Dari: string, Sampai: string}>|null $RentangDihitung D-454: tanggal yang digaji di baris ini bila sebagian rentang rekap sudah digaji di rekap lain, null = seluruh rentang
  * @property string $Tambahan
  * @property string $PotonganKasbon
  * @property string $PotonganLain
@@ -51,14 +52,24 @@ final class RekapGajiBaris extends ModelDasar
     protected bool $pakaiUuid = false;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00', 'Tunjangan' => '0.00', 'RincianTunjangan' => null, 'HariProrata' => null, 'BpjsPekerja' => '0.00', 'BpjsPemberiKerja' => '0.00', 'RincianBpjs' => null];
+    protected $attributes = ['Catatan' => null, 'UpahHarian' => null, 'HariMasuk' => null, 'LemburMenit' => 0, 'Lembur' => '0.00', 'TerlambatMenit' => 0, 'PotonganTerlambat' => '0.00', 'HariTidakMasuk' => 0, 'PotonganTidakMasuk' => '0.00', 'Tunjangan' => '0.00', 'RincianTunjangan' => null, 'HariProrata' => null, 'BpjsPekerja' => '0.00', 'BpjsPemberiKerja' => '0.00', 'RincianBpjs' => null, 'RentangDihitung' => null];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['RincianTunjangan' => 'array', 'RincianBpjs' => 'array'];
+        return ['RincianTunjangan' => 'array', 'RincianBpjs' => 'array', 'RentangDihitung' => 'array'];
+    }
+
+    /**
+     * Tanggal yang digaji di baris ini (D-454).
+     *
+     * @return list<array{Dari: string, Sampai: string}>
+     */
+    public function AmbilRentang(RekapGaji $rekap): array
+    {
+        return $this->RentangDihitung ?? [['Dari' => $rekap->TanggalMulai->toDateString(), 'Sampai' => $rekap->TanggalSelesai->toDateString()]];
     }
 
     public function HitungKotor(): Uang

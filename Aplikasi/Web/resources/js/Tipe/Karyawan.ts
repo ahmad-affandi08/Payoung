@@ -401,6 +401,8 @@ export type BarisRekapGaji = {
     TanggalSelesai: string;
     /** Jumlah hari dalam rentang rekap (batas hari masuk upah harian). */
     JumlahHari: number;
+    /** D-454: "Semua karyawan" atau nama karyawan pilihan. Hanya di daftar rekap. */
+    LabelKaryawan?: string;
     Status: StatusRekapGaji;
     LabelStatus: string;
     TotalKotor: string;
@@ -415,6 +417,8 @@ export type PropsDaftarRekapGaji = {
     UsulanBulanan: { Dari: string; Sampai: string };
     OpsiStatus: { Nilai: StatusRekapGaji; Label: string }[];
     OpsiSiklus: { Nilai: SiklusGaji; Label: string }[];
+    /** D-454: karyawan aktif dan yang berhenti setahun terakhir, disaring menurut siklus dan tanggal di formulir. */
+    OpsiKaryawan: { Uuid: string; Nama: string; Siklus: SiklusGaji; TanggalBerhenti: string | null }[];
     /** Usulan rekap mingguan berikutnya: sehari setelah rekap mingguan terakhir (tanpa rekap, Senin pekan ini). */
     UsulanMingguan: {
         Usulan: string;

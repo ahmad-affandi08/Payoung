@@ -56,7 +56,7 @@ final class DaftarRekapGaji
     public function AmbilUsulanMingguan(): array
     {
         $hariIni = CarbonImmutable::parse(CarbonImmutable::now($this->profil->Ambil($this->konteks->Wajib())['ZonaWaktu'])->toDateString());
-        $terakhir = RekapGaji::query()->where('Siklus', SiklusGaji::Mingguan->value)->orderByDesc('TanggalMulai')->first();
+        $terakhir = RekapGaji::query()->where('Siklus', SiklusGaji::Mingguan->value)->where('SemuaKaryawan', true)->orderByDesc('TanggalMulai')->first();
         $mulai = $terakhir === null ? $hariIni->startOfWeek() : CarbonImmutable::parse($terakhir->TanggalSelesai->toDateString())->addDay();
         $selesai = $mulai->addDays(6);
 
@@ -71,13 +71,13 @@ final class DaftarRekapGaji
 
     /**
      * Usulan periode gaji bulanan: sehari setelah rekap bulanan terakhir selama sebulan (jadi tanggal gajian yang dipakai
-     * sebelumnya terbawa), tanpa rekap sebelumnya bulan kalender berjalan.
+     * sebelumnya terbawa), tanpa rekap sebelumnya bulan kalender berjalan. Rekap untuk karyawan pilihan tidak dihitung (D-454).
      *
      * @return array{Dari: string, Sampai: string}
      */
     public function AmbilUsulanBulanan(): array
     {
-        $terakhir = RekapGaji::query()->where('Siklus', SiklusGaji::Bulanan->value)->orderByDesc('TanggalMulai')->first();
+        $terakhir = RekapGaji::query()->where('Siklus', SiklusGaji::Bulanan->value)->where('SemuaKaryawan', true)->orderByDesc('TanggalSelesai')->first();
         $dari = $terakhir === null
             ? CarbonImmutable::parse(CarbonImmutable::now($this->profil->Ambil($this->konteks->Wajib())['ZonaWaktu'])->startOfMonth()->toDateString())
             : CarbonImmutable::parse($terakhir->TanggalSelesai->toDateString())->addDay();
@@ -97,9 +97,47 @@ final class DaftarRekapGaji
             ->when($siklus !== [], fn (Builder $k) => $k->whereIn('Siklus', $siklus))
             ->when($p->cari !== '', fn (Builder $k) => $k->where('Periode', 'like', PenerapKueriTabel::PolaCari($p->cari)));
 
-        return PenerapKueriTabel::Terapkan($kueri, $p, ['TanggalMulai' => 'TanggalMulai', 'TotalBersih' => 'TotalBersih'], fn (Collection $baris): array => array_values($baris->map(
-            fn (RekapGaji $r): array => $this->PetakanRingkas($r),
-        )->all()));
+        return PenerapKueriTabel::Terapkan($kueri, $p, ['TanggalMulai' => 'TanggalMulai', 'TotalBersih' => 'TotalBersih'], function (Collection $baris): array {
+            $nama = $this->AmbilNamaPilihan($baris);
+
+            return array_values($baris->map(fn (RekapGaji $r): array => $this->PetakanRingkas($r) + ['LabelKaryawan' => $nama[$r->Id] ?? 'Semua karyawan'])->all());
+        });
+    }
+
+    /**
+     * Pilihan karyawan di formulir "Buat rekap" (D-454): yang aktif, ditambah yang berhenti dalam setahun terakhir (gaji
+     * terakhirnya mungkin belum dibuat). Layar menyaringnya menurut siklus dan tanggal mulai.
+     *
+     * @return list<array{Uuid: string, Nama: string, Siklus: string, TanggalBerhenti: string|null}>
+     */
+    public function AmbilOpsiKaryawan(): array
+    {
+        return array_values(Karyawan::query()
+            ->where(fn (Builder $k) => $k->where('Status', StatusKaryawan::Aktif->value)->orWhere('TanggalBerhentiKerja', '>=', CarbonImmutable::now()->subYear()->toDateString()))
+            ->orderBy('Nama')
+            ->get(['Uuid', 'Nama', 'SiklusGaji', 'TanggalBerhentiKerja'])
+            ->map(fn (Karyawan $k): array => ['Uuid' => $k->Uuid, 'Nama' => $k->Nama, 'Siklus' => $k->SiklusGaji->value, 'TanggalBerhenti' => $k->TanggalBerhentiKerja?->toDateString()])
+            ->all());
+    }
+
+    /**
+     * Nama karyawan di rekap untuk karyawan pilihan (D-454), paling banyak dua nama lalu jumlah sisanya.
+     *
+     * @param  Collection<int, RekapGaji>  $rekap
+     * @return array<int, string>
+     */
+    private function AmbilNamaPilihan(Collection $rekap): array
+    {
+        $baris = RekapGajiBaris::query()->whereIn('IdRekapGaji', $rekap->where('SemuaKaryawan', false)->pluck('Id')->all())->get(['IdRekapGaji', 'IdKaryawan']);
+        $karyawan = Karyawan::query()->whereKey($baris->pluck('IdKaryawan')->unique()->all())->orderBy('Nama')->pluck('Nama', 'Id');
+        $hasil = [];
+
+        foreach ($baris->groupBy('IdRekapGaji') as $id => $b) {
+            $nama = $karyawan->only($b->pluck('IdKaryawan')->all())->values();
+            $hasil[(int) $id] = $nama->take(2)->implode(', ').($nama->count() > 2 ? ' dan '.($nama->count() - 2).' lainnya' : '');
+        }
+
+        return $hasil;
     }
 
     /**
@@ -164,22 +202,29 @@ final class DaftarRekapGaji
 
     /**
      * Periode di slip satu karyawan (D-450): yang mulai atau berhenti kerja di tengah rekap memakai masa kerjanya, bukan
-     * rentang rekap. Tanggal kerja yang diubah setelah rekap dibuat (hari prorata tidak cocok lagi) = rentang rekap.
+     * rentang rekap, tanpa tanggal yang sudah digaji di rekap lain (D-454). Tanggal kerja yang diubah setelah rekap dibuat (hari prorata tidak cocok lagi) = rentang rekap.
      */
     public static function AmbilLabelPeriode(RekapGaji $rekap, RekapGajiBaris $baris, ?Karyawan $karyawan): string
     {
-        $dari = $rekap->TanggalMulai->toDateString();
-        $sampai = $rekap->TanggalSelesai->toDateString();
+        $rentang = $baris->AmbilRentang($rekap);
 
         if ($karyawan === null || $baris->HariProrata === null
-            || $baris->HariProrata !== PenghitungGajiProrata::HitungHariKerja($karyawan->TanggalMulaiKerja, $karyawan->TanggalBerhentiKerja, CarbonImmutable::parse($dari), CarbonImmutable::parse($sampai))) {
+            || $baris->HariProrata !== PenghitungGajiProrata::HitungHariKerjaRentang($karyawan->TanggalMulaiKerja, $karyawan->TanggalBerhentiKerja, $rentang)) {
             return $rekap->AmbilLabel();
         }
 
-        return PenjagaKunciPeriode::FormatRentang(
-            max($dari, $karyawan->TanggalMulaiKerja?->toDateString() ?? $dari),
-            min($sampai, $karyawan->TanggalBerhentiKerja?->toDateString() ?? $sampai),
-        );
+        $label = [];
+
+        foreach ($rentang as $r) {
+            $dari = max($r['Dari'], $karyawan->TanggalMulaiKerja?->toDateString() ?? $r['Dari']);
+            $sampai = min($r['Sampai'], $karyawan->TanggalBerhentiKerja?->toDateString() ?? $r['Sampai']);
+
+            if ($dari <= $sampai) {
+                $label[] = PenjagaKunciPeriode::FormatRentang($dari, $sampai);
+            }
+        }
+
+        return $label === [] ? $rekap->AmbilLabel() : implode(' dan ', $label);
     }
 
     /**

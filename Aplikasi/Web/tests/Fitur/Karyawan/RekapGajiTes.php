@@ -50,12 +50,13 @@ function SaldoAkunGaji(int $idAkun): string
 }
 
 describe('F-18 bagian 3 rekap gaji', function (): void {
-    it('D-439: gaji bulanan bisa bertanggal bebas sepanjang sebulan dan tidak boleh beririsan', function (): void {
+    it('D-439: gaji bulanan bisa bertanggal bebas sepanjang sebulan, tanggal yang sudah digaji tidak dihitung lagi (D-454)', function (): void {
         $k = BantuanPenjualan::Siapkan($this, 'Salon Gajian Tanggal Dua Puluh');
         Karyawan::query()->create(['Nama' => 'Maya Senior', 'GajiPokok' => '3000000', 'IdOutlet' => $k['Outlet']->Id]);
         BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
 
-        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-01', 'Sampai' => '2026-10-19'])->assertSessionHasErrors(['Periode' => 'Periode gaji bulanan harus 28 sampai 31 hari, misal 20 November sampai 19 Desember.']);
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-09-18', 'Sampai' => '2026-10-19'])->assertSessionHasErrors(['Sampai' => 'Periode gaji bulanan paling lama 31 hari.']);
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-19', 'Sampai' => '2026-10-01'])->assertSessionHasErrors(['Sampai' => 'Tanggal akhir tidak boleh sebelum tanggal mulai.']);
         $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-21', 'Sampai' => '2026-11-20'])->assertSessionHasErrors('Periode');
         $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-09-19', 'Sampai' => '2026-10-19'])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -66,11 +67,17 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
             ->toBe(['2026-10', '2026-09-19', '2026-10-19', '3000000.00'])
             ->and($rekap->AmbilLabel())->toBe('19 September – 19 Oktober 2026');
 
-        // Bulan kalender September beririsan dengan rentang itu: ditolak supaya tidak dibayar dua kali.
-        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-09'])->assertSessionHasErrors('Periode');
+        // Rentang yang seluruh tanggalnya sudah digaji ditolak supaya tidak dibayar dua kali.
+        $this->post('/kelola/karyawan/gaji', ['Dari' => '2026-10-01', 'Sampai' => '2026-10-19'])->assertSessionHasErrors(['Periode' => 'Semua karyawan sudah masuk rekap gaji lain untuk tanggal ini. Pilih tanggal lain.']);
         $this->get('/kelola/karyawan/gaji')->assertInertia(fn (AssertableInertia $h) => $h->where('UsulanBulanan.Dari', '2026-10-20')->where('UsulanBulanan.Sampai', '2026-11-19'));
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(RekapGaji::query()->count())->toBe(1);
+
+        // Bulan kalender September: 19–30 September sudah digaji, jadi hanya 1–18 September yang dihitung (18 dari 30 hari).
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-09'])->assertRedirect()->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $sisa = RekapGajiBaris::query()->orderByDesc('Id')->firstOrFail();
+        expect([$sisa->GajiPokok, $sisa->HariProrata, $sisa->RentangDihitung])->toBe(['1800000.00', 18, [['Dari' => '2026-09-01', 'Sampai' => '2026-09-18']]]);
     });
 
     it('D-440: hari masuk tersimpan untuk gaji tetap, dan jam lembur yang diubah menghitung uang lemburnya', function (): void {
@@ -198,7 +205,7 @@ describe('F-18 bagian 3 rekap gaji', function (): void {
         $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-11'])->assertSessionHasErrors(['Periode' => 'Rekap gaji hanya untuk bulan berjalan atau sebelumnya.']);
         $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-13'])->assertSessionHasErrors('Periode');
         $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
-        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertSessionHasErrors(['Periode' => 'Rekap gaji 2026-10 sudah dibuat.']);
+        $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertSessionHasErrors(['Periode' => 'Semua karyawan sudah masuk rekap gaji lain untuk tanggal ini. Pilih tanggal lain.']);
 
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         $rekap = RekapGaji::query()->sole();

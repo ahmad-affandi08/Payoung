@@ -121,16 +121,15 @@ describe('F-18 gaji mingguan', function (): void {
             ->where('Baris.1.HariMasuk', 6));
     });
 
-    it('rentang mingguan tidak boleh beririsan, tidak setelah hari ini, dan harus tanggal yang valid. Tanggal mulai tidak harus Senin', function (): void {
+    it('rentang mingguan yang sudah digaji tidak dihitung lagi, tidak setelah hari ini, dan harus tanggal yang valid. Tanggal mulai tidak harus Senin', function (): void {
         $k = BantuanPenjualan::Siapkan($this, 'Toko Sayur Rentang');
         Karyawan::query()->create(['Nama' => 'Budi Tetap Mingguan', 'GajiPokok' => '600000', 'SiklusGaji' => SiklusGaji::Mingguan, 'IdOutlet' => $k['Outlet']->Id]);
         BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
         $alamat = '/kelola/karyawan/gaji';
 
         $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-10-11'])->assertRedirect();
-        $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-10-11'])->assertSessionHasErrors(['Periode' => 'Rekap gaji 2026-10-11 sudah dibuat.']);
-        $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-10-17'])
-            ->assertSessionHasErrors(['Periode' => 'Rentang ini beririsan dengan rekap gaji mingguan 11–17 Oktober 2026. Pilih tanggal mulai setelah rekap itu.']);
+        $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-10-11'])->assertSessionHasErrors(['Periode' => 'Semua karyawan sudah masuk rekap gaji lain untuk tanggal ini. Pilih tanggal lain.']);
+        $this->post($alamat, ['Siklus' => 'Mingguan', 'Dari' => '2026-10-18', 'Sampai' => '2026-10-25'])->assertSessionHasErrors(['Sampai' => 'Periode gaji mingguan paling lama 7 hari.']);
         $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-10-21'])
             ->assertSessionHasErrors(['Periode' => 'Rekap gaji mingguan tidak bisa dimulai setelah hari ini.']);
         $this->post($alamat, ['Siklus' => 'Mingguan', 'Periode' => '2026-02-31'])->assertSessionHasErrors('Periode');
@@ -145,6 +144,12 @@ describe('F-18 gaji mingguan', function (): void {
         BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
         expect(RekapGaji::query()->orderBy('TanggalMulai')->get()->map(fn (RekapGaji $r): string => $r->TanggalMulai->toDateString().'..'.$r->TanggalSelesai->toDateString())->all())
             ->toBe(['2026-10-11..2026-10-17', '2026-10-18..2026-10-24']);
+
+        // Rentang yang menyentuh rekap 11–17 Oktober hanya menggaji hari yang belum (D-454): 7–10 Oktober, 4 dari 7 hari.
+        $this->post($alamat, ['Siklus' => 'Mingguan', 'Dari' => '2026-10-07', 'Sampai' => '2026-10-13'])->assertRedirect()->assertSessionHasNoErrors();
+        BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+        $sisa = RekapGajiBaris::query()->orderByDesc('Id')->firstOrFail();
+        expect([$sisa->GajiPokok, $sisa->HariProrata])->toBe(['342857.14', 4]);
     });
 
     it('bayar rekap mingguan: jurnal seimbang berlabel rentang, tidak bisa diubah lagi', function (): void {

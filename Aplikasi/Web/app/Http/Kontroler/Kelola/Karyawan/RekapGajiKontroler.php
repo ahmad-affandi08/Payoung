@@ -47,6 +47,7 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
         return ResponsTabel::Kirim($permintaan, 'Kelola/Karyawan/Gaji', 'Rekap', fn (): array => $daftar->Ambil($tabel), fn (): array => [
             'UsulanBulanan' => $daftar->AmbilUsulanBulanan(),
             'UsulanMingguan' => $daftar->AmbilUsulanMingguan(),
+            'OpsiKaryawan' => $daftar->AmbilOpsiKaryawan(),
             'OpsiSiklus' => array_map(fn (SiklusGaji $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], SiklusGaji::cases()),
             'OpsiStatus' => array_map(fn (StatusRekapGaji $s): array => ['Nilai' => $s->value, 'Label' => $s->AmbilLabel()], StatusRekapGaji::cases()),
         ]);
@@ -59,9 +60,11 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
             'Periode' => ['required_without:Dari', 'nullable', 'string', 'regex:/^\d{4}-\d{2}(-\d{2})?$/'],
             'Dari' => ['nullable', 'required_with:Sampai', 'date_format:Y-m-d'],
             'Sampai' => ['nullable', 'required_with:Dari', 'date_format:Y-m-d'],
-        ], ['Siklus.*' => 'Pilih siklus gaji: bulanan atau mingguan.', 'Periode.*' => 'Pilih periode bulan atau isi tanggal mulai minggu.', 'Dari.*' => 'Isi tanggal mulai periode gaji.', 'Sampai.*' => 'Isi tanggal akhir periode gaji.']);
+            'Karyawan' => ['nullable', 'array', 'max:500'],
+            'Karyawan.*' => ['string', 'ulid'],
+        ], ['Karyawan.*' => 'Pilih karyawan dari daftar.', 'Siklus.*' => 'Pilih siklus gaji: bulanan atau mingguan.', 'Periode.*' => 'Pilih periode bulan atau isi tanggal mulai minggu.', 'Dari.*' => 'Isi tanggal mulai periode gaji.', 'Sampai.*' => 'Isi tanggal akhir periode gaji.']);
         $siklus = SiklusGaji::tryFrom((string) ($data['Siklus'] ?? '')) ?? SiklusGaji::Bulanan;
-        $rekap = $kelola->Buat((string) ($data['Periode'] ?? ''), $this->Pelaku()->Id, $siklus, $data['Dari'] ?? null, $data['Sampai'] ?? null);
+        $rekap = $kelola->Buat((string) ($data['Periode'] ?? ''), $this->Pelaku()->Id, $siklus, $data['Dari'] ?? null, $data['Sampai'] ?? null, array_values($data['Karyawan'] ?? []));
 
         return to_route('kelola.karyawan.gaji.detail', ['rekap' => $rekap->Uuid])->with('Kilat', "Draf rekap gaji {$rekap->AmbilLabel()} dibuat.");
     }
@@ -233,12 +236,12 @@ final class RekapGajiKontroler extends DasarKelolaKontroler
             'Daftar Rekap Gaji',
             'daftar-rekap-gaji',
             [
-                new KolomLaporan('Periode', JenisKolom::Teks, 28), new KolomLaporan('Siklus', JenisKolom::Teks, 14),
+                new KolomLaporan('Periode', JenisKolom::Teks, 28), new KolomLaporan('Karyawan', JenisKolom::Teks, 28), new KolomLaporan('Siklus', JenisKolom::Teks, 14),
                 new KolomLaporan('Status', JenisKolom::Teks, 16), new KolomLaporan('Gaji kotor', JenisKolom::Uang, jumlahkan: true),
                 new KolomLaporan('Potongan', JenisKolom::Uang, jumlahkan: true), new KolomLaporan('Gaji bersih', JenisKolom::Uang, jumlahkan: true),
                 new KolomLaporan('Tanggal bayar', JenisKolom::Tanggal),
             ],
-            fn (array $b): array => [$b['LabelPeriode'], $b['LabelSiklus'], $b['LabelStatus'], $b['TotalKotor'], $b['TotalPotongan'], $b['TotalBersih'], $b['TanggalBayar']],
+            fn (array $b): array => [$b['LabelPeriode'], $b['LabelKaryawan'], $b['LabelSiklus'], $b['LabelStatus'], $b['TotalKotor'], $b['TotalPotongan'], $b['TotalBersih'], $b['TanggalBayar']],
         );
     }
 

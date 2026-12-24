@@ -9,11 +9,13 @@ use App\Domain\Bersama\Model\ModelDasar;
 use App\Domain\Bersama\Tenant\MilikTenant;
 use App\Domain\Karyawan\Enum\SiklusGaji;
 use App\Domain\Karyawan\Enum\StatusRekapGaji;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
 /**
- * Rekap gaji satu periode (F-18 bagian 3, EMP-06; D-219): `Bulanan` = bulan kalender atau rentang tanggal bebas 28–31
- * hari (`Periode` `YYYY-MM` = bulan tanggal selesai, D-439), `Mingguan` = tujuh hari sejak `TanggalMulai` (`Periode` = tanggal mulai `YYYY-MM-DD`). Total = Σ baris; dihitung ulang setiap baris
+ * Rekap gaji satu periode (F-18 bagian 3, EMP-06; D-219): `Bulanan` = bulan kalender atau rentang tanggal bebas
+ * sampai 31 hari (`Periode` `YYYY-MM` = bulan tanggal selesai, D-439), `Mingguan` = paling banyak tujuh hari (`Periode` =
+ * tanggal mulai `YYYY-MM-DD`). Satu periode boleh punya beberapa rekap untuk karyawan berbeda (D-454). Total = Σ baris; dihitung ulang setiap baris
  * berubah.
  *
  * @property int $Id
@@ -24,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $TanggalMulai
  * @property Carbon $TanggalSelesai
  * @property StatusRekapGaji $Status
+ * @property bool $SemuaKaryawan D-454: false = rekap untuk karyawan pilihan
  * @property string $TotalKotor
  * @property string $TotalPotongan
  * @property string $TotalBersih
@@ -50,6 +53,7 @@ final class RekapGaji extends ModelDasar
     /** @var array<string, mixed> */
     protected $attributes = [
         'Siklus' => 'Bulanan',
+        'SemuaKaryawan' => true,
         'TotalKotor' => '0.00',
         'TotalPotongan' => '0.00',
         'TotalBersih' => '0.00',
@@ -69,7 +73,7 @@ final class RekapGaji extends ModelDasar
      */
     protected function casts(): array
     {
-        return ['Status' => StatusRekapGaji::class, 'Siklus' => SiklusGaji::class, 'TanggalMulai' => 'date', 'TanggalSelesai' => 'date', 'TanggalBayar' => 'date', 'DibayarPada' => 'datetime', 'DisetujuiPada' => 'datetime'];
+        return ['Status' => StatusRekapGaji::class, 'Siklus' => SiklusGaji::class, 'SemuaKaryawan' => 'boolean', 'TanggalMulai' => 'date', 'TanggalSelesai' => 'date', 'TanggalBayar' => 'date', 'DibayarPada' => 'datetime', 'DisetujuiPada' => 'datetime'];
     }
 
     /** Label untuk manusia: bulanan "September 2026", mingguan "19–25 Oktober 2026". */
@@ -86,5 +90,23 @@ final class RekapGaji extends ModelDasar
     public function HitungJumlahHari(): int
     {
         return (int) $this->TanggalMulai->diffInDays($this->TanggalSelesai) + 1;
+    }
+
+    /**
+     * Pembagi gaji per hari (D-454): jumlah hari satu siklus penuh sejak tanggal mulai (sebulan atau tujuh hari). Rentang
+     * yang sama atau lebih panjang dari itu (misal 19 November–19 Desember) dibagi jumlah harinya sendiri, jadi gajinya utuh.
+     */
+    public function HitungPembagiHari(): int
+    {
+        $mulai = CarbonImmutable::parse($this->TanggalMulai->toDateString());
+        $sepenuh = $this->Siklus === SiklusGaji::Mingguan ? 7 : (int) $mulai->diffInDays($mulai->addMonthNoOverflow());
+
+        return max($sepenuh, $this->HitungJumlahHari());
+    }
+
+    /** Rentang rekap mencakup satu siklus penuh (syarat iuran BPJS bulanan). */
+    public function CekSiklusPenuh(): bool
+    {
+        return $this->HitungPembagiHari() === $this->HitungJumlahHari();
     }
 }
