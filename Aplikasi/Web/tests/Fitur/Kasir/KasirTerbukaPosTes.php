@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 use App\Domain\Kasir\Enum\StatusShift;
 use App\Domain\Kasir\Model\Shift;
+use Carbon\CarbonImmutable;
 use Tests\Pendukung\Kasir\BantuanKasir;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Organisasi\BantuanPerangkat;
 use Tests\Pendukung\Tenant\BantuanPendaftaran;
 
 beforeEach(function (): void {
+    // Shift uji dibuka 30 menit lalu: antara 04.00 dan 04.30 WIB itu masih hari bisnis kemarin (D-341).
+    $this->travelTo(CarbonImmutable::now('Asia/Jakarta')->setTime(12, 0));
     BantuanPendaftaran::SiapkanPrasyarat();
 });
 
