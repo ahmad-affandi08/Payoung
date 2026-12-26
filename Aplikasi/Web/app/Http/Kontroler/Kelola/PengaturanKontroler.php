@@ -49,7 +49,7 @@ final class PengaturanKontroler extends DasarKelolaKontroler
                 'Pkp' => $profil['Pkp'],
                 'TautanLogo' => $profil['PathLogo'] === null
                     ? null
-                    : route('kelola.pengaturan.profil-usaha.logo', ['v' => substr(hash('sha256', $profil['PathLogo']), 0, 12)]),
+                    : route('kelola.logo', ['v' => substr(hash('sha256', $profil['PathLogo']), 0, 12)]),
             ],
             'Kota' => array_map(fn (array $kota): array => [
                 'Kode' => $kota['Kode'],

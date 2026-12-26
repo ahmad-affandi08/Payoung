@@ -92,7 +92,7 @@ final class BagikanDataInertia extends Middleware
                 $langganan = $this->AmbilLangganan($tenant['Id']);
                 $pathLogo = $tenant['PathLogo'] ?? null;
                 $tautanLogo = $pathLogo !== null
-                    ? route('kelola.pengaturan.profil-usaha.logo', ['v' => substr(hash('sha256', (string) $pathLogo), 0, 12)])
+                    ? route('kelola.logo', ['v' => substr(hash('sha256', (string) $pathLogo), 0, 12)])
                     : null;
 
                 return [

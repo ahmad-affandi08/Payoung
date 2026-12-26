@@ -80,6 +80,37 @@ export function AmbilInisial(nama: string | undefined): string {
         .join('');
 }
 
+/** Logo usaha, atau inisialnya bila logo belum ada maupun gagal dimuat. */
+function IsiLogoUsaha({
+    nama,
+    tautan,
+    kelasInisial,
+}: {
+    nama: string;
+    tautan?: string | null | undefined;
+    kelasInisial: string;
+}) {
+    const [tautanGagal, AturTautanGagal] = useState<string | null>(null);
+
+    return tautan && tautan !== tautanGagal ? (
+        <img
+            src={tautan}
+            alt={`Logo ${nama}`}
+            className="size-full object-contain p-0.5"
+            onError={() => AturTautanGagal(tautan)}
+        />
+    ) : (
+        <span
+            className={cn(
+                'flex size-full items-center justify-center rounded-lg bg-brand-lembut font-bold text-brand',
+                kelasInisial,
+            )}
+        >
+            {AmbilInisial(nama)}
+        </span>
+    );
+}
+
 /** Toast (sonner) dengan label Bahasa Indonesia; dipasang sekali di setiap tata letak. */
 export function PemberitahuanMelayang() {
     return (
@@ -152,17 +183,11 @@ export function KepalaTataLetak({
                     title={identitasUsaha.nama}
                 >
                     <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-garis bg-permukaan sm:size-8">
-                        {identitasUsaha.tautanLogo ? (
-                            <img
-                                src={identitasUsaha.tautanLogo}
-                                alt={`Logo ${identitasUsaha.nama}`}
-                                className="size-full object-contain p-0.5"
-                            />
-                        ) : (
-                            <span className="flex size-full items-center justify-center rounded-lg bg-brand-lembut text-brand font-bold text-keterangan uppercase">
-                                {AmbilInisial(identitasUsaha.nama)}
-                            </span>
-                        )}
+                        <IsiLogoUsaha
+                            nama={identitasUsaha.nama}
+                            tautan={identitasUsaha.tautanLogo}
+                            kelasInisial="text-keterangan"
+                        />
                     </span>
                     <span className="hidden sm:inline-block truncate font-semibold text-label text-teks-utama">
                         {identitasUsaha.nama}
@@ -371,17 +396,11 @@ export function MenuAkun({
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                             <span className="size-9 shrink-0 rounded-lg overflow-hidden border border-garis bg-permukaan flex items-center justify-center">
-                                {tenant?.TautanLogo ? (
-                                    <img
-                                        src={tenant.TautanLogo}
-                                        alt={`Logo ${tenant.Nama}`}
-                                        className="size-full object-contain p-0.5"
-                                    />
-                                ) : (
-                                    <span className="flex size-full items-center justify-center rounded-lg bg-brand-lembut text-label font-bold text-brand">
-                                        {AmbilInisial(tenant?.Nama ?? nama)}
-                                    </span>
-                                )}
+                                <IsiLogoUsaha
+                                    nama={tenant?.Nama ?? nama ?? ''}
+                                    tautan={tenant?.TautanLogo}
+                                    kelasInisial="text-label"
+                                />
                             </span>
                             <div className="flex flex-col min-w-0">
                                 <span className="truncate text-label font-bold text-teks-utama">

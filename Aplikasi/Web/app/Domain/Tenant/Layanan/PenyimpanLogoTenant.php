@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Logo usaha (F-01 langkah 1). Disimpan di disk privat `config('tenant.DiskLogo')` dengan nama acak di folder
  * tenant (`tenant/{IdTenant}/logo-{ulid}.{ext}`), tidak bergantung pada `storage:link` dan tidak bisa di-hotlink.
- * Diunduh hanya lewat rute back-office yang sudah memeriksa izin. Validasi jenis & ukuran di Permintaan.
+ * Diunduh hanya lewat rute back-office milik anggota usaha itu. Validasi jenis & ukuran di Permintaan.
  */
 final class PenyimpanLogoTenant
 {
@@ -52,7 +52,8 @@ final class PenyimpanLogoTenant
 
         return $this->AmbilDisk()->response($path, 'logo.'.pathinfo($path, PATHINFO_EXTENSION), [
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
+            // Aman disimpan peramban: tautannya memuat `v` yang berganti setiap logo diganti.
+            'Cache-Control' => 'private, max-age=86400',
         ]);
     }
 

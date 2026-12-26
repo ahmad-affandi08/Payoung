@@ -25,7 +25,7 @@ final class PenyamarResponsDukungan
     /** Gambar yang tidak memuat data pribadi: foto produk dan logo usaha. */
     private const RUTE_GAMBAR_AMAN = [
         'kelola.produk.gambar',
-        'kelola.pengaturan.profil-usaha.logo',
+        'kelola.logo',
         'kelola.panduan-awal.profil-usaha.logo',
         'kelola.kasir.struk.logo',
     ];

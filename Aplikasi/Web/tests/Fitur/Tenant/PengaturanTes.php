@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Organisasi\Model\Outlet;
 use App\Domain\Tenant\Model\Tenant;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Tenant\BantuanDaftarPengaturan;
@@ -78,6 +80,31 @@ describe('Pengaturan › Profil usaha', function (): void {
 
         expect(Tenant::query()->whereKey($tenant->Id)->value('Nama'))->toBe('Kopi Nusantara Group')
             ->and(Outlet::query()->value('Alamat'))->toBe('Jl. Slamet Riyadi No. 427, Laweyan');
+    });
+
+    it('logo di kepala dashboard terbuka untuk anggota tanpa izin outlet.kelola, tidak untuk usaha lain', function (): void {
+        Storage::fake((string) config('tenant.DiskLogo'));
+        ['Tenant' => $tenant, 'Pemilik' => $pemilik] = BantuanOrganisasi::BuatTenant();
+        $kasir = BantuanOrganisasi::TambahAnggota($tenant->Id, PeranTenantBawaan::Kasir);
+        ['Tenant' => $lain, 'Pemilik' => $pemilikLain] = BantuanOrganisasi::BuatTenant('Toko Lain');
+
+        BantuanOrganisasi::Masuk($this, $pemilik, $tenant->Id)
+            ->post('/kelola/pengaturan/profil-usaha', [
+                'NamaUsaha' => 'Kopi Nusantara', 'KodeKota' => '33.72', 'Pkp' => '0', 'Logo' => UploadedFile::fake()->image('logo.png', 64, 64),
+            ])->assertSessionHasNoErrors();
+
+        $tautan = null;
+        BantuanOrganisasi::Masuk($this, $kasir, $tenant->Id)->get('/kelola/pengaturan')
+            ->assertInertia(function (AssertableInertia $halaman) use (&$tautan): void {
+                $tautan = $halaman->toArray()['props']['TenantAktif']['TautanLogo'];
+            });
+
+        expect($tautan)->toContain('/kelola/logo?v=');
+        BantuanOrganisasi::Masuk($this, $kasir, $tenant->Id)->get($tautan)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'max-age=86400, private');
+        BantuanOrganisasi::Masuk($this, $pemilikLain, $lain->Id)->get('/kelola/logo')->assertNotFound();
     });
 
     it('menolak anggota tanpa izin outlet.kelola', function (): void {
