@@ -8,16 +8,20 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Tenant\KonteksTenant;
+use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Model\Produk;
 use App\Domain\Katalog\Model\ProdukSatuan;
+use App\Domain\Katalog\Model\Satuan;
 use App\Domain\Katalog\Resep\Data\DataBahanResep;
 use App\Domain\Katalog\Resep\Data\DataResep;
+use App\Domain\Katalog\Resep\Kueri\HppResep;
 use App\Domain\Katalog\Resep\Layanan\PemeriksaSiklusResep;
 use App\Domain\Katalog\Resep\Model\Resep;
 use App\Domain\Katalog\Resep\Model\ResepDetail;
 use App\Domain\Tenant\Layanan\PenguncianTenant;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
+use Brick\Math\RoundingMode;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +31,8 @@ use Illuminate\Support\Facades\DB;
  *   (`JumlahHasilTidakValid`).
  * - Bahan: milik tenant ini, jenis yang boleh jadi bahan, bukan produk itu sendiri, satuannya salah satu satuan
  *   produk bahan, jumlah > 0, `0 ≤ PersenSusut < 100` (`BahanTidakValid`); tanpa resep melingkar (`ResepSiklus`).
+ * - Menu jenis Resep: pemakaian bahan bersatuan utuh (pcs, sachet) per 1 hasil harus bilangan bulat, karena stoknya
+ *   tidak bisa dipotong sebagian saat menu dijual (D-456).
  * - `JumlahDasar` = Jumlah × KonversiKeDasar satuan bahan saat ini (HalfUp, 4 desimal), disimpan sebagai snapshot.
  * - Isian yang sama persis dengan versi terbaru mengembalikan versi itu (idempoten, kirim ganda aman).
  */
@@ -109,7 +115,8 @@ final class SimpanResep
         }
 
         $idBahan = array_values(array_unique(array_map(fn (DataBahanResep $bahan): int => $bahan->idProdukBahan, $data->bahan)));
-        $daftarProduk = Produk::query()->whereKey($idBahan)->get(['Id', 'Nama', 'Jenis'])->keyBy('Id');
+        $daftarProduk = Produk::query()->whereKey($idBahan)->get(['Id', 'Nama', 'Jenis', 'IdSatuanDasar'])->keyBy('Id');
+        $satuanDasar = Satuan::query()->whereKey($daftarProduk->pluck('IdSatuanDasar')->unique()->values()->all())->get(['Id', 'Simbol', 'BolehDesimal'])->keyBy('Id');
         $daftarSatuan = ProdukSatuan::query()->whereIn('IdProduk', $idBahan)->get(['IdProduk', 'IdSatuan', 'KonversiKeDasar'])
             ->keyBy(fn (ProdukSatuan $satuan): string => $satuan->IdProduk.'-'.$satuan->IdSatuan);
         $baris = [];
@@ -142,12 +149,26 @@ final class SimpanResep
                 throw new PelanggaranAturanBisnis('BahanTidakValid', "Jumlah {$produkBahan->Nama} terlalu kecil untuk satuan ini. Pakai satuan yang lebih besar.", "Bahan.{$i}.Jumlah");
             }
 
+            $persenSusut = $this->UraiPersenSusut($bahan->persenSusut, "Bahan.{$i}.PersenSusut");
+            $dasar = $satuanDasar->get($produkBahan->IdSatuanDasar);
+
+            if ($produk->Jenis === JenisProduk::Resep && $dasar instanceof Satuan && ! $dasar->BolehDesimal) {
+                $perHasil = HppResep::HitungJumlahKotor($jumlahDasar->KeString(), $persenSusut)
+                    ->dividedBy($data->jumlahHasil->KeDesimal(), Kuantitas::SKALA, RoundingMode::HalfUp);
+
+                if (! $perHasil->getFractionalPart()->isZero()) {
+                    $angka = str_replace('.', ',', (string) $perHasil->strippedOfTrailingZeros());
+
+                    throw new PelanggaranAturanBisnis('BahanTidakValid', "{$produkBahan->Nama} dihitung per {$dasar->Simbol} utuh, jadi tidak bisa dipakai {$angka} {$dasar->Simbol} per {$produk->Nama}. Isi angka bulat, atau pakai bahan bersatuan gram atau ml.", "Bahan.{$i}.Jumlah");
+                }
+            }
+
             $baris[] = [
                 'IdProdukBahan' => $produkBahan->Id,
                 'Jumlah' => $bahan->jumlah->KeString(),
                 'IdSatuan' => $bahan->idSatuan,
                 'JumlahDasar' => $jumlahDasar->KeString(),
-                'PersenSusut' => $this->UraiPersenSusut($bahan->persenSusut, "Bahan.{$i}.PersenSusut"),
+                'PersenSusut' => $persenSusut,
             ];
         }
 

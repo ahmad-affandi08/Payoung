@@ -57,6 +57,8 @@ enum KodeAlasanTinjauan: string
     case MinimumChargeTidakTerpenuhi = 'MinimumChargeTidakTerpenuhi';
     // D-386: satuan jual diganti/dihapus di back-office setelah item masuk keranjang; dicatat dalam satuan dasar.
     case SatuanBerubah = 'SatuanBerubah';
+    // D-456: bahan resep bersatuan utuh (pcs) dipakai pecahan, stoknya tidak dikurangi.
+    case BahanTidakBulat = 'BahanTidakBulat';
 
     public function AmbilLabel(): string
     {
@@ -71,6 +73,7 @@ enum KodeAlasanTinjauan: string
             self::PajakBerbeda => 'Pajak di perangkat berbeda dengan pengaturan pajak',
             self::TarifPajakLama => 'Tarif pajak di perangkat sudah diganti',
             self::SatuanBerubah => 'Satuan produk diganti saat transaksi, dicatat dalam satuan dasar',
+            self::BahanTidakBulat => 'Bahan resep tidak dikurangi karena jumlahnya pecahan',
             self::LokasiRusakTidakAda => 'Lokasi stok Rusak belum ada',
             self::PesananDibayarGanda => 'Pesanan meja sudah dibayar atau dibatalkan di perangkat lain',
             self::PesananTidakDikenal => 'Pesanan meja belum diterima server',

@@ -23,6 +23,7 @@ use App\Domain\Katalog\Data\DataKebutuhanStok;
 use App\Domain\Katalog\Data\DataProdukPenjualan;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Enum\PelacakanProduk;
+use App\Domain\Katalog\Kueri\InfoProdukStok;
 use App\Domain\Katalog\Kueri\KomposisiPenjualan;
 use App\Domain\Organisasi\Data\DataAnggotaOutlet;
 use App\Domain\Organisasi\Data\DataOutletPenjualan;
@@ -51,6 +52,7 @@ use App\Domain\Penjualan\Data\DataPajakPenjualanPos;
 use App\Domain\Penjualan\Data\DataPenjualanPos;
 use App\Domain\Penjualan\Data\DataRacikanSiap;
 use App\Domain\Penjualan\Enum\JenisMetodePembayaran;
+use App\Domain\Penjualan\Enum\KodeAlasanTinjauan;
 use App\Domain\Penjualan\Enum\StatusPenjualan;
 use App\Domain\Penjualan\Kalkulasi\DataBarisKalkulasi;
 use App\Domain\Penjualan\Kalkulasi\DataKalkulasi;
@@ -156,6 +158,7 @@ final class TerimaPenjualanPos
         private readonly TanggalBisnisOutlet $tanggalBisnis,
         private readonly PenjagaKunciPeriode $penjagaPeriode,
         private readonly KomposisiPenjualan $komposisi,
+        private readonly InfoProdukStok $infoProduk,
         private readonly TarifPajakBerlaku $tarifBerlaku,
         private readonly PengaturanKasirTenant $pengaturanKasir,
         private readonly PemeriksaDiskonPenjualan $pemeriksaDiskon,
@@ -1433,6 +1436,8 @@ final class TerimaPenjualanPos
         $permintaanSeri = [];
         $nomorDipakai = [];
         $lokasiPerKunci = [];
+        $bolehDesimal = [];
+        $tidakBulat = [];
 
         foreach ($data->baris as $indeks => $baris) {
             $jumlahDasar = Kuantitas::Dari($detail[$indeks]->JumlahDasar);
@@ -1479,6 +1484,18 @@ final class TerimaPenjualanPos
 
                 if ($jumlah->isZero()) {
                     continue;
+                }
+
+                // D-456: penjualan sudah terjadi, jadi resep yang memakai setengah pcs tidak boleh menolaknya. Bahannya
+                // tidak dikurangi dan penjualan ditandai untuk dicek.
+                if (! $langsung && ! $jumlah->getFractionalPart()->isZero()) {
+                    $bolehDesimal[$k->idProduk] ??= $this->infoProduk->AmbilBanyak([$k->idProduk], true)[$k->idProduk]->bolehDesimal ?? true;
+
+                    if (! $bolehDesimal[$k->idProduk]) {
+                        $tidakBulat[$k->idProduk] = $k->nama;
+
+                        continue;
+                    }
                 }
 
                 $urutan++;
@@ -1528,6 +1545,10 @@ final class TerimaPenjualanPos
                     idReferensiDetail: $detail[$indeks]->Id,
                 );
             }
+        }
+
+        if ($tidakBulat !== []) {
+            $tinjauan[KodeAlasanTinjauan::BahanTidakBulat->value] = KodeAlasanTinjauan::BahanTidakBulat->value.': stok '.implode(', ', $tidakBulat).' tidak dikurangi karena resepnya memakai jumlah pecahan';
         }
 
         if ($barisMutasi === [] && $permintaanBatch === [] && $permintaanSeri === []) {

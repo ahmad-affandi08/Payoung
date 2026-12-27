@@ -10,6 +10,7 @@ use App\Domain\Bersama\Audit\Layanan\PencatatAudit;
 use App\Domain\Bersama\Galat\PelanggaranAturanBisnis;
 use App\Domain\Bersama\Nilai\Kuantitas;
 use App\Domain\Bersama\Nilai\Uang;
+use App\Domain\Katalog\Data\DataKebutuhanStok;
 use App\Domain\Katalog\Enum\JenisProduk;
 use App\Domain\Katalog\Enum\PelacakanProduk;
 use App\Domain\Katalog\Kueri\InfoProdukStok;
@@ -35,7 +36,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * resep & paket diuraikan ke bahan berstok (resep versi terbaru, susut ikut, sama dengan penjualan F-07b). Mutasi
  * `Susut` dinilai HPP berjalan dan jurnal J-05.4 (Dr Susut & Barang Rusak, Cr persediaan per peran) dicatat bersama.
  * Idempoten per Uuid (catatan sama = dikembalikan apa adanya). Jasa/non-stok, konsinyasi, dan produk berpelacakan
- * ditolak. Stok kurang: back-office ditolak (`StokTidakCukup`), kasir dicatat + tinjauan. Audit `bahan-terbuang.catat`.
+ * ditolak. Stok kurang (`StokTidakCukup`) atau bahan bersatuan utuh terpakai pecahan (`JumlahTidakValid`, D-456):
+ * back-office ditolak, kasir dicatat + tinjauan. Audit `bahan-terbuang.catat`.
  */
 final class CatatBahanTerbuang
 {
@@ -81,6 +83,8 @@ final class CatatBahanTerbuang
         $baris = [];
         $gudangDipakai = [$data->idGudang];
         $urutan = 0;
+        $infoBahan = $this->infoProduk->AmbilBanyak(array_map(fn (DataKebutuhanStok $k): int => $k->idProduk, $kebutuhan), denganTerhapus: true);
+        $tidakBulat = [];
 
         foreach ($kebutuhan as $k) {
             if ($k->jenis === JenisProduk::Konsinyasi) {
@@ -94,6 +98,13 @@ final class CatatBahanTerbuang
             $jumlah = $data->jumlah->KeDesimal()->multipliedBy($k->pembilang)->dividedBy($k->penyebut, Kuantitas::SKALA, RoundingMode::HalfUp);
 
             if ($jumlah->isZero() || $k->dihapus) {
+                continue;
+            }
+
+            // D-456: catatan dari kasir (`abaikanBatasMinus`) sudah terjadi, jadi tidak ditolak karena resep pecahan.
+            if ($data->abaikanBatasMinus && $k->idProduk !== $data->idProduk && ! ($infoBahan[$k->idProduk]->bolehDesimal ?? true) && ! $jumlah->getFractionalPart()->isZero()) {
+                $tidakBulat[] = $k->nama;
+
                 continue;
             }
 
@@ -158,6 +169,10 @@ final class CatatBahanTerbuang
         $infoMutasi = $this->infoProduk->AmbilBanyak($idProdukMutasi, denganTerhapus: true);
         $tinjauan = $data->tinjauan;
         $kurang = array_map(fn ($b): string => $infoMutasi[$b->idProduk]->nama ?? 'Produk', $hasil->AmbilBarisStokTidakCukup());
+
+        if ($tidakBulat !== []) {
+            $tinjauan[] = 'BahanTidakBulat: '.implode(', ', array_unique($tidakBulat)).' tidak dikurangi karena resepnya memakai jumlah pecahan';
+        }
 
         if ($kurang !== []) {
             $tinjauan[] = 'StokTidakCukup: '.implode(', ', $kurang);
