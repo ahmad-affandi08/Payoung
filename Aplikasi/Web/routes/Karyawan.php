@@ -54,6 +54,8 @@ Route::middleware([SiapkanAuditTenant::class])->prefix('absen')->group(function 
     Route::post('/shift-kosong/{shiftTerbuka}/ambil', [AbsenSayaKontroler::class, 'AmbilShiftTerbuka'])->where('shiftTerbuka', $ulid)->middleware('throttle:20,1')->name('kelola.absen.shift-kosong.ambil');
     Route::put('/ketersediaan', [AbsenSayaKontroler::class, 'SimpanKetersediaan'])->middleware('throttle:20,1')->name('kelola.absen.ketersediaan');
     // D-376: slip gaji milik sendiri (rekap yang sudah dibayar).
+    // D-459: swafoto absen milik sendiri di Riwayat.
+    Route::get('/foto/{absensi}/{jenis}', [AbsenSayaKontroler::class, 'Foto'])->where(['absensi' => $ulid, 'jenis' => 'masuk|keluar'])->middleware('throttle:120,1')->name('kelola.absen.foto');
     Route::get('/slip/{rekap}', [AbsenSayaKontroler::class, 'Slip'])->where('rekap', $ulid)->middleware('throttle:60,1')->name('kelola.absen.slip');
 });
 

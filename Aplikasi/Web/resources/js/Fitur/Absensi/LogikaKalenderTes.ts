@@ -8,7 +8,9 @@ import {
     NamaBulanTahun,
     PilihanAwal,
     RingkasBulan,
+    SusunJamKerja,
     SusunKisi,
+    SusunRiwayatBulan,
 } from '@/Fitur/Absensi/LogikaKalender';
 import type { HariKalender } from '@/Tipe/Karyawan';
 
@@ -94,6 +96,30 @@ describe('logika kalender jadwal', () => {
             Hari(),
         ]);
         expect(r).toEqual({ Shift: 3, Menit: 1440, Hadir: 2, Terlambat: 1, TidakHadir: 1, Libur: 2 });
+    });
+
+    it('D-459 jam kerja per hari dan baris riwayat sebulan, pulang lewat tengah malam tetap benar', () => {
+        const absen = {
+            JamMasuk: '22:00',
+            JamKeluar: '06:30',
+            TerlambatMenit: 0,
+            DurasiMenit: 510,
+            KeluarOtomatis: false,
+        };
+        const hari = [
+            Hari({ Shift: [Pagi], Status: 'Terlambat', Absen: [absen] }),
+            Hari({ Tanggal: '2026-12-09', Absen: [{ ...absen, JamKeluar: null, DurasiMenit: null }] }),
+        ];
+        expect(SusunJamKerja(hari)).toEqual({
+            Batang: [
+                { Tanggal: '2026-12-08', Menit: 510, Terlambat: true },
+                { Tanggal: '2026-12-09', Menit: 0, Terlambat: false },
+            ],
+            TotalMenit: 510,
+        });
+        const riwayat = SusunRiwayatBulan(hari);
+        expect(riwayat.map((r) => r.KeluarPada)).toEqual([null, '2026-12-08T23:30:00.000Z']);
+        expect(riwayat[1]?.NamaOutlet).toBe('Outlet Solo');
     });
 
     it('judul hari dan pilihan awal', () => {

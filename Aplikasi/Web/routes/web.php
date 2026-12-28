@@ -489,6 +489,8 @@ Route::middleware([TolakDomainPengelola::class, ArahkanDomainAplikasi::class, Ba
             Route::get('/', [AbsenTautanKontroler::class, 'Tampilkan'])->middleware('throttle:60,1')->name('publik.absen-tautan');
             Route::get('/manifest', [AbsenTautanKontroler::class, 'Manifest'])->middleware('throttle:60,1')->name('publik.absen-tautan.manifest');
             // D-376: slip gaji pemegang tautan (rekap yang sudah dibayar).
+            // D-459: swafoto absen milik pemegang tautan di Riwayat.
+            Route::get('/foto/{absensi}/{jenis}', [AbsenTautanKontroler::class, 'Foto'])->where(['absensi' => '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}', 'jenis' => 'masuk|keluar'])->middleware('throttle:120,1')->name('publik.absen-tautan.foto');
             Route::get('/slip/{rekap}', [AbsenTautanKontroler::class, 'Slip'])->where('rekap', '[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')->middleware('throttle:60,1')->name('publik.absen-tautan.slip');
             Route::get('/pekerja-layanan', [AbsenTautanKontroler::class, 'PekerjaLayanan'])->middleware('throttle:60,1')->name('publik.absen-tautan.pekerja-layanan');
             Route::post('/wajah', [AbsenTautanKontroler::class, 'DaftarWajah'])->middleware('throttle:absensi-web')->name('publik.absen-tautan.wajah');

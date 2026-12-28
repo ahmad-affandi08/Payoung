@@ -590,7 +590,14 @@ export type RiwayatAbsenSaya = {
     PerluDicek: boolean;
     /** D-250: jam keluar diisi sistem sesuai jam selesai jadwal karena karyawan lupa absen keluar. */
     KeluarOtomatis: boolean;
+    /** D-459: untuk membuka foto absen sendiri di `{AlamatDasar}/foto/{Uuid}/{masuk|keluar}`. */
+    Uuid?: string;
+    FotoMasuk?: boolean;
+    FotoKeluar?: boolean;
 };
+
+/** D-459: titik outlet tempat karyawan ini boleh absen, untuk peta. */
+export type LokasiTokoAbsen = { Nama: string; Lintang: string; Bujur: string; RadiusMeter: number };
 
 /** Props halaman Absen (berlogin `/kelola/absen` maupun tautan pribadi `/{slug}/absen/{token}`, D-198). */
 /** D-349: [KeluarPada] jam keluar otomatis yang tercatat, [SampaiPada] batas akhir absen pulang susulan. */
@@ -617,6 +624,8 @@ export type PropsAbsenSaya = {
     /** D-349: absen yang baru ditutup otomatis dan masih boleh diselesaikan karyawan yang ternyata masih bekerja. */
     PulangSusulan?: PulangSusulanAbsen | null;
     Riwayat: RiwayatAbsenSaya[];
+    /** D-459: yang paling relevan lebih dulu. Kosong bila titik lokasi outlet belum diatur. */
+    LokasiToko?: LokasiTokoAbsen[];
     JumlahFotoDaftar: number;
     /** Aturan "simpan foto bukti": foto hanya dikirim bila menyala (wajah tetap dicocokkan lewat sidik). */
     SimpanFoto: boolean;

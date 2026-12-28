@@ -14,6 +14,7 @@ use App\Domain\Karyawan\Aksi\SimpanKetersediaanKaryawan;
 use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
 use App\Domain\Karyawan\Kueri\AbsenSaya;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
+use App\Domain\Karyawan\Kueri\FotoAbsenSaya;
 use App\Domain\Karyawan\Kueri\JadwalSaya;
 use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
 use App\Domain\Karyawan\Kueri\SlipGajiSaya;
@@ -73,6 +74,12 @@ final class AbsenSayaKontroler extends DasarKelolaKontroler
         abort_if($props === null, 404);
 
         return Inertia::render('Kelola/Absen/Slip', $props + ['AlamatKembali' => '/kelola/absen']);
+    }
+
+    /** D-459: swafoto absen milik sendiri untuk Riwayat. */
+    public function Foto(string $absensi, string $jenis, AbsenSaya $saya, FotoAbsenSaya $foto): SymfonyResponse
+    {
+        return $foto->Unduh($this->CariKaryawan($saya), $absensi, $jenis);
     }
 
     /** PWA (D-211): manifest halaman Absen berlogin, supaya bisa dipasang ke layar utama HP. */

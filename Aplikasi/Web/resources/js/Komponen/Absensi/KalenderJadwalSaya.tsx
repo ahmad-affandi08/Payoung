@@ -8,6 +8,8 @@ import Tombol from '@/Komponen/Formulir/Tombol';
 import { Button } from '@/Komponen/Ui/button';
 import { cn } from '@/Komponen/Ui/utils';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
+import { usePindahBulan } from '@/Fitur/Absensi/usePindahBulan';
+import { kelasKartu } from '@/Fitur/Absensi/GayaAbsen';
 import { DurasiShiftMenit, FormatMenitRingkas } from '@/Fitur/Absensi/LogikaHariIni';
 import {
     GeserBulan,
@@ -181,7 +183,7 @@ const LabelKonfirmasi = (s: ShiftKalender) =>
 export default function KalenderJadwalSaya({ kalender, alamatDasar, uuidBisaTukar, saatTukar, kepala }: Props) {
     const { Bulan, BulanMin, BulanMaks, HariIni, Hari } = kalender;
     const [pilih, AturPilih] = useState(() => PilihanAwal(Bulan, HariIni));
-    const [memuat, AturMemuat] = useState(false);
+    const { memuat, Pindah } = usePindahBulan();
     const [mengirim, AturMengirim] = useState(false);
     const [galat, AturGalat] = useState<string | null>(null);
     const [uuidTolak, AturTolak] = useState<string | null>(null);
@@ -191,13 +193,6 @@ export default function KalenderJadwalSaya({ kalender, alamatDasar, uuidBisaTuka
     const ringkas = RingkasBulan(Hari);
     const hari = Hari.find((h) => h.Tanggal === pilih) ?? null;
 
-    const Pindah = (bulan: string) =>
-        router.reload({
-            only: ['KalenderJadwal'],
-            data: { bulan },
-            onStart: () => AturMemuat(true),
-            onFinish: () => AturMemuat(false),
-        });
     const PilihTanggal = (tanggal: string) => {
         AturPilih(tanggal);
         AturTolak(null);
@@ -236,7 +231,7 @@ export default function KalenderJadwalSaya({ kalender, alamatDasar, uuidBisaTuka
             <section
                 aria-labelledby="judul-kalender-jadwal"
                 aria-busy={memuat}
-                className="flex flex-col gap-3 rounded-panel border border-garis bg-permukaan p-3"
+                className={cn('flex flex-col gap-3 p-3', kelasKartu)}
             >
                 {kepala}
                 <div className="flex items-center gap-1">
@@ -332,10 +327,7 @@ export default function KalenderJadwalSaya({ kalender, alamatDasar, uuidBisaTuka
             </section>
 
             {hari ? (
-                <section
-                    aria-labelledby="judul-rincian-hari"
-                    className="flex flex-col gap-3 rounded-panel border border-garis bg-permukaan p-4"
-                >
+                <section aria-labelledby="judul-rincian-hari" className={cn('flex flex-col gap-3 p-4', kelasKartu)}>
                     <div className="flex items-center gap-2">
                         <h3 id="judul-rincian-hari" className="min-w-0 flex-1 text-label text-teks-sekunder">
                             {JudulHari(hari.Tanggal, HariIni)}

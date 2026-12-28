@@ -7,6 +7,8 @@ import Tombol from '@/Komponen/Formulir/Tombol';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
 import Pemberitahuan from '@/Komponen/Umpan/Pemberitahuan';
 import { KirimJson } from '@/Pustaka/PermintaanJson';
+import { cn } from '@/Komponen/Ui/utils';
+import { kelasKartu } from '@/Fitur/Absensi/GayaAbsen';
 import { ALAMAT_ABSEN } from '@/Fitur/Absensi/Alamat';
 import type { PropsAbsenSaya } from '@/Tipe/Karyawan';
 
@@ -71,7 +73,7 @@ export default function PanelDaftarWajah({
                 Daftarkan wajah
             </h2>
             {Wajah?.Status === 'Ditolak' ? (
-                <div className="flex flex-col gap-2 rounded-panel border border-garis bg-permukaan p-3">
+                <div className={cn('flex flex-col gap-2 p-3', kelasKartu)}>
                     <LabelStatus jenis="bahaya" teks="Ditolak, daftar ulang" />
                     {Wajah.AlasanTolak ? (
                         <Pemberitahuan jenis="peringatan">Alasan pengelola: {Wajah.AlasanTolak}</Pemberitahuan>
@@ -79,10 +81,7 @@ export default function PanelDaftarWajah({
                 </div>
             ) : null}
 
-            <ol
-                className="flex flex-col rounded-panel border border-garis bg-permukaan p-4"
-                aria-label="Langkah sebelum absen"
-            >
+            <ol className={cn('flex flex-col p-4', kelasKartu)} aria-label="Langkah sebelum absen">
                 {langkah.map((l, indeks) => (
                     <li
                         key={l.Judul}
@@ -115,7 +114,7 @@ export default function PanelDaftarWajah({
                 {tips.map(({ Ikon, Teks }) => (
                     <li
                         key={Teks}
-                        className="flex flex-col items-center gap-1.5 rounded-panel bg-permukaan px-2 py-3 text-center text-keterangan font-semibold text-teks-utama"
+                        className="flex flex-col items-center gap-1.5 rounded-2xl bg-permukaan shadow-sm px-2 py-3 text-center text-keterangan font-semibold text-teks-utama"
                     >
                         <Ikon aria-hidden="true" className="size-5 text-brand" />
                         {Teks}
@@ -123,7 +122,7 @@ export default function PanelDaftarWajah({
                 ))}
             </ul>
 
-            <div className="flex flex-col gap-2 rounded-panel border border-garis bg-permukaan p-4">
+            <div className={cn('flex flex-col gap-2 p-4', kelasKartu)}>
                 <label htmlFor={idSetuju} className="flex items-start gap-3 text-keterangan text-teks-utama">
                     <input
                         id={idSetuju}

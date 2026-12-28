@@ -31,6 +31,8 @@ type PropsPemindai = {
     saatSelesai: (hasil: HasilFoto[]) => void;
     saatBatal: () => void;
     saatGalat: (pesan: string) => void;
+    /** D-459: kalimat di bawah status saat foto boleh diambil, misal nama toko tempat karyawan berada. */
+    keterangan?: string;
 };
 
 /** Jeda antar-pemindaian (ms): cukup rapat untuk umpan balik terasa langsung, cukup longgar untuk HP biasa. */
@@ -50,10 +52,10 @@ const PETUNJUK_POSE = [
 /** Warna lingkaran & petunjuk per nada; selalu disertai ikon dan teks (warna bukan satu-satunya penanda). */
 const kelasNada = {
     netral: { cincin: 'border-garis-input', petunjuk: 'bg-permukaan-redup text-teks-utama' },
-    sukses: { cincin: 'border-sukses ring-sukses-lembut', petunjuk: 'bg-sukses-lembut text-sukses' },
-    bahaya: { cincin: 'border-bahaya ring-bahaya-lembut', petunjuk: 'bg-bahaya-lembut text-bahaya' },
+    sukses: { cincin: 'border-sukses ring-4 ring-sukses-lembut', petunjuk: 'bg-sukses-lembut text-sukses' },
+    bahaya: { cincin: 'border-bahaya ring-4 ring-bahaya-lembut', petunjuk: 'bg-bahaya-lembut text-bahaya' },
     peringatan: {
-        cincin: 'border-peringatan ring-peringatan-lembut',
+        cincin: 'border-peringatan ring-4 ring-peringatan-lembut',
         petunjuk: 'bg-peringatan-lembut text-peringatan',
     },
 } as const;
@@ -77,6 +79,7 @@ export default function PemindaiWajah({
     saatSelesai,
     saatBatal,
     saatGalat,
+    keterangan,
 }: PropsPemindai) {
     const video = useRef<HTMLVideoElement>(null);
     const selesai = useRef(false);
@@ -360,7 +363,7 @@ export default function PemindaiWajah({
 
             <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-4">
                 <div
-                    className={`relative aspect-[4/5] w-full max-w-64 overflow-hidden rounded-[50%] border-[6px] bg-brand-gelap-sorot transition-colors duration-200 ${kelas.cincin} ${
+                    className={`relative aspect-[4/5] w-full max-w-72 overflow-hidden rounded-[50%] border-[6px] bg-brand-gelap-sorot transition-colors duration-200 ${kelas.cincin} ${
                         keadaan === 'memeriksa' ? 'motion-safe:animate-pulse' : ''
                     }`}
                     data-keadaan={keadaan}
@@ -379,34 +382,6 @@ export default function PemindaiWajah({
                     ) : null}
                 </div>
 
-                {menyiapkan ? (
-                    <div className="flex w-full flex-col gap-2 text-center" role="status">
-                        <p className="text-isi font-semibold">
-                            {kameraSiap ? 'Menyiapkan pemindai wajah…' : 'Membuka kamera…'}
-                        </p>
-                        <Progress
-                            value={kameraSiap ? mesin.Persen : 5}
-                            aria-label="Kemajuan menyiapkan pemindai wajah"
-                        />
-                        <p className="text-keterangan text-brand-gelap-teks">
-                            Pemindai disiapkan sekali, kunjungan berikutnya jauh lebih cepat.
-                        </p>
-                    </div>
-                ) : (
-                    <p
-                        className={`flex min-h-10 items-center justify-center gap-2 rounded-full px-4 py-1.5 text-center text-label font-semibold transition-colors duration-200 ${kelas.petunjuk}`}
-                        role="status"
-                        aria-live="polite"
-                    >
-                        {keadaan === 'memeriksa' ? (
-                            <Spinner role={undefined} aria-label={undefined} aria-hidden="true" className="size-4" />
-                        ) : (
-                            <Ikon aria-hidden="true" className="size-4 shrink-0" />
-                        )}
-                        {teksPetunjuk}
-                    </p>
-                )}
-
                 {jumlah > 1 ? (
                     <p className="text-center text-isi font-semibold">
                         Foto {Math.min(terkumpul + 1, jumlah)} dari {jumlah}
@@ -415,36 +390,75 @@ export default function PemindaiWajah({
                             : ''}
                     </p>
                 ) : null}
-
-                {mode === 'absen' && keaslianRendah && keadaan === 'cocok' ? (
-                    <p className="text-center text-keterangan text-brand-gelap-teks" role="note">
-                        Cahaya kurang terang. Absen tetap tercatat dan akan diperiksa pengelola. Di tempat yang lebih
-                        terang biasanya langsung lolos.
-                    </p>
-                ) : null}
-
-                {galatCek ? (
-                    <p className="text-center text-keterangan font-semibold text-aksen" role="alert">
-                        Pemeriksaan wajah ke server gagal. Periksa koneksi internet Anda.
-                    </p>
-                ) : null}
             </div>
 
-            <footer className="flex flex-col items-center gap-2 px-4 pt-2 pb-6 tepi-bawah-aman">
-                <button
-                    type="button"
-                    disabled={!boleh}
-                    onClick={AmbilFoto}
-                    aria-label="Ambil foto"
-                    className="grid size-20 place-items-center rounded-full border-4 border-permukaan transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-aksen/50 focus-visible:outline-none enabled:active:scale-95 disabled:opacity-40"
-                >
-                    <span className="grid size-16 place-items-center rounded-full bg-aksen text-brand-gelap">
+            <footer className="rounded-t-3xl bg-permukaan text-teks-utama tepi-bawah-aman">
+                <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-5 pb-5">
+                    {menyiapkan ? (
+                        <div className="flex w-full flex-col gap-2" role="status">
+                            <p className="text-subjudul font-semibold">
+                                {kameraSiap ? 'Menyiapkan pemindai wajah…' : 'Membuka kamera…'}
+                            </p>
+                            <Progress
+                                value={kameraSiap ? mesin.Persen : 5}
+                                aria-label="Kemajuan menyiapkan pemindai wajah"
+                            />
+                            <p className="text-keterangan text-teks-sekunder">
+                                Pemindai disiapkan sekali, kunjungan berikutnya jauh lebih cepat.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="flex min-h-12 items-center gap-3">
+                            <span
+                                className={`grid size-12 shrink-0 place-items-center rounded-2xl transition-colors duration-200 ${kelas.petunjuk}`}
+                            >
+                                {keadaan === 'memeriksa' ? (
+                                    <Spinner
+                                        role={undefined}
+                                        aria-label={undefined}
+                                        aria-hidden="true"
+                                        className="size-6"
+                                    />
+                                ) : (
+                                    <Ikon aria-hidden="true" className="size-6" />
+                                )}
+                            </span>
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <p className="text-subjudul font-semibold" role="status" aria-live="polite">
+                                    {teksPetunjuk}
+                                </p>
+                                <p className="text-keterangan text-teks-sekunder">
+                                    {boleh
+                                        ? (keterangan ?? 'Ketuk untuk mengambil foto')
+                                        : 'Tombol aktif saat lingkaran hijau'}
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {mode === 'absen' && keaslianRendah && keadaan === 'cocok' ? (
+                        <p className="text-keterangan text-teks-sekunder" role="note">
+                            Cahaya kurang terang. Absen tetap tercatat dan akan diperiksa pengelola. Di tempat yang
+                            lebih terang biasanya langsung lolos.
+                        </p>
+                    ) : null}
+
+                    {galatCek ? (
+                        <p className="text-keterangan font-semibold text-bahaya" role="alert">
+                            Pemeriksaan wajah ke server gagal. Periksa koneksi internet Anda.
+                        </p>
+                    ) : null}
+
+                    <button
+                        type="button"
+                        disabled={!boleh}
+                        onClick={AmbilFoto}
+                        className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-aksen text-subjudul font-semibold text-brand-gelap transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-aksen/50 focus-visible:outline-none enabled:active:scale-[0.98] disabled:opacity-40"
+                    >
                         <CameraIcon aria-hidden="true" className="size-6" />
-                    </span>
-                </button>
-                <span className="text-keterangan text-brand-gelap-teks">
-                    {boleh ? 'Ketuk untuk mengambil foto' : 'Tombol aktif saat lingkaran hijau'}
-                </span>
+                        Ambil foto
+                    </button>
+                </div>
             </footer>
         </div>
     );

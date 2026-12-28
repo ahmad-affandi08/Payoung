@@ -59,7 +59,7 @@ export function PilihShift(shift: ShiftAbsenSaya[], menit: number): ShiftAbsenSa
 export type StatusShift = { Teks: string; Nada: 'netral' | 'sukses' | 'peringatan' };
 
 /** `75` → `1 jam 15 menit`, `30` → `30 menit`. */
-function TulisSelisih(menit: number): string {
+export function TulisSelisih(menit: number): string {
     const jam = Math.floor(menit / 60);
     const sisa = menit % 60;
 
@@ -104,6 +104,33 @@ export function HitungProgres(detikBekerja: number, durasiMenit: number): number
     }
 
     return Math.min(1, Math.max(0, detikBekerja / (durasiMenit * 60)));
+}
+
+/**
+ * Sisa waktu sampai jam pulang shift dan bagian yang sudah dijalani sejak absen masuk (D-459), dihitung dari jam masuk
+ * supaya shift yang melewati tengah malam tetap benar.
+ */
+export function HitungSisaShift(
+    shift: ShiftAbsenSaya,
+    menitMasuk: number,
+    detikBekerja: number,
+): { SisaMenit: number; Progres: number } {
+    const [mulai, selesai] = Rentang(shift);
+    // Masuk dini hari untuk shift yang dimulai malam sebelumnya.
+    const masuk = selesai > 1440 && menitMasuk < mulai - 720 ? menitMasuk + 1440 : menitMasuk;
+    const rencana = selesai - masuk;
+
+    return {
+        SisaMenit: Math.max(0, rencana - Math.floor(detikBekerja / 60)),
+        Progres: rencana <= 0 ? 1 : HitungProgres(detikBekerja, rencana),
+    };
+}
+
+/** `13392` → `3:43:12`. */
+export function FormatJamBerjalan(detik: number): string {
+    const Dua = (n: number) => String(n).padStart(2, '0');
+
+    return `${String(Math.floor(detik / 3600))}:${Dua(Math.floor((detik % 3600) / 60))}:${Dua(detik % 60)}`;
 }
 
 /** `678` → `11j 18m`, `60` → `1j`, `5` → `5m`. */

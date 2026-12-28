@@ -1,6 +1,8 @@
 import { ShareIcon, SmartphoneIcon } from 'lucide-react';
 
 import Tombol from '@/Komponen/Formulir/Tombol';
+import { cn } from '@/Komponen/Ui/utils';
+import { kelasKartu } from '@/Fitur/Absensi/GayaAbsen';
 import type { KeadaanPasangPwa } from '@/Fitur/Absensi/usePasangPwa';
 
 /**
@@ -11,10 +13,7 @@ import type { KeadaanPasangPwa } from '@/Fitur/Absensi/usePasangPwa';
 export default function KartuPasangDiHp({ keadaan }: { keadaan: KeadaanPasangPwa }) {
     if (keadaan.bisaPasang) {
         return (
-            <section
-                className="flex items-center gap-3 rounded-panel border border-garis bg-permukaan p-4"
-                aria-label="Pasang di HP"
-            >
+            <section className={cn('flex items-center gap-3 p-4', kelasKartu)} aria-label="Pasang di HP">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-info-lembut text-info">
                     <SmartphoneIcon aria-hidden="true" className="size-5" />
                 </span>
@@ -28,10 +27,7 @@ export default function KartuPasangDiHp({ keadaan }: { keadaan: KeadaanPasangPwa
 
     if (keadaan.petunjukIos) {
         return (
-            <section
-                className="flex items-start gap-3 rounded-panel border border-garis bg-permukaan p-4"
-                aria-label="Pasang di HP"
-            >
+            <section className={cn('flex items-start gap-3 p-4', kelasKartu)} aria-label="Pasang di HP">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-info-lembut text-info">
                     <ShareIcon aria-hidden="true" className="size-5" />
                 </span>

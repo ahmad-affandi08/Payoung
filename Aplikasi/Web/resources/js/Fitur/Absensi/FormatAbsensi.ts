@@ -1,21 +1,15 @@
 const formatJam = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
 
-export const formatJamDetik = new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZone: 'Asia/Jakarta',
-});
-
-export const formatHariPanjang = new Intl.DateTimeFormat('id-ID', {
+/** `Senin, 28 Des`. */
+export const formatHariTanggal = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
     day: 'numeric',
-    month: 'long',
-    year: 'numeric',
+    month: 'short',
     timeZone: 'Asia/Jakarta',
 });
 
 export const formatHari = new Intl.DateTimeFormat('id-ID', { day: '2-digit', timeZone: 'Asia/Jakarta' });
+export const formatHariSingkat = new Intl.DateTimeFormat('id-ID', { weekday: 'short', timeZone: 'Asia/Jakarta' });
 export const formatBulan = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'Asia/Jakarta' });
 
 /** "08.30" dari waktu ISO, zona WIB. */

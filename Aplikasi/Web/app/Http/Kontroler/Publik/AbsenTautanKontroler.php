@@ -16,6 +16,7 @@ use App\Domain\Karyawan\Aksi\KonfirmasiJadwalKaryawan;
 use App\Domain\Karyawan\Aksi\SimpanKetersediaanKaryawan;
 use App\Domain\Karyawan\Enum\KonfirmasiJadwal;
 use App\Domain\Karyawan\Kueri\CekKecocokanWajah;
+use App\Domain\Karyawan\Kueri\FotoAbsenSaya;
 use App\Domain\Karyawan\Kueri\JadwalSaya;
 use App\Domain\Karyawan\Kueri\KalenderJadwalSaya;
 use App\Domain\Karyawan\Kueri\SlipGajiSaya;
@@ -89,6 +90,12 @@ final class AbsenTautanKontroler extends Kontroler
 
             return ResponsSlipGaji::Kirim($permintaan, 'Publik/SlipGaji', $props + ['AlamatKembali' => url("/{$slugTenant}/absen/{$tokenAbsen}")]);
         });
+    }
+
+    /** D-459: swafoto absen milik pemegang tautan untuk Riwayat. */
+    public function Foto(string $slugTenant, string $tokenAbsen, string $absensi, string $jenis, FotoAbsenSaya $foto): SymfonyResponse
+    {
+        return $this->DenganKaryawan($slugTenant, $tokenAbsen, fn (Karyawan $karyawan): SymfonyResponse => $foto->Unduh($karyawan, $absensi, $jenis));
     }
 
     /** PWA (D-211): manifest per tautan pribadi, supaya halaman Absen bisa dipasang ke layar utama HP. */

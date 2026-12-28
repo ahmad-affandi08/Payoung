@@ -1,7 +1,7 @@
 import { NamaBulan } from '@/Pustaka/Anggaran';
 import { DurasiShiftMenit } from '@/Fitur/Absensi/LogikaHariIni';
 import { NamaHariDariTanggal } from '@/Fitur/Karyawan/LogikaJadwal';
-import type { HariKalender } from '@/Tipe/Karyawan';
+import type { HariKalender, RiwayatAbsenSaya } from '@/Tipe/Karyawan';
 
 /**
  * Logika murni kalender jadwal sebulan di halaman Absen (D-371): kisi Senin–Minggu, label sel, ringkasan bulan, dan
@@ -129,4 +129,39 @@ export function JudulHari(tanggal: string, hariIni: string): string {
 /** Tanggal yang dipilih saat bulan dibuka: hari ini bila ada di bulan itu, selain itu tanggal 1. */
 export function PilihanAwal(bulan: string, hariIni: string): string {
     return hariIni.startsWith(bulan) ? hariIni : `${bulan}-01`;
+}
+
+export type BatangHari = { Tanggal: string; Menit: number; Terlambat: boolean };
+
+/** Jam kerja per tanggal untuk grafik Riwayat (D-459), dengan total menit sebulan. */
+export function SusunJamKerja(hari: HariKalender[]): { Batang: BatangHari[]; TotalMenit: number } {
+    const batang = hari.map((h) => ({
+        Tanggal: h.Tanggal,
+        Menit: h.Absen.reduce((n, a) => n + (a.DurasiMenit ?? 0), 0),
+        Terlambat: h.Status === 'Terlambat',
+    }));
+
+    return { Batang: batang, TotalMenit: batang.reduce((n, b) => n + b.Menit, 0) };
+}
+
+/** Absen sebulan dari kalender sebagai baris Riwayat, terbaru di atas (D-459). Tanpa foto, jamnya jam outlet. */
+export function SusunRiwayatBulan(hari: HariKalender[]): RiwayatAbsenSaya[] {
+    return hari
+        .flatMap((h) =>
+            h.Absen.map((a) => {
+                const masuk = `${h.Tanggal}T${a.JamMasuk}:00+07:00`;
+
+                return {
+                    MasukPada: masuk,
+                    KeluarPada:
+                        a.DurasiMenit === null
+                            ? null
+                            : new Date(Date.parse(masuk) + a.DurasiMenit * 60_000).toISOString(),
+                    NamaOutlet: h.Shift[0]?.NamaOutlet ?? null,
+                    PerluDicek: false,
+                    KeluarOtomatis: a.KeluarOtomatis,
+                };
+            }),
+        )
+        .reverse();
 }

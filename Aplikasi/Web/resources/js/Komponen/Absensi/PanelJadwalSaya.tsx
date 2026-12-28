@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import InisialRekan, { TulisNamaRekan } from '@/Komponen/Absensi/InisialRekan';
 import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import BidangTeksPanjang from '@/Komponen/Formulir/BidangTeksPanjang';
@@ -8,16 +9,30 @@ import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
 import PemilihJam from '@/Komponen/Tanggal/PemilihJam';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
+import { cn } from '@/Komponen/Ui/utils';
+import { kelasKartu, kelasTombolAbsen } from '@/Fitur/Absensi/GayaAbsen';
+import { TanggalWib } from '@/Fitur/Absensi/LogikaHariIni';
+import { JudulHari } from '@/Fitur/Absensi/LogikaKalender';
 import { CekJam, FormatTanggalPendek, NamaHari, NamaHariDariTanggal } from '@/Fitur/Karyawan/LogikaJadwal';
 import { KirimJson } from '@/Pustaka/PermintaanJson';
-import type { JadwalSaya, TidakBisaKerja } from '@/Tipe/Karyawan';
+import type { JadwalSaya, ShiftKalender, TidakBisaKerja } from '@/Tipe/Karyawan';
 
 type Props = {
     jadwal: JadwalSaya;
     alamatDasar: string;
     /** D-371: shift yang form tukarnya langsung dibuka (dipilih dari kalender bulan). */
     bukaTukar?: string | null;
+    /** D-459: dibuka dari menu Beranda, langsung menunjuk bagiannya. */
+    fokus?: FokusJadwal | null;
+    hariIni?: string;
+    /** D-459: nama shift dan rekan satu shift dari kalender, per Uuid jadwal. */
+    rincian?: Map<string, ShiftKalender>;
 };
+
+export type FokusJadwal = 'tukar' | 'ambil' | 'libur';
+
+/** Id kelompok hari, dituju deretan tanggal di kepala tab Jadwal. */
+export const IdHariJadwal = (tanggal: string): string => `jadwal-${tanggal}`;
 
 const TanpaBalasan = '-';
 
@@ -192,7 +207,16 @@ type PenjalanPermintaan = (
  * shift sendiri, pilih rekan, boleh minta salah satu shift rekan sebagai balasan, tulis alasan. Rekan menerima atau
  * menolak, lalu pengelola yang menyetujui. Jadwal baru berubah setelah itu.
  */
-export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null }: Props) {
+export default function PanelJadwalSaya({
+    jadwal,
+    alamatDasar,
+    bukaTukar = null,
+    fokus = null,
+    hariIni = TanggalWib(new Date()),
+    rincian,
+}: Props) {
+    const bagianAmbil = useRef<HTMLDivElement>(null);
+    const bagianLibur = useRef<HTMLDivElement>(null);
     const [uuidTolak, AturTolak] = useState<string | null>(null);
     const [alasanTolak, AturAlasanTolak] = useState('');
     const [uuidShift, AturShift] = useState<string | null>(bukaTukar);
@@ -202,6 +226,12 @@ export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null 
     const [mengirim, AturMengirim] = useState(false);
     const [galat, AturGalat] = useState<string | null>(null);
     const rekan = jadwal.Rekan.find((r) => r.Uuid === uuidRekan);
+
+    useEffect(() => {
+        const tujuan = fokus === 'ambil' ? bagianAmbil : fokus === 'libur' ? bagianLibur : null;
+        tujuan?.current?.scrollIntoView?.({ block: 'start' });
+    }, [fokus]);
+
     const Segarkan = () => router.reload({ only: ['JadwalSaya', 'KalenderJadwal'] });
     const Tutup = () => {
         AturShift(null);
@@ -232,19 +262,26 @@ export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null 
         });
 
     return (
-        <section className="flex flex-col gap-3" aria-labelledby="judul-jadwal-saya">
-            <h2 id="judul-jadwal-saya" className="text-subjudul font-semibold text-teks-utama">
+        <section className={cn('flex flex-col gap-4', kelasTombolAbsen)} aria-labelledby="judul-jadwal-saya">
+            <h2 id="judul-jadwal-saya" className="sr-only">
                 Jadwal saya
             </h2>
+            {fokus === 'tukar' && jadwal.Shift.length > 0 ? (
+                <p className="rounded-2xl bg-info-lembut px-4 py-3 text-label text-info">
+                    Pilih shift yang ingin ditukar, lalu ketuk Tukar.
+                </p>
+            ) : null}
+            {fokus === 'ambil' && jadwal.ShiftTerbuka.length === 0 ? (
+                <p className="rounded-2xl bg-info-lembut px-4 py-3 text-label text-info">
+                    Belum ada shift kosong yang bisa diambil.
+                </p>
+            ) : null}
             {galat ? <p className="text-keterangan font-semibold text-bahaya">{galat}</p> : null}
 
             {jadwal.Masuk.length > 0 ? (
                 <ul className="flex flex-col gap-2" aria-label="Permintaan tukar untuk Anda">
                     {jadwal.Masuk.map((m) => (
-                        <li
-                            key={m.Uuid}
-                            className="flex flex-col gap-2 rounded-panel border border-garis bg-permukaan p-3"
-                        >
+                        <li key={m.Uuid} className={cn('flex flex-col gap-3 p-4', kelasKartu)}>
                             <p className="text-isi text-teks-utama">
                                 <span className="font-semibold">{m.Pemohon}</span> minta Anda menggantikan{' '}
                                 {LabelShiftSaya(m)}
@@ -276,138 +313,184 @@ export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null 
             {jadwal.Shift.length === 0 ? (
                 <p className="text-isi text-teks-sekunder">Belum ada shift untuk 14 hari ke depan.</p>
             ) : null}
-            <ul className="flex flex-col gap-2" aria-label="Shift 14 hari ke depan">
-                {jadwal.Shift.map((s) => (
-                    <li key={s.Uuid} className="rounded-panel border border-garis bg-permukaan p-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="min-w-0 flex-1 text-isi text-teks-utama">
-                                {LabelShiftSaya(s)}
-                                {s.NamaOutlet ? <span className="text-teks-sekunder"> | {s.NamaOutlet}</span> : null}
-                            </span>
-                            {s.Konfirmasi === 'Diterima' ? <LabelStatus jenis="sukses" teks="Bisa masuk" /> : null}
-                            {s.Konfirmasi === 'Ditolak' ? <LabelStatus jenis="bahaya" teks="Tidak bisa" /> : null}
-                            {s.Konfirmasi !== 'Diterima' ? (
-                                <Tombol memproses={mengirim} onClick={() => Jawab(s.Uuid, true)}>
-                                    Bisa
-                                </Tombol>
+            <ul className="flex flex-col gap-4" aria-label="Shift 14 hari ke depan">
+                {jadwal.Shift.map((s, i) => {
+                    const rinci = rincian?.get(s.Uuid);
+                    const hariBaru = jadwal.Shift[i - 1]?.Tanggal !== s.Tanggal;
+
+                    return (
+                        <li
+                            key={s.Uuid}
+                            id={hariBaru ? IdHariJadwal(s.Tanggal) : undefined}
+                            className="flex scroll-mt-4 flex-col gap-2"
+                        >
+                            {hariBaru ? (
+                                <h3 className="px-1 text-label font-semibold text-teks-utama">
+                                    {JudulHari(s.Tanggal, hariIni)}
+                                </h3>
                             ) : null}
-                            {s.Konfirmasi !== 'Ditolak' && uuidTolak !== s.Uuid ? (
-                                <Tombol
-                                    varian="sekunder"
-                                    onClick={() => {
-                                        AturTolak(s.Uuid);
-                                        AturAlasanTolak('');
-                                    }}
-                                >
-                                    Tidak bisa
-                                </Tombol>
-                            ) : null}
-                            {uuidShift !== s.Uuid ? (
-                                <Tombol
-                                    varian="sekunder"
-                                    onClick={() => {
-                                        Tutup();
-                                        AturShift(s.Uuid);
-                                    }}
-                                >
-                                    Tukar
-                                </Tombol>
-                            ) : null}
-                        </div>
-                        {s.Konfirmasi === 'Ditolak' && s.AlasanTolak ? (
-                            <p className="mt-1 text-keterangan text-teks-sekunder">Alasan: {s.AlasanTolak}</p>
-                        ) : null}
-                        {uuidTolak === s.Uuid ? (
-                            <div className="mt-3 flex flex-col gap-2 rounded-panel bg-permukaan-redup p-3">
-                                <BidangTeksPanjang
-                                    label="Kenapa tidak bisa?"
-                                    nilai={alasanTolak}
-                                    saatBerubah={AturAlasanTolak}
-                                    baris={2}
-                                    maksimal={200}
-                                    required
-                                />
-                                <div className="flex flex-wrap gap-2">
-                                    <Tombol
-                                        memproses={mengirim}
-                                        disabled={alasanTolak.trim().length < 3}
-                                        onClick={() => Jawab(s.Uuid, false, alasanTolak)}
-                                    >
-                                        Kirim jawaban
-                                    </Tombol>
-                                    <Tombol varian="sekunder" onClick={() => AturTolak(null)}>
-                                        Batal
-                                    </Tombol>
-                                </div>
-                            </div>
-                        ) : null}
-                        {uuidShift === s.Uuid ? (
-                            <div className="mt-3 flex flex-col gap-3 rounded-panel bg-permukaan-redup p-3">
-                                <BidangPilihan
-                                    label="Tukar dengan"
-                                    nilai={uuidRekan}
-                                    opsi={jadwal.Rekan.map((r) => ({ Nilai: r.Uuid, Label: r.Nama }))}
-                                    saatBerubah={(n) => {
-                                        AturRekan(n);
-                                        AturBalasan(TanpaBalasan);
-                                    }}
-                                    kosong="Pilih rekan"
-                                    required
-                                />
-                                {rekan ? (
-                                    <BidangPilihan
-                                        label="Shift rekan sebagai balasan"
-                                        nilai={uuidBalasan}
-                                        opsi={[
-                                            { Nilai: TanpaBalasan, Label: 'Tanpa balasan, rekan mengambil alih' },
-                                            ...rekan.Shift.map((x) => ({ Nilai: x.Uuid, Label: LabelShiftSaya(x) })),
-                                        ]}
-                                        saatBerubah={AturBalasan}
+                            <div className={cn('p-4', kelasKartu)}>
+                                <div className="flex gap-3">
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'w-1.5 shrink-0 rounded-full',
+                                            Number(s.JamMulai.slice(0, 2)) >= 15 ? 'bg-brand-gelap' : 'bg-aksen',
+                                        )}
                                     />
-                                ) : null}
-                                <BidangTeksPanjang
-                                    label="Alasan (opsional)"
-                                    nilai={alasan}
-                                    saatBerubah={AturAlasan}
-                                    baris={2}
-                                    maksimal={200}
-                                />
-                                <div className="flex flex-wrap gap-2">
-                                    <Tombol
-                                        memproses={mengirim}
-                                        disabled={uuidRekan === ''}
-                                        onClick={() =>
-                                            void Jalankan(
-                                                '/tukar-shift',
-                                                {
-                                                    UuidJadwal: s.Uuid,
-                                                    UuidRekan: uuidRekan,
-                                                    UuidJadwalRekan: uuidBalasan === TanpaBalasan ? null : uuidBalasan,
-                                                    Alasan: alasan.trim(),
-                                                },
-                                                Tutup,
-                                            )
-                                        }
-                                    >
-                                        Kirim permintaan
-                                    </Tombol>
-                                    <Tombol varian="sekunder" onClick={Tutup}>
-                                        Batal
-                                    </Tombol>
+                                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="text-judul font-bold text-teks-utama tabular-nums">
+                                            {s.JamMulai}–{s.JamSelesai}
+                                        </span>
+                                        <span className="text-label text-teks-sekunder">
+                                            {[rinci?.Nama, s.NamaOutlet].filter(Boolean).join(' | ')}
+                                        </span>
+                                        {rinci && rinci.Rekan.length > 0 ? (
+                                            <span className="flex items-center gap-2 pt-1 text-label text-teks-sekunder">
+                                                <InisialRekan nama={rinci.Rekan} />
+                                                {TulisNamaRekan(rinci.Rekan)}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <span className="shrink-0">
+                                        {s.Konfirmasi === 'Diterima' ? (
+                                            <LabelStatus jenis="sukses" teks="Bisa masuk" />
+                                        ) : s.Konfirmasi === 'Ditolak' ? (
+                                            <LabelStatus jenis="bahaya" teks="Tidak bisa" />
+                                        ) : (
+                                            <LabelStatus jenis="netral" teks="Belum dijawab" />
+                                        )}
+                                    </span>
                                 </div>
+                                <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+                                    {s.Konfirmasi !== 'Ditolak' && uuidTolak !== s.Uuid ? (
+                                        <Tombol
+                                            varian="sekunder"
+                                            onClick={() => {
+                                                AturTolak(s.Uuid);
+                                                AturAlasanTolak('');
+                                            }}
+                                        >
+                                            Tidak bisa
+                                        </Tombol>
+                                    ) : null}
+                                    {uuidShift !== s.Uuid ? (
+                                        <Tombol
+                                            varian="sekunder"
+                                            onClick={() => {
+                                                Tutup();
+                                                AturShift(s.Uuid);
+                                            }}
+                                        >
+                                            Tukar
+                                        </Tombol>
+                                    ) : null}
+                                    {s.Konfirmasi !== 'Diterima' ? (
+                                        <Tombol memproses={mengirim} onClick={() => Jawab(s.Uuid, true)}>
+                                            Bisa
+                                        </Tombol>
+                                    ) : null}
+                                </div>
+                                {s.Konfirmasi === 'Ditolak' && s.AlasanTolak ? (
+                                    <p className="mt-1 text-keterangan text-teks-sekunder">Alasan: {s.AlasanTolak}</p>
+                                ) : null}
+                                {uuidTolak === s.Uuid ? (
+                                    <div className="mt-3 flex flex-col gap-2 rounded-panel bg-permukaan-redup p-3">
+                                        <BidangTeksPanjang
+                                            label="Kenapa tidak bisa?"
+                                            nilai={alasanTolak}
+                                            saatBerubah={AturAlasanTolak}
+                                            baris={2}
+                                            maksimal={200}
+                                            required
+                                        />
+                                        <div className="flex flex-wrap gap-2">
+                                            <Tombol
+                                                memproses={mengirim}
+                                                disabled={alasanTolak.trim().length < 3}
+                                                onClick={() => Jawab(s.Uuid, false, alasanTolak)}
+                                            >
+                                                Kirim jawaban
+                                            </Tombol>
+                                            <Tombol varian="sekunder" onClick={() => AturTolak(null)}>
+                                                Batal
+                                            </Tombol>
+                                        </div>
+                                    </div>
+                                ) : null}
+                                {uuidShift === s.Uuid ? (
+                                    <div className="mt-3 flex flex-col gap-3 rounded-panel bg-permukaan-redup p-3">
+                                        <BidangPilihan
+                                            label="Tukar dengan"
+                                            nilai={uuidRekan}
+                                            opsi={jadwal.Rekan.map((r) => ({ Nilai: r.Uuid, Label: r.Nama }))}
+                                            saatBerubah={(n) => {
+                                                AturRekan(n);
+                                                AturBalasan(TanpaBalasan);
+                                            }}
+                                            kosong="Pilih rekan"
+                                            required
+                                        />
+                                        {rekan ? (
+                                            <BidangPilihan
+                                                label="Shift rekan sebagai balasan"
+                                                nilai={uuidBalasan}
+                                                opsi={[
+                                                    {
+                                                        Nilai: TanpaBalasan,
+                                                        Label: 'Tanpa balasan, rekan mengambil alih',
+                                                    },
+                                                    ...rekan.Shift.map((x) => ({
+                                                        Nilai: x.Uuid,
+                                                        Label: LabelShiftSaya(x),
+                                                    })),
+                                                ]}
+                                                saatBerubah={AturBalasan}
+                                            />
+                                        ) : null}
+                                        <BidangTeksPanjang
+                                            label="Alasan (opsional)"
+                                            nilai={alasan}
+                                            saatBerubah={AturAlasan}
+                                            baris={2}
+                                            maksimal={200}
+                                        />
+                                        <div className="flex flex-wrap gap-2">
+                                            <Tombol
+                                                memproses={mengirim}
+                                                disabled={uuidRekan === ''}
+                                                onClick={() =>
+                                                    void Jalankan(
+                                                        '/tukar-shift',
+                                                        {
+                                                            UuidJadwal: s.Uuid,
+                                                            UuidRekan: uuidRekan,
+                                                            UuidJadwalRekan:
+                                                                uuidBalasan === TanpaBalasan ? null : uuidBalasan,
+                                                            Alasan: alasan.trim(),
+                                                        },
+                                                        Tutup,
+                                                    )
+                                                }
+                                            >
+                                                Kirim permintaan
+                                            </Tombol>
+                                            <Tombol varian="sekunder" onClick={Tutup}>
+                                                Batal
+                                            </Tombol>
+                                        </div>
+                                    </div>
+                                ) : null}
                             </div>
-                        ) : null}
-                    </li>
-                ))}
+                        </li>
+                    );
+                })}
             </ul>
 
             {jadwal.Diajukan.length > 0 ? (
                 <ul className="flex flex-col gap-2" aria-label="Permintaan tukar yang Anda ajukan">
                     {jadwal.Diajukan.map((d) => (
-                        <li
-                            key={d.Uuid}
-                            className="flex flex-wrap items-center gap-2 rounded-panel border border-garis p-3"
-                        >
+                        <li key={d.Uuid} className={cn('flex flex-wrap items-center gap-2 p-4', kelasKartu)}>
                             <span className="min-w-0 flex-1 text-isi text-teks-utama">
                                 {LabelShiftSaya(d)} ke {d.Rekan}
                                 {d.TukarDengan ? `, ditukar dengan ${d.TukarDengan}` : ''}
@@ -436,13 +519,13 @@ export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null 
             ) : null}
 
             {jadwal.ShiftTerbuka.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                    <h3 className="text-isi font-semibold text-teks-utama">Shift kosong yang bisa diambil</h3>
+                <div ref={bagianAmbil} className="flex scroll-mt-4 flex-col gap-2">
+                    <h3 className="px-1 text-label font-semibold text-teks-utama">Shift kosong yang bisa diambil</h3>
                     <ul className="flex flex-col gap-2" aria-label="Shift kosong">
                         {jadwal.ShiftTerbuka.map((k) => (
                             <li
                                 key={k.Uuid}
-                                className="flex flex-wrap items-center gap-2 rounded-panel border border-dashed border-brand p-3"
+                                className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-brand bg-permukaan p-4"
                             >
                                 <span className="min-w-0 flex-1 text-isi text-teks-utama">
                                     {LabelShiftSaya(k)}
@@ -467,12 +550,14 @@ export default function PanelJadwalSaya({ jadwal, alamatDasar, bukaTukar = null 
                 </div>
             ) : null}
 
-            <BagianTidakBisa
-                key={JSON.stringify(jadwal.TidakBisa)}
-                awal={jadwal.TidakBisa}
-                Jalankan={Jalankan}
-                mengirim={mengirim}
-            />
+            <div ref={bagianLibur} className={cn('scroll-mt-4 p-4', kelasKartu)}>
+                <BagianTidakBisa
+                    key={JSON.stringify(jadwal.TidakBisa)}
+                    awal={jadwal.TidakBisa}
+                    Jalankan={Jalankan}
+                    mengirim={mengirim}
+                />
+            </div>
         </section>
     );
 }

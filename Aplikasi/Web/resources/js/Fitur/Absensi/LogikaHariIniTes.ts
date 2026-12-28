@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
     AdaShiftNanti,
     AmbilInisial,
+    FormatJamBerjalan,
     FormatMenitRingkas,
     HitungProgres,
+    HitungSisaShift,
     PilihShift,
     SusunHariMinggu,
     TentukanStatusShift,
@@ -49,6 +51,15 @@ describe('Logika halaman Absen (D-370)', () => {
             '5m',
         ]);
         expect(AmbilInisial('  Rina Kartika Sari ')).toBe('RK');
+    });
+
+    it('D-459 sisa shift dihitung dari jam masuk, juga untuk shift lewat tengah malam', () => {
+        expect(HitungSisaShift(pagi, 8 * 60, 2 * 3600)).toEqual({ SisaMenit: 360, Progres: 0.25 });
+        expect(HitungSisaShift(pagi, 8 * 60, 9 * 3600)).toEqual({ SisaMenit: 0, Progres: 1 });
+        expect(HitungSisaShift(malam, 22 * 60, 4 * 3600)).toEqual({ SisaMenit: 240, Progres: 0.5 });
+        // Terlambat masuk pukul 02.00 untuk shift 22:00–06:00: tersisa 4 jam dari saat masuk.
+        expect(HitungSisaShift(malam, 2 * 60, 0).SisaMenit).toBe(240);
+        expect(FormatJamBerjalan(13_392)).toBe('3:43:12');
     });
 
     it('hari minggu ini: hari ini menang, lalu hadir, libur tetap tanpa jadwal, berjadwal, kosong', () => {

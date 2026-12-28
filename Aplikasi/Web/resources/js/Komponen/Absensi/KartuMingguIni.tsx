@@ -1,4 +1,5 @@
 import { cn } from '@/Komponen/Ui/utils';
+import { kelasKartu } from '@/Fitur/Absensi/GayaAbsen';
 import { FormatMenitRingkas, SusunHariMinggu, type KeadaanHari } from '@/Fitur/Absensi/LogikaHariIni';
 import type { MingguIniAbsen } from '@/Tipe/Karyawan';
 
@@ -23,10 +24,7 @@ export default function KartuMingguIni({ minggu, hariIni }: { minggu: MingguIniA
     const hari = SusunHariMinggu(minggu, hariIni);
 
     return (
-        <section
-            className="flex flex-col gap-3 rounded-panel border border-garis bg-permukaan p-4"
-            aria-labelledby="judul-minggu-ini"
-        >
+        <section className={cn('flex flex-col gap-3 p-4', kelasKartu)} aria-labelledby="judul-minggu-ini">
             <div className="flex items-baseline justify-between gap-2">
                 <h2 id="judul-minggu-ini" className="text-subjudul font-semibold text-teks-utama">
                     Minggu ini

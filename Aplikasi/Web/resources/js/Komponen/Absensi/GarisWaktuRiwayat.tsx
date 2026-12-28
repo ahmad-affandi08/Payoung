@@ -1,76 +1,114 @@
-import { FormatDurasi, FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
 import LabelStatus from '@/Komponen/Umpan/LabelStatus';
-import { FormatJam, formatBulan, formatHari, SelisihDetik } from '@/Fitur/Absensi/FormatAbsensi';
+import { cn } from '@/Komponen/Ui/utils';
+import { FormatJam, formatBulan, formatHari, formatHariSingkat, SelisihDetik } from '@/Fitur/Absensi/FormatAbsensi';
+import { kelasKartu } from '@/Fitur/Absensi/GayaAbsen';
+import { TanggalWib } from '@/Fitur/Absensi/LogikaHariIni';
+import { FormatDurasi, FormatTanggalWaktu } from '@/Pustaka/FormatWaktu';
 import type { RiwayatAbsenSaya } from '@/Tipe/Karyawan';
 
-/** Tanggal kalender WIB (`TTTT-BB-HH`) dari waktu ISO, untuk membandingkan hari masuk dan keluar. */
-function TanggalHari(iso: string): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(iso));
+/** Foto absen sendiri, hanya bila toko menyimpan foto bukti. */
+function FotoAbsen({ alamat, label }: { alamat: string; label: string }) {
+    return (
+        <a
+            href={alamat}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={label}
+            className="rounded-lg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+            <img src={alamat} alt="" loading="lazy" className="h-12 w-10 rounded-lg bg-permukaan-redup object-cover" />
+        </a>
+    );
 }
 
-export default function GarisWaktuRiwayat({ riwayat, sekarang }: { riwayat: RiwayatAbsenSaya[]; sekarang: Date }) {
+/** Baris absen di tab Riwayat (D-180, D-459): tanggal, jam, lama kerja atau catatannya, dan foto masuk/pulang. */
+export default function GarisWaktuRiwayat({
+    riwayat,
+    sekarang,
+    alamatDasar,
+    terlambat,
+}: {
+    riwayat: RiwayatAbsenSaya[];
+    sekarang: Date;
+    alamatDasar: string;
+    /** Menit terlambat per tanggal (`TTTT-BB-HH`). */
+    terlambat: Map<string, number>;
+}) {
     return (
-        <section className="flex flex-col gap-3" aria-labelledby="judul-riwayat">
-            <h2 id="judul-riwayat" className="text-subjudul font-semibold text-teks-utama">
-                Absen terakhir
-            </h2>
-            <ul className="flex flex-col gap-2">
-                {riwayat.map((baris) => {
-                    const selesai = baris.KeluarPada !== null;
-                    // D-250: keluar di hari kalender lain tampil dengan tanggalnya, supaya catatan yang melintasi hari tidak
-                    // terlihat seperti shift biasa.
-                    const keluarHariLain =
-                        selesai && TanggalHari(baris.KeluarPada as string) !== TanggalHari(baris.MasukPada);
+        <ul className="flex flex-col gap-2.5" aria-label="Daftar absen">
+            {riwayat.map((baris) => {
+                const masuk = new Date(baris.MasukPada);
+                const keluar = baris.KeluarPada === null ? null : new Date(baris.KeluarPada);
+                // D-250: keluar di hari kalender lain tampil dengan tanggalnya, supaya catatan yang melintasi hari tidak
+                // terlihat seperti shift biasa.
+                const keluarHariLain = keluar !== null && TanggalWib(keluar) !== TanggalWib(masuk);
+                const menitTerlambat = terlambat.get(TanggalWib(masuk)) ?? 0;
 
-                    return (
-                        <li
-                            key={baris.MasukPada}
-                            className="flex items-center gap-3 rounded-panel border border-garis bg-permukaan p-3"
-                        >
-                            <span
-                                className="flex w-12 shrink-0 flex-col items-center rounded-panel bg-brand-lembut py-1.5 text-brand"
-                                aria-hidden="true"
-                            >
-                                <span className="text-judul leading-none font-semibold tabular-nums">
-                                    {formatHari.format(new Date(baris.MasukPada))}
-                                </span>
-                                <span className="text-keterangan uppercase">
-                                    {formatBulan.format(new Date(baris.MasukPada))}
-                                </span>
+                return (
+                    <li key={baris.MasukPada} className={cn('flex items-center gap-3 p-3', kelasKartu)}>
+                        <span className="flex w-10 shrink-0 flex-col items-center" aria-hidden="true">
+                            <span className="text-judul leading-tight font-bold text-teks-utama tabular-nums">
+                                {formatHari.format(masuk)}
                             </span>
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <span className="text-isi font-semibold text-teks-utama tabular-nums">
-                                    {FormatJam(baris.MasukPada)}
-                                    {selesai
-                                        ? ` – ${keluarHariLain ? `${formatHari.format(new Date(baris.KeluarPada as string))} ${formatBulan.format(new Date(baris.KeluarPada as string))} ` : ''}${FormatJam(baris.KeluarPada as string)}`
-                                        : ' – …'}
-                                    <span className="sr-only"> ({FormatTanggalWaktu(baris.MasukPada)})</span>
-                                </span>
-                                <span className="truncate text-keterangan text-teks-sekunder">
-                                    {baris.NamaOutlet ?? 'Outlet'}
-                                </span>
+                            <span className="text-keterangan text-teks-sekunder">
+                                {formatHariSingkat.format(masuk)}
                             </span>
-                            <span className="flex shrink-0 flex-col items-end gap-1">
-                                <span className="text-keterangan font-semibold text-teks-utama tabular-nums">
-                                    {FormatDurasi(SelisihDetik(baris.MasukPada, baris.KeluarPada ?? sekarang))}
-                                </span>
-                                <span className="text-keterangan text-teks-sekunder">
-                                    {baris.KeluarOtomatis
-                                        ? 'Lupa absen pulang'
-                                        : selesai
-                                          ? 'Selesai'
-                                          : 'Belum absen pulang'}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                            <span className="text-isi font-semibold text-teks-utama tabular-nums">
+                                {FormatJam(baris.MasukPada)}
+                                {keluar
+                                    ? ` – ${keluarHariLain ? `${formatHari.format(keluar)} ${formatBulan.format(keluar)} ` : ''}${FormatJam(baris.KeluarPada as string)}`
+                                    : ' – …'}
+                                <span className="sr-only"> ({FormatTanggalWaktu(baris.MasukPada)})</span>
+                            </span>
+                            <span className="flex flex-wrap gap-x-2 text-keterangan text-teks-sekunder">
+                                <span className="tabular-nums">
+                                    {FormatDurasi(SelisihDetik(baris.MasukPada, keluar ?? sekarang))}
                                 </span>
                                 {baris.KeluarOtomatis ? (
-                                    <LabelStatus jenis="peringatan" teks="Ditutup otomatis" />
-                                ) : baris.PerluDicek ? (
-                                    <LabelStatus jenis="peringatan" teks="Perlu dicek" />
+                                    <span>Lupa absen pulang</span>
+                                ) : keluar ? (
+                                    <span className="sr-only">Selesai</span>
+                                ) : (
+                                    <span>Belum absen pulang</span>
+                                )}
+                                {menitTerlambat > 0 ? (
+                                    <span className="font-semibold text-peringatan">
+                                        Terlambat {menitTerlambat} menit
+                                    </span>
                                 ) : null}
                             </span>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
+                            {baris.NamaOutlet ? (
+                                <span className="w-full truncate text-keterangan text-teks-sekunder">
+                                    {baris.NamaOutlet}
+                                </span>
+                            ) : null}
+                            {baris.KeluarOtomatis ? (
+                                <LabelStatus jenis="peringatan" teks="Ditutup otomatis" />
+                            ) : baris.PerluDicek ? (
+                                <LabelStatus jenis="peringatan" teks="Perlu dicek" />
+                            ) : null}
+                        </span>
+                        {baris.FotoMasuk || baris.FotoKeluar ? (
+                            <span className="flex shrink-0 gap-1">
+                                {baris.FotoMasuk ? (
+                                    <FotoAbsen
+                                        alamat={`${alamatDasar}/foto/${baris.Uuid ?? ''}/masuk`}
+                                        label="Foto absen masuk"
+                                    />
+                                ) : null}
+                                {baris.FotoKeluar ? (
+                                    <FotoAbsen
+                                        alamat={`${alamatDasar}/foto/${baris.Uuid ?? ''}/keluar`}
+                                        label="Foto absen pulang"
+                                    />
+                                ) : null}
+                            </span>
+                        ) : null}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }

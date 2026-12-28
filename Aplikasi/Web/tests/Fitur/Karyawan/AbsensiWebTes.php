@@ -94,7 +94,7 @@ function KirimanAbsenWebUji(array $ubah = []): array
     return ['Uuid' => (string) Str::ulid(), 'Lintang' => '-7.5560000', 'Bujur' => '110.8315000', 'AkurasiMeter' => 15, 'SidikWajah' => SidikWajahUji(), 'Swafoto' => SwafotoAbsenWebUji(), ...$ubah];
 }
 
-it('halaman Absen hanya untuk karyawan yang ikut absensi dan tertaut ke akunnya, tanpa sidik wajah, foto, atau koordinat', function (): void {
+it('halaman Absen hanya untuk karyawan yang ikut absensi dan tertaut ke akunnya, tanpa sidik wajah atau koordinat karyawan', function (): void {
     [$k, $karyawan, $alamat, $akun] = SiapkanAbsensiWeb($this);
 
     $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h->component('Kelola/Absen/Saya')
@@ -1108,4 +1108,38 @@ it('D-372 tautan pribadi: jadwal & kalender sama dengan halaman berlogin, jawab 
     // Tautan salah = 404 sebelum isi kiriman dibaca.
     $slug = app(ProfilTenant::class)->AmbilSlug($k['Tenant']->Id);
     $this->postJson("/{$slug}/absen/".str_repeat('a', 40)."/jadwal/{$shift->Uuid}/konfirmasi", ['Terima' => true])->assertNotFound();
+});
+
+it('D-459 peta & foto Riwayat: titik outlet yang boleh dipakai absen ikut, foto absen hanya milik karyawan itu sendiri (login & tautan)', function (): void {
+    [$k, $karyawan, $alamat] = SiapkanAbsensiWeb($this);
+    $masuk = $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji())->assertOk()->json('Uuid');
+
+    $this->get($alamat)->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
+        ->has('LokasiToko', 1)
+        ->where('LokasiToko.0.Nama', $k['Outlet']->Nama)
+        ->has('LokasiToko.0.RadiusMeter')
+        ->missing('LokasiToko.0.Id')
+        ->where('Riwayat.0.Uuid', $masuk)
+        ->where('Riwayat.0.FotoMasuk', true)
+        ->where('Riwayat.0.FotoKeluar', false)
+        ->missing('Riwayat.0.LintangMasuk')
+        ->missing('Riwayat.0.PathSwafotoMasuk'));
+
+    $this->get("{$alamat}/foto/{$masuk}/masuk")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->get("{$alamat}/foto/{$masuk}/keluar")->assertNotFound();
+
+    // Absensi rekan di usaha yang sama: tetap 404, walau fotonya ada.
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $rekan = Karyawan::query()->create(['Nama' => 'Sari Rekan', 'IdOutlet' => $k['Outlet']->Id]);
+    Absensi::query()->where('Uuid', $masuk)->firstOrFail()->forceFill(['IdKaryawan' => $rekan->Id])->save();
+    $this->get("{$alamat}/foto/{$masuk}/masuk")->assertNotFound();
+});
+
+it('D-459 foto Riwayat lewat tautan pribadi: milik pemegang tautan terbuka, tautan salah 404', function (): void {
+    [, , $alamat] = SiapkanAbsenTautan($this);
+    $this->postJson("{$alamat}/wajah", ['SidikWajah' => [SidikWajahUji(), SidikWajahUji(), SidikWajahUji()], 'Foto' => [SwafotoAbsenWebUji(), SwafotoAbsenWebUji(), SwafotoAbsenWebUji()], 'Persetujuan' => true])->assertCreated();
+    $masuk = $this->postJson("{$alamat}/masuk", KirimanAbsenWebUji())->assertOk()->json('Uuid');
+
+    $this->get("{$alamat}/foto/{$masuk}/masuk")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->get(substr($alamat, 0, -1).(str_ends_with($alamat, 'A') ? 'B' : 'A')."/foto/{$masuk}/masuk")->assertNotFound();
 });

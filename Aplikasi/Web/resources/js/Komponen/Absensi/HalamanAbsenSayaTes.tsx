@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 /** D-370: riwayat, jadwal, dan menu akun ada di tab navigasi bawah. */
-function BukaTab(nama: 'Absen' | 'Jadwal' | 'Riwayat' | 'Lainnya') {
+function BukaTab(nama: 'Beranda' | 'Jadwal' | 'Riwayat' | 'Akun') {
     fireEvent.click(screen.getByRole('button', { name: nama }));
 }
 
@@ -180,28 +180,38 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
 
-        expect(screen.getByText('Sedang bekerja')).not.toBeNull();
-        expect(screen.getByText('Outlet Solo | masuk 08.00')).not.toBeNull();
-        expect(screen.getAllByText('3 jam').length).toBeGreaterThan(0);
+        expect(screen.getByText('Sudah bekerja')).not.toBeNull();
+        expect(screen.getByText('Outlet Solo')).not.toBeNull();
+        expect(screen.getByText('08.00').parentElement?.textContent).toBe('08.00 masuk');
+        expect(screen.getByText('3:00:00')).not.toBeNull();
         expect(screen.getByText(/Selamat siang/)).not.toBeNull();
         BukaTab('Riwayat');
         expect(screen.getByText('8 jam 30 menit')).not.toBeNull();
         expect(screen.getByText('Selesai')).not.toBeNull();
+        // Kembali ke Beranda lewat tombol Absen di tengah navigasi. Sedang bekerja: tidak memindai, absen pulang tetap digeser.
+        fireEvent.click(screen.getByRole('button', { name: 'Absen' }));
+        expect(screen.getByRole('button', { name: 'Absen pulang' })).not.toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
         vi.useRealTimers();
     });
 
-    it('belum absen tanpa jadwal: kartu "Tanpa jadwal" dan chip kesiapan (pemindai disiapkan sejak halaman terbuka)', () => {
+    it('belum absen tanpa jadwal: kartu "Tanpa jadwal" dan kemajuan pemindai yang disiapkan sejak halaman terbuka', () => {
         RenderUji(<HalamanAbsensi {...dasar} Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }} />);
 
         expect(screen.getByText('Tanpa jadwal')).not.toBeNull();
-        expect(screen.getByText('Internet siap')).not.toBeNull();
-        expect(screen.getByText('Lokasi dicatat')).not.toBeNull();
         expect(screen.getByText('Menyiapkan pemindai 40%')).not.toBeNull();
         cleanup();
 
         statusMesin.nilai = { Tahap: 'siap', Persen: 100 };
         RenderUji(<HalamanAbsensi {...dasar} Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }} />);
-        expect(screen.getByText('Pemindai wajah siap')).not.toBeNull();
+        // D-459: sudah siap = tidak perlu diberi tahu, cukup tombolnya.
+        expect(screen.queryByText(/Menyiapkan pemindai/)).toBeNull();
+        expect((screen.getByRole('button', { name: 'Absen masuk' }) as HTMLButtonElement).disabled).toBe(false);
+        cleanup();
+
+        statusMesin.nilai = { Tahap: 'galat', Persen: 0 };
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={{ Status: 'Disetujui', Label: 'Disetujui', AlasanTolak: null }} />);
+        expect(screen.getByText('Pemindai gagal dimuat')).not.toBeNull();
     });
 
     it('mesin wajah mulai disiapkan begitu halaman terbuka, bukan saat tombol diketuk. Tidak saat offline', async () => {
@@ -300,7 +310,7 @@ describe('Halaman Absen berlogin', () => {
         expect(screen.getByRole('button', { name: 'Keluar' })).not.toBeNull();
         cleanup();
 
-        // Setelah wajah terdaftar, keduanya pindah ke tab Lainnya.
+        // Setelah wajah terdaftar, keduanya pindah ke tab Akun.
         RenderUji(
             <HalamanAbsensi
                 {...dasar}
@@ -309,12 +319,12 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
         expect(screen.queryByRole('button', { name: 'Keluar' })).toBeNull();
-        BukaTab('Lainnya');
+        BukaTab('Akun');
         expect(screen.getByRole('link', { name: 'Buka dashboard' })).not.toBeNull();
         expect(screen.getByRole('button', { name: 'Keluar' })).not.toBeNull();
     });
 
-    it('D-370 shift hari ini: hitung mundur sebelum mulai, tepat waktu/terlambat saat bekerja dengan cincin progres', () => {
+    it('D-370 shift hari ini: hitung mundur sebelum mulai, tepat waktu/terlambat saat bekerja dengan sisa waktu', () => {
         vi.useFakeTimers();
         // 07.42 WIB.
         vi.setSystemTime(new Date('2026-12-08T00:42:00Z'));
@@ -343,7 +353,7 @@ describe('Halaman Absen berlogin', () => {
             />,
         );
         expect(screen.getByText('Terlambat 5 menit')).not.toBeNull();
-        expect(screen.getByText('dari 8j | sisa 5j')).not.toBeNull();
+        expect(screen.getByText('4 jam 55 menit lagi')).not.toBeNull();
         vi.useRealTimers();
     });
 
@@ -470,12 +480,21 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
                 ShiftKosong: [],
             })),
         },
+        HariIni: '2026-12-08',
     };
 
-    it('tab Jadwal dibuka sebagai kalender, permintaan tukar yang menunggu diberi tahu, Daftar menampilkan jadwal 14 hari', () => {
+    it('tab Jadwal dibuka sebagai Daftar 14 hari (D-459), Bulan = kalender yang memberi tahu permintaan tukar menunggu', () => {
         RenderUji(<HalamanAbsensi {...props} />);
         BukaTab('Jadwal');
 
+        expect(screen.getByRole('button', { name: 'Daftar' }).getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getByRole('heading', { name: 'Sabtu, 12 Desember | 4 hari lagi' })).toBeTruthy();
+        expect(screen.getByText('Siang | Outlet Solo')).toBeTruthy();
+        const Hari = (nama: string) => screen.getByRole('button', { name: nama }) as HTMLButtonElement;
+        expect(Hari('Sabtu 12, ada shift').disabled).toBe(false);
+        expect(Hari('Selasa 8, tidak ada shift').disabled).toBe(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Bulan' }));
         expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Bulan' }).getAttribute('aria-pressed')).toBe('true');
         fireEvent.click(screen.getByRole('button', { name: /1 permintaan tukar shift menunggu/ }));
@@ -490,6 +509,7 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
             <HalamanAbsenTautan {...props} Berlogin={false} AlamatDasar="https://payoung.id/kedai-senja/absen/token" />,
         );
         BukaTab('Jadwal');
+        fireEvent.click(screen.getByRole('button', { name: 'Bulan' }));
 
         expect(screen.getByRole('heading', { name: 'Desember 2026' })).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: /^Sabtu 12 Desember/ }));
@@ -500,6 +520,7 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
     it('Tukar dari kalender membuka Daftar dengan form tukar shift itu', () => {
         RenderUji(<HalamanAbsensi {...props} />);
         BukaTab('Jadwal');
+        fireEvent.click(screen.getByRole('button', { name: 'Bulan' }));
 
         fireEvent.click(screen.getByRole('button', { name: /^Sabtu 12 Desember/ }));
         fireEvent.click(screen.getByRole('button', { name: 'Tukar' }));
@@ -508,7 +529,7 @@ describe('D-371 tab Jadwal: kalender bulan dan daftar', () => {
     });
 });
 
-describe('D-376 slip gaji di tab Lainnya', () => {
+describe('D-376 slip gaji di tab Akun', () => {
     const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
 
     it('slip yang sudah dibayar tampil dengan nominal dan membuka slip lewat alamat halaman ini (login & tautan pribadi)', () => {
@@ -516,10 +537,13 @@ describe('D-376 slip gaji di tab Lainnya', () => {
             { UuidRekap: 'R1', LabelPeriode: 'September 2026', TanggalBayar: '2026-09-30', Bersih: '3250000.00' },
         ];
         RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} SlipGaji={slip} />);
-        BukaTab('Lainnya');
+        BukaTab('Akun');
         const tautan = screen.getByRole('link', { name: /September 2026/ });
         expect(tautan.getAttribute('href')).toBe('/kelola/absen/slip/R1');
-        expect(tautan.textContent).toContain('Rp 3.250.000');
+        // D-459: nominal tertutup sampai ikon mata diketuk.
+        expect(screen.queryByText('Rp 3.250.000')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Tampilkan nominal gaji' }));
+        expect(screen.getByText('Rp 3.250.000')).toBeTruthy();
         cleanup();
 
         RenderUji(
@@ -531,7 +555,7 @@ describe('D-376 slip gaji di tab Lainnya', () => {
                 SlipGaji={slip}
             />,
         );
-        BukaTab('Lainnya');
+        BukaTab('Akun');
         expect(screen.getByRole('link', { name: /September 2026/ }).getAttribute('href')).toBe(
             'https://dashboard.payoung.id/kedai/absen/TOKEN/slip/R1',
         );
@@ -539,7 +563,90 @@ describe('D-376 slip gaji di tab Lainnya', () => {
 
     it('belum ada slip: kalimat kapan slip muncul', () => {
         RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} SlipGaji={[]} />);
-        BukaTab('Lainnya');
+        BukaTab('Akun');
         expect(screen.getByText('Belum ada slip. Slip muncul di sini setelah gaji dibayar.')).toBeTruthy();
+    });
+});
+
+describe('D-459 Beranda: peta toko, menu, shift kosong, dan foto riwayat', () => {
+    const disetujui = { Status: 'Disetujui' as const, Label: 'Disetujui', AlasanTolak: null };
+    const jadwal: NonNullable<PropsAbsenSaya['JadwalSaya']> = {
+        Shift: [],
+        ShiftTerbuka: [
+            {
+                Uuid: '01JKOSONG0000000000000001',
+                Tanggal: '2026-12-12',
+                JamMulai: '07:00',
+                JamSelesai: '15:00',
+                Catatan: null,
+                NamaOutlet: 'Outlet Solo',
+                Status: 'Terbuka',
+                Label: 'Belum diambil',
+            },
+        ],
+        TidakBisa: [],
+        Rekan: [],
+        Diajukan: [],
+        Masuk: [],
+    };
+
+    it('peta tampil bila titik toko sudah diatur, tanpa meminta izin lokasi sebelum tombolnya diketuk', () => {
+        const PantauPosisi = vi.fn((berhasil: PositionCallback) => {
+            berhasil({ coords: { latitude: -7.5666, longitude: 110.8166 } } as GeolocationPosition);
+
+            return 1;
+        });
+        vi.stubGlobal(
+            'navigator',
+            Object.assign(navigator, { geolocation: { watchPosition: PantauPosisi, clearWatch: vi.fn() } }),
+        );
+        const toko = { Nama: 'Outlet Solo', Lintang: '-7.5666000', Bujur: '110.8166000', RadiusMeter: 100 };
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} LokasiToko={[toko]} />);
+
+        expect(screen.getByRole('img', { name: 'Peta Outlet Solo' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: '© OpenStreetMap' })).toBeTruthy();
+        expect(PantauPosisi).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Posisi saya' }));
+        expect(screen.getByText('Di toko, 0 m')).toBeTruthy();
+        cleanup();
+
+        // Titik toko belum diatur: gambar toko, tanpa peta.
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} LokasiToko={[]} />);
+        expect(screen.queryByRole('img', { name: /^Peta/ })).toBeNull();
+        vi.unstubAllGlobals();
+    });
+
+    it('menu dan kartu shift kosong membuka bagian yang dituju', () => {
+        RenderUji(<HalamanAbsensi {...dasar} Wajah={disetujui} JadwalSaya={jadwal} />);
+
+        fireEvent.click(screen.getByRole('button', { name: /12 Des07:00–15:00/ }));
+        expect(screen.getByRole('button', { name: 'Ambil shift' })).toBeTruthy();
+        BukaTab('Beranda');
+        fireEvent.click(screen.getByRole('button', { name: 'Minta koreksi' }));
+        expect(screen.getByRole('dialog', { name: 'Minta koreksi absen' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Pulang' })).toBeTruthy();
+    });
+
+    it('riwayat menampilkan foto absen sendiri hanya bila fotonya tersimpan', () => {
+        const baris = {
+            MasukPada: '2026-10-04T01:00:00Z',
+            KeluarPada: '2026-10-04T09:30:00Z',
+            NamaOutlet: 'Outlet Solo',
+            PerluDicek: false,
+            KeluarOtomatis: false,
+            Uuid: '01K5ABSEN0000000000000000A',
+        };
+        RenderUji(
+            <HalamanAbsensi
+                {...dasar}
+                Wajah={disetujui}
+                Riwayat={[{ ...baris, FotoMasuk: true, FotoKeluar: false }]}
+            />,
+        );
+        BukaTab('Riwayat');
+        expect(screen.getByRole('link', { name: 'Foto absen masuk' }).getAttribute('href')).toBe(
+            '/kelola/absen/foto/01K5ABSEN0000000000000000A/masuk',
+        );
+        expect(screen.queryByRole('link', { name: 'Foto absen pulang' })).toBeNull();
     });
 });
