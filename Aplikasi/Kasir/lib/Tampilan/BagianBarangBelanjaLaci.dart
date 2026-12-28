@@ -123,7 +123,11 @@ class BagianBarangBelanjaLaci extends StatelessWidget {
                 ListTile(
                   minTileHeight: TokenJarak.targetSentuh,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(b.namaKategori, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    LayananShift.AmbilNamaKategoriTampil(b.namaKategori),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -132,7 +136,7 @@ class BagianBarangBelanjaLaci extends StatelessWidget {
                         style: teks.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                       IconButton(
-                        tooltip: 'Hapus biaya ${b.namaKategori}',
+                        tooltip: 'Hapus biaya ${LayananShift.AmbilNamaKategoriTampil(b.namaKategori)}',
                         onPressed: nonaktif ? null : () => saatBiayaBerubah!([...biaya]..removeAt(i)),
                         icon: const Icon(Icons.delete_outline),
                       ),
@@ -424,7 +428,7 @@ class _DialogBiayaBelanjaLaciState extends State<DialogBiayaBelanjaLaci> {
                 children: [
                   for (final k in widget.kategori)
                     ChoiceChip(
-                      label: Text(k.Nama),
+                      label: Text(LayananShift.AmbilNamaKategoriTampil(k.Nama)),
                       selected: _uuidKategori == k.Uuid,
                       onSelected: (_) => setState(() {
                         _uuidKategori = k.Uuid;

@@ -56,7 +56,7 @@ void main() {
     await Tunggu(tester);
     await Ketuk(tester, find.text('Kas').last);
     await Ketuk(tester, find.widgetWithText(FilledButton, 'Kas keluar'));
-    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'));
+    await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok'));
     return u;
   }
 
@@ -94,6 +94,11 @@ void main() {
     ];
     expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI0000000BELANJA1')['Jumlah'], '80000.00');
     expect(kas.singleWhere((d) => d['UuidKategori'] == '01K5KATEGORI00000000PARK1R')['Jumlah'], '5000.00');
+    // D-457: akhiran "dari uang laci" tidak tampil di kasir, nama aslinya tetap tersimpan.
+    expect(find.text('Belanja stok'), findsOneWidget);
+    expect(find.textContaining('Belanja stok dari uang laci'), findsNothing);
+    final mutasi = await tester.runAsync(() => u.db.select(u.db.mutasiKas).get());
+    expect(mutasi!.map((m) => m.NamaKategori), contains('Belanja stok dari uang laci'));
     expect(tester.takeException(), isNull);
     await Lepas(tester, u);
   });
@@ -174,7 +179,7 @@ void main() {
 
       await Ketuk(tester, find.text('Kas').last);
       await Ketuk(tester, find.widgetWithText(FilledButton, 'Kas keluar'));
-      await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'));
+      await Ketuk(tester, find.widgetWithText(ChoiceChip, 'Belanja stok'));
       expect(find.byKey(const ValueKey('BarangBelanjaLaci')), findsOneWidget);
       await tester.enterText(find.widgetWithText(TextField, 'Uang keluar dari laci'), '50000');
 
@@ -203,11 +208,7 @@ void main() {
 
       // Biaya parkir dari uang yang sama: kategori uang laci tidak ditawarkan sebagai biaya.
       await Ketuk(tester, find.text('Tambah biaya'));
-      expect(
-        find.widgetWithText(ChoiceChip, 'Belanja stok dari uang laci'),
-        findsOneWidget,
-        reason: 'Hanya di lembar.',
-      );
+      expect(find.widgetWithText(ChoiceChip, 'Belanja stok'), findsOneWidget, reason: 'Hanya di lembar.');
       await Ketuk(tester, find.text('Tambahkan'));
       expect(find.text('Pilih jenis biaya.'), findsOneWidget);
       await Ketuk(

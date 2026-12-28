@@ -288,6 +288,10 @@ class LayananShift {
   /// shortcut: dikenali dari nama seperti kategori belanja laci, server tetap memeriksa akunnya.
   static const String namaKategoriBayarHutangLaci = 'Bayar hutang pemasok dari uang laci';
 
+  /// D-457: semua kas masuk dan keluar di kasir memang dari laci, jadi akhiran itu tidak ditampilkan. Nama aslinya tetap
+  /// dipakai untuk mengenali kategori dan di back-office.
+  static String AmbilNamaKategoriTampil(String nama) => nama.replaceFirst(RegExp(r' dari uang laci$'), '');
+
   static bool CekKategoriBayarHutangLaci(BarisKategoriKas? kategori) =>
       kategori != null && kategori.Jenis == JenisMutasi.keluar && kategori.Nama == namaKategoriBayarHutangLaci;
 

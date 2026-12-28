@@ -147,7 +147,10 @@ class _BarisMutasi extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.NamaKategori ?? LembarMutasiKas.AmbilJudul(m.Jenis), style: teks.labelLarge),
+                Text(
+                  LayananShift.AmbilNamaKategoriTampil(m.NamaKategori ?? LembarMutasiKas.AmbilJudul(m.Jenis)),
+                  style: teks.labelLarge,
+                ),
                 Text(
                   [
                     FormatWaktu.FormatJam(m.DicatatPada),

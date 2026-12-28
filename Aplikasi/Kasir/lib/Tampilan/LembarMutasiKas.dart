@@ -512,7 +512,7 @@ class _PilihanKategori extends StatelessWidget {
                               ),
                               const SizedBox(height: TokenJarak.jarak4),
                               Text(
-                                k.Nama,
+                                LayananShift.AmbilNamaKategoriTampil(k.Nama),
                                 maxLines: 2,
                                 textAlign: TextAlign.center,
                                 overflow: TextOverflow.ellipsis,
