@@ -2978,8 +2978,8 @@
       "_createLucideIcon-C6gehcnc.js"
     ]
   },
-  "_useDrafLokal-CuZ2Xm3W.js": {
-    "file": "assets/useDrafLokal-CuZ2Xm3W.js",
+  "_useDrafLokal-AzqLRiBA.js": {
+    "file": "assets/useDrafLokal-AzqLRiBA.js",
     "name": "useDrafLokal",
     "imports": [
       "_jsx-runtime-C8M1-3wQ.js",
@@ -3112,7 +3112,7 @@
     "isDynamicEntry": true
   },
   "resources/js/Aplikasi.tsx": {
-    "file": "assets/Aplikasi-CWKbSW-p.js",
+    "file": "assets/Aplikasi-DFnMO7c3.js",
     "name": "Aplikasi",
     "src": "resources/js/Aplikasi.tsx",
     "isEntry": true,
@@ -5065,7 +5065,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Pesanan/Form.tsx": {
-    "file": "assets/Form-DjEDcH8n.js",
+    "file": "assets/Form-BItfi5VF.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Grosir/Pesanan/Form.tsx",
     "isDynamicEntry": true,
@@ -5093,7 +5093,7 @@
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
       "_PemilihPelangganGrosir-CWvyOJwt.js",
-      "_useDrafLokal-CuZ2Xm3W.js"
+      "_useDrafLokal-AzqLRiBA.js"
     ]
   },
   "resources/js/Halaman/Kelola/Grosir/Retur/Buat.tsx": {
@@ -5354,7 +5354,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Invoice/Form.tsx": {
-    "file": "assets/Form-BE3Hnku0.js",
+    "file": "assets/Form-B63qx552.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Invoice/Form.tsx",
     "isDynamicEntry": true,
@@ -5379,7 +5379,7 @@
       "_BidangOutlet-C5v2nY3Z.js",
       "_BagianInvoice-BN2C7go-.js",
       "_PemilihPelangganGrosir-CWvyOJwt.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_IsianBarisInvoice-BzsObqmk.js",
       "_SaranDokumenHulu-B_f7UVde.js"
     ]
@@ -5397,7 +5397,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Karyawan/Absensi.tsx": {
-    "file": "assets/Absensi-Bn7tuII1.js",
+    "file": "assets/Absensi-CgWpP_uj.js",
     "name": "Absensi",
     "src": "resources/js/Halaman/Kelola/Karyawan/Absensi.tsx",
     "isDynamicEntry": true,
@@ -7178,7 +7178,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Form.tsx": {
-    "file": "assets/Form-DTyaTfCn.js",
+    "file": "assets/Form-CPVBLOk6.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Form.tsx",
     "isDynamicEntry": true,
@@ -7204,7 +7204,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "resources/js/Halaman/Kelola/Pembelian/Konsinyasi/Daftar.tsx",
       "_PemasokBaru-CTNWTtYt.js"
     ]
@@ -7444,7 +7444,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Form.tsx": {
-    "file": "assets/Form-DP61SChw.js",
+    "file": "assets/Form-BV5bHPT1.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pembelian/Penerimaan/Form.tsx",
     "isDynamicEntry": true,
@@ -7474,7 +7474,7 @@
       "_BagianDokumenPembelian-D0NDmqRq.js",
       "_BidangJumlah-BZzltkX0.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_AturanPembelian-DrYEezc7.js",
       "_PemasokBaru-CTNWTtYt.js",
       "_BidangNomorSeri-CQJwCu-P.js",
@@ -7561,7 +7561,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Permintaan/Form.tsx": {
-    "file": "assets/Form-DCF-r5eX.js",
+    "file": "assets/Form-C58Kht0h.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pembelian/Permintaan/Form.tsx",
     "isDynamicEntry": true,
@@ -7585,7 +7585,7 @@
       "_BagianDokumenPembelian-D0NDmqRq.js",
       "_BidangJumlah-BZzltkX0.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_AturanPembelian-DrYEezc7.js",
       "_IsianBarisPembelian-CyX2GJyM.js"
     ]
@@ -7643,7 +7643,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Pembelian/Pesanan/Form.tsx": {
-    "file": "assets/Form-DX2ku_go.js",
+    "file": "assets/Form-Bd4DYT95.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Pembelian/Pesanan/Form.tsx",
     "isDynamicEntry": true,
@@ -7667,7 +7667,7 @@
       "_BagianDokumenPembelian-D0NDmqRq.js",
       "_BidangJumlah-BZzltkX0.js",
       "_FormatPersediaan-CrfIXDlU.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_SaranDokumenHulu-B_f7UVde.js",
       "_AturanPembelian-DrYEezc7.js",
       "_PemasokBaru-CTNWTtYt.js",
@@ -7789,7 +7789,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Penawaran/Form.tsx": {
-    "file": "assets/Form-B1qIgl8j.js",
+    "file": "assets/Form-CbvSyYzk.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Penawaran/Form.tsx",
     "isDynamicEntry": true,
@@ -7810,7 +7810,7 @@
       "_BidangOutlet-C5v2nY3Z.js",
       "_BagianInvoice-BN2C7go-.js",
       "_PemilihPelangganGrosir-CWvyOJwt.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_IsianBarisInvoice-BzsObqmk.js",
       "_BagianPenawaran-CwfeLLdk.js"
     ]
@@ -8358,7 +8358,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Form.tsx": {
-    "file": "assets/Form-BMMNd0D5.js",
+    "file": "assets/Form-BuJ6tSn9.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/Penyesuaian/Form.tsx",
     "isDynamicEntry": true,
@@ -8384,7 +8384,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_UlidKlien-B0DxO_Hx.js",
       "_PemilihPelacakan-CTy_8ykt.js",
       "_BidangHpp-9OUTz4bH.js"
@@ -8430,7 +8430,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Permintaan/Form.tsx": {
-    "file": "assets/Form-tpok_zb6.js",
+    "file": "assets/Form-CNM19AcS.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/Permintaan/Form.tsx",
     "isDynamicEntry": true,
@@ -8453,7 +8453,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_UlidKlien-B0DxO_Hx.js"
     ]
   },
@@ -8499,7 +8499,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Produksi/Form.tsx": {
-    "file": "assets/Form-DQTYwTN_.js",
+    "file": "assets/Form-2N0jYwhQ.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/Produksi/Form.tsx",
     "isDynamicEntry": true,
@@ -8524,7 +8524,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_UlidKlien-B0DxO_Hx.js",
       "resources/js/Halaman/Kelola/Persediaan/Produksi/Daftar.tsx"
     ]
@@ -8643,7 +8643,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/StokAwal/Form.tsx": {
-    "file": "assets/Form-CePoNt0k.js",
+    "file": "assets/Form-DocGZo6h.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/StokAwal/Form.tsx",
     "isDynamicEntry": true,
@@ -8670,7 +8670,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_BidangNomorSeri-CQJwCu-P.js",
       "_UlidKlien-B0DxO_Hx.js",
       "_BidangHpp-9OUTz4bH.js",
@@ -8818,7 +8818,7 @@
     ]
   },
   "resources/js/Halaman/Kelola/Persediaan/Transfer/Form.tsx": {
-    "file": "assets/Form-B2mRaewm.js",
+    "file": "assets/Form-DKTnWY4C.js",
     "name": "Form",
     "src": "resources/js/Halaman/Kelola/Persediaan/Transfer/Form.tsx",
     "isDynamicEntry": true,
@@ -8842,7 +8842,7 @@
       "_FormatPersediaan-CrfIXDlU.js",
       "_EntriCepat-BgIKfWDs.js",
       "_PemilihProdukStok-omtYcJ5i.js",
-      "_useDrafLokal-CuZ2Xm3W.js",
+      "_useDrafLokal-AzqLRiBA.js",
       "_SaranDokumenHulu-B_f7UVde.js",
       "_UlidKlien-B0DxO_Hx.js",
       "_PemilihPelacakan-CTy_8ykt.js"
