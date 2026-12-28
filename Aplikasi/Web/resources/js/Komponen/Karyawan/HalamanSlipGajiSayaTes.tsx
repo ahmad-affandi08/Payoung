@@ -48,6 +48,7 @@ describe('Slip gaji saya (D-379)', () => {
                 }}
                 Baris={[]}
                 Usaha={{ Nama: 'Kedai Kopi Senja', Npwp: null }}
+                Kop={{}}
                 UnduhPdf="?format=pdf"
                 AlamatKembali="/kelola/slip-gaji"
                 LabelKembali="Kembali ke slip gaji saya"

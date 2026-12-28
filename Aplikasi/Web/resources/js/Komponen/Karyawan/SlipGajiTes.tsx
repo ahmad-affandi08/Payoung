@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import HalamanSlipGaji from '@/Halaman/Kelola/Karyawan/SlipGaji';
@@ -47,6 +47,7 @@ function BuatProps(status: 'Draf' | 'Disetujui' | 'Dibayar', baris: BarisGajiKar
         },
         Baris: baris,
         Usaha: { Nama: 'Salon Cantik Nusantara', Npwp: null },
+        Kop: { [Maya.UuidKaryawan]: { Alamat: 'Jl. Melati 5, Surakarta', Logo: '/salon/logo' } },
         UnduhPdf: '?format=pdf',
     };
 }
@@ -65,7 +66,33 @@ describe('Slip gaji (F-18, v3.35)', () => {
         expect(within(slip).queryByText('Potongan lain')).toBeNull();
         expect(within(slip).getByText(/Sisa kasbon saat slip dicetak/)).toBeTruthy();
         expect(within(slip).queryByText('Draf, belum dibayar')).toBeNull();
-        expect(within(slip).getByText(/Dibayar 31 Okt 2026/)).toBeTruthy();
+        expect(within(slip).getByText('31 Oktober 2026')).toBeTruthy();
+    });
+
+    it('D-460: logo & alamat outlet, jumlah potongan, terbilang, tanpa kolom tanda tangan', () => {
+        render(<HalamanSlipGaji {...BuatProps('Dibayar', [Maya])} />);
+        const slip = screen.getByRole('article', { name: `Slip gaji ${Maya.Nama}` });
+
+        const logo = within(slip).getByRole('img', { name: 'Logo Salon Cantik Nusantara' });
+        expect(logo.getAttribute('src')).toBe('/salon/logo');
+        expect(within(slip).getByText('Jl. Melati 5, Surakarta')).toBeTruthy();
+        expect(within(slip).getAllByText('Rp 600.000')).toHaveLength(2);
+        expect(
+            within(slip).getByText('Empat juta seratus dua puluh lima ribu dua ratus lima puluh rupiah'),
+        ).toBeTruthy();
+        expect(within(slip).queryByText('Diterima oleh')).toBeNull();
+        expect(within(slip).getByText(/tidak memerlukan tanda tangan/)).toBeTruthy();
+
+        fireEvent.error(logo);
+        expect(within(slip).getByText('SC')).toBeTruthy();
+    });
+
+    it('tanpa potongan: ditulis jelas, jumlahnya Rp 0', () => {
+        const baris = { ...Maya, PotonganKasbon: '0.00', Bersih: Maya.Kotor };
+        render(<HalamanSlipGaji {...BuatProps('Dibayar', [baris])} />);
+
+        expect(screen.getByText('Tidak ada potongan')).toBeTruthy();
+        expect(screen.getByText('Rp 0')).toBeTruthy();
     });
 
     it('draf bertanda. Banyak karyawan = banyak slip', () => {
@@ -100,9 +127,9 @@ describe('Slip gaji (F-18, v3.35)', () => {
         render(<HalamanSlipGaji {...BuatProps('Disetujui', [baris])} AlamatKembali="/kelola/absen" />);
         const slip = screen.getByRole('article', { name: `Slip gaji ${Maya.Nama}` });
 
-        expect(within(slip).getByText('Gaji pokok (prorata 21 hari)')).toBeTruthy();
-        expect(within(slip).getByText('Tunjangan jabatan (prorata 21 hari)')).toBeTruthy();
-        expect(within(slip).getByText('Uang makan (2 hari × Rp 25.000)')).toBeTruthy();
+        expect(within(slip).getAllByText('Prorata 21 hari')).toHaveLength(2);
+        expect(within(slip).getByText('Tunjangan jabatan')).toBeTruthy();
+        expect(within(slip).getByText('2 hari × Rp 25.000')).toBeTruthy();
         expect(within(slip).getByText('Rp 210.000')).toBeTruthy();
         expect(within(slip).getByText('Disetujui, belum dibayar')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Kembali ke halaman Absen' }).getAttribute('href')).toBe(
@@ -153,10 +180,11 @@ describe('Slip gaji (F-18, v3.35)', () => {
         render(<HalamanSlipGaji {...BuatProps('Dibayar', [baris])} />);
         const slip = screen.getByRole('article', { name: `Slip gaji ${Maya.Nama}` });
 
-        expect(within(slip).getByText('BPJS Kesehatan (1%)')).toBeTruthy();
-        expect(within(slip).getByText('JHT (2%)')).toBeTruthy();
-        expect(within(slip).queryByText(/JKM/)).toBeNull();
-        expect(within(slip).getByText('Kekurangan BPJS ditanggung usaha')).toBeTruthy();
-        expect(within(slip).getByText(/Iuran BPJS yang dibayar usaha untuk Anda: Rp 341\.440/)).toBeTruthy();
+        expect(within(slip).getByText('BPJS Kesehatan')).toBeTruthy();
+        expect(within(slip).getByText('BPJS Jaminan Hari Tua')).toBeTruthy();
+        expect(within(slip).queryByText(/JKM|Kematian/)).toBeNull();
+        expect(within(slip).getByText('Kekurangan BPJS')).toBeTruthy();
+        expect(within(slip).getByText('− Rp 24.000')).toBeTruthy();
+        expect(within(slip).getByText('Rp 341.440')).toBeTruthy();
     });
 });

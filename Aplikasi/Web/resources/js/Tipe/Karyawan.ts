@@ -518,6 +518,8 @@ export type PropsSlipGaji = {
     Rekap: Pick<BarisRekapGaji, 'Uuid' | 'Periode' | 'LabelPeriode' | 'Status' | 'TanggalBayar'>;
     Baris: BarisGajiKaryawan[];
     Usaha: { Nama: string | null; Npwp: string | null };
+    /** D-460: alamat dan logo outlet tiap karyawan, per `UuidKaryawan`. */
+    Kop: Record<string, { Alamat: string | null; Logo: string | null }>;
     /** D-450: alamat relatif untuk mengunduh slip ini sebagai PDF. */
     UnduhPdf: string;
     AlamatKembali?: string;

@@ -5,7 +5,11 @@ declare(strict_types=1);
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\RekapGaji;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
+use App\Domain\Tenant\Layanan\PenyimpanLogoTenant;
+use App\Domain\Tenant\Model\Tenant;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\Pendukung\Organisasi\BantuanOrganisasi;
 use Tests\Pendukung\Penjualan\BantuanPenjualan;
@@ -38,6 +42,7 @@ it('slip gaji: semua karyawan atau satu karyawan, nilai sama dengan baris rekap'
         ->component('Kelola/Karyawan/SlipGaji')
         ->where('Rekap.Status', 'Draf')
         ->where('Usaha.Nama', fn ($n) => is_string($n) && $n !== '')
+        ->where("Kop.{$maya->Uuid}", ['Alamat' => $k['Outlet']->Alamat, 'Logo' => null])
         ->count('Baris', 2));
 
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip?karyawan=".strtolower($maya->Uuid))->assertOk()->assertInertia(fn (AssertableInertia $h) => $h
@@ -99,4 +104,26 @@ it('slip gaji hanya untuk karyawan.kelola dan tidak bocor antar tenant', functio
     BantuanPersediaan::MasukSebagai($this, $b['Tenant']->Id, PeranTenantBawaan::Pemilik);
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip")->assertNotFound();
     $this->get("/kelola/karyawan/gaji/{$rekap->Uuid}/slip?format=pdf")->assertNotFound();
+});
+
+it('D-460: logo usaha yang diunggah tampil di halaman slip dan tertanam di PDF', function (): void {
+    Storage::fake((string) config('tenant.DiskLogo'));
+    $k = BantuanPenjualan::Siapkan($this, 'Kedai Slip Logo');
+    BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Pemilik);
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $sari = Karyawan::query()->create(['Nama' => 'Sari', 'GajiPokok' => '1000000', 'IdOutlet' => $k['Outlet']->Id]);
+    $this->post('/kelola/karyawan/gaji', ['Periode' => '2026-10'])->assertRedirect();
+    BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+    $alamat = '/kelola/karyawan/gaji/'.RekapGaji::query()->sole()->Uuid.'/slip';
+
+    $tanpa = (string) $this->get("{$alamat}?format=pdf")->assertOk()->getContent();
+    expect($tanpa)->toContain('Lato')->not->toContain('/Subtype /Image');
+
+    $path = app(PenyimpanLogoTenant::class)->Simpan($k['Tenant']->Id, UploadedFile::fake()->image('logo.png', 300, 300));
+    $tenant = Tenant::query()->findOrFail($k['Tenant']->Id);
+    $tenant->update(['Pengaturan' => ['PathLogo' => $path] + ($tenant->Pengaturan ?? [])]);
+
+    $this->get($alamat)->assertInertia(fn (AssertableInertia $h) => $h
+        ->where("Kop.{$sari->Uuid}.Logo", fn ($url) => is_string($url) && str_ends_with($url, '/logo?outlet='.$k['Outlet']->Uuid)));
+    expect((string) $this->get("{$alamat}?format=pdf")->assertOk()->getContent())->toContain('/Subtype /Image');
 });
