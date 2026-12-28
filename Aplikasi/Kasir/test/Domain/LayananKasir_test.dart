@@ -304,6 +304,31 @@ void main() {
       await expectLater(Catat(hutang), GalatDengan('PemasokTidakValid'));
       await expectLater(Catat(esBatu, uuidPemasok: pemasok), GalatDengan('PemasokTidakValid'));
 
+      // Bukan biaya belanja: di sana tidak ada pilihan pemasok, jadi hutangnya tidak akan berkurang.
+      const laci = '01K5KATEGORI0000000BELANJA1';
+      await u.db
+          .into(u.db.kategoriKas)
+          .insert(
+            const KategoriKasCompanion(
+              Uuid: Value(laci),
+              Nama: Value('Belanja bahan dari uang laci'),
+              Jenis: Value('Keluar'),
+            ),
+          );
+      await expectLater(
+        u.shift.CatatMutasi(
+          shift: shift,
+          jenis: JenisMutasi.keluar,
+          jumlah: Uang.Dari('150000'),
+          pencatat: rina,
+          uuidKategori: laci,
+          biaya: [
+            BiayaBelanjaLaci(uuidKategori: hutang, namaKategori: 'Bayar hutang pemasok', jumlah: Uang.Dari('50000')),
+          ],
+        ),
+        GalatDengan('BiayaTidakValid'),
+      );
+
       await Catat(hutang, uuidPemasok: pemasok);
 
       final outbox = await u.repositori.AmbilOutboxSiapKirim(50, u.jam);

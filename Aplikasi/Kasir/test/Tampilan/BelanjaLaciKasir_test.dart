@@ -161,6 +161,7 @@ void main() {
             ...data['KategoriKas']! as List,
             {'Uuid': '01K5KATEGORI0000000BELANJA1', 'Nama': 'Belanja stok dari uang laci', 'Jenis': 'Keluar'},
             {'Uuid': '01K5KATEGORI00000000PARK1R', 'Nama': 'Parkir', 'Jenis': 'Keluar'},
+            {'Uuid': '01K5KATEGORI0000000HUTANG01', 'Nama': 'Bayar hutang pemasok dari uang laci', 'Jenis': 'Keluar'},
           ];
           return JsonUji(data);
         }
@@ -209,6 +210,7 @@ void main() {
       // Biaya parkir dari uang yang sama: kategori uang laci tidak ditawarkan sebagai biaya.
       await Ketuk(tester, find.text('Tambah biaya'));
       expect(find.widgetWithText(ChoiceChip, 'Belanja stok'), findsOneWidget, reason: 'Hanya di lembar.');
+      expect(find.widgetWithText(ChoiceChip, 'Bayar hutang pemasok'), findsOneWidget, reason: 'Hanya di lembar.');
       await Ketuk(tester, find.text('Tambahkan'));
       expect(find.text('Pilih jenis biaya.'), findsOneWidget);
       await Ketuk(

@@ -326,7 +326,7 @@ class _LembarMutasiKasState extends ConsumerState<LembarMutasiKas> {
                       biaya: _biaya,
                       kategoriBiaya: [
                         for (final k in ref.watch(penyediaKategori(widget.jenis)).value ?? const <BarisKategoriKas>[])
-                          if (!LayananShift.namaKategoriBelanjaLaci.contains(k.Nama)) k,
+                          if (LayananShift.CekKategoriBiayaBelanja(k)) k,
                       ],
                       uangKeluar: MasukanUang.AmbilNilai(_jumlah),
                       nonaktif: _sibuk,

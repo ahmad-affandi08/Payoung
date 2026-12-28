@@ -298,6 +298,14 @@ class LayananShift {
   static bool CekKategoriBelanjaLaci(BarisKategoriKas? kategori) =>
       kategori != null && kategori.Jenis == JenisMutasi.keluar && namaKategoriBelanjaLaci.contains(kategori.Nama);
 
+  /// Kategori yang boleh jadi biaya belanja: kas keluar selain kategori uang laci. Bayar hutang ikut dikecualikan karena
+  /// di biaya tidak ada pilihan pemasok, sehingga hutangnya tidak akan berkurang.
+  static bool CekKategoriBiayaBelanja(BarisKategoriKas? kategori) =>
+      kategori != null &&
+      kategori.Jenis == JenisMutasi.keluar &&
+      !CekKategoriBelanjaLaci(kategori) &&
+      !CekKategoriBayarHutangLaci(kategori);
+
   static Uang HitungTotalBarang(List<BarisBelanjaLaci> barang) =>
       barang.fold(Uang.Nol(), (total, b) => total.Tambah(b.total));
 
@@ -374,7 +382,7 @@ class LayananShift {
       }
       for (final b in biaya) {
         final k = await repositori.CariKategori(b.uuidKategori);
-        if (k == null || k.Jenis != JenisMutasi.keluar || namaKategoriBelanjaLaci.contains(k.Nama)) {
+        if (k == null || !CekKategoriBiayaBelanja(k)) {
           throw GalatKasir('BiayaTidakValid', 'Kategori biaya ${b.namaKategori} tidak bisa dipakai.');
         }
         if (b.jumlah.Bandingkan(Uang.Nol()) <= 0) {
