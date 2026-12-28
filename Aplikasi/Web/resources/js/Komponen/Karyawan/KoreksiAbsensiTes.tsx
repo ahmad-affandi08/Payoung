@@ -74,6 +74,21 @@ describe('Koreksi absensi (F-18, v3.34)', () => {
         expect(screen.getAllByText('Dikoreksi: Salah tekan').length).toBeGreaterThan(0);
     });
 
+    it('di HP jam masuk dan swafoto masuk ikut tampil, bukan hanya jam keluar', () => {
+        const MatchMediaAsli = window.matchMedia;
+        window.matchMedia = (kueri: string) => ({ ...MatchMediaAsli(kueri), matches: kueri.startsWith('(max-width') });
+        try {
+            Render([BarisUji({ AdaSwafotoMasuk: true, AdaSwafotoKeluar: true })]);
+            const baris = within(screen.getByText(Karyawan.Nama).closest('li') as HTMLElement);
+            expect(baris.getByText('Masuk')).toBeTruthy();
+            expect(baris.getByText('20:00')).toBeTruthy();
+            expect(baris.getByText('Swafoto masuk')).toBeTruthy();
+            expect(baris.getByText('Swafoto keluar')).toBeTruthy();
+        } finally {
+            window.matchMedia = MatchMediaAsli;
+        }
+    });
+
     it('catat absensi terlewat: outlet tunggal terisi otomatis, kirim ke POST /kelola/karyawan/absensi', () => {
         Render([]);
         fireEvent.click(screen.getByRole('button', { name: 'Catat absensi terlewat' }));

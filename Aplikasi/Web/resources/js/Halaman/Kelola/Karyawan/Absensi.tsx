@@ -72,7 +72,7 @@ const kolom: KolomTabel<BarisAbsensi>[] = [
         id: 'TanggalBisnis',
         accessorKey: 'TanggalBisnis',
         header: 'Tanggal',
-        meta: { label: 'Tanggal', prioritas: 'penting', kelasSel: 'whitespace-nowrap' },
+        meta: { label: 'Tanggal', prioritas: 'penting', kelasSel: 'whitespace-nowrap', penuhDiHp: true },
         cell: ({ row: { original: a } }) => (
             <span className="flex flex-col">
                 <span>{FormatTanggal(a.TanggalBisnis)}</span>
@@ -99,7 +99,7 @@ const kolom: KolomTabel<BarisAbsensi>[] = [
     },
     {
         id: 'MasukPada',
-        accessorKey: 'MasukPada',
+        accessorKey: 'JamMasuk',
         header: 'Masuk',
         meta: { label: 'Masuk', prioritas: 'penting' },
         cell: ({ row: { original: a } }) => (
