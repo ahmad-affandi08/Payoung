@@ -56,6 +56,8 @@ export const KunciKueri = {
         AbsenHp: (uuid: string) => ['Karyawan', 'AbsenHp', uuid] as const,
         // K37: sebaran kemiripan wajah absensi web (kalibrasi ambang).
         KalibrasiWajah: () => ['Karyawan', 'KalibrasiWajah'] as const,
+        // D-458: shift karyawan pada tanggal di formulir absensi.
+        Shift: (uuid: string, tanggal: string) => ['Karyawan', 'Shift', uuid, tanggal] as const,
     },
     // CRM-06: riwayat buku satu gift card di dialog rincian.
     GiftCard: {

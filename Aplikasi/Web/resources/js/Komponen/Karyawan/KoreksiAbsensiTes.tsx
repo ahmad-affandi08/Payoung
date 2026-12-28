@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HalamanAbsensi, { RapikanJamKetik } from '@/Halaman/Kelola/Karyawan/Absensi';
 import { AturHalamanUji, kirimanForm, RenderUji } from '@/Komponen/Katalog/TiruanInertia';
 import { BuatHasilTabel } from '@/Komponen/Persediaan/DataUjiPersediaan';
-import type { BarisAbsensi } from '@/Tipe/Karyawan';
+import type { BarisAbsensi, ShiftKaryawan } from '@/Tipe/Karyawan';
 
 vi.mock('@inertiajs/react', async () => (await import('@/Komponen/Katalog/TiruanInertia')).TiruanInertia);
 
@@ -105,6 +105,75 @@ describe('Koreksi absensi (F-18, v3.34)', () => {
             metode: 'put',
             url: '/kelola/karyawan/absensi/01J9ABS0000000000000000001',
             data: { Tanggal: '2026-09-30', JamMasuk: '20:00', JamKeluar: '03:00', KeluarHariBerikutnya: true },
+        });
+    });
+
+    describe('shift dari jadwal kerja (D-458)', () => {
+        afterEach(() => vi.unstubAllGlobals());
+
+        function TiruShift(perTanggal: Record<string, ShiftKaryawan[]>) {
+            const Ambil = vi.fn((alamat: string) => {
+                const tanggal = new URL(alamat, 'http://localhost').searchParams.get('tanggal') ?? '';
+
+                return Promise.resolve(new Response(JSON.stringify({ Shift: perTanggal[tanggal] ?? [] })));
+            });
+            vi.stubGlobal('fetch', Ambil);
+
+            return Ambil;
+        }
+
+        function BukaKoreksi(baris: Partial<BarisAbsensi> = {}) {
+            Render([BarisUji(baris)]);
+            const [tombolAksi] = screen.getAllByRole('button', { name: /^Aksi absensi/ });
+            fireEvent.keyDown(tombolAksi as HTMLElement, { key: 'Enter' });
+            fireEvent.click(screen.getByRole('menuitem', { name: 'Koreksi jam' }));
+
+            return within(screen.getByRole('dialog', { name: /^Koreksi absensi/ }));
+        }
+
+        it('tampil sebagai isian terkunci, semua shift hari itu, tanpa mengisi jam absen', async () => {
+            const Ambil = TiruShift({
+                '2026-09-30': [
+                    { Nama: 'Pagi', Jam: '07:00–11:00', NamaOutlet: Outlet.Nama },
+                    { Nama: null, Jam: '16:00–21:00', NamaOutlet: Outlet.Nama },
+                ],
+            });
+            const dialog = BukaKoreksi();
+            const shift = (await dialog.findByLabelText('Shift 1')) as HTMLInputElement;
+
+            expect(shift.value).toBe('Pagi | 07:00–11:00');
+            expect((dialog.getByLabelText('Shift 2') as HTMLInputElement).value).toBe('16:00–21:00');
+            expect(shift.disabled).toBe(true);
+            expect(dialog.getAllByText('Dari jadwal kerja, tidak bisa diubah.')).toHaveLength(2);
+            expect((dialog.getByRole('textbox', { name: /Jam masuk/ }) as HTMLInputElement).value).toBe('20:00');
+            expect(String(Ambil.mock.calls[0]?.[0])).toBe(
+                `/kelola/karyawan/absensi/shift?karyawan=${Karyawan.Uuid}&tanggal=2026-09-30`,
+            );
+        });
+
+        it('shift di outlet lain menyebut nama outletnya', async () => {
+            TiruShift({ '2026-09-30': [{ Nama: 'Pagi', Jam: '07:00–15:00', NamaOutlet: 'Kopi Senja Manahan' }] });
+            const dialog = BukaKoreksi();
+
+            expect(await dialog.findByText('Jadwal kerja di Kopi Senja Manahan, tidak bisa diubah.')).toBeTruthy();
+            expect((dialog.getByLabelText('Shift') as HTMLInputElement).value).toBe('Pagi | 07:00–15:00');
+        });
+
+        it('tidak tampil bila tanggal itu tanpa shift', async () => {
+            const Ambil = TiruShift({});
+            const dialog = BukaKoreksi();
+            await vi.waitFor(() => expect(Ambil).toHaveBeenCalled());
+            await new Promise((lanjut) => setTimeout(lanjut, 30));
+
+            expect(dialog.queryByLabelText(/^Shift/)).toBeNull();
+        });
+
+        it('shift tidak diminta sebelum karyawan dipilih', () => {
+            const Ambil = TiruShift({});
+            Render([]);
+            fireEvent.click(screen.getByRole('button', { name: 'Catat absensi terlewat' }));
+
+            expect(Ambil).not.toHaveBeenCalled();
         });
     });
 });

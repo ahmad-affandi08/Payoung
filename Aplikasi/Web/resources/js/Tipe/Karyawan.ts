@@ -8,6 +8,8 @@ export type DasarGaji = 'Tetap' | 'PerHariMasuk';
 /** D-358: tarif lembur & potongan kehadiran dalam rupiah atau persen dari upah. */
 export type SatuanTarif = 'Nominal' | 'Persen';
 export type OpsiUuidNama = { Uuid: string; Nama: string };
+/** D-458: shift terbit karyawan pada satu tanggal. `Nama` kosong = jamnya diketik sendiri di jadwal kerja. */
+export type ShiftKaryawan = { Nama: string | null; Jam: string; NamaOutlet: string | null };
 
 export type BarisKaryawan = {
     Uuid: string;

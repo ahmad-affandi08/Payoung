@@ -89,6 +89,8 @@ Route::middleware([SiapkanAuditTenant::class, $izin(IzinTenant::KaryawanLihat)])
         Route::put('/aturan-kehadiran', [AturanKehadiranKontroler::class, 'Simpan'])->name('kelola.karyawan.aturan-kehadiran.simpan');
         // F-18 bagian 4 (D-37, K37): kalibrasi ambang kemiripan wajah absensi web.
         Route::get('/absensi/kalibrasi-wajah', [AbsensiKontroler::class, 'KalibrasiWajah'])->name('kelola.karyawan.absensi.kalibrasi-wajah');
+        // D-458: shift karyawan pada tanggal yang dipilih di formulir absensi.
+        Route::get('/absensi/shift', [AbsensiKontroler::class, 'Shift'])->name('kelola.karyawan.absensi.shift');
         Route::put('/absensi/{absensi}', [AbsensiKontroler::class, 'Koreksi'])->where('absensi', $ulid)->name('kelola.karyawan.absensi.koreksi');
         // D-180: absensi yang lokasinya janggal ditandai sudah dicek; permintaan koreksi dari karyawan ditutup.
         Route::post('/absensi/{absensi}/dicek', [AbsensiKontroler::class, 'TandaiDicek'])->where('absensi', $ulid)->name('kelola.karyawan.absensi.dicek');

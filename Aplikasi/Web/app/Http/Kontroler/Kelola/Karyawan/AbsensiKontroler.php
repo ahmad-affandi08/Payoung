@@ -15,6 +15,7 @@ use App\Domain\Karyawan\Kueri\DaftarAbsensi;
 use App\Domain\Karyawan\Kueri\DaftarKaryawan;
 use App\Domain\Karyawan\Kueri\DaftarPermintaanKoreksi;
 use App\Domain\Karyawan\Kueri\KalibrasiWajah;
+use App\Domain\Karyawan\Kueri\ShiftKaryawan;
 use App\Domain\Karyawan\Layanan\PenyimpanSwafoto;
 use App\Domain\Karyawan\Model\Absensi;
 use App\Domain\Karyawan\Model\Karyawan;
@@ -96,6 +97,15 @@ final class AbsensiKontroler extends DasarKelolaKontroler
     public function KalibrasiWajah(KalibrasiWajah $kalibrasi): JsonResponse
     {
         return response()->json($kalibrasi->Ambil($this->IdOutletBoleh(), CarbonImmutable::now()));
+    }
+
+    /** D-458: shift karyawan pada tanggal yang dipilih di formulir absensi (`karyawan.kelola`), kosong bila tidak ada. */
+    public function Shift(Request $permintaan, ShiftKaryawan $shift): JsonResponse
+    {
+        $valid = $permintaan->validate(['karyawan' => ['required', 'ulid'], 'tanggal' => ['required', 'date_format:Y-m-d']]);
+        $karyawan = Karyawan::query()->where('Uuid', strtoupper((string) $valid['karyawan']))->firstOrFail();
+
+        return response()->json(['Shift' => $shift->Ambil($karyawan->Id, (string) $valid['tanggal'], $this->IdOutletBoleh())]);
     }
 
     /** v3.34: catat absensi yang terlewat (karyawan lupa absen); `Sumber` = Manual. */

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Karyawan\Aksi\SelaraskanTanggalAbsensi;
+use App\Domain\Karyawan\Kueri\ShiftKaryawan;
 use App\Domain\Karyawan\Model\Absensi;
+use App\Domain\Karyawan\Model\JadwalKerja;
 use App\Domain\Karyawan\Model\Karyawan;
+use App\Domain\Karyawan\Model\ShiftKerja;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
@@ -124,4 +127,43 @@ it('D-230: absensi lama yang tanggalnya mengikuti jam tutup buku diselaraskan ke
     expect($lama->refresh()->TanggalBisnis->toDateString())->toBe('2026-10-01')
         ->and($manual->refresh()->TanggalBisnis->toDateString())->toBe('2026-09-25')
         ->and(app(SelaraskanTanggalAbsensi::class)->Jalankan($k['Tenant']->Id))->toBe(0);
+});
+
+it('shift di formulir absensi: hanya jadwal terbit karyawan itu pada tanggal yang dipilih, terurut jam (D-458)', function (): void {
+    [$k, $rina] = SiapkanKoreksiAbsensi($this);
+    $lain = Karyawan::query()->create(['Nama' => 'Dimas Prasetyo', 'IdOutlet' => $k['Outlet']->Id]);
+    $pagi = ShiftKerja::query()->create(['Nama' => 'Pagi', 'JamMulai' => '07:00', 'JamSelesai' => '11:00']);
+    $buat = fn (Karyawan $orang, string $tanggal, string $mulai, string $selesai, ?int $idShift = null, bool $draf = false) => JadwalKerja::query()->create([
+        'IdKaryawan' => $orang->Id, 'IdOutlet' => $k['Outlet']->Id, 'Tanggal' => $tanggal, 'JamMulai' => $mulai, 'JamSelesai' => $selesai, 'IdShiftKerja' => $idShift, 'Draf' => $draf,
+    ]);
+    $buat($rina, '2026-09-25', '16:00', '21:00');
+    $buat($rina, '2026-09-25', '07:00', '11:00', $pagi->Id);
+    $buat($rina, '2026-09-26', '07:00', '11:00', $pagi->Id, true);
+    $buat($lain, '2026-09-27', '07:00', '11:00', $pagi->Id);
+    $url = fn (string $tanggal, ?string $uuid = null): string => '/kelola/karyawan/absensi/shift?karyawan='.($uuid ?? $rina->Uuid)."&tanggal={$tanggal}";
+
+    $this->getJson($url('2026-09-25'))->assertOk()->assertExactJson(['Shift' => [
+        ['Nama' => 'Pagi', 'Jam' => '07:00–11:00', 'NamaOutlet' => $k['Outlet']->Nama],
+        ['Nama' => null, 'Jam' => '16:00–21:00', 'NamaOutlet' => $k['Outlet']->Nama],
+    ]]);
+    $this->getJson($url('2026-09-26'))->assertOk()->assertExactJson(['Shift' => []]);
+    $this->getJson($url('2026-09-27'))->assertOk()->assertExactJson(['Shift' => []]);
+    $this->getJson($url('25-09-2026'))->assertUnprocessable();
+    $this->getJson($url('2026-09-25', '01J9KRY0000000000000000001'))->assertNotFound();
+
+    // Pengguna yang dibatasi outlet tidak melihat shift di outlet lain.
+    expect(app(ShiftKaryawan::class)->Ambil($rina->Id, '2026-09-25', []))->toBe([])
+        ->and(app(ShiftKaryawan::class)->Ambil($rina->Id, '2026-09-25', [$k['Outlet']->Id]))->toHaveCount(2);
+});
+
+it('shift di formulir absensi tidak terbuka untuk Kasir dan usaha lain (D-458)', function (): void {
+    [$k, $rina] = SiapkanKoreksiAbsensi($this);
+    $kasir = BantuanOrganisasi::TambahAnggota($k['Tenant']->Id, PeranTenantBawaan::Kasir);
+    $url = "/kelola/karyawan/absensi/shift?karyawan={$rina->Uuid}&tanggal=2026-09-25";
+    BantuanOrganisasi::Masuk($this, $kasir, $k['Tenant']->Id);
+    $this->getJson($url)->assertForbidden();
+
+    $asing = BantuanPenjualan::Siapkan($this, 'Toko Sebelah');
+    BantuanOrganisasi::Masuk($this, $asing['Pemilik'], $asing['Tenant']->Id);
+    $this->getJson($url)->assertNotFound();
 });

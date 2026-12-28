@@ -6,6 +6,7 @@ import BidangPilihan from '@/Komponen/Formulir/BidangPilihan';
 import BidangTeks from '@/Komponen/Formulir/BidangTeks';
 import KotakCentang from '@/Komponen/Formulir/KotakCentang';
 import Tombol from '@/Komponen/Formulir/Tombol';
+import BidangShiftKaryawan from '@/Komponen/Karyawan/BidangShiftKaryawan';
 import AksiHalaman from '@/Komponen/Kelola/AksiHalaman';
 import Panel from '@/Komponen/Kelola/Panel';
 import TabelData from '@/Komponen/TabelData/TabelData';
@@ -403,9 +404,19 @@ function FormAbsensi({
                     max={hariIni}
                     required
                 />
-                {Jam('JamMasuk', 'Jam masuk', true)}
+                <BidangShiftKaryawan
+                    uuidKaryawan={absensi === null ? formulir.data.Karyawan : (absensi.UuidKaryawan ?? '')}
+                    tanggal={formulir.data.Tanggal}
+                    namaOutlet={
+                        absensi === null
+                            ? (opsiOutlet.find((o) => o.Uuid === formulir.data.Outlet)?.Nama ?? null)
+                            : absensi.NamaOutlet
+                    }
+                />
+                {/* Jam selalu mulai di baris baru, jadi susunannya sama dengan atau tanpa kotak Shift. */}
+                <div className="sm:col-start-1">{Jam('JamMasuk', 'Jam masuk', true)}</div>
                 {Jam('JamKeluar', 'Jam keluar (kosongkan bila belum)', false)}
-                <div className="flex items-end pb-2">
+                <div className="sm:col-span-2">
                     <KotakCentang
                         label="Keluar keesokan harinya (shift malam)"
                         nilai={formulir.data.KeluarHariBerikutnya}
