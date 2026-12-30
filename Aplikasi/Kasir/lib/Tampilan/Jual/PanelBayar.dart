@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:klien_api/KlienApi.dart';
@@ -1564,6 +1565,40 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
     ref.read(penyediaKeranjang.notifier).Ganti(keranjang.Salin(catatan: () => rapi.isEmpty ? null : rapi));
   }
 
+  /// F-18 (D-461): karyawan yang bisa dipilih sebagai pelayan transaksi. Server hanya mengirimnya bila toko punya aturan
+  /// komisi atau target per karyawan. D-183: hanya sektor komisi staf. Kosong = baris "Dilayani oleh" tidak tampil.
+  List<KaryawanPos> _AmbilStaf(KonteksPenjualan k) => k.CekSesuaiSektor(KonteksPenjualan.sektorKomisiStaf)
+      ? ref.watch(penyediaKaryawanPos).value ?? const <KaryawanPos>[]
+      : const [];
+
+  /// Staf seluruh tagihan. Pesanan meja lama bisa berstaf beda per item, jadi semuanya digabung.
+  static Set<String> _AmbilStafTerpilih(Keranjang keranjang) => {
+    ...keranjang.stafBawaan,
+    if (keranjang.stafBawaan.isEmpty)
+      for (final b in keranjang.baris) ...b.staf,
+  };
+
+  Future<void> _PilihStaf(List<KaryawanPos> staf) async {
+    if (_sibuk) {
+      return;
+    }
+    final awal = _AmbilStafTerpilih(ref.read(penyediaKeranjangEfektif));
+    final hasil = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _DialogStaf(staf: staf, awal: awal),
+    );
+    // Tidak berubah = biarkan, supaya staf yang memang beda per item tidak diratakan.
+    if (hasil == null || !mounted || setEquals(hasil, awal)) {
+      return;
+    }
+    final meja = ref.read(penyediaKeranjangEfektif).pesananMeja;
+    ref
+        .read(penyediaKeranjang.notifier)
+        .Ganti(
+          ref.read(penyediaLayananPenjualan).AturStafSemua(ref.read(penyediaKeranjang), hasil.toList(), meja: meja),
+        );
+  }
+
   /// Satu baris konteks yang bisa diketuk (pelanggan, jenis pesanan, catatan). Tanpa aksi = tampil sebagai keterangan.
   Widget _BangunBarisKonteks(
     BuildContext context, {
@@ -1747,6 +1782,12 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
         ? 'Mengikuti tiket laundry'
         : 'Tidak bisa diubah setelah pembayaran tercatat';
     final pelanggan = keranjang.pelanggan;
+    final staf = _AmbilStaf(k);
+    final stafTerpilih = _AmbilStafTerpilih(keranjang);
+    final namaStaf = [
+      for (final s in staf)
+        if (stafTerpilih.contains(s.uuid)) s.nama,
+    ].join(', ');
 
     // Konteks pesanan yang bisa dikoreksi dari layar Bayar (pelanggan, jenis pesanan, catatan).
     final konteksPesanan = <Widget>[
@@ -1759,6 +1800,16 @@ class PanelBayarState extends ConsumerState<PanelBayar> {
         saatKetuk: bisaPilihPelanggan ? () => unawaited(_BukaPelanggan()) : null,
         kunci: 'PelangganBayar',
       ),
+      if (staf.isNotEmpty)
+        _BangunBarisKonteks(
+          context,
+          ikon: Icons.badge_outlined,
+          label: 'Dilayani oleh',
+          nilai: namaStaf.isEmpty ? 'Belum dipilih' : namaStaf,
+          keterangan: namaStaf.isEmpty ? 'Ketuk untuk memilih' : null,
+          saatKetuk: _sibuk ? null : () => unawaited(_PilihStaf(staf)),
+          kunci: 'StafBayar',
+        ),
       if (pilihanKanal.length > 1)
         _BangunBarisKonteks(
           context,
@@ -2612,6 +2663,57 @@ class _DialogCatatanState extends State<_DialogCatatan> {
     actions: [
       TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
       FilledButton(onPressed: () => Navigator.of(context).pop(_pengendali.text), child: const Text('Simpan')),
+    ],
+  );
+}
+
+/// D-461: nama karyawan baru tampil setelah baris "Dilayani oleh" diketuk, dan baru berlaku setelah Simpan. Maks. 5,
+/// komisi dibagi rata (sama dengan server).
+class _DialogStaf extends StatefulWidget {
+  const _DialogStaf({required this.staf, required this.awal});
+
+  final List<KaryawanPos> staf;
+  final Set<String> awal;
+
+  @override
+  State<_DialogStaf> createState() => _DialogStafState();
+}
+
+class _DialogStafState extends State<_DialogStaf> {
+  static const int _maks = 5;
+
+  // Karyawan yang sudah nonaktif tidak ada di daftar, jadi tidak ikut terpilih lagi.
+  late final Set<String> _pilih = {
+    for (final s in widget.staf)
+      if (widget.awal.contains(s.uuid)) s.uuid,
+  };
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Dilayani oleh'),
+    contentPadding: const EdgeInsets.symmetric(vertical: TokenJarak.jarak8),
+    content: SizedBox(
+      width: 400,
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          for (final s in widget.staf)
+            CheckboxListTile(
+              key: ValueKey('Staf-${s.nama}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: TokenJarak.jarak24),
+              value: _pilih.contains(s.uuid),
+              title: Text(s.nama),
+              subtitle: s.jabatan == null ? null : Text(s.jabatan!),
+              onChanged: _pilih.length >= _maks && !_pilih.contains(s.uuid)
+                  ? null
+                  : (nilai) => setState(() => nilai! ? _pilih.add(s.uuid) : _pilih.remove(s.uuid)),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+      FilledButton(onPressed: () => Navigator.of(context).pop(_pilih), child: const Text('Simpan')),
     ],
   );
 }

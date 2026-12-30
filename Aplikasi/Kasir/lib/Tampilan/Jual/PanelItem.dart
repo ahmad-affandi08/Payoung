@@ -224,7 +224,7 @@ class _PanelItemState extends ConsumerState<PanelItem> {
           tierPelanggan: keranjang.pelanggan?.kodeTier,
           nomorSeri: _nomorSeri,
         );
-        // Staf yang melayani ikut `Keranjang.stafBawaan` (dipilih sekali di atas keranjang, D-402).
+        // Staf yang melayani ikut `Keranjang.stafBawaan` (dipilih sekali di halaman Bayar, D-461).
         pengatur.Ganti(layanan.TambahBaris(keranjang, baris, katalog, k));
         widget.saatSelesai();
         return;
@@ -537,7 +537,7 @@ class _PanelItemState extends ConsumerState<PanelItem> {
   }
 
   /// D-402: jendela di tengah layar (tablet) atau layar penuh (HP). Isi digulir, kaki memuat perkiraan total dan tombol
-  /// Tambah/Simpan supaya selalu terlihat. "Dilayani oleh" tidak lagi di sini: dipilih sekali di atas keranjang.
+  /// Tambah/Simpan supaya selalu terlihat. "Dilayani oleh" tidak lagi di sini: dipilih sekali di halaman Bayar.
   @override
   Widget build(BuildContext context) {
     final teks = Theme.of(context).textTheme;

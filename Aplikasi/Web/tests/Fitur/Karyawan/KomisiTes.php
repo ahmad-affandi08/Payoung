@@ -5,10 +5,13 @@ declare(strict_types=1);
 use App\Domain\Bersama\Audit\Model\LogAudit;
 use App\Domain\Bersama\Nilai\Uang;
 use App\Domain\Karyawan\Enum\CakupanKomisi;
+use App\Domain\Karyawan\Enum\CakupanTargetPenjualan;
 use App\Domain\Karyawan\Enum\JenisKomisi;
+use App\Domain\Karyawan\Enum\StatusAturanKomisi;
 use App\Domain\Karyawan\Model\AturanKomisi;
 use App\Domain\Karyawan\Model\Karyawan;
 use App\Domain\Karyawan\Model\Komisi;
+use App\Domain\Karyawan\Model\TargetPenjualan;
 use App\Domain\Organisasi\Enum\PeranTenantBawaan;
 use App\Domain\Penjualan\Model\Penjualan;
 use App\Domain\Penjualan\Model\PenjualanDetail;
@@ -154,6 +157,29 @@ describe('F-18 aturan komisi back-office', function (): void {
         $this->post('/kelola/karyawan/komisi', ['Nama' => 'Tidak boleh', 'Cakupan' => 'Semua', 'Jenis' => 'Persen', 'Nilai' => '5'])->assertForbidden();
         BantuanPersediaan::MasukSebagai($this, $k['Tenant']->Id, PeranTenantBawaan::Kasir);
         $this->get('/kelola/karyawan/komisi')->assertForbidden();
+    });
+
+    it('D-461: daftar staf dikirim ke kasir hanya bila ada aturan komisi aktif atau target per karyawan yang berjalan', function (): void {
+        $k = SiapkanKomisi($this);
+        $jumlah = function () use ($k): int {
+            $data = $this->withToken($k['Token'])->getJson('/api/pos/v1/data-awal')->assertOk()->json('Karyawan');
+            BantuanOrganisasi::AturKonteks($k['Tenant']->Id);
+
+            return count($data);
+        };
+        expect($jumlah())->toBe(2);
+
+        AturanKomisi::query()->update(['Status' => StatusAturanKomisi::Diarsipkan->value]);
+        expect($jumlah())->toBe(0);
+
+        $target = TargetPenjualan::query()->create([
+            'Periode' => now()->subMonths(2)->format('Y-m'), 'Cakupan' => CakupanTargetPenjualan::Karyawan,
+            'IdKaryawan' => $k['Senior']->Id, 'KunciSasaran' => 'K:'.$k['Senior']->Id, 'Nilai' => '1000000',
+        ]);
+        expect($jumlah())->toBe(0);
+
+        $target->update(['Periode' => now()->format('Y-m')]);
+        expect($jumlah())->toBe(2);
     });
 
     it('halaman tambah aturan (halaman penuh): opsi kategori, tanpa karyawan.kelola 403', function (): void {

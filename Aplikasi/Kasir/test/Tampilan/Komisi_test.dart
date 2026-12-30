@@ -11,7 +11,7 @@ import '../Pendukung/KatalogUji.dart';
 import '../Pendukung/LingkunganUji.dart';
 import '../Pendukung/PasangAplikasi.dart';
 
-/// F-18 bagian 2 di layar Jual: kasir memilih staf yang melayani sekali di atas keranjang (D-402); penjualan membawa `Baris.Staf`.
+/// F-18 bagian 2 di layar Jual: kasir memilih staf yang melayani sekali di halaman Bayar (D-461); penjualan membawa `Baris.Staf`.
 void main() {
   final dataAwal = DataAwalUji(
     karyawan: [
@@ -20,8 +20,12 @@ void main() {
     ],
   );
 
-  for (final (nama, ukuran) in [('800', const Size(800, 1280)), ('1280', const Size(1280, 900))]) {
-    testWidgets('pilih dua staf di atas keranjang → outbox Baris.Staf ($nama dp)', (tester) async {
+  for (final (nama, ukuran) in [
+    ('360', const Size(360, 740)),
+    ('800', const Size(800, 1280)),
+    ('1280', const Size(1280, 900)),
+  ]) {
+    testWidgets('pilih dua staf di halaman Bayar → outbox Baris.Staf ($nama dp)', (tester) async {
       final u = LingkunganUji.Buat();
       await tester.runAsync(() async {
         await u.SiapkanAktif(dataAwal: dataAwal);
@@ -53,33 +57,71 @@ void main() {
 
       final americano = find.byWidgetPredicate((w) => w is UbinProduk && w.nama == 'Americano Panas');
       await Ketuk(americano);
-      // D-402: "Dilayani oleh" dipilih sekali di atas keranjang untuk semua item, bukan di panel item.
-      expect(find.byKey(const ValueKey('BarisStaf')), findsOneWidget);
-      expect(find.text('Dilayani oleh'), findsOneWidget);
+      await Ketuk(americano);
+      if (ukuran.width < 600) {
+        await Ketuk(find.textContaining('Keranjang |').first);
+      }
+      // D-461: keranjang tidak lagi memuat pilihan staf, jadi tidak bisa tersenggol.
+      expect(find.byType(BarisKeranjang), findsOneWidget);
+      expect(find.text('Dilayani oleh'), findsNothing);
+      expect(find.textContaining('Maya'), findsNothing);
+
+      await Ketuk(find.widgetWithText(FilledButton, 'Bayar').last);
+      // Halaman Bayar: satu baris, nama karyawan baru muncul setelah baris itu diketuk.
+      final baris = find.byKey(const ValueKey('StafBayar'));
+      expect(find.descendant(of: baris, matching: find.text('Belum dipilih')), findsOneWidget);
+      expect(find.textContaining('Maya'), findsNothing);
+      await Ketuk(baris);
+      await Ketuk(find.byKey(const ValueKey('Staf-Maya Senior')));
+      await Ketuk(find.widgetWithText(TextButton, 'Batal'));
+      expect(find.descendant(of: baris, matching: find.text('Belum dipilih')), findsOneWidget);
+
+      await Ketuk(baris);
       await Ketuk(find.byKey(const ValueKey('Staf-Maya Senior')));
       await Ketuk(find.byKey(const ValueKey('Staf-Dewi Junior')));
-      // Produk yang ditambah sesudahnya ikut staf yang sama dan menyatu dengan baris yang ada (jumlah jadi 2).
-      await Ketuk(americano);
-      expect(
-        find.descendant(of: find.byType(BarisKeranjang), matching: find.textContaining('Americano')),
-        findsOneWidget,
-      );
-      await Ketuk(find.descendant(of: find.byType(BarisKeranjang), matching: find.textContaining('Americano')));
-      expect(find.text('Dilayani oleh (opsional)'), findsNothing, reason: 'Panel item tidak lagi memuat pilihan staf.');
-      await Ketuk(find.widgetWithText(FilledButton, 'Simpan perubahan'));
+      await Ketuk(find.widgetWithText(FilledButton, 'Simpan'));
+      expect(find.descendant(of: baris, matching: find.text('Maya Senior, Dewi Junior')), findsOneWidget);
 
-      await Ketuk(find.widgetWithText(FilledButton, 'Bayar'));
       await Ketuk(find.widgetWithText(ChoiceChip, 'Tunai'));
       await Ketuk(find.widgetWithText(FilledButton, 'Uang pas'));
       expect(find.text('Pembayaran berhasil'), findsOneWidget);
 
       final outbox = await tester.runAsync(() => u.db.select(u.db.outbox).get());
       final data = jsonDecode(outbox!.firstWhere((o) => o.Jenis == 'Penjualan.Buat').Data) as Map<String, Object?>;
-      final baris = (data['Baris']! as List<Object?>).single! as Map<String, Object?>;
-      expect(baris['Staf'], ['01K5KRY0000000000000000001', '01K5KRY0000000000000000002']);
-      expect(baris['Jumlah'], '2.0000');
+      final item = (data['Baris']! as List<Object?>).single! as Map<String, Object?>;
+      expect(item['Staf'], ['01K5KRY0000000000000000001', '01K5KRY0000000000000000002']);
+      expect(item['Jumlah'], '2.0000');
       expect(tester.takeException(), isNull);
       await Lepas(tester, u);
     });
   }
+
+  testWidgets('D-461: toko tanpa aturan komisi (daftar karyawan kosong) tidak melihat "Dilayani oleh"', (tester) async {
+    final tanpaKaryawan = DataAwalUji(karyawan: const []);
+    final u = LingkunganUji.Buat();
+    await tester.runAsync(() async {
+      await u.SiapkanAktif(dataAwal: tanpaKaryawan);
+      await u.shift.BukaShift(kasir: await u.Staf('Rina Wulandari'), kasAwal: Uang.DariBulat(500000));
+    });
+    u.server.penangan = (p) async => p.url.path.endsWith('/data-awal')
+        ? JsonUji(tanpaKaryawan)
+        : p.url.path.endsWith('/katalog')
+        ? JsonUji(KatalogUji())
+        : throw http.ClientException('offline');
+    await PasangAplikasi(tester, u, ukuran: const Size(1280, 900));
+    await Tunggu(tester, const Duration(milliseconds: 600));
+    await PilihKasir(tester, 'Rina Wulandari');
+    await tester.pump();
+    await KetikPin(tester, KasusPin(0)['Pin']! as String);
+    await Tunggu(tester);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is UbinProduk && w.nama == 'Americano Panas'));
+    await Tunggu(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Bayar'));
+    await Tunggu(tester);
+    expect(find.byKey(const ValueKey('PelangganBayar')), findsOneWidget);
+    expect(find.text('Dilayani oleh'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await Lepas(tester, u);
+  });
 }

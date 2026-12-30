@@ -721,8 +721,8 @@ class Keranjang {
   /// K-11: tukar barang yang sedang berlangsung (null = penjualan biasa).
   final TukarKeranjang? tukar;
 
-  /// F-18 (D-402): staf yang melayani transaksi ini, dipilih sekali di atas keranjang. Baris yang ditambah sesudahnya
-  /// ikut staf ini. Kosong = tanpa staf. Tiap baris tetap menyimpan `staf` sendiri untuk dikirim ke server.
+  /// F-18 (D-402): staf yang melayani transaksi ini, dipilih sekali di halaman Bayar (D-461). Baris yang
+  /// ditambah sesudahnya ikut staf ini. Kosong = tanpa staf. Tiap baris tetap menyimpan `staf` sendiri untuk dikirim ke server.
   final List<String> stafBawaan;
 
   /// True setelah kasir sendiri mengubah "Dilayani oleh": pilihannya (termasuk kosong) menimpa staf baris pesanan meja
