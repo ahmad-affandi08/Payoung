@@ -201,8 +201,20 @@ final penyediaKlienPos = Provider<KlienPos>((ref) {
     // D-416: bukti siapa yang menolak dari lapisan jaringan masuk log lokal (dikirim ke dukungan atas permintaan).
     saatDitolakPerantara: (ringkasan) =>
         ref.read(penyediaLogLokal)?.Catat(TingkatLog.peringatan, 'KlienPos', ringkasan),
+    ambilJejakJaringan: AmbilJejakJaringan,
   );
 });
+
+/// D-462: alamat IPv4 lokal perangkat, berubah saat pindah dari wifi toko ke hotspot atau kartu data. IPv6 tidak dipakai
+/// karena alamat sementaranya berganti sendiri di jaringan yang sama. Gagal dibaca → null (jeda biasa tetap berlaku).
+Future<String?> AmbilJejakJaringan() async {
+  try {
+    final antarmuka = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    return ([for (final a in antarmuka) ...a.addresses.map((alamat) => alamat.address)]..sort()).join(',');
+  } on Object {
+    return null;
+  }
+}
 
 final penyediaCacheGambarProduk = Provider<CacheGambarProduk>(
   (ref) => CacheGambarProduk(klien: ref.watch(penyediaKlienPos), folderAplikasi: ref.watch(penyediaFolderAplikasi)),

@@ -42,7 +42,15 @@ class KlienPos {
     this.ambilJumlahOutbox,
     this.saatPerangkatDitolak,
     this.saatDitolakPerantara,
-    this.jedaTahan = const [Duration(seconds: 15), Duration(seconds: 30), Duration(minutes: 1), Duration(minutes: 2)],
+    this.ambilJejakJaringan,
+    this.jedaTahan = const [
+      Duration(seconds: 15),
+      Duration(seconds: 30),
+      Duration(minutes: 1),
+      Duration(minutes: 2),
+      Duration(minutes: 5),
+      Duration(minutes: 15),
+    ],
     DateTime Function()? ambilWaktu,
   }) : _klien = klien ?? http.Client(),
        _ambilWaktu = ambilWaktu ?? DateTime.now;
@@ -51,11 +59,20 @@ class KlienPos {
   /// jeda ke-n, penolakan berikutnya setelah daftar habis memakai jeda terakhir.
   final List<Duration> jedaTahan;
 
+  /// D-462: penanda jaringan yang sedang dipakai perangkat (alamat IP lokalnya). Bila berbeda dari saat ditolak,
+  /// perangkat sudah pindah jaringan (misal dari wifi toko ke hotspot) dan penahanan dicabut tanpa menunggu jeda habis.
+  final Future<String?> Function()? ambilJejakJaringan;
+
+  /// D-415: verifikasi "bukan robot" Cloudflare bisa lolos kapan saja dan tidak diperpanjang oleh percobaan ulang.
+  static const Duration batasJedaTantangan = Duration(minutes: 2);
+
   /// Penahanan paling lama yang diikuti dari header `Retry-After`.
   static const Duration batasRetryAfter = Duration(minutes: 10);
   final DateTime Function() _ambilWaktu;
   DateTime? _tahanSampai;
   int _urutanTahan = 0;
+  String? _jejakDitolak;
+  bool _sedangMencoba = false;
 
   final Uri alamatDasar;
   final String versiAplikasi;
@@ -137,8 +154,15 @@ class KlienPos {
   }
 
   void _MulaiTahan(http.Response respons) {
+    if (SisaTahan() != null) {
+      // Permintaan lain yang berangkat bersamaan sudah memulai penahanan: satu penolakan dihitung sekali.
+      return;
+    }
     final indeks = _urutanTahan < jedaTahan.length ? _urutanTahan : jedaTahan.length - 1;
     var jeda = jedaTahan[indeks];
+    if (_TantanganCloudflare(respons) && jeda > batasJedaTantangan) {
+      jeda = batasJedaTantangan;
+    }
     final tunggu = int.tryParse(respons.headers['retry-after'] ?? '');
     if (tunggu != null && Duration(seconds: tunggu) > jeda) {
       // Perantara yang mengirim angka sangat besar tidak boleh membuat kasir berhenti mengirim berjam-jam.
@@ -937,11 +961,40 @@ class KlienPos {
     String terima = 'application/json',
     Map<String, String> header = const {},
   }) async {
-    if (SisaTahan() != null) {
+    if (SisaTahan() != null && await _CekPindahJaringan()) {
+      _tahanSampai = null;
+    }
+    // D-462: setelah ditolak, hanya satu permintaan percobaan yang keluar sampai server menjawab normal lagi.
+    final percobaan = _urutanTahan > 0;
+    if (SisaTahan() != null || percobaan && _sedangMencoba) {
       throw const GalatJaringan(
         'Server menolak sementara dari jaringan ini. Kasir tetap bisa berjualan, data dikirim ulang otomatis.',
       );
     }
+    if (!percobaan) {
+      return _KirimLangsung(metode, jalur, isi, pakaiToken: pakaiToken, terima: terima, header: header);
+    }
+    _sedangMencoba = true;
+    try {
+      return await _KirimLangsung(metode, jalur, isi, pakaiToken: pakaiToken, terima: terima, header: header);
+    } finally {
+      _sedangMencoba = false;
+    }
+  }
+
+  Future<bool> _CekPindahJaringan() async {
+    final jejak = await ambilJejakJaringan?.call();
+    return jejak != null && jejak != _jejakDitolak;
+  }
+
+  Future<http.Response> _KirimLangsung(
+    String metode,
+    String jalur,
+    Map<String, Object?>? isi, {
+    required bool pakaiToken,
+    required String terima,
+    required Map<String, String> header,
+  }) async {
     final alamat = alamatDasar.resolve('api/pos/v1/$jalur');
     final permintaan = http.Request(metode, alamat)
       ..headers.addAll({'Accept': terima, 'X-Versi-Aplikasi': versiAplikasi, ...header});
@@ -986,6 +1039,7 @@ class KlienPos {
 
     if (_DitolakPerantara(respons)) {
       _CatatPenolakan(respons, permintaan.url.path);
+      _jejakDitolak = await ambilJejakJaringan?.call();
       _MulaiTahan(respons);
       throw GalatJaringan(
         _TantanganCloudflare(respons)

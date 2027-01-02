@@ -1353,13 +1353,15 @@ void main() {
 
     KlienPos BuatKlienTahan(
       Future<http.Response> Function(http.Request permintaan) penangan,
-      DateTime Function() waktu,
-    ) => KlienPos(
+      DateTime Function() waktu, {
+      Future<String?> Function()? jejak,
+    }) => KlienPos(
       alamatDasar: Uri.parse('https://kasir.contoh.id/'),
       versiAplikasi: '0.1.0',
       ambilToken: () => 'Tkn',
       klien: MockClient(penangan),
       ambilWaktu: waktu,
+      ambilJejakJaringan: jejak,
     );
 
     test('403 berbadan HTML menahan klien: permintaan berikutnya tidak dikirim sampai jeda lewat', () async {
@@ -1403,7 +1405,7 @@ void main() {
       );
       final jeda = <Duration>[];
 
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 7; i++) {
         await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
         jeda.add(klien.SisaTahan()!);
         sekarang = sekarang.add(klien.SisaTahan()! + const Duration(seconds: 1));
@@ -1413,7 +1415,9 @@ void main() {
         const Duration(seconds: 30),
         const Duration(minutes: 1),
         const Duration(minutes: 2),
-        const Duration(minutes: 2),
+        const Duration(minutes: 5),
+        const Duration(minutes: 15),
+        const Duration(minutes: 15),
       ]);
 
       tolak = false;
@@ -1445,6 +1449,82 @@ void main() {
       );
     });
 
+    test(
+      'D-462: permintaan bersamaan yang ditolak dihitung sekali, sesudah jeda hanya satu percobaan keluar',
+      () async {
+        var sekarang = DateTime(2027, 1, 2, 10);
+        var dikirim = 0;
+        var tolak = true;
+        final klien = BuatKlienTahan((_) async {
+          dikirim++;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+          return tolak ? Halaman403() : Json(<String, Object?>{'Aplikasi': <String, Object?>{}}, 200);
+        }, () => sekarang);
+        Future<List<bool>> KirimTiga() => Future.wait([
+          for (var i = 0; i < 3; i++) klien.AmbilKonfigurasiAplikasi().then((_) => true, onError: (Object _) => false),
+        ]);
+
+        expect(await KirimTiga(), [false, false, false]);
+        expect(dikirim, 3);
+        expect(klien.SisaTahan(), const Duration(seconds: 15));
+
+        sekarang = sekarang.add(const Duration(seconds: 16));
+        expect(await KirimTiga(), [false, false, false]);
+        expect(dikirim, 4);
+        expect(klien.SisaTahan(), const Duration(seconds: 30));
+
+        tolak = false;
+        sekarang = sekarang.add(const Duration(seconds: 31));
+        expect((await KirimTiga()).where((berhasil) => berhasil), hasLength(1));
+        expect(dikirim, 5);
+        expect(await KirimTiga(), [true, true, true], reason: 'Jawaban normal membuka semua permintaan lagi.');
+      },
+    );
+
+    test('D-462: percobaan yang gagal karena jaringan putus tidak mengunci percobaan berikutnya', () async {
+      var sekarang = DateTime(2027, 1, 2, 10);
+      var dikirim = 0;
+      final klien = BuatKlienTahan((_) async {
+        dikirim++;
+        return switch (dikirim) {
+          1 => Halaman403(),
+          2 => throw http.ClientException('putus'),
+          _ => Json(<String, Object?>{'Aplikasi': <String, Object?>{}}, 200),
+        };
+      }, () => sekarang);
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      sekarang = sekarang.add(const Duration(seconds: 16));
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      await klien.AmbilKonfigurasiAplikasi();
+      expect(dikirim, 3);
+    });
+
+    test('D-462: pindah jaringan langsung mencoba lagi tanpa menunggu jeda', () async {
+      final sekarang = DateTime(2027, 1, 2, 10);
+      String? jejak = '192.168.1.20';
+      var dikirim = 0;
+      final klien = BuatKlienTahan(
+        (_) async {
+          dikirim++;
+          return jejak == '192.168.43.7' ? Json(<String, Object?>{'Aplikasi': <String, Object?>{}}, 200) : Halaman403();
+        },
+        () => sekarang,
+        jejak: () async => jejak,
+      );
+
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      jejak = null;
+      await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      expect(dikirim, 1, reason: 'Jaringan sama atau tidak terbaca: tetap ditahan.');
+
+      jejak = '192.168.43.7';
+      await klien.AmbilKonfigurasiAplikasi();
+      expect(dikirim, 2);
+      expect(klien.SisaTahan(), isNull);
+    });
+
     test('D-415: halaman verifikasi Cloudflare ditahan dan pesannya menyebut verifikasi bukan robot', () async {
       final sekarang = DateTime(2026, 12, 10, 9);
       final klien = BuatKlienTahan(
@@ -1461,6 +1541,12 @@ void main() {
         throwsA(isA<GalatJaringan>().having((g) => g.pesan, 'pesan', contains('verifikasi bukan robot'))),
       );
       expect(klien.SisaTahan(), const Duration(seconds: 15));
+
+      for (var i = 0; i < 6; i++) {
+        klien.LepasTahan();
+        await expectLater(klien.AmbilKonfigurasiAplikasi(), throwsA(isA<GalatJaringan>()));
+      }
+      expect(klien.SisaTahan(), const Duration(minutes: 2), reason: 'Tantangan Cloudflare tidak ikut jeda 15 menit.');
     });
 
     test('D-416: penolakan perantara dilaporkan sebagai satu baris berpenanda server, tanpa token dan query', () async {
